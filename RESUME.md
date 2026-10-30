@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the oorangadi spec".
 
-Last updated: 2026-10-30.
+Last updated: 2026-10-30 (V1 requirements complete — all §11 decisions locked, §12 resolved).
 
 ## Strategy
 
@@ -47,19 +47,21 @@ seams the shop needs, **without building shop features**.
   - **Best-effort pre-fill**: fill confident fields, leave unsure ones blank and highlighted.
 - **Minimal-but-must UI** (inspired by Remember The Milk — proven 10+ yrs pre-AI). Three surfaces:
   1. Quick-add (text box + pre-filled form + Save), 2. Ledger list (edit/soft-delete, light filter), 3. Summary (month total + per-category).
+- **Category seed list**: Food, Transport, Groceries, Bills & Utilities, Shopping, Health, Entertainment, Other (all renameable/archivable).
+- **Payment method** `cash|card|upi|other` on `ledger_entries` (default cash) — added now; **free-form tags deferred**.
+- **Amount-entry UX**: `₹` prefix, accepts `1,250`/`1.2k`/`250.50`, Indian digit grouping on display.
+- **Pagination**: classic paged list, page size 50, newest-first (no infinite scroll).
+- **Backup/restore**: copy-`pb_data` + CSV export/import; in-app export-all button **deferred**.
+- **Receipt capture**: file picker in V1; native camera **deferred** to V2 till app.
+- **RTM `#category ^date` mini-syntax** in the `rules` parser (e.g. `lunch 250 #food ^yesterday`).
+- **Saved filters / Smart Lists**: **deferred** to backlog.
 
 ## Open items to brainstorm on resume (spec §12)
 
-- RTM-style **`#category ^date` mini-syntax** for the rules parser (agent lean: **add it** — it's RTM's actual secret and makes Rules mode genuinely good).
-- **Saved filters / Smart Lists** (RTM-style saved queries).
-- **Payment method + tags** on expenses (a shop will want payment method — cheap now).
-- **Category seed list** (the default starter set).
-- **Amount-entry UX** (INR symbol, separators, quick entry).
-- **Pagination** of the ledger list.
-- **Backup / restore** UX (in-app export/import vs. copy `pb_data`).
+*(None — all resolved and locked into spec §11 on 2026-10-30; §12 is now a resolution record.)*
 
 ## Notes for whoever resumes
 
-- The authoritative detail is in [`docs/V1-REQUIREMENTS.md`](docs/V1-REQUIREMENTS.md); this file is the executive summary + open list.
+- The authoritative detail is in [`docs/product/V1-REQUIREMENTS.md`](docs/product/V1-REQUIREMENTS.md); this file is the executive summary + open list. The docs index is [`docs/README.md`](docs/README.md).
 - No code yet. Requirements-first by the Director's standing preference.
 - Origin history: drafted on the MacBook under `~/.kiro/crew/workspace/expense-tracker/`, moved into this git repo on 2026-10-30 for cross-machine portability.

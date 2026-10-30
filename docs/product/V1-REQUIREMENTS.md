@@ -1,9 +1,27 @@
 # Expense Management System — V1 Requirements
 
-**Status:** Draft for review · **Owner:** (you) · **Date:** 2026-09-29
+**Status:** Requirements-complete (all §11 decisions signed off) · **Owner:** (you) · **Date:** 2026-09-29 · **Last updated:** 2026-10-30
 **Scope of this document:** V1 (personal expenses) in full detail, with forward-compatibility seams for the product roadmap **V1 Expenses → V2 Shop → V3 Multi-user Shop**. This is a requirements spec — no implementation code.
 
 > **Strategic framing:** A personal expense tracker is not itself a sellable product. The sellable product is a **small-shop manager** (V2) and then a **multi-user shop product** (V3). **V1 is therefore the foundation of that product, not the product** — it must be a genuinely useful personal expense tracker *and* lay the money-ledger + account + auth seams the shop needs, **without building shop features.**
+
+---
+
+## Table of Contents
+
+1. [Product Overview](#1-product-overview) — [Roadmap](#11-roadmap) · [Goals](#12-goals-v1) · [Non-Goals](#13-non-goals-v1)
+2. [Chosen Stack & Rationale](#2-chosen-stack--rationale) — [API is the contract](#21-architectural-principle-the-api-is-the-contract) · [Explicitly dropped](#22-explicitly-dropped)
+3. [Functional Requirements (V1)](#3-functional-requirements-v1) — [CRUD](#31-expense-crud) · [Categories](#32-categories) · [Listing & Filtering](#33-listing--filtering) · [Summaries](#34-summaries--reporting) · [Portability](#35-data-portability) · [Receipts](#36-receipts--attachments) · [Soft-delete & Audit](#37-soft-delete--audit) · [AI-Assisted Entry](#38-ai-assisted-entry-chat-to-form-propose--review--commit) · [Auth](#39-auth-single-user-seam) · [Payment Method](#310-payment-method)
+4. [Non-Functional Requirements](#4-non-functional-requirements)
+5. [Data Model (PocketBase Collections)](#5-data-model-pocketbase-collections) — [users](#51-users-pocketbase-auth-collection--built-in) · [accounts](#52-accounts-the-ownership-seam--org-scoped) · [categories](#53-categories) · [ledger_entries](#54-ledger_entries-money-inout--serves-expenses-now-sales-later) · [Access rules](#55-access-rules-the-seam-in-action) · [AIParser seam](#56-the-aiparser-seam)
+6. [Configuration (env vars)](#6-configuration-env-vars)
+7. [Route Surface (V1, htmx)](#7-route-surface-v1-htmx)
+7A. [UI / UX — minimal must-input, minimal must-show](#7a-ui--ux--minimal-must-input-minimal-must-show)
+8. [Local Installation & Run (V1, macOS)](#8-local-installation--run-v1-macos)
+9. [Deployment](#9-deployment-designed-now-first-used-in-v2v3--not-built-in-v1)
+10. [Roadmap Forward-Compatibility](#10-roadmap-forward-compatibility-v1--v2-shop--v3-multi-user-shop)
+11. [Decisions (signed off)](#11-decisions-signed-off)
+12. [Resolved V1 Items](#12-resolved-v1-items-was-brainstorm--now-locked-into-11)
 
 ---
 
@@ -29,6 +47,8 @@ A **local, single-user personal expense tracker** that is the **first module of 
 - No mobile app (frontend decided at V2/V3; Flutter is the likely till-app choice).
 - No budgets / recurring expenses / charts (later backlog).
 
+[↑ Back to TOC](#table-of-contents)
+
 ---
 
 ## 2. Chosen Stack & Rationale
@@ -50,6 +70,8 @@ V1's htmx handlers render **server-side HTML**. V2's frontend (SvelteKit or Flut
 ### 2.2 Explicitly dropped
 - **Supabase** — removed from consideration. PocketBase → Supabase is *not* a smooth upgrade (data ports, but auth/authorization/SDK/realtime are a rewrite). SQLite-on-one-binary serves this app's scale indefinitely.
 
+[↑ Back to TOC](#table-of-contents)
+
 ---
 
 ## 3. Functional Requirements (V1)
@@ -64,12 +86,13 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 - **FR-5 (MUST)** Date defaults to today; user can set any past/future date.
 
 ### 3.2 Categories
-- **FR-6 (MUST)** A managed set of categories (e.g. Food, Transport, Bills, Shopping, Health, Other).
+- **FR-6 (MUST)** A managed set of categories. First run auto-seeds a starter set: **Food, Transport, Groceries, Bills & Utilities, Shopping, Health, Entertainment, Other** — all renameable/archivable (§11.11).
 - **FR-7 (MUST)** User can add / rename / archive categories (full category management in V1).
 - **FR-8 (MUST)** Every expense references exactly one category.
 
 ### 3.3 Listing & Filtering
-- **FR-9 (MUST)** List expenses, most recent first, paginated.
+- **FR-9 (MUST)** List expenses, most recent first, **paginated** (classic paged list, not infinite scroll).
+- **FR-9a (MUST)** Default page size **50**; page size is a V1 config constant (§11.14).
 - **FR-10 (MUST)** Filter by month (year-month) and by category.
 - **FR-11 (SHOULD)** Free-text search across notes.
 - **FR-12 (SHOULD)** Sort by date or amount.
@@ -96,19 +119,25 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 
 ### 3.8 AI-Assisted Entry (chat-to-form, propose → review → commit)
 - **FR-AI1 (MUST)** A **quick-add text box**: the user types natural language (e.g. "spent 250 on lunch yesterday, cash") and submits it to a parse endpoint.
-- **FR-AI2 (MUST)** The configured parser returns a structured **proposal** — `{amount_minor, category, date, note, direction}` — that **pre-fills the expense form**. It **never writes to the DB**.
+- **FR-AI2 (MUST)** The configured parser returns a structured **proposal** — `{amount_minor, category, date, note, direction, payment_method}` — that **pre-fills the expense form**. It **never writes to the DB**.
 - **FR-AI3 (MUST)** The pre-filled form is the **confirm step**: the user reviews/edits any field and presses Save; deterministic server code validates and commits. This is the single point where money is written.
 - **FR-AI4 (MUST)** **Best-effort pre-fill**: fill confidently-parsed fields, leave unparsed/ambiguous fields blank, and **visually highlight** the fields that need attention.
 - **FR-AI5 (MUST)** **Graceful degradation**: if the parser is off (`AI_MODE=none`), down, or returns nothing, the form simply appears empty for manual entry. The form always works without AI.
 - **FR-AI6 (MUST)** The parser is selected by `AI_MODE` behind an `AIParser` interface — **`rules` (default)**, `local`, `cloud`, `none` — all returning the same proposal shape (see §5.6 and §AI).
 - **FR-AI7 (MUST)** V1 default parser is **`rules`**: a deterministic Go parser (no model, offline, zero cost). It parses amount, relative/absolute dates, and matches category keywords against the **user's own category list**; `direction` is always `out` in V1.
 - **FR-AI8 (SHOULD)** The raw input text and the parser confidence are retained on the created entry (`ai_source_text`, `ai_confidence`) for future learning/debugging.
+- **FR-AI9 (MUST)** The `rules` parser recognises RTM-style inline tokens in the quick-add text: **`#<category>`** selects a category by name against the user's own list, and **`^<date>`** sets the date using the same relative/absolute grammar as free-text dates. Example: `lunch 250 #food ^yesterday` → `{amount_minor: 25000, category: Food, occurred_on: <yesterday>, note: "lunch"}`. Tokens are stripped from the resulting `note`. An unmatched `#token` leaves category blank+highlighted (never auto-creates a category).
 
 ### 3.9 Auth (single-user seam)
 - **FR-18 (MUST)** Exactly one local user account exists in V1; signups are disabled.
 - **FR-19 (MUST)** Every expense row carries a `user` (owner) reference from day one, even though only one user exists — this is the multi-user seam.
 - **FR-20 (MUST)** The PocketBase admin UI is reachable locally for data/user inspection, protected by an admin account.
 - **FR-21 (MUST)** V1 app UI runs **behind PocketBase login** — the single local user must authenticate before accessing any expense screen. `AUTH_MODE=single` = one account, signups off, login required. (This also exercises the real auth path from day one, de-risking V2.)
+
+### 3.10 Payment Method
+- **FR-PM1 (MUST)** Every expense carries a `payment_method` (select: `cash` \| `card` \| `upi` \| `other`), defaulting to `cash`. Stored on `ledger_entries` from day one (§11.12); a V2 shop reuses it. The `rules` parser may pre-fill it from keywords (`cash`, `card`, `upi`/`gpay`/`phonepe`) best-effort (FR-AI4). Free-form tags are **deferred** to the backlog.
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -124,6 +153,8 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 - **NFR-8 (Observability)** Structured logs to stdout; a `/healthz` endpoint returning 200.
 - **NFR-9 (Timezone)** All dates stored and interpreted in a single configured timezone (`APP_TZ`, default `Asia/Kolkata`); month boundaries computed in that TZ.
 - **NFR-10 (AI correctness boundary)** The parser only ever **proposes**; it never writes to the DB. All money is committed by deterministic server-side code after explicit user Save + validation. The app is fully functional with `AI_MODE=none`. Default `rules` mode adds no runtime cost and no network dependency.
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -169,6 +200,7 @@ The core money model. V1 writes only `out` (expenses); V2 sales write `in`; V2 c
 | `category` | relation → categories | required in V1 (expense category) |
 | `occurred_on` | date | the transaction date (expense date in V1) |
 | `note` | text | optional |
+| `payment_method` | select | `cash` \| `card` \| `upi` \| `other`; default `cash` — FR-PM1 |
 | `receipt` | file | optional attachment (image/PDF, ≤ 5 MB) — FR-A1 |
 | `source` | select | `manual` in V1; V2 adds `sale`, `cash_adjustment`, etc. |
 | `ai_source_text` | text | optional — the raw natural-language input, if entry came via quick-add |
@@ -179,6 +211,10 @@ The core money model. V1 writes only `out` (expenses); V2 sales write `in`; V2 c
 
 > **V1 presentation note:** the UI calls these "expenses" and only ever creates `direction=out` rows. The generic ledger shape is internal — it does not leak shop concepts into the V1 UX.
 
+### 5.5 Access rules (the seam in action)
+- **V1:** the single local user must be logged in; API rules scope reads/writes to the one seeded `account`.
+- **V3:** rules change to scope by the user's account membership + role — per-org, per-role isolation with **no schema migration** (the `account` relation is already present everywhere).
+
 ### 5.6 The `AIParser` seam
 The natural-language parser sits behind one interface so the posture is a config swap (`AI_MODE`), never a rewrite — the same pattern used for auth and storage.
 
@@ -187,7 +223,7 @@ AI_MODE = rules (default) | local | cloud | none
 
 interface AIParser {
     Parse(text, userCategories, tz) → ExpenseProposal{
-        amount_minor, category, occurred_on, note, direction, confidence
+        amount_minor, category, occurred_on, note, direction, payment_method, confidence
     }
 }
 ```
@@ -195,6 +231,8 @@ interface AIParser {
   - **Amount:** matches `250`, `₹1,250`, `1.2k`, `250.50`; strips separators; converts to minor units.
   - **Date:** relative (`today`, `yesterday`, `last friday`, `3 days ago`) and absolute; resolved in `APP_TZ`; defaults to today.
   - **Category:** keyword-match against the **user's own category names** (so it improves as categories are added); leaves blank if no confident match.
+  - **Inline tokens (RTM mini-syntax, FR-AI9):** `#<category>` selects a category by name; `^<date>` sets the date via the same date grammar. Both are stripped from the final `note`. An unmatched `#token` leaves category blank+highlighted (never auto-creates).
+  - **Payment method:** best-effort keyword match — `cash` → `cash`; `card` → `card`; `upi`/`gpay`/`phonepe` → `upi`; otherwise defaults to `cash` (FR-PM1).
   - **Direction:** always `out` in V1.
 - **`local`:** Ollama (separate process) — same interface, same proposal shape.
 - **`cloud`:** OpenAI/Anthropic bring-your-own-key — same shape.
@@ -202,9 +240,7 @@ interface AIParser {
 
 **Invariant:** every backend returns the same `ExpenseProposal`; the **form** consumes it and the **user Save** commits. The parser is a convenience layer over a normal form, never the source of truth. **V2 shop inherits this for free** — "sold 3 × item at 50" parses into a sale proposal (`direction=in`) the same way.
 
-### 5.5 Access rules (the seam in action)
-- **V1:** the single local user must be logged in; API rules scope reads/writes to the one seeded `account`.
-- **V3:** rules change to scope by the user's account membership + role — per-org, per-role isolation with **no schema migration** (the `account` relation is already present everywhere).
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -222,6 +258,8 @@ Local run and deployed run are the **same binary** with different env.
 | `AI_MODE` | `rules` (V1) | Parser backend: `rules` (default, offline, zero cost) \| `local` (Ollama) \| `cloud` (BYO key) \| `none` |
 | `AI_ENDPOINT` / `AI_API_KEY` / `AI_MODEL` | — | Only for `local`/`cloud` modes; unused by `rules`/`none` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Bootstraps the PocketBase admin on first run |
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -246,6 +284,8 @@ Server-rendered HTML pages + htmx fragment endpoints (illustrative, not final):
 - `GET  /healthz`              → liveness
 
 **Note:** PocketBase's built-in REST API (`/api/collections/expenses/records`, `/api/collections/users/...`) is *also* live underneath in V1 (used by the admin UI). This is the exact JSON API V2's SvelteKit/Flutter client will consume — no new API to build for V2.
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -272,6 +312,9 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 - **FR-UI3 (MUST)** The form is fully usable with AI disabled (FR-AI5).
 - **FR-UI4 (SHOULD)** Keyboard-first: focus the text box on load; Enter to parse, Enter again to save.
 - **FR-UI5 (SHOULD)** Sensible empty-state / onboarding on first run (no entries yet).
+- **FR-UI6 (MUST)** Amount field shows an INR `₹` prefix and accepts flexible input — `1,250`, `1.2k`, `250.50` — parsed to `amount_minor` by the same logic as the `rules` parser (§5.6). Displayed amounts use Indian digit grouping (e.g. `₹1,25,000.00`) (§11.13).
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -288,6 +331,8 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 
 **macOS launch-on-login (optional, V1 convenience):** a `launchd` plist or a simple `brew services`-style wrapper — documented, not required.
 
+[↑ Back to TOC](#table-of-contents)
+
 ---
 
 ## 9. Deployment (designed now, first used in V2/V3 — not built in V1)
@@ -298,6 +343,8 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 - **Durability:** **Litestream** sidecar/embedded, continuously replicating SQLite → S3/R2. Restore-on-boot from object storage. This is what makes SQLite safe on ephemeral cloud disks at ~zero cost.
 - **Config (V3):** `AUTH_MODE=multi`, `BIND=0.0.0.0`, secrets via platform env; enable signups/staff; switch collection rules to account-membership + role scoping.
 - **Cost target:** free/near-free tier; scales to zero-ish when idle.
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -319,6 +366,8 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 
 > **Note — V2 Shop deserves its own requirements doc.** Inventory movement, a sell flow, and cash reconciliation are meaningfully more than "money over time." When V1 ships, write a dedicated `V2-SHOP-REQUIREMENTS.md`; this doc only guarantees V1 does not close the door.
 
+[↑ Back to TOC](#table-of-contents)
+
 ---
 
 ## 11. Decisions (signed off)
@@ -332,19 +381,38 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 8. V1 parser posture = **`rules`** (deterministic, offline, zero cost); `local` (Ollama) and `cloud` (BYO key) are flag-flip postures for later. ✅
 9. Parse behaviour = **best-effort pre-fill**, highlight uncertain/blank fields (FR-AI4). ✅
 10. UI principle = **minimal must-input, minimal must-show** (inspired by Remember The Milk); AI pre-fill + minimal deterministic UI, form is the confirm step (§7A). ✅
+11. **Category seed list** — first run auto-seeds a starter set: **Food, Transport, Groceries, Bills & Utilities, Shopping, Health, Entertainment, Other** (user can rename/archive any; management is already MUST per #2). ✅
+12. **Payment method in V1** — add `payment_method` (select: `cash` \| `card` \| `upi` \| `other`) to `ledger_entries` now (FR-PM1 = MUST). A V2 shop wants it and it is cheap now. **Free-form tags are deferred** to the backlog (added filter/UX surface, not load-bearing for V2). ✅
+13. **Amount-entry UX** — manual input accepts `1,250` / `1.2k` / `250.50` parsed by the same logic as the `rules` parser; the field shows an INR `₹` prefix; stored values are `amount_minor` (FR-4) and displayed grouped Indian-style (FR-UI6). ✅
+14. **Pagination** — classic **paged** list, default page size **50**, newest-first (FR-9). No infinite scroll (htmx-simpler, cheaper). Page size is a config/constant in V1 (FR-9a). ✅
+15. **Backup/restore UX** — V1 ships the documented copy-`pb_data` backup (NFR-3) **plus** the CSV export/import already MUST (FR-16/FR-17). An in-app "export all / import all" button is **deferred**. ✅
+16. **Receipt capture** — V1 uses a plain file picker (`<input type="file" accept="image/*,application/pdf">`, FR-A1). Native camera capture is **deferred** to the V2 Flutter till app where it matters. ✅
+17. **RTM `#category ^date` mini-syntax** — the `rules` parser recognises inline tokens: `#<category>` selects a category by name, `^<date>` sets the date (same relative/absolute grammar as free-text dates). Example: `lunch 250 #food ^yesterday` (FR-AI9 = MUST). ✅
+18. **Saved filters / Smart Lists** — **deferred** to the backlog (RTM-style saved queries are nice but not V1-critical). ✅
 
-*(Additional V1 items still to brainstorm — see §12.)*
+*(All V1 brainstorm items from §12 are now resolved and locked above.)*
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
-## 12. Open V1 Brainstorm Items (in progress)
-*To be filled in as we discuss. Remaining candidate topics:*
-- **Initial category seed list** — the exact starter set shipped (management is already MUST).
-- **Payment method / tags** — add `payment_method` (cash/card/UPI) and/or free-form tags to expenses in V1, or defer? (Note: a shop V2 will want payment method — cheap to add now.)
-- **Amount-entry UX details** — INR symbol, thousands separators, decimal handling in the manual form.
-- **Pagination** — page size, pages vs. infinite scroll.
-- **Backup/restore UX** — in-app export-all / import-all button beyond copying `pb_data`.
-- **Receipt capture on mobile-web** — camera capture vs. file picker (matters more for V2 till app).
+## 12. Resolved V1 Items (was: brainstorm — now locked into §11)
+These were the open brainstorm candidates on resume; each is now a signed-off decision in §11 and reflected in the FR list / data model. Kept here as a resolution record.
+
+| # | Item | Resolution | Lands in |
+|---|---|---|---|
+| 1 | Category seed list | Seed 8 defaults, all renameable/archivable | §11.11, FR-6 |
+| 2 | Payment method / tags | **Add** `payment_method`; **defer** free-form tags | §11.12, FR-PM1, §5.4 |
+| 3 | Amount-entry UX | `1,250`/`1.2k`/`250.50`, `₹` prefix, Indian grouping | §11.13, FR-UI6 |
+| 4 | Pagination | Paged, size 50, newest-first; no infinite scroll | §11.14, FR-9/FR-9a |
+| 5 | Backup/restore UX | copy-`pb_data` + CSV; **defer** in-app export-all button | §11.15, NFR-3 |
+| 6 | Receipt capture (mobile-web) | File picker in V1; **defer** camera to V2 | §11.16, FR-A1 |
+| 7 | `#category ^date` mini-syntax | **Add** to `rules` parser | §11.17, FR-AI9, §5.6 |
+| 8 | Saved filters / Smart Lists | **Defer** to backlog | §11.18 |
+
+**Deferred to backlog (not V1):** free-form tags · in-app export-all/import-all button · native camera capture · saved filters / Smart Lists.
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
