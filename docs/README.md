@@ -28,7 +28,8 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 ## 🛠️ process/ — how we build & ship
 | Doc | Purpose |
 |-----|---------|
-| [process/backlog.md](process/backlog.md) | Candidate/future work + explicitly-deferred (non-V1) items + future versions. |
+| [process/backlog.md](process/backlog.md) | Candidate/future work + explicitly-deferred (non-V1) items + future versions + tooling evaluations. |
+| [process/sprint-plan.md](process/sprint-plan.md) | The build map + coordinator-centric dev process: capability tree, parallel waves, machine-readable epics. (Live state → `sprint-tracker.md`, born when Sprint 0 starts.) |
 | [RESUME.md](../RESUME.md) | Cross-machine session/decision state — the "resume here" pointer (repo root). |
 
 ## 🔬 research/ — exploratory notes
