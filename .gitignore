@@ -1,0 +1,33 @@
+# --- Go ---
+/bin/
+*.exe
+*.test
+*.out
+vendor/
+
+# --- PocketBase ---
+# Runtime data dir (SQLite DB, uploaded receipts, logs) — never commit
+pb_data/
+pb_public/
+*.db
+*.db-shm
+*.db-wal
+
+# --- Node / SvelteKit (V2) ---
+node_modules/
+build/
+.svelte-kit/
+dist/
+
+# --- env / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- macOS ---
+.DS_Store
+
+# --- editors ---
+.idea/
+.vscode/
+*.swp
