@@ -51,6 +51,19 @@ the earlier Saranidhi `SPRINT_TRACKER.md` model.
 
 ### 1.2 The loop (per epic)
 
+```mermaid
+flowchart LR
+    R{"ready?<br/>deps all done"} -->|yes| DS["dispatch<br/>feat/&lt;epic&gt; worktree"]
+    DS --> BU["build<br/>slice + tests"]
+    BU --> G0{"gate-0<br/>validate-local"}
+    G0 -->|red| BU
+    G0 -->|green| PR["PR + CI green"]
+    PR --> HG{{"HUMAN GATE<br/>review + squash-merge"}}
+    HG -->|changes| BU
+    HG -->|merged| DN["done<br/>unblocks dependents"]
+    DN -.-> R
+```
+
 ```
 ready?  → coordinator picks a startable epic (deps all done)
 dispatch → cut feat/<epic> worktree off main; hand to an agent/Antigravity
@@ -82,22 +95,27 @@ this file's epic `status`, the tracker, and (if scope shifted) the spec.
 
 ## 2. Capability tree
 
+```mermaid
+flowchart TD
+    S0["Sprint 0 · Walking Skeleton<br/><i>enabling, not a feature</i>"]
+    A["Epic A · Capture an expense<br/><i>write-path spine · pre-fill-aware form</i>"]
+    B["B · Categories"]
+    C["C · Filter + Summary †"]
+    D["D-core · AI parser"]
+    E1["E1 · Receipts"]
+    E2["E2 · Trash"]
+    F["F · CSV in/out"]
+    G["Epic G · Polish<br/><i>needs the UI surfaces</i>"]
+
+    S0 --> A
+    A --> B & C & D & E1 & E2 & F
+    B & C & D & E1 & E2 & F --> G
+
+    classDef scaffold stroke-dasharray: 5 5
+    class S0 scaffold
 ```
-Sprint 0 · Walking Skeleton        (enabling; not a feature)
-      │
-      ▼
-Epic A · Capture an expense        (the write-path spine; pre-fill-aware form)
-      │
-      ├────────┬────────┬────────────┬──────────┬────────┐
-      ▼        ▼        ▼            ▼          ▼        ▼
-     B        C       D-core        E1         E2        F     (Wave 2 — 6 parallel)
- Categories Filter+  AI parser   Receipts    Trash     CSV
-            Summary
-      └────────┴────────┴────────────┴──────────┴────────┘
-      │
-      ▼
-Epic G · Polish                    (needs the UI surfaces to exist)
-```
+
+† C is split-ready (C1 filter / C2 summary) if it runs heavy.
 
 Read it as a tree, not a timeline — "what must exist before what", no dates.
 
@@ -111,6 +129,29 @@ Read it as a tree, not a timeline — "what must exist before what", no dates.
 | 1 | A | solo | the write-path spine; nothing parallel yet |
 | 2 | B · C · D-core · E1 · E2 · F | **6 parallel** | all depend only on A; none share files |
 | 3 | G | solo | needs all UI surfaces to exist first |
+
+```mermaid
+flowchart LR
+    subgraph W0["Wave 0 · solo"]
+        S0["Sprint 0"]
+    end
+    subgraph W1["Wave 1 · solo"]
+        A["A · Capture"]
+    end
+    subgraph W2["Wave 2 · 6 parallel lanes (one worktree each)"]
+        direction TB
+        B["B"]
+        C["C"]
+        D["D-core"]
+        E1["E1"]
+        E2["E2"]
+        F["F"]
+    end
+    subgraph W3["Wave 3 · solo"]
+        G["G · Polish"]
+    end
+    W0 --> W1 --> W2 --> W3
+```
 
 ---
 
