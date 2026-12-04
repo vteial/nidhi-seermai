@@ -57,19 +57,19 @@ V1's htmx handlers render **server-side HTML**. V2's frontend (SvelteKit or Flut
 IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired; **MAY** = optional.
 
 ### 3.1 Expense CRUD
-- **FR-1 (MUST)** Add an expense with: amount, category, date, note (optional).
+- **FR-1 (MUST)** Add an expense with: amount, category, date, note (optional), payment method (optional: `cash | card | upi | other`; blank allowed and not highlighted as uncertain).
 - **FR-2 (MUST)** Edit any field of an existing expense.
 - **FR-3 (MUST)** Delete an expense (with a confirm step in the UI).
 - **FR-4 (MUST)** Amount stored as an integer count of minor units (e.g. paise/cents) to avoid floating-point drift; displayed as decimal.
 - **FR-5 (MUST)** Date defaults to today; user can set any past/future date.
 
 ### 3.2 Categories
-- **FR-6 (MUST)** A managed set of categories (e.g. Food, Transport, Bills, Shopping, Health, Other).
+- **FR-6 (MUST)** A managed set of categories. First run seeds 10 editable defaults: Food & Dining, Groceries, Transport, Bills & Utilities, Rent, Shopping, Health, Entertainment, Education, Other. "Other" is the parser fallback and cannot be archived.
 - **FR-7 (MUST)** User can add / rename / archive categories (full category management in V1).
 - **FR-8 (MUST)** Every expense references exactly one category.
 
 ### 3.3 Listing & Filtering
-- **FR-9 (MUST)** List expenses, most recent first, paginated.
+- **FR-9 (MUST)** List expenses, most recent first, server-side paginated at 25 per page with a "Load more" button (htmx append). Totals (FR-13/14) are computed over the whole filter, not the visible page.
 - **FR-10 (MUST)** Filter by month (year-month) and by category.
 - **FR-11 (SHOULD)** Free-text search across notes.
 - **FR-12 (SHOULD)** Sort by date or amount.
@@ -86,7 +86,10 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 ### 3.6 Receipts / Attachments
 - **FR-A1 (MUST)** Attach an optional receipt/image file to an expense (PocketBase file storage).
 - **FR-A2 (MUST)** View/download the attached file; replace or remove it on edit.
-- **FR-A3 (SHOULD)** Accept common image + PDF types; enforce a max file size (e.g. 5 MB).
+- **FR-A3 (SHOULD)** Accept common image + PDF types; enforce a max file size (e.g. 5 MB). The upload control is `<input type="file" accept="image/*,application/pdf" capture="environment">`: camera offered on phones, plain picker on desktop. No custom `getUserMedia` UI; client-side downscale only if 5 MB rejections become a complaint.
+
+### 3.6a Backup
+- **FR-B1 (SHOULD)** Settings -> Backup downloads a `.zip` containing `ledger_entries.csv`, `categories.csv`, a `receipts/` folder and a manifest with the schema version. In-app restore is deferred to V1.1; restore is an ops step (unzip, or copy `pb_data` back), see §8.
 
 ### 3.7 Soft-delete & Audit
 - **FR-S1 (MUST)** Delete is a **soft-delete**: set `deleted_at`; the row is retained, hidden from normal lists.
@@ -103,6 +106,7 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 - **FR-AI6 (MUST)** The parser is selected by `AI_MODE` behind an `AIParser` interface — **`rules` (default)**, `local`, `cloud`, `none` — all returning the same proposal shape (see §5.6 and §AI).
 - **FR-AI7 (MUST)** V1 default parser is **`rules`**: a deterministic Go parser (no model, offline, zero cost). It parses amount, relative/absolute dates, and matches category keywords against the **user's own category list**; `direction` is always `out` in V1.
 - **FR-AI8 (SHOULD)** The raw input text and the parser confidence are retained on the created entry (`ai_source_text`, `ai_confidence`) for future learning/debugging.
+- **FR-AI9 (MUST)** The `rules` parser supports explicit tokens that override heuristics with confidence 1.0 (see §5.6): `#category`, `^date`, `@payment`. Tokens are stripped from `note`; quick-add offers `#` autocomplete from the category list.
 
 ### 3.9 Auth (single-user seam)
 - **FR-18 (MUST)** Exactly one local user account exists in V1; signups are disabled.
@@ -168,6 +172,7 @@ The core money model. V1 writes only `out` (expenses); V2 sales write `in`; V2 c
 | `currency` | text | default `INR`; single-currency in V1 |
 | `category` | relation → categories | required in V1 (expense category) |
 | `occurred_on` | date | the transaction date (expense date in V1) |
+| `payment_method` | select | optional: `cash` \| `card` \| `upi` \| `other`; blank allowed |
 | `note` | text | optional |
 | `receipt` | file | optional attachment (image/PDF, ≤ 5 MB) — FR-A1 |
 | `source` | select | `manual` in V1; V2 adds `sale`, `cash_adjustment`, etc. |
@@ -196,6 +201,12 @@ interface AIParser {
   - **Date:** relative (`today`, `yesterday`, `last friday`, `3 days ago`) and absolute; resolved in `APP_TZ`; defaults to today.
   - **Category:** keyword-match against the **user's own category names** (so it improves as categories are added); leaves blank if no confident match.
   - **Direction:** always `out` in V1.
+  - **Payment method:** keywords `cash`, `card`, `upi`, `gpay`, `phonepe` set `payment_method` (gpay/phonepe map to `upi`).
+  - **Explicit tokens (FR-AI9):** override heuristics, confidence 1.0; free-text heuristics still run for anything not tokenised.
+    - `#food`: prefix match against the user's categories; an ambiguous match is left blank and highlighted.
+    - `^fri`, `^12/3`, `^yesterday`: reuse the existing date resolver.
+    - `@upi`: sets `payment_method`.
+    - Example: `250 lunch #food ^yesterday @cash`.
 - **`local`:** Ollama (separate process) — same interface, same proposal shape.
 - **`cloud`:** OpenAI/Anthropic bring-your-own-key — same shape.
 - **`none`:** no parsing; form starts empty.
@@ -242,6 +253,7 @@ Server-rendered HTML pages + htmx fragment endpoints (illustrative, not final):
 - `POST /categories`           → add category
 - `GET  /reports/monthly`      → monthly + per-category totals
 - `GET  /export.csv`           → CSV export (honors filters)
+- `GET  /settings/backup.zip`  → full backup zip (FR-B1)
 - `POST /import`               → CSV import (with preview)
 - `GET  /healthz`              → liveness
 
@@ -272,6 +284,10 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 - **FR-UI3 (MUST)** The form is fully usable with AI disabled (FR-AI5).
 - **FR-UI4 (SHOULD)** Keyboard-first: focus the text box on load; Enter to parse, Enter again to save.
 - **FR-UI5 (SHOULD)** Sensible empty-state / onboarding on first run (no entries yet).
+- **FR-UI6 (MUST)** Amount input is one text field with `inputmode="decimal"` and a static `₹` prefix. It accepts `1250`, `1,250`, `1.2k`, `250.50` via the same normaliser as the parser (one code path). Max 2 decimals; negative, zero and >2 decimals are rejected; stored as paise server-side.
+- **FR-UI7 (MUST)** Amounts display with lakh/crore grouping (`₹1,25,000.50`) through a single formatter. Lists drop `.00` for whole rupees; the form keeps it.
+- **FR-UI6 (MUST)** Amount input is one text field with `inputmode="decimal"` and a static `₹` prefix. It accepts `1250`, `1,250`, `1.2k`, `250.50` via the same normaliser as the parser (one code path). Max 2 decimals; negative, zero and >2 decimals are rejected; stored as paise server-side.
+- **FR-UI7 (MUST)** Amounts display with lakh/crore grouping (`₹1,25,000.50`) through a single formatter. Lists drop `.00` for whole rupees; the form keeps it.
 
 ---
 
@@ -284,7 +300,7 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 2. Set bootstrap env: `ADMIN_EMAIL`, `ADMIN_PASSWORD` (first run only).
 3. Run: `./expense-tracker` → serves at `http://127.0.0.1:8090`.
 4. Open the admin UI once to confirm the admin account and seed the single `personal` account + local user + default categories.
-5. Data lives in `./pb_data/` — **back up by copying that directory.**
+5. Data lives in `./pb_data/` — **back up by copying that directory** (`cp -r pb_data <dest>`); this is the real disaster-recovery path. Restore = copy it back (or unzip a Settings -> Backup export, FR-B1) with the app stopped.
 
 **macOS launch-on-login (optional, V1 convenience):** a `launchd` plist or a simple `brew services`-style wrapper — documented, not required.
 
@@ -333,18 +349,22 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 9. Parse behaviour = **best-effort pre-fill**, highlight uncertain/blank fields (FR-AI4). ✅
 10. UI principle = **minimal must-input, minimal must-show** (inspired by Remember The Milk); AI pre-fill + minimal deterministic UI, form is the confirm step (§7A). ✅
 
-*(Additional V1 items still to brainstorm — see §12.)*
+*(All V1 brainstorm items are resolved; see decisions 11-17 below and §12.)*
+
+11. **Category seed list** = 10 editable defaults (FR-6). ✅
+12. **`payment_method`** (`cash|card|upi|other`, optional) added to V1 (§5.4, FR-1); **tags deferred to V1.1**. ✅
+13. **Amount-entry UX** = single text field, `₹` prefix, shared normaliser, lakh/crore display (FR-UI6, FR-UI7). ✅
+14. **Pagination** = server-side, 25/page, "Load more" (FR-9). ✅
+15. **Backup** = in-app full-export zip (FR-B1); **in-app restore deferred**, restore via `pb_data` copy (§8). ✅
+16. **Receipt capture** = file input with `capture="environment"`, no custom camera UI (FR-A3). ✅
+17. **Rules mini-syntax** `#category ^date @payment` added (FR-AI9, §5.6); **Smart Lists (saved filters) deferred to V1.1**. ✅
 
 ---
 
-## 12. Open V1 Brainstorm Items (in progress)
-*To be filled in as we discuss. Remaining candidate topics:*
-- **Initial category seed list** — the exact starter set shipped (management is already MUST).
-- **Payment method / tags** — add `payment_method` (cash/card/UPI) and/or free-form tags to expenses in V1, or defer? (Note: a shop V2 will want payment method — cheap to add now.)
-- **Amount-entry UX details** — INR symbol, thousands separators, decimal handling in the manual form.
-- **Pagination** — page size, pages vs. infinite scroll.
-- **Backup/restore UX** — in-app export-all / import-all button beyond copying `pb_data`.
-- **Receipt capture on mobile-web** — camera capture vs. file picker (matters more for V2 till app).
+## 12. Open V1 Brainstorm Items
+None. All items closed in decisions 11-17.
+
+**Deferred to V1.1:** tags (many-to-many table, filter UI, parser syntax), Smart Lists / saved filters, in-app restore (FK, receipt-file and merge/replace validation), client-side receipt downscale.
 
 ---
 

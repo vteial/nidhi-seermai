@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the oorangadi spec".
 
-Last updated: 2026-10-30.
+Last updated: 2026-11-22.
 
 ## Strategy
 
@@ -50,13 +50,17 @@ seams the shop needs, **without building shop features**.
 
 ## Open items to brainstorm on resume (spec §12)
 
-- RTM-style **`#category ^date` mini-syntax** for the rules parser (agent lean: **add it** — it's RTM's actual secret and makes Rules mode genuinely good).
-- **Saved filters / Smart Lists** (RTM-style saved queries).
-- **Payment method + tags** on expenses (a shop will want payment method — cheap now).
-- **Category seed list** (the default starter set).
-- **Amount-entry UX** (INR symbol, separators, quick entry).
-- **Pagination** of the ledger list.
-- **Backup / restore** UX (in-app export/import vs. copy `pb_data`).
+None. All seven closed on 2026-11-22 as spec §11 decisions 11-17:
+
+- Category seed: 10 editable defaults.
+- `payment_method` added (cash/card/upi/other); tags deferred to V1.1.
+- Amount entry: single text field, ₹ prefix, shared normaliser, lakh/crore display.
+- Pagination: 25/page, Load more.
+- Backup: in-app export zip; restore stays an ops step (`pb_data` copy).
+- Receipts: file input with `capture="environment"`.
+- Parser: `#category ^date @payment` tokens added; Smart Lists deferred to V1.1.
+
+Next step: build planning / executor handoff.
 
 ## Notes for whoever resumes
 
