@@ -1,0 +1,173 @@
+[↑ Back to Docs Index](../README.md)
+
+# Oorangadi — V1 UI Design
+
+> Companion to [`V1-REQUIREMENTS.md`](V1-REQUIREMENTS.md) §7A and §11 decisions 18-21. The spec is authoritative; this file holds the layout, wireframes and i18n design that the Executor builds M2b against.
+> Status: draft for owner review.
+
+## 1. Principles
+
+- Minimal must-input, minimal must-show (spec §7A). The daily path is: type, glance, save.
+- Server-rendered Go templates + htmx. No JS build step. Semantic HTML first; classes only where Pico needs them.
+- English first. Tamil is the last V1 step (M7a), so every user-visible string goes through the message table from the first template (section 6).
+- Phone-friendly from day one. Receipt capture uses the phone camera.
+
+## 2. Styling: Pico CSS
+
+- **Pico CSS v2.1.x**, the regular (not classless) minified file, vendored at `internal/web/static/pico.min.css`. Record the exact version and the MIT license text beside it (`internal/web/static/PICO-LICENSE`). No CDN, no runtime network.
+- **`internal/web/static/app.css`**: the only project stylesheet. It overrides Pico CSS variables (`--pico-*`) and adds the few app-specific rules below. No other CSS framework or utility library.
+- **htmx**: vendored single file `internal/web/static/htmx.min.js`, pinned version recorded beside it.
+- **Icons:** none in V1. Use text labels. An inline SVG may be added for the theme toggle only.
+- App-specific rules (keep this list short):
+  - `.amount`: right-aligned, `font-variant-numeric: tabular-nums`.
+  - `.needs-attention`: highlight for uncertain pre-filled fields (FR-AI4, FR-UI2). Uses a border and a text hint, never color alone.
+  - `.muted`: secondary text.
+  - A max width of `48rem` on the main container (about 768px).
+
+## 3. Theme
+
+- Automatic light/dark from `prefers-color-scheme` (Pico's default behaviour).
+- Manual override: a three-state toggle (Auto, Light, Dark) in **More**. It sets `data-theme` on `<html>` from `localStorage` (`oorangadi.theme`). A tiny inline script in `<head>` applies it before first paint to avoid a flash. No other client-side JS in V1 except htmx.
+- One accent color, set through `--pico-primary` family variables in `app.css`. The owner picks it at review (default: a calm teal; see open questions).
+- Contrast of at least 4.5:1 for body text in both themes.
+
+## 4. Layout
+
+**Shell (all pages):**
+
+```
++--------------------------------------------------+
+| Oorangadi        Add   Ledger   Summary   More v |   <- top nav (Pico nav)
++--------------------------------------------------+
+|                                                  |
+|   main content, one centered column, max 48rem   |
+|                                                  |
++--------------------------------------------------+
+| footer: version - (optional) signed-in user      |
++--------------------------------------------------+
+```
+
+- Phone (under 640px): the nav collapses to a single row of the three primary links plus a **More** `<details>` dropdown. Content is full width with 1rem side padding.
+- **More** contains: Categories, Trash, Import / Export, Backup, Settings (theme, language), Sign out.
+- The top-left product name links to Add (the home page). `/` redirects to the Add page.
+
+## 5. Wireframes
+
+### 5.1 Add (home): quick-add + form
+
+```
+Add an expense
++--------------------------------------------------+
+| Type naturally: 250 lunch #food ^yesterday @cash |  <- quick-add box, autofocus
++--------------------------------------------------+
+  (Enter = fill the form below. Optional: skip and type below.)
+
+Amount            Date
++-------------+   +--------------+
+| ₹ 250       |   | 2026-12-03   |
++-------------+   +--------------+
+Category          Payment method
++-------------+   +--------------+
+| Food & Din v|   | Cash       v |
++-------------+   +--------------+
+Note
++--------------------------------------------------+
+| lunch                                            |
++--------------------------------------------------+
+Receipt (optional)   [ Choose file or take photo ]
+
+[ Save ]    [ Clear ]
+```
+
+- Uncertain or blank parsed fields get `.needs-attention` plus a short hint under the field ("Check this: not sure").
+- Enter in the quick-add box fills the form. Enter in the form saves (FR-UI4). Focus returns to the quick-add box after save.
+- After Save, a small "Saved: ₹250 Food & Dining, 3 Dec. Undo" message appears above the box, and the recent list below updates.
+- Below the form: "Recent" shows the last 5 entries (the ledger row layout from 5.2).
+- Empty state (first run): "No expenses yet. Try typing: 250 lunch #food" (FR-UI5).
+
+### 5.2 Ledger
+
+```
+Ledger
+Month [ Dec 2026 v ]  Category [ All v ]  Search [ lunch...   ]
+
+Total this filter: ₹18,420
+
+Thu 3 Dec
++--------------------------------------------------+
+| Food & Dining                          ₹250      |
+| lunch  - Cash                          [Edit][x] |
++--------------------------------------------------+
+| Transport                              ₹120      |
+| auto  - UPI                            [Edit][x] |
++--------------------------------------------------+
+Wed 2 Dec
+...
+                [ Load more ]  (25 per page)
+```
+
+- Rows grouped by date, newest first. Amount right-aligned. The receipt shows a small "Receipt" link when present.
+- Edit swaps the row for the inline form (htmx). Delete (x) soft-deletes with a confirm step (FR-3), then offers Undo.
+- The total is for the whole filter, not just the visible page (FR-13 / FR-9).
+- Phone: filters stack vertically; rows keep the same two-line layout.
+
+### 5.3 Summary
+
+```
+Summary
+Month [ < ]  Dec 2026  [ > ]
+
+Total spent   ₹18,420
+
+By category
++--------------------------------------------------+
+| Food & Dining       ₹6,200   ███████████░░░░ 34% |
+| Rent                ₹8,000   ██████████████░ 43% |
+| Transport           ₹1,420   ███░░░░░░░░░░░░  8% |
+| ...                                              |
++--------------------------------------------------+
+Each row links to the Ledger filtered to that category and month.
+```
+
+- The bars are plain HTML (`<progress>` or a width-styled `<span>`) with the percentage as text. No chart library (charts are a V1 non-goal).
+- Month steppers use GET links, so the page works without JS.
+
+### 5.4 Secondary pages (sketched; same shell)
+
+- **Categories:** a table of name, archived flag, with Add, Rename, Archive. "Other" cannot be archived.
+- **Trash:** the ledger row layout with Restore. A note: "Items are kept until purged."
+- **Import / Export:** Export CSV button (honors the current filter). Import: a file field, a dry-run preview table, then Confirm.
+- **Backup:** a single Download backup (.zip) button, plus two lines of text about restoring from a `pb_data` copy.
+- **Settings:** Theme (Auto, Light, Dark), Language (English now; Tamil in M7a).
+- **Login:** one centered card: email, password, Sign in. No sign-up link (signups off).
+
+## 6. Internationalisation (i18n) design
+
+**Goal:** add Tamil at the end of V1 without touching templates.
+
+- All user-visible text lives in message files, embedded with `embed.FS`: `internal/i18n/messages/en.json` and `internal/i18n/messages/ta.json`. Flat keys, grouped by prefix: `nav.add`, `form.amount`, `error.amount_invalid`, `ledger.empty`.
+- A template function `T "key"` (and `T "key" "n" 3` for named parameters) returns the string for the request language. A missing key in the active language falls back to English; a missing English key renders the key itself and logs a warning.
+- A Go test fails the build if a key used in a template or handler is missing from `en.json`, or if `ta.json` has a key that `en.json` lacks. A second test reports (but does not fail on) keys missing from `ta.json`; M7a closes this gap.
+- **Active language:** cookie `lang` (`en` or `ta`), default `en`, set from Settings. `<html lang="...">` follows it.
+- **Strings never in Go or template code.** The one exception is invented test fixtures.
+- **Parser keywords** (`cash`, `card`, `upi`, category names the user types) are data, not UI strings, and are not translated. The mini-syntax tokens `#`, `^`, `@` are language-independent.
+- **Plurals and parameters:** keep messages as full sentences with named placeholders. Do not concatenate fragments. Tamil word order differs from English.
+- **Numbers and dates:** the amount formatter (lakh/crore grouping, FR-UI7) is language-independent and uses Western digits in both languages. Month and weekday names come from the message files, not from Go's `time` formatting. (Open question: Tamil numerals. Default: no.)
+- **Tamil approval (owner gate):** Tamil text is never invented by an agent. The Operator proposes the Tamil for each English string in `docs/product/TAMIL-APPROVAL.md` (key, English, proposed Tamil, status). The owner approves each row as written or edits it. Only approved rows go into `ta.json`, and the Executor copies them verbatim. A script checks `ta.json` against the register.
+- **Font:** vendor **Noto Sans Tamil** (SIL OFL), subsetted to the Tamil block, as `internal/web/static/fonts/`, with its license file. Add it to `--pico-font-family` only when `lang=ta`. English keeps the system font stack. The vendoring is part of M7a.
+- **Layout safety:** Tamil strings are usually longer. Do not set fixed widths on buttons, nav items or labels; let text wrap, and check the phone layout in Tamil during M7a.
+
+## 7. Accessibility
+
+- Every input has a visible `<label>`. Placeholders are hints, not labels.
+- Visible keyboard focus (Pico default, do not remove).
+- Errors are text next to the field, plus `aria-invalid="true"`. They never rely on color alone.
+- htmx swaps keep focus sensible: after Save, focus goes to the quick-add box; after Edit, to the first field. Status messages use `role="status"`.
+- Headings are in order, one `<h1>` per page. `lang` attribute follows the active language.
+
+## 8. Open questions for the owner
+
+1. **Accent color:** teal (default), indigo, or another? Pico ships 20 color themes; pick one at review.
+2. **Tamil numerals:** keep Western digits in the Tamil UI (default), or use Tamil numerals?
+3. **Tamil scope:** the whole UI including error messages (default), or labels and navigation only?
+4. **Wireframes:** approve, or list changes by section number (for example "5.1: move Receipt below Note").

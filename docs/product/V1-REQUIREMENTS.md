@@ -286,8 +286,9 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 - **FR-UI5 (SHOULD)** Sensible empty-state / onboarding on first run (no entries yet).
 - **FR-UI6 (MUST)** Amount input is one text field with `inputmode="decimal"` and a static `₹` prefix. It accepts `1250`, `1,250`, `1.2k`, `250.50` via the same normaliser as the parser (one code path). Max 2 decimals; negative, zero and >2 decimals are rejected; stored as paise server-side.
 - **FR-UI7 (MUST)** Amounts display with lakh/crore grouping (`₹1,25,000.50`) through a single formatter. Lists drop `.00` for whole rupees; the form keeps it.
-- **FR-UI6 (MUST)** Amount input is one text field with `inputmode="decimal"` and a static `₹` prefix. It accepts `1250`, `1,250`, `1.2k`, `250.50` via the same normaliser as the parser (one code path). Max 2 decimals; negative, zero and >2 decimals are rejected; stored as paise server-side.
-- **FR-UI7 (MUST)** Amounts display with lakh/crore grouping (`₹1,25,000.50`) through a single formatter. Lists drop `.00` for whole rupees; the form keeps it.
+- **FR-UI8 (MUST)** Every user-visible string comes from the message table (`internal/i18n`) through one template function; none are hard-coded in templates or handlers. V1 ships with English and, as the last V1 step, Tamil. See `UI-DESIGN.md` section 6.
+- **FR-UI9 (MUST)** Styling uses vendored Pico CSS plus one `app.css`. The theme follows the OS (light/dark) with a manual Auto/Light/Dark override. See `UI-DESIGN.md` sections 2 and 3.
+- **FR-UI10 (MUST)** Layout is mobile-first with one centered column and a top nav of Add, Ledger, Summary and More, per the wireframes in `UI-DESIGN.md` sections 4 and 5.
 
 ---
 
@@ -358,6 +359,10 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 15. **Backup** = in-app full-export zip (FR-B1); **in-app restore deferred**, restore via `pb_data` copy (§8). ✅
 16. **Receipt capture** = file input with `capture="environment"`, no custom camera UI (FR-A3). ✅
 17. **Rules mini-syntax** `#category ^date @payment` added (FR-AI9, §5.6); **Smart Lists (saved filters) deferred to V1.1**. ✅
+18. **UI language** = English first; **Tamil UI is the last V1 step** (milestone M7a). Every string goes through the message table from the first template (FR-UI8); Tamil text is owner-approved, never invented. ✅
+19. **CSS** = **Pico CSS v2.1.x**, vendored, plus one `app.css`; no CDN, no build step, no other framework (FR-UI9). ✅
+20. **Theme** = automatic light/dark from the OS with a manual Auto/Light/Dark override stored in `localStorage` (FR-UI9). ✅
+21. **Layout** = mobile-first, one centered column, top nav Add / Ledger / Summary / More; details and wireframes in `UI-DESIGN.md` (FR-UI10). Accent color, Tamil numerals and Tamil scope are open at review. ✅
 
 ---
 
