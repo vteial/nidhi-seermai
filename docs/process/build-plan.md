@@ -15,7 +15,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - Signups off, API rules scoped to the account (FR-18, FR-19, FR-20). Backend only: the login page, session cookie and route guard (FR-21) are in M2b.
 - **Done when:** unauthenticated requests are refused (tested); a second seed run changes nothing.
 
-### [ ] M2a — Amount utilities
+### [x] M2a — Amount utilities
 - One normaliser (`1250`, `1,250`, `1.2k`, `250.50` to paise) and one formatter (lakh/crore, drop `.00` in lists). FR-4, FR-UI6, FR-UI7.
 - **Done when:** a table-driven test suite passes, including rejection of negative, zero and more than 2 decimals.
 
