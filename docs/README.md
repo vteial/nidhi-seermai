@@ -28,7 +28,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 ## 🛠️ process/ — how we build & ship
 | Doc | Purpose |
 |-----|---------|
-| [process/backlog.md](process/backlog.md) | Candidate/future work + explicitly-deferred (non-V1) items + future versions + tooling evaluations. |
+| [process/backlog.md](process/backlog.md) | Candidate/future work + explicitly-deferred (non-V1) items + future versions. |
 | [process/build-plan.md](process/build-plan.md) | The V1 milestone plan (M0 to M7) with Definitions of Done and sequencing. Ticked inside each milestone's PR. |
 | [AGENTS.md](../AGENTS.md) | Roles, process, gates and invariants for agents and humans (repo root). |
 | [RESUME.md](../RESUME.md) | Cross-machine session/decision state — the "resume here" pointer (repo root). |

@@ -23,13 +23,3 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 
 ## Open questions (none blocking V1)
 *(V1 requirements are complete; add here if new questions surface during implementation.)*
-
-## Tooling evaluations
-
-### CopilotKit — evaluated 2026-10-30, NOT adopted (reconsider only for a future React insights surface)
-[CopilotKit](https://www.copilotkit.ai/) is a **React/JS frontend SDK** for in-app AI copilots (React hooks like `useCoAgent`, generative UI where the agent renders React components, shared agent↔frontend state, human-in-the-loop). Works with Next.js / Vite / Remix / TanStack — **React-first; no Svelte, no Flutter, no Go/htmx**.
-
-**Verdict: does not fit V1, must not drive the V2 frontend choice.**
-- **V1 (Go + html/template + htmx):** no React to attach to; adopting it would drag React + Node + a build step in, violating NFR-1/NFR-2 (one Go binary, no `node_modules`). It is also the *opposite* of V1's AI philosophy — the spec's hard invariant (NFR-10) is a deterministic parser that **proposes, never writes**, offline and zero-cost; CopilotKit sells a live, model-backed, action-taking copilot.
-- **V2 (SvelteKit *or* Flutter):** CopilotKit is React-only, so choosing it would force the V2 frontend to React/Next — collapsing the "SvelteKit or Flutter" option and ruling out the leaned-toward Flutter till app. A shop till writing sales still wants fast deterministic entry, not an agent with write authority.
-- **Possible future fit (V3+):** a *separate* React-based analytics/"ask my shop data" surface (RAG copilot + generative UI) is where CopilotKit would genuinely shine — additive, isolated from the PocketBase core, not touching the till. Revisit only then.
