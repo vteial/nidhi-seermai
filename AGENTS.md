@@ -29,14 +29,15 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 
 ## Gates (same as CI)
 
-`just gates` = `gofmt` check, `go vet ./...`, `go test ./...`, `go build ./cmd/server`. CI runs `just gates` and nothing else. Environments without `just` run the four commands directly. Go 1.22+ is required; the Executor verifies the toolchain first and reports if it is missing.
+`just gates` = `gofmt` check, `go vet ./...`, `go test ./...`, `go build ./cmd/server`. CI runs the same four plain commands (no `just`) and nothing else. Environments without `just` run the four commands directly. Go at least the version in `go.mod` is required; the Executor verifies the toolchain first and reports if it is missing.
+
 `just validate` = `gates` + hygiene checks (no tracked `pb_data/`, `bin/`, or `.env*` other than `.env.example`; `go mod verify`; `.invalid` TLD for test/fixture emails).
 
 ### Environments without `just`
 
 | Recipe | Underlying command(s) |
 | --- | --- |
-| `just setup` | Verify `go`, `git`, `gh` (`gh auth status`); `cp -n .env.example .env`; `go mod download` |
+| `just setup` | Verify `go`, `git`, `gh` (warn unless the active `gh` account is `vteial`); `cp -n .env.example .env`; `go mod download` |
 | `just build` | `go build -o bin/oorangadi ./cmd/server` |
 | `just run` | `go build -o bin/oorangadi ./cmd/server && ./bin/oorangadi` (export `.env` vars first if needed) |
 | `just test` | `go test ./...` |

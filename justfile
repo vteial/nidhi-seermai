@@ -56,8 +56,9 @@ setup:
 
     if command -v gh >/dev/null 2>&1; then
         echo "gh: ok ($(gh --version | head -n 1))"
-        if ! gh auth status 2>&1 | grep -q "account vteial"; then
-            echo "WARN: gh is not signed in as vteial (checked via 'gh auth status')"
+        active_gh="$(gh api user --jq .login 2>/dev/null || true)"
+        if [ "$active_gh" != "vteial" ]; then
+            echo "WARN: active gh account is '${active_gh:-unknown}', expected vteial (gh auth switch --user vteial)"
         fi
     else
         echo "gh: MISSING (brew install gh)"
