@@ -14,7 +14,7 @@
 
 ## 2. Styling: Pico CSS
 
-- **Pico CSS v2.1.x**, the regular (not classless) minified file, vendored at `internal/web/static/pico.min.css`. Record the exact version and the MIT license text beside it (`internal/web/static/PICO-LICENSE`). No CDN, no runtime network.
+- **Pico CSS v2.1.x**, the regular (not classless) minified file in the **jade** color theme (Pico's precompiled `pico.jade.min.css`), vendored at `internal/web/static/pico.min.css`. Record the exact version and the MIT license text beside it (`internal/web/static/PICO-LICENSE`). No CDN, no runtime network.
 - **`internal/web/static/app.css`**: the only project stylesheet. It overrides Pico CSS variables (`--pico-*`) and adds the few app-specific rules below. No other CSS framework or utility library.
 - **htmx**: vendored single file `internal/web/static/htmx.min.js`, pinned version recorded beside it.
 - **Icons:** none in V1. Use text labels. An inline SVG may be added for the theme toggle only.
@@ -28,7 +28,7 @@
 
 - Automatic light/dark from `prefers-color-scheme` (Pico's default behaviour).
 - Manual override: a three-state toggle (Auto, Light, Dark) in **More**. It sets `data-theme` on `<html>` from `localStorage` (`oorangadi.theme`). A tiny inline script in `<head>` applies it before first paint to avoid a flash. No other client-side JS in V1 except htmx.
-- One accent color, set through `--pico-primary` family variables in `app.css`. The owner picks it at review (default: a calm teal; see open questions).
+- One accent color, set through `--pico-primary` family variables in `app.css`. Decided: **jade** (Pico's green-teal palette), which also suits a money app. Pico has no palette named teal; jade and cyan are the nearest.
 - Contrast of at least 4.5:1 for body text in both themes.
 
 ## 4. Layout
@@ -152,7 +152,7 @@ Each row links to the Ledger filtered to that category and month.
 - **Strings never in Go or template code.** The one exception is invented test fixtures.
 - **Parser keywords** (`cash`, `card`, `upi`, category names the user types) are data, not UI strings, and are not translated. The mini-syntax tokens `#`, `^`, `@` are language-independent.
 - **Plurals and parameters:** keep messages as full sentences with named placeholders. Do not concatenate fragments. Tamil word order differs from English.
-- **Numbers and dates:** the amount formatter (lakh/crore grouping, FR-UI7) is language-independent and uses Western digits in both languages. Month and weekday names come from the message files, not from Go's `time` formatting. (Open question: Tamil numerals. Default: no.)
+- **Numbers and dates:** the amount formatter (lakh/crore grouping, FR-UI7) is language-independent and uses Western digits in both languages. Month and weekday names come from the message files, not from Go's `time` formatting. (Decided: Western digits in both languages.)
 - **Tamil approval (owner gate):** Tamil text is never invented by an agent. The Operator proposes the Tamil for each English string in `docs/product/TAMIL-APPROVAL.md` (key, English, proposed Tamil, status). The owner approves each row as written or edits it. Only approved rows go into `ta.json`, and the Executor copies them verbatim. A script checks `ta.json` against the register.
 - **Font:** vendor **Noto Sans Tamil** (SIL OFL), subsetted to the Tamil block, as `internal/web/static/fonts/`, with its license file. Add it to `--pico-font-family` only when `lang=ta`. English keeps the system font stack. The vendoring is part of M7a.
 - **Layout safety:** Tamil strings are usually longer. Do not set fixed widths on buttons, nav items or labels; let text wrap, and check the phone layout in Tamil during M7a.
@@ -165,9 +165,12 @@ Each row links to the Ledger filtered to that category and month.
 - htmx swaps keep focus sensible: after Save, focus goes to the quick-add box; after Edit, to the first field. Status messages use `role="status"`.
 - Headings are in order, one `<h1>` per page. `lang` attribute follows the active language.
 
-## 8. Open questions for the owner
+## 8. Decisions and open questions
 
-1. **Accent color:** teal (default), indigo, or another? Pico ships 20 color themes; pick one at review.
-2. **Tamil numerals:** keep Western digits in the Tamil UI (default), or use Tamil numerals?
-3. **Tamil scope:** the whole UI including error messages (default), or labels and navigation only?
-4. **Wireframes:** approve, or list changes by section number (for example "5.1: move Receipt below Note").
+Decided by the owner on 2026-12-04:
+1. **Accent color:** jade.
+2. **Tamil numerals:** no. Western digits in both languages.
+3. **Tamil scope:** the whole UI, including error messages, not only labels and navigation.
+
+Still open:
+4. **Wireframes:** approve, or list changes by section number (for example "5.1: move Receipt below Note"). M2b waits for this.
