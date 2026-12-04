@@ -1,0 +1,50 @@
+# AGENTS.md — Oorangadi
+
+Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMENTS.md`. Build order: `docs/process/build-plan.md`. Cross-machine resume state: `RESUME.md`. This file covers how work is done.
+
+## Roles
+
+| Role | Primary | Secondary (break-glass) |
+| --- | --- | --- |
+| **Owner** (Agni Eialarasu) | decides scope, holds the merge gate, tags releases | — |
+| **Operator** | Kiro Crew | Kiro Cloud / Kiro Web |
+| **Executor** | Antigravity Cloud | Antigravity IDE, Kiro IDE, Kiro Web |
+
+- The Operator writes the spec slice and brief for each item, reviews PRs, and records decisions. It never merges, never pushes `main` for code, never tags.
+- The Executor builds one milestone per PR against the spec. It never re-scopes and never edits the spec in a feature PR.
+- Secondary surfaces are used only when the primary is unavailable. All state lives in git; no surface carries memory the repo lacks.
+- `gh` must be signed in as `vteial` in every environment.
+
+## Process
+
+- One item = one branch = one PR. Branches: `feat/<id>-<slug>`, `fix/...`, `docs/...`. Items use ids `OOR-nnn`; milestones are `M0`..`M7` in `docs/process/build-plan.md`.
+- Briefs live in chat, never in the repo. A brief names the spec sections, the Definition of Done and the files the PR may touch.
+- Push by explicit branch name. Never force-push over another agent's work; fetch and rebase.
+- Review: the Operator runs the gates in a clean worktree and gives a verdict in chat: `READY` or a numbered fix list. No PR comments under the owner's account unless asked.
+- UI changes need the owner's local check (`just run`); reply "all fine" or the item number. Passing tests do not replace a human look at the rendered page.
+- The owner merges in the browser (squash). Delete a branch only after `gh pr view <n>` reads `MERGED`.
+- Tick the milestone in `docs/process/build-plan.md` inside the same PR that completes it. There is no tidy PR.
+- Docs-only changes may go straight to `main` by the owner, provided no open PR owns the file.
+- While a release tag is pending, nothing merges to `main`.
+
+## Gates (same as CI)
+
+`just gates` = `gofmt` check, `go vet ./...`, `go test ./...`, `go build ./cmd/server`. CI runs `just gates` and nothing else. Environments without `just` run the four commands directly. Go 1.22+ is required; the Executor verifies the toolchain first and reports if it is missing.
+
+## Invariants
+
+- Money is an integer count of paise (`amount_minor`). No floats anywhere in the money path.
+- The parser only proposes. Only deterministic server code, after the user's Save, writes to the DB.
+- Every ledger and category query is scoped by `account`.
+- The app works with `AI_MODE=none`.
+- `rules` mode is offline: no network calls.
+- V1 UI is server-rendered Go templates + htmx. No JS build step, no `node_modules`.
+- The spec changes only in a docs PR approved by the owner, with a new decision in §11.
+
+## Public repo hygiene
+
+This repo is public. Never commit: `pb_data/`, `.env*` (except `.env.example`), real receipts, real expense data, exported CSVs or backup zips, admin credentials, API keys. Test fixtures use invented data. Run a secrets check on any PR that adds config or fixtures.
+
+## Branch protection
+
+Enable a GitHub ruleset on `main` once the repo is public: require a PR, require the `gates` check, block force-push and deletion. Until then, "never push `main`" in this file is the only guard.

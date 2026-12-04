@@ -64,6 +64,6 @@ Next step: build planning / executor handoff.
 
 ## Notes for whoever resumes
 
-- The authoritative detail is in [`docs/V1-REQUIREMENTS.md`](docs/V1-REQUIREMENTS.md); this file is the executive summary + open list.
+- The authoritative detail is in [`docs/product/V1-REQUIREMENTS.md`](docs/product/V1-REQUIREMENTS.md); this file is the executive summary + open list.
 - No code yet. Requirements-first by the Director's standing preference.
 - Origin history: drafted on the MacBook under `~/.kiro/crew/workspace/expense-tracker/`, moved into this git repo on 2026-10-30 for cross-machine portability.
