@@ -30,6 +30,26 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 ## Gates (same as CI)
 
 `just gates` = `gofmt` check, `go vet ./...`, `go test ./...`, `go build ./cmd/server`. CI runs `just gates` and nothing else. Environments without `just` run the four commands directly. Go 1.22+ is required; the Executor verifies the toolchain first and reports if it is missing.
+`just validate` = `gates` + hygiene checks (no tracked `pb_data/`, `bin/`, or `.env*` other than `.env.example`; `go mod verify`; `.invalid` TLD for test/fixture emails).
+
+### Environments without `just`
+
+| Recipe | Underlying command(s) |
+| --- | --- |
+| `just setup` | Verify `go`, `git`, `gh` (`gh auth status`); `cp -n .env.example .env`; `go mod download` |
+| `just build` | `go build -o bin/oorangadi ./cmd/server` |
+| `just run` | `go build -o bin/oorangadi ./cmd/server && ./bin/oorangadi` (export `.env` vars first if needed) |
+| `just test` | `go test ./...` |
+| `just fmt` | `gofmt -w .` |
+| `just fmt-check` | `test -z "$(gofmt -l .)"` |
+| `just vet` | `go vet ./...` |
+| `just tidy` | `go mod tidy` |
+| `just gates` | `test -z "$(gofmt -l .)" && go vet ./... && go test ./... && go build ./cmd/server` |
+| `just validate` | Run `gates`, then check `git ls-files pb_data bin` and tracked `.env*` (except `.env.example`) are empty, run `go mod verify`, and verify emails in `.env.example` / tests / fixtures use `.invalid` |
+| `just smoke` | Build `./bin/oorangadi`, start with `PORT=8099 BIND=127.0.0.1 PB_DATA_DIR=$(mktemp -d)` and fake `.invalid` creds, curl `/healthz` for HTTP 200, then stop process and remove temp dir |
+| `just vuln` | `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` |
+| `just reset-data` | Confirm and run `rm -rf ./pb_data` from repo root |
+| `just clean` | `rm -rf bin` |
 
 ## Invariants
 
