@@ -9,7 +9,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - `justfile` (`build`, `run`, `test`, `gates`), `.github/workflows/ci.yml` running `just gates`, `.env.example`, README run steps.
 - **Done when:** the binary starts at `127.0.0.1:8090`, `/healthz` returns 200, CI is green.
 
-### [ ] M1 — Data and auth
+### [x] M1 — Data and auth
 - Collections: `accounts`, `categories`, `ledger_entries` (§5), including `payment_method` and `deleted_at`.
 - Schema in Go migrations. Idempotent first-run seed: one `personal` account, the local user (from `USER_EMAIL`/`USER_PASSWORD`, linked via `users.account`), the PocketBase superuser (from `ADMIN_*`), 10 categories (FR-6).
 - Signups off, API rules scoped to the account (FR-18, FR-19, FR-20). Backend only: the login page, session cookie and route guard (FR-21) are in M2b.

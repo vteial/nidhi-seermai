@@ -6,8 +6,10 @@ import (
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/vteial/oorangadi/internal/config"
 	"github.com/vteial/oorangadi/internal/server"
+	_ "github.com/vteial/oorangadi/migrations"
 )
 
 func main() {
@@ -25,6 +27,10 @@ func main() {
 	app := pocketbase.NewWithConfig(pocketbase.Config{
 		DefaultDataDir:  cfg.PBDataDir,
 		HideStartBanner: true,
+	})
+
+	migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{
+		Automigrate: false,
 	})
 
 	_ = server.Register(app, cfg, logger)
