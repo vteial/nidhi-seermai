@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/vteial/oorangadi/internal/config"
+	"github.com/vteial/oorangadi/internal/seed"
 	"github.com/vteial/oorangadi/internal/web"
 )
 
@@ -27,13 +29,21 @@ func DefaultAssets() Assets {
 	}
 }
 
-// Register attaches M0 hooks, middleware, and HTTP routes to the PocketBase app.
+// Register attaches hooks, startup seeding, middleware, and HTTP routes to the PocketBase app.
 func Register(app core.App, cfg config.Config, logger *slog.Logger) Assets {
 	assets := DefaultAssets()
 
+	registerRecordHooks(app)
+
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		// Disable PocketBase's interactive browser-launch installer; M1 handles admin bootstrap.
+		// Keep PocketBase's interactive browser-launch installer disabled:
+		// superuser bootstrap is handled directly by seed.Run (from ADMIN_EMAIL/ADMIN_PASSWORD)
+		// without printing auth token URLs to stdout.
 		se.InstallerFunc = nil
+
+		if err := seed.Run(se.App, cfg, logger); err != nil {
+			return err
+		}
 
 		addr := cfg.Addr()
 		if se.Server != nil && se.Server.Addr != "" {
@@ -57,6 +67,33 @@ func Register(app core.App, cfg config.Config, logger *slog.Logger) Assets {
 	})
 
 	return assets
+}
+
+func registerRecordHooks(app core.App) {
+	// FR-6 / Decision 22: the seeded "Other" category can be neither renamed nor archived.
+	app.OnRecordUpdate("categories").BindFunc(func(e *core.RecordEvent) error {
+		orig := e.Record.Original()
+		if strings.EqualFold(orig.GetString("name"), seed.OtherCategoryName) {
+			if e.Record.GetString("name") != orig.GetString("name") {
+				return router.NewBadRequestError(`the "Other" category cannot be renamed`, nil)
+			}
+			if e.Record.GetBool("archived") {
+				return router.NewBadRequestError(`the "Other" category cannot be archived`, nil)
+			}
+		}
+		return e.Next()
+	})
+
+	// Apply schema defaults for ledger_entries on create.
+	app.OnRecordCreate("ledger_entries").BindFunc(func(e *core.RecordEvent) error {
+		if e.Record.GetString("currency") == "" {
+			e.Record.Set("currency", "INR")
+		}
+		if e.Record.GetString("source") == "" {
+			e.Record.Set("source", "manual")
+		}
+		return e.Next()
+	})
 }
 
 func handleHealthz(e *core.RequestEvent) error {

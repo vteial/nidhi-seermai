@@ -42,16 +42,23 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.AIMode != "rules" {
 		t.Errorf("AIMode = %q, want %q", cfg.AIMode, "rules")
 	}
+	if cfg.AdminEmail != "" || cfg.AdminPassword != "" || cfg.UserEmail != "" || cfg.UserPassword != "" {
+		t.Errorf("expected credential fields to default to empty strings")
+	}
 }
 
 func TestLoadOverrides(t *testing.T) {
 	env := map[string]string{
-		"PORT":        "8091",
-		"BIND":        "0.0.0.0",
-		"PB_DATA_DIR": "/var/lib/oorangadi/pb_data",
-		"AUTH_MODE":   "multi",
-		"APP_TZ":      "UTC",
-		"AI_MODE":     "none",
+		"PORT":           "8091",
+		"BIND":           "0.0.0.0",
+		"PB_DATA_DIR":    "/var/lib/oorangadi/pb_data",
+		"AUTH_MODE":      "multi",
+		"APP_TZ":         "UTC",
+		"AI_MODE":        "none",
+		"ADMIN_EMAIL":    "  admin@example.invalid  ",
+		"ADMIN_PASSWORD": "  admin-pass-123  ",
+		"USER_EMAIL":     "  user@example.invalid  ",
+		"USER_PASSWORD":  "  user-pass-123  ",
 	}
 
 	cfg, err := LoadFrom(mapLookup(env))
@@ -83,6 +90,18 @@ func TestLoadOverrides(t *testing.T) {
 	if cfg.AIMode != "none" {
 		t.Errorf("AIMode = %q, want %q", cfg.AIMode, "none")
 	}
+	if cfg.AdminEmail != "admin@example.invalid" {
+		t.Errorf("AdminEmail = %q, want %q", cfg.AdminEmail, "admin@example.invalid")
+	}
+	if cfg.AdminPassword != "admin-pass-123" {
+		t.Errorf("AdminPassword mismatch after trimming")
+	}
+	if cfg.UserEmail != "user@example.invalid" {
+		t.Errorf("UserEmail = %q, want %q", cfg.UserEmail, "user@example.invalid")
+	}
+	if cfg.UserPassword != "user-pass-123" {
+		t.Errorf("UserPassword mismatch after trimming")
+	}
 }
 
 func TestLoadValidAIModes(t *testing.T) {
@@ -101,9 +120,10 @@ func TestLoadValidAIModes(t *testing.T) {
 
 func TestLoadValidationErrors(t *testing.T) {
 	tests := []struct {
-		name    string
-		env     map[string]string
-		wantSub string
+		name      string
+		env       map[string]string
+		wantSub   string
+		forbidSub string
 	}{
 		{
 			name:    "invalid AI_MODE",
@@ -135,6 +155,33 @@ func TestLoadValidationErrors(t *testing.T) {
 			env:     map[string]string{"PORT": "70000"},
 			wantSub: "PORT",
 		},
+		{
+			name:    "invalid ADMIN_EMAIL",
+			env:     map[string]string{"ADMIN_EMAIL": "not-an-email"},
+			wantSub: "ADMIN_EMAIL",
+		},
+		{
+			name:    "display name in ADMIN_EMAIL",
+			env:     map[string]string{"ADMIN_EMAIL": "Admin <admin@example.invalid>"},
+			wantSub: "ADMIN_EMAIL",
+		},
+		{
+			name:    "dotless domain in USER_EMAIL",
+			env:     map[string]string{"USER_EMAIL": "user@localhost"},
+			wantSub: "USER_EMAIL",
+		},
+		{
+			name:      "short ADMIN_PASSWORD",
+			env:       map[string]string{"ADMIN_PASSWORD": "short7!"},
+			wantSub:   "ADMIN_PASSWORD",
+			forbidSub: "short7!",
+		},
+		{
+			name:      "short USER_PASSWORD",
+			env:       map[string]string{"USER_PASSWORD": "abc123"},
+			wantSub:   "USER_PASSWORD",
+			forbidSub: "abc123",
+		},
 	}
 
 	for _, tc := range tests {
@@ -145,6 +192,9 @@ func TestLoadValidationErrors(t *testing.T) {
 			}
 			if !strings.Contains(err.Error(), tc.wantSub) {
 				t.Errorf("error %q does not mention %q", err.Error(), tc.wantSub)
+			}
+			if tc.forbidSub != "" && strings.Contains(err.Error(), tc.forbidSub) {
+				t.Errorf("error %q leaked sensitive value %q", err.Error(), tc.forbidSub)
 			}
 		})
 	}
@@ -157,6 +207,10 @@ func TestLoadFromProcessEnv(t *testing.T) {
 	t.Setenv("AUTH_MODE", "single")
 	t.Setenv("APP_TZ", "Asia/Kolkata")
 	t.Setenv("AI_MODE", "rules")
+	t.Setenv("ADMIN_EMAIL", "admin@example.invalid")
+	t.Setenv("ADMIN_PASSWORD", "test-admin-pass")
+	t.Setenv("USER_EMAIL", "user@example.invalid")
+	t.Setenv("USER_PASSWORD", "test-user-pass")
 
 	cfg, err := Load()
 	if err != nil {
@@ -167,5 +221,11 @@ func TestLoadFromProcessEnv(t *testing.T) {
 	}
 	if cfg.PBDataDir != "./custom_data" {
 		t.Errorf("PBDataDir = %q, want %q", cfg.PBDataDir, "./custom_data")
+	}
+	if cfg.AdminEmail != "admin@example.invalid" {
+		t.Errorf("AdminEmail = %q, want %q", cfg.AdminEmail, "admin@example.invalid")
+	}
+	if cfg.UserEmail != "user@example.invalid" {
+		t.Errorf("UserEmail = %q, want %q", cfg.UserEmail, "user@example.invalid")
 	}
 }

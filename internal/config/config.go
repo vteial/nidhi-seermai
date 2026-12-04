@@ -3,21 +3,24 @@ package config
 import (
 	"fmt"
 	"net"
+	"net/mail"
 	"os"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 	_ "time/tzdata"
+	"unicode/utf8"
 )
 
 const (
-	DefaultPort      = 8090
-	DefaultBind      = "127.0.0.1"
-	DefaultPBDataDir = "./pb_data"
-	DefaultAuthMode  = "single"
-	DefaultAppTZ     = "Asia/Kolkata"
-	DefaultAIMode    = "rules"
+	DefaultPort       = 8090
+	DefaultBind       = "127.0.0.1"
+	DefaultPBDataDir  = "./pb_data"
+	DefaultAuthMode   = "single"
+	DefaultAppTZ      = "Asia/Kolkata"
+	DefaultAIMode     = "rules"
+	MinPasswordLength = 8
 )
 
 var (
@@ -27,13 +30,17 @@ var (
 
 // Config holds runtime configuration loaded from environment variables.
 type Config struct {
-	Port      int
-	Bind      string
-	PBDataDir string
-	AuthMode  string
-	AppTZ     string
-	Location  *time.Location
-	AIMode    string
+	Port          int
+	Bind          string
+	PBDataDir     string
+	AuthMode      string
+	AppTZ         string
+	Location      *time.Location
+	AIMode        string
+	AdminEmail    string
+	AdminPassword string
+	UserEmail     string
+	UserPassword  string
 }
 
 // Addr returns the host:port TCP address to bind the HTTP server to.
@@ -96,7 +103,51 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 		return Config{}, fmt.Errorf("invalid AI_MODE %q: must be one of %s", cfg.AIMode, strings.Join(validAIModes, ", "))
 	}
 
+	if v, ok := lookupTrimmed(lookup, "ADMIN_EMAIL"); ok {
+		if err := validateEmail(v); err != nil {
+			return Config{}, fmt.Errorf("invalid ADMIN_EMAIL %q: %w", v, err)
+		}
+		cfg.AdminEmail = v
+	}
+
+	if v, ok := lookupTrimmed(lookup, "ADMIN_PASSWORD"); ok {
+		if utf8.RuneCountInString(v) < MinPasswordLength {
+			return Config{}, fmt.Errorf("invalid ADMIN_PASSWORD: must be at least %d characters", MinPasswordLength)
+		}
+		cfg.AdminPassword = v
+	}
+
+	if v, ok := lookupTrimmed(lookup, "USER_EMAIL"); ok {
+		if err := validateEmail(v); err != nil {
+			return Config{}, fmt.Errorf("invalid USER_EMAIL %q: %w", v, err)
+		}
+		cfg.UserEmail = v
+	}
+
+	if v, ok := lookupTrimmed(lookup, "USER_PASSWORD"); ok {
+		if utf8.RuneCountInString(v) < MinPasswordLength {
+			return Config{}, fmt.Errorf("invalid USER_PASSWORD: must be at least %d characters", MinPasswordLength)
+		}
+		cfg.UserPassword = v
+	}
+
 	return cfg, nil
+}
+
+func validateEmail(s string) error {
+	addr, err := mail.ParseAddress(s)
+	if err != nil || addr.Address != s {
+		return fmt.Errorf("must be a valid email address")
+	}
+	at := strings.LastIndexByte(addr.Address, '@')
+	if at <= 0 || at >= len(addr.Address)-1 {
+		return fmt.Errorf("must be a valid email address")
+	}
+	domain := addr.Address[at+1:]
+	if !strings.Contains(domain, ".") || strings.HasPrefix(domain, ".") || strings.HasSuffix(domain, ".") {
+		return fmt.Errorf("must be a valid email address")
+	}
+	return nil
 }
 
 func lookupTrimmed(lookup func(string) (string, bool), key string) (string, bool) {

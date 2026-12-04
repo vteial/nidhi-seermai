@@ -27,9 +27,15 @@ Planning. V1 requirements drafted; locked decisions in the spec's §11, open bra
 
 ### Start the server
 
-Copy `.env.example` or export any overrides you want (`PORT`, `BIND`, `PB_DATA_DIR`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`), then run:
+Copy `.env.example` or export any overrides you want (`PORT`, `BIND`, `PB_DATA_DIR`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`).
+
+On first run against a fresh `PB_DATA_DIR`, set the bootstrap credentials so Oorangadi creates the PocketBase superuser (for `/_/`) and the separate app user (linked to the seeded `Personal` account and 10 default categories). Once created, these variables are ignored on subsequent starts:
 
 ```sh
+export ADMIN_EMAIL="admin@example.invalid"
+export ADMIN_PASSWORD="change-me-admin-pass"
+export USER_EMAIL="user@example.invalid"
+export USER_PASSWORD="change-me-user-pass"
 just run
 ```
 
