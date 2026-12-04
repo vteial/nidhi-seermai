@@ -1,0 +1,27 @@
+{{ define "nav" -}}
+<header class="app-header">
+  <nav aria-label="{{ T "nav.aria_label" }}">
+    <ul class="app-brand">
+      <li><a href="/add"><strong>{{ T "app.name" }}</strong></a></li>
+    </ul>
+    <ul>
+      <li><a href="/add"{{ if eq .ActiveNav "add" }} aria-current="page"{{ end }}>{{ T "nav.add" }}</a></li>
+      <li><a href="/ledger"{{ if eq .ActiveNav "ledger" }} aria-current="page"{{ end }}>{{ T "nav.ledger" }}</a></li>
+      <li><a href="/summary"{{ if eq .ActiveNav "summary" }} aria-current="page"{{ end }}>{{ T "nav.summary" }}</a></li>
+      <li>
+        <details class="dropdown">
+          <summary role="button" class="secondary outline">{{ T "nav.more" }}</summary>
+          <ul dir="rtl">
+            <li><a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }}>{{ T "nav.settings" }}</a></li>
+            <li>
+              <form method="post" action="/logout" class="nav-logout-form">
+                <button type="submit" class="nav-logout-btn">{{ T "nav.sign_out" }}</button>
+              </form>
+            </li>
+          </ul>
+        </details>
+      </li>
+    </ul>
+  </nav>
+</header>
+{{- end }}

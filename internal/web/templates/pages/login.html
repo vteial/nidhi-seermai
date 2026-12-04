@@ -1,0 +1,33 @@
+{{ define "content" -}}
+<article class="login-card">
+  <h1>{{ T "login.heading" }}</h1>
+  {{ if .ErrorKey }}
+  <p class="alert-error" role="alert">{{ T .ErrorKey }}</p>
+  {{ end }}
+  <form method="post" action="/login">
+    {{ if .Next }}
+    <input type="hidden" name="next" value="{{ .Next }}">
+    {{ end }}
+    <label for="email">{{ T "login.email" }}</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      autocomplete="username"
+      required
+      value="{{ .Email }}"{{ if .HasError }}
+      aria-invalid="true"{{ end }}>
+
+    <label for="password">{{ T "login.password" }}</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      required{{ if .HasError }}
+      aria-invalid="true"{{ end }}>
+
+    <button type="submit">{{ T "login.submit" }}</button>
+  </form>
+</article>
+{{- end }}

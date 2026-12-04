@@ -1,0 +1,102 @@
+package ui
+
+import (
+	"bytes"
+	"fmt"
+	"html/template"
+
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/vteial/oorangadi/internal/i18n"
+	"github.com/vteial/oorangadi/internal/web"
+)
+
+// AppVersion is displayed in the footer (rendered through the footer.version i18n key).
+const AppVersion = "v0.1.0-dev"
+
+type pageData struct {
+	Lang      string
+	TitleKey  string
+	ShowNav   bool
+	ActiveNav string
+	Version   string
+	UserEmail string
+
+	// Login page fields
+	Email    string
+	Next     string
+	ErrorKey string
+	HasError bool
+}
+
+type renderer struct {
+	pages  map[string]*template.Template
+	bundle *i18n.Bundle
+}
+
+func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
+	pageFiles := map[string]string{
+		"login":    "templates/pages/login.html",
+		"add":      "templates/pages/add.html",
+		"ledger":   "templates/pages/ledger.html",
+		"summary":  "templates/pages/summary.html",
+		"settings": "templates/pages/settings.html",
+	}
+
+	placeholderFuncs := template.FuncMap{
+		"T": func(key string, _ ...any) string { return key },
+	}
+
+	pages := make(map[string]*template.Template, len(pageFiles))
+	for name, pagePath := range pageFiles {
+		tmpl, err := template.New("layout").Funcs(placeholderFuncs).ParseFS(
+			web.Templates,
+			"templates/layout.html",
+			"templates/partials/*.html",
+			pagePath,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("parse page template %q: %w", name, err)
+		}
+		pages[name] = tmpl
+	}
+
+	return &renderer{
+		pages:  pages,
+		bundle: bundle,
+	}, nil
+}
+
+func (r *renderer) render(e *core.RequestEvent, status int, page string, data pageData) error {
+	base, ok := r.pages[page]
+	if !ok {
+		return fmt.Errorf("unknown page template %q", page)
+	}
+
+	lang := i18n.LangFromRequest(e.Request)
+	tr := r.bundle.Translator(lang)
+
+	data.Lang = tr.Lang()
+	data.Version = AppVersion
+
+	if sess, ok := SessionFromContext(e.Request.Context()); ok && sess.User != nil {
+		data.UserEmail = sess.User.Email()
+	}
+
+	cloned, err := base.Clone()
+	if err != nil {
+		return fmt.Errorf("clone template %q: %w", page, err)
+	}
+	cloned.Funcs(template.FuncMap{
+		"T": tr.T,
+	})
+
+	var buf bytes.Buffer
+	if err := cloned.ExecuteTemplate(&buf, "layout", data); err != nil {
+		return fmt.Errorf("execute template %q: %w", page, err)
+	}
+
+	e.Response.Header().Set("Content-Type", "text/html; charset=utf-8")
+	e.Response.WriteHeader(status)
+	_, err = e.Response.Write(buf.Bytes())
+	return err
+}

@@ -1,0 +1,7 @@
+{{ define "footer" -}}
+<footer class="app-footer muted">
+  <small>
+    {{ T "footer.version" "version" .Version }}{{ if .UserEmail }} — {{ T "footer.signed_in_as" "email" .UserEmail }}{{ end }}
+  </small>
+</footer>
+{{- end }}

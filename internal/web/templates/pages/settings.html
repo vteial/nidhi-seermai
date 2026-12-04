@@ -1,0 +1,36 @@
+{{ define "content" -}}
+<section>
+  <h1>{{ T "settings.heading" }}</h1>
+
+  <article>
+    <h2>{{ T "settings.theme.heading" }}</h2>
+    <fieldset data-theme-control>
+      <legend>{{ T "settings.theme.legend" }}</legend>
+      <div class="theme-options">
+        <label for="theme-auto">
+          <input id="theme-auto" type="radio" name="theme" value="auto" checked>
+          {{ T "settings.theme.auto" }}
+        </label>
+        <label for="theme-light">
+          <input id="theme-light" type="radio" name="theme" value="light">
+          {{ T "settings.theme.light" }}
+        </label>
+        <label for="theme-dark">
+          <input id="theme-dark" type="radio" name="theme" value="dark">
+          {{ T "settings.theme.dark" }}
+        </label>
+      </div>
+    </fieldset>
+    <p class="muted">{{ T "settings.theme.hint" }}</p>
+  </article>
+
+  <article>
+    <h2>{{ T "settings.language.heading" }}</h2>
+    <label for="settings-lang">{{ T "settings.language.label" }}</label>
+    <select id="settings-lang" name="lang" disabled>
+      <option value="en" selected>{{ T "settings.language.en" }}</option>
+    </select>
+    <p class="muted">{{ T "settings.language.hint" }}</p>
+  </article>
+</section>
+{{- end }}

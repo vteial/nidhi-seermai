@@ -1,0 +1,24 @@
+{{ define "layout" -}}
+<!doctype html>
+<html lang="{{ .Lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+  <link rel="icon" href="data:,">
+  <title>{{ T .TitleKey }}</title>
+  <link rel="stylesheet" href="/static/pico.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/theme-init.js"></script>
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  {{ if .ShowNav }}{{ template "nav" . }}{{ end }}
+  <main class="app-main">
+    {{ template "content" . }}
+  </main>
+  {{ template "footer" . }}
+</body>
+</html>
+{{- end }}
