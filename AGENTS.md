@@ -1,6 +1,6 @@
 # AGENTS.md — Oorangadi
 
-Entry point for agents and humans. Product contract: `docs/V1-REQUIREMENTS.md`. Build order: `docs/BUILD-PLAN.md`. Cross-machine resume state: `RESUME.md`. This file covers how work is done.
+Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMENTS.md`. Build order: `docs/process/build-plan.md`. Cross-machine resume state: `RESUME.md`. This file covers how work is done.
 
 ## Roles
 
@@ -17,13 +17,13 @@ Entry point for agents and humans. Product contract: `docs/V1-REQUIREMENTS.md`. 
 
 ## Process
 
-- One item = one branch = one PR. Branches: `feat/<id>-<slug>`, `fix/...`, `docs/...`. Items use ids `OOR-nnn`; milestones are `M0`..`M7` in `docs/BUILD-PLAN.md`.
+- One item = one branch = one PR. Branches: `feat/<id>-<slug>`, `fix/...`, `docs/...`. Items use ids `OOR-nnn`; milestones are `M0`..`M7` in `docs/process/build-plan.md`.
 - Briefs live in chat, never in the repo. A brief names the spec sections, the Definition of Done and the files the PR may touch.
 - Push by explicit branch name. Never force-push over another agent's work; fetch and rebase.
 - Review: the Operator runs the gates in a clean worktree and gives a verdict in chat: `READY` or a numbered fix list. No PR comments under the owner's account unless asked.
 - UI changes need the owner's local check (`just run`); reply "all fine" or the item number. Passing tests do not replace a human look at the rendered page.
 - The owner merges in the browser (squash). Delete a branch only after `gh pr view <n>` reads `MERGED`.
-- Tick the milestone in `docs/BUILD-PLAN.md` inside the same PR that completes it. There is no tidy PR.
+- Tick the milestone in `docs/process/build-plan.md` inside the same PR that completes it. There is no tidy PR.
 - Docs-only changes may go straight to `main` by the owner, provided no open PR owns the file.
 - While a release tag is pending, nothing merges to `main`.
 

@@ -10,7 +10,8 @@ A handy, local-first money/stock app that grows into a sellable small-shop manag
 
 | What | Where |
 |------|-------|
-| **V1 requirements (authoritative spec)** | [`docs/V1-REQUIREMENTS.md`](docs/V1-REQUIREMENTS.md) |
+| **V1 requirements (authoritative spec)** | [`docs/product/V1-REQUIREMENTS.md`](docs/product/V1-REQUIREMENTS.md) |
+| **All docs (grouped by purpose)** | [`docs/README.md`](docs/README.md) |
 | **Session / decision state (resume here)** | [`RESUME.md`](RESUME.md) |
 
 ## Status

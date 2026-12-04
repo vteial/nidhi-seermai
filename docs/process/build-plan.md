@@ -1,6 +1,6 @@
 # Oorangadi V1 — Build Plan
 
-Source of truth for requirements: `docs/V1-REQUIREMENTS.md`. Process: `AGENTS.md`. One milestone = one PR; tick the box in that PR.
+Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `AGENTS.md`. One milestone = one PR; tick the box in that PR.
 
 ## Milestones
 

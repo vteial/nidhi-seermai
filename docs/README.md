@@ -1,0 +1,43 @@
+[← Back to Root](../README.md)
+
+# Oorangadi — Documentation Index
+
+All project documentation, **grouped by purpose**. Start here, then jump to what you need.
+
+> **Stage:** requirements-first, pre-code. The authoritative artifact right now is the V1
+> requirements spec under `product/`. The other groups are scaffolded for the standard
+> layout and fill in as the project moves through design → build.
+
+---
+
+## 📦 product/ — what we're building
+| Doc | Purpose |
+|-----|---------|
+| [product/V1-REQUIREMENTS.md](product/V1-REQUIREMENTS.md) | **The authoritative V1 spec.** Full functional + non-functional requirements, data model, roadmap seams. Decisions locked in §11. **Start here.** |
+
+## 🏗️ architecture/ — the technical *how*
+| Doc | Purpose |
+|-----|---------|
+| _(to come)_ | Technical architecture, data-model detail, API contract — extracted from the spec when build starts. |
+
+## 🧭 decisions/ — the *why* (ADR narrative)
+| Doc | Purpose |
+|-----|---------|
+| [decisions/decision-log.md](decisions/decision-log.md) | Append-only ADR narrative (problem → options → decision → outcome). The terse signed-off list lives in the spec's §11; this is the reasoning behind the non-obvious ones. |
+
+## 🛠️ process/ — how we build & ship
+| Doc | Purpose |
+|-----|---------|
+| [process/backlog.md](process/backlog.md) | Candidate/future work + explicitly-deferred (non-V1) items + future versions + tooling evaluations. |
+| [process/build-plan.md](process/build-plan.md) | The V1 milestone plan (M0 to M7) with Definitions of Done and sequencing. Ticked inside each milestone's PR. |
+| [AGENTS.md](../AGENTS.md) | Roles, process, gates and invariants for agents and humans (repo root). |
+| [RESUME.md](../RESUME.md) | Cross-machine session/decision state — the "resume here" pointer (repo root). |
+
+## 🔬 research/ — exploratory notes
+| Doc | Purpose |
+|-----|---------|
+| _(to come)_ | Spikes, prototypes, comparisons captured during build. |
+
+---
+
+**Related (repo root):** [`README.md`](../README.md) (project overview) · [`RESUME.md`](../RESUME.md) (decision state).
