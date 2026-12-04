@@ -14,6 +14,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | Doc | Purpose |
 |-----|---------|
 | [product/V1-REQUIREMENTS.md](product/V1-REQUIREMENTS.md) | **The authoritative V1 spec.** Full functional + non-functional requirements, data model, roadmap seams. Decisions locked in §11. **Start here.** |
+| [product/UI-DESIGN.md](product/UI-DESIGN.md) | V1 UI design: Pico CSS, theme, layout, wireframes, i18n (English first, Tamil last). |
 
 ## 🏗️ architecture/ — the technical *how*
 | Doc | Purpose |

@@ -20,8 +20,10 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** a table-driven test suite passes, including rejection of negative, zero and more than 2 decimals.
 
 ### [ ] M2b — Expense CRUD UI
+- App shell and styling per `docs/product/UI-DESIGN.md`: vendored Pico CSS, `app.css`, vendored htmx, top nav, theme toggle (FR-UI9, FR-UI10).
+- i18n layer from the first template: `internal/i18n`, `en.json`, `T` template function, missing-key test (FR-UI8). No hard-coded UI strings.
 - Form, create, edit, soft-delete (FR-1..5, FR-S1), list at 25/page with "Load more", month and category filter (FR-9, FR-10).
-- **Done when:** the owner's local check passes; money is stored as paise.
+- **Done when:** the owner's local check passes in light and dark themes and on a phone-width window; money is stored as paise; the i18n test passes.
 - **Depends on:** M1, M2a.
 
 ### [ ] M3 — Summary and trash
@@ -44,16 +46,22 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** export then import round-trips with no diff (tested).
 - **Depends on:** M2b, M5.
 
+### [ ] M7a — Tamil UI
+- Operator drafts `docs/product/TAMIL-APPROVAL.md` (key, English, proposed Tamil, status). The owner approves each row as written or edits it. Only approved rows enter `ta.json`, copied verbatim (checked by script).
+- Language setting (cookie `lang`), `<html lang>`, vendored Noto Sans Tamil subset used when `lang=ta`, layout check at phone width in Tamil.
+- **Done when:** `ta.json` has every `en.json` key and matches the approval register; the owner's local check in Tamil passes.
+- **Depends on:** M2b..M6 (all UI strings exist).
+
 ### [ ] M7 — Hardening and release
 - CSRF, secure cookies, first-run empty state, category management UI (FR-7), `launchd` doc, backup/restore runbook, binary under 40 MB.
 - **Done when:** NFR-1..10 are each checked off in the PR description, and `git tag v1.0.0` is made by the owner.
-- **Depends on:** all.
+- **Depends on:** all, including M7a.
 
 ## Sequencing
 
 ```
 M0 -> M1 -> M2a -> M2b -> +-- M3 --+
-                          +-- M4 --+-> M6 -> M7
+                          +-- M4 --+-> M6 -> M7a -> M7
                           +-- M5 --+
 ```
 
