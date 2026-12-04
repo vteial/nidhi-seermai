@@ -17,3 +17,43 @@ A handy, local-first money/stock app that grows into a sellable small-shop manag
 ## Status
 
 Planning. V1 requirements drafted; locked decisions in the spec's §11, open brainstorm items in §12. No code yet.
+
+## Run locally
+
+### Prerequisites
+
+- Go 1.22+ (matches the version declared in `go.mod`)
+- [`just`](https://github.com/casey/just) (optional; every recipe can also be run as plain Go commands)
+
+### Start the server
+
+Copy `.env.example` or export any overrides you want (`PORT`, `BIND`, `PB_DATA_DIR`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`), then run:
+
+```sh
+just run
+```
+
+Without `just`:
+
+```sh
+go build -o bin/oorangadi ./cmd/server
+./bin/oorangadi
+```
+
+Open `http://127.0.0.1:8090/healthz` (or run `curl -s -i http://127.0.0.1:8090/healthz`) to verify the server responds with `200 OK` and `{"status":"ok"}`.
+
+### Run the gates
+
+```sh
+just gates
+```
+
+Without `just`, run the four commands directly in order:
+
+```sh
+test -z "$(gofmt -l .)"
+go vet ./...
+go test ./...
+go build ./cmd/server
+```
+

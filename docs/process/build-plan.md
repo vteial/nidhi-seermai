@@ -4,7 +4,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 
 ## Milestones
 
-### [ ] M0 — Skeleton
+### [x] M0 — Skeleton
 - Go module, PocketBase as a framework, `embed.FS`, env config (§6), `GET /healthz`.
 - `justfile` (`build`, `run`, `test`, `gates`), `.github/workflows/ci.yml` running `just gates`, `.env.example`, README run steps.
 - **Done when:** the binary starts at `127.0.0.1:8090`, `/healthz` returns 200, CI is green.
