@@ -362,7 +362,7 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 18. **UI language** = English first; **Tamil UI is the last V1 step** (milestone M7a). Every string goes through the message table from the first template (FR-UI8); Tamil text is owner-approved, never invented. ✅
 19. **CSS** = **Pico CSS v2.1.x**, vendored, plus one `app.css`; no CDN, no build step, no other framework (FR-UI9). ✅
 20. **Theme** = automatic light/dark from the OS with a manual Auto/Light/Dark override stored in `localStorage` (FR-UI9). ✅
-21. **Layout** = mobile-first, one centered column, top nav Add / Ledger / Summary / More; details and wireframes in `UI-DESIGN.md` (FR-UI10). Accent color, Tamil numerals and Tamil scope are open at review. ✅
+21. **Layout** = mobile-first, one centered column, top nav Add / Ledger / Summary / More; details and wireframes in `UI-DESIGN.md` (FR-UI10). Accent color = jade (Pico theme); Western digits in both languages; Tamil covers the whole UI including errors. Wireframe approval pending. ✅
 
 ---
 
