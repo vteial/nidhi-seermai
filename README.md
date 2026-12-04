@@ -22,44 +22,35 @@ Planning. V1 requirements drafted; locked decisions in the spec's §11, open bra
 
 ### Prerequisites
 
-- Go 1.22+ (matches the version declared in `go.mod`)
-- [`just`](https://github.com/casey/just) (optional; every recipe can also be run as plain Go commands)
+- Go (at least the version declared in `go.mod`)
+- [`just`](https://github.com/casey/just) (optional; see `AGENTS.md` for plain commands without `just`)
 
-### Start the server
+### Quickstart
 
-Copy `.env.example` or export any overrides you want (`PORT`, `BIND`, `PB_DATA_DIR`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`).
+1. Check dependencies, create `.env` from `.env.example`, and download Go modules:
 
-On first run against a fresh `PB_DATA_DIR`, set the bootstrap credentials so Oorangadi creates the PocketBase superuser (for `/_/`) and the separate app user (linked to the seeded `Personal` account and 10 default categories). Once created, these variables are ignored on subsequent starts:
+   ```sh
+   just setup
+   ```
 
-```sh
-export ADMIN_EMAIL="admin@example.invalid"
-export ADMIN_PASSWORD="change-me-admin-pass"
-export USER_EMAIL="user@example.invalid"
-export USER_PASSWORD="change-me-user-pass"
-just run
-```
+2. Edit `.env` to set your local first-run credentials (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD`) and any overrides (`PORT`, `BIND`, `PB_DATA_DIR`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`). Once the superuser and app user exist, credential vars are ignored on subsequent starts.
 
-Without `just`:
+3. Run all gates and hygiene checks:
 
-```sh
-go build -o bin/oorangadi ./cmd/server
-./bin/oorangadi
-```
+   ```sh
+   just validate
+   ```
 
-Open `http://127.0.0.1:8090/healthz` (or run `curl -s -i http://127.0.0.1:8090/healthz`) to verify the server responds with `200 OK` and `{"status":"ok"}`.
+4. Build and start the server (`.env` is loaded automatically):
 
-### Run the gates
+   ```sh
+   just run
+   ```
 
-```sh
-just gates
-```
+5. Open `http://127.0.0.1:8090/healthz` (or run `curl -s -i http://127.0.0.1:8090/healthz`) to confirm `200 OK` and `{"status":"ok"}`.
 
-Without `just`, run the four commands directly in order:
+6. Run an isolated end-to-end smoke check on a spare port (`8099`) with a temporary data directory:
 
-```sh
-test -z "$(gofmt -l .)"
-go vet ./...
-go test ./...
-go build ./cmd/server
-```
-
+   ```sh
+   just smoke
+   ```
