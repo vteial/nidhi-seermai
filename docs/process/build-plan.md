@@ -11,8 +11,8 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 
 ### [ ] M1 — Data and auth
 - Collections: `accounts`, `categories`, `ledger_entries` (§5), including `payment_method` and `deleted_at`.
-- Idempotent first-run seed: one `personal` account, the local user, 10 categories (FR-6).
-- Login required, signups off, access rules scoped to the account (FR-18..21).
+- Schema in Go migrations. Idempotent first-run seed: one `personal` account, the local user (from `USER_EMAIL`/`USER_PASSWORD`, linked via `users.account`), the PocketBase superuser (from `ADMIN_*`), 10 categories (FR-6).
+- Signups off, API rules scoped to the account (FR-18, FR-19, FR-20). Backend only: the login page, session cookie and route guard (FR-21) are in M2b.
 - **Done when:** unauthenticated requests are refused (tested); a second seed run changes nothing.
 
 ### [ ] M2a — Amount utilities
@@ -20,6 +20,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** a table-driven test suite passes, including rejection of negative, zero and more than 2 decimals.
 
 ### [ ] M2b — Expense CRUD UI
+- Login and logout pages, session cookie (HttpOnly, SameSite=Lax) and a route guard so every app page except `/healthz`, `/login` and static files requires sign-in (FR-21).
 - App shell and styling per `docs/product/UI-DESIGN.md`: vendored Pico CSS, `app.css`, vendored htmx, top nav, theme toggle (FR-UI9, FR-UI10).
 - i18n layer from the first template: `internal/i18n`, `en.json`, `T` template function, missing-key test (FR-UI8). No hard-coded UI strings.
 - Form, create, edit, soft-delete (FR-1..5, FR-S1), list at 25/page with "Load more", month and category filter (FR-9, FR-10).

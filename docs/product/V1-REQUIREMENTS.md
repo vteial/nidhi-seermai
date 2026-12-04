@@ -64,7 +64,7 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 - **FR-5 (MUST)** Date defaults to today; user can set any past/future date.
 
 ### 3.2 Categories
-- **FR-6 (MUST)** A managed set of categories. First run seeds 10 editable defaults: Food & Dining, Groceries, Transport, Bills & Utilities, Rent, Shopping, Health, Entertainment, Education, Other. "Other" is the parser fallback and cannot be archived.
+- **FR-6 (MUST)** A managed set of categories. First run seeds 10 editable defaults: Food & Dining, Groceries, Transport, Bills & Utilities, Rent, Shopping, Health, Entertainment, Education, Other. "Other" is the parser fallback and can be neither renamed nor archived.
 - **FR-7 (MUST)** User can add / rename / archive categories (full category management in V1).
 - **FR-8 (MUST)** Every expense references exactly one category.
 
@@ -137,7 +137,8 @@ Modeled as PocketBase collections. The `user` relation is present in V1 to make 
 
 ### 5.1 `users` (PocketBase auth collection — built in)
 - Standard PocketBase auth collection (id, email, password hash, verified, created, updated).
-- **V1:** one record seeded (the local user), signups disabled, **login required**.
+- Adds one field: `account` (relation → accounts). It is the user's owning account in V1 and is what API rules compare against (`account = @request.auth.account`). V3 replaces it with a membership relation.
+- **V1:** one record seeded (the local user, linked to the single `personal` account), signups disabled, **login required**.
 - **V3:** signups enabled; staff users added; nothing structural changes.
 
 ### 5.2 `accounts` (the ownership seam — org-scoped)
@@ -232,7 +233,8 @@ Local run and deployed run are the **same binary** with different env.
 | `APP_TZ` | `Asia/Kolkata` | Timezone for date/month logic |
 | `AI_MODE` | `rules` (V1) | Parser backend: `rules` (default, offline, zero cost) \| `local` (Ollama) \| `cloud` (BYO key) \| `none` |
 | `AI_ENDPOINT` / `AI_API_KEY` / `AI_MODEL` | — | Only for `local`/`cloud` modes; unused by `rules`/`none` |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Bootstraps the PocketBase admin on first run |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Bootstraps the PocketBase superuser (admin UI) on first run |
+| `USER_EMAIL` / `USER_PASSWORD` | — | Bootstraps the single app user on first run. Separate from the admin credentials. Ignored once the user exists |
 
 ---
 
@@ -298,7 +300,7 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 
 **Build & first run (documented for the build phase):**
 1. Build the single binary: `go build -o expense-tracker ./cmd/server`
-2. Set bootstrap env: `ADMIN_EMAIL`, `ADMIN_PASSWORD` (first run only).
+2. Set bootstrap env: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` (first run only).
 3. Run: `./expense-tracker` → serves at `http://127.0.0.1:8090`.
 4. Open the admin UI once to confirm the admin account and seed the single `personal` account + local user + default categories.
 5. Data lives in `./pb_data/` — **back up by copying that directory** (`cp -r pb_data <dest>`); this is the real disaster-recovery path. Restore = copy it back (or unzip a Settings -> Backup export, FR-B1) with the app stopped.
@@ -363,6 +365,7 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 19. **CSS** = **Pico CSS v2.1.x**, vendored, plus one `app.css`; no CDN, no build step, no other framework (FR-UI9). ✅
 20. **Theme** = automatic light/dark from the OS with a manual Auto/Light/Dark override stored in `localStorage` (FR-UI9). ✅
 21. **Layout** = mobile-first, one centered column, top nav Add / Ledger / Summary / More; details and wireframes in `UI-DESIGN.md` (FR-UI10). Accent color = jade (Pico theme); Western digits in both languages; Tamil covers the whole UI including errors. Wireframe approval pending. ✅
+22. **Bootstrap and scoping (M1)** = the app user is seeded from `USER_EMAIL`/`USER_PASSWORD`, separate from the superuser (`ADMIN_*`); `users` gets an `account` relation that API rules compare against; the seeded "Other" category can be neither renamed nor archived; the schema is defined in Go migrations. ✅
 
 ---
 
