@@ -1,0 +1,666 @@
+package ui
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/vteial/oorangadi/internal/i18n"
+	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/oorangadi/internal/money"
+)
+
+type expenseFormErrors struct {
+	Amount        string
+	CategoryID    string
+	OccurredOn    string
+	PaymentMethod string
+	Note          string
+}
+
+type expenseFormData struct {
+	Values     ledger.Input
+	Errors     expenseFormErrors
+	HasErrors  bool
+	Categories []ledger.Category
+}
+
+type expenseEditView struct {
+	ID         string
+	Values     ledger.Input
+	Errors     expenseFormErrors
+	HasErrors  bool
+	Categories []ledger.Category
+}
+
+type expenseRowView struct {
+	ID              string
+	CategoryName    string
+	AmountFormatted string
+	OccurredOn      string
+	DateShort       string
+	Note            string
+	PaymentKey      string
+	ShowDate        bool
+}
+
+type dateGroupView struct {
+	Date    string
+	Heading string
+	Rows    []expenseRowView
+}
+
+type monthOptionView struct {
+	Value string
+	Label string
+}
+
+type ledgerResultsView struct {
+	TotalFormatted string
+	Groups         []dateGroupView
+	LoadMoreURL    string
+}
+
+type ledgerPageView struct {
+	Months           []monthOptionView
+	SelectedMonth    string
+	Categories       []ledger.Category
+	SelectedCategory string
+	Query            string
+	Results          ledgerResultsView
+}
+
+type expenseCreateResponseView struct {
+	Form   expenseFormData
+	Saved  expenseRowView
+	Recent []expenseRowView
+}
+
+type addUndoneResponseView struct {
+	Deleted expenseRowView
+	Recent  []expenseRowView
+}
+
+func isHTMX(r *http.Request) bool {
+	return r.Header.Get("HX-Request") != ""
+}
+
+func (h *Handler) handleAddGet(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+
+	cats, err := svc.Categories(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	recentEntries, err := svc.Recent(ctx, sess.AccountID, ledger.DefaultRecentLimit)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	return h.renderer.render(e, http.StatusOK, "add", pageData{
+		TitleKey:  "add.title",
+		ShowNav:   true,
+		ActiveNav: "add",
+		ExpenseForm: expenseFormData{
+			Values:     ledger.Input{OccurredOn: svc.Today()},
+			Categories: cats,
+		},
+		Recent: toRowViews(tr, recentEntries, true),
+	})
+}
+
+func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	if err := e.Request.ParseForm(); err != nil {
+		return h.internalError(e, err)
+	}
+
+	in := inputFromForm(e.Request)
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+
+	entry, err := svc.Create(ctx, sess.AccountID, sess.User.Id, in)
+	if err != nil {
+		var ve *ledger.ValidationError
+		if errors.As(err, &ve) {
+			cats, catErr := svc.Categories(ctx, sess.AccountID)
+			if catErr != nil {
+				return h.internalError(e, catErr)
+			}
+			formData := expenseFormData{
+				Values:     in,
+				Errors:     mapValidationErrors(ve),
+				HasErrors:  true,
+				Categories: cats,
+			}
+			if isHTMX(e.Request) {
+				return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_form", formData)
+			}
+			recentEntries, recErr := svc.Recent(ctx, sess.AccountID, ledger.DefaultRecentLimit)
+			if recErr != nil {
+				return h.internalError(e, recErr)
+			}
+			tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+			return h.renderer.render(e, http.StatusUnprocessableEntity, "add", pageData{
+				TitleKey:    "add.title",
+				ShowNav:     true,
+				ActiveNav:   "add",
+				ExpenseForm: formData,
+				Recent:      toRowViews(tr, recentEntries, true),
+			})
+		}
+		return h.internalError(e, err)
+	}
+
+	if !isHTMX(e.Request) {
+		return e.Redirect(http.StatusSeeOther, "/add")
+	}
+
+	cats, err := svc.Categories(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	recentEntries, err := svc.Recent(ctx, sess.AccountID, ledger.DefaultRecentLimit)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	return h.renderer.renderPartial(e, http.StatusOK, "expense_create_response", expenseCreateResponseView{
+		Form: expenseFormData{
+			Values:     ledger.Input{OccurredOn: svc.Today()},
+			Categories: cats,
+		},
+		Saved:  toRowView(tr, entry, true),
+		Recent: toRowViews(tr, recentEntries, true),
+	})
+}
+
+func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+	q := e.Request.URL.Query()
+
+	filter := ledger.ListFilter{
+		Month:      q.Get("month"),
+		CategoryID: q.Get("category"),
+		Query:      q.Get("q"),
+	}
+	cursor := q.Get("cursor")
+	lastDate := q.Get("last_date")
+
+	res, err := svc.List(ctx, sess.AccountID, filter, cursor, ledger.DefaultPageSize)
+	if err != nil {
+		if errors.Is(err, ledger.ErrMonthInvalid) || errors.Is(err, ledger.ErrCursorInvalid) {
+			// Fall back to the current month without cursor on bogus query parameters.
+			filter.Month = svc.CurrentMonth()
+			cursor = ""
+			lastDate = ""
+			res, err = svc.List(ctx, sess.AccountID, filter, "", ledger.DefaultPageSize)
+		}
+		if err != nil {
+			return h.internalError(e, err)
+		}
+	}
+
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	groups, pageLastDate := groupRowsByDate(tr, res.Entries, lastDate)
+
+	loadMoreURL := ""
+	if res.NextCursor != "" {
+		loadMoreURL = buildLoadMoreURL(res.Month, filter.CategoryID, filter.Query, res.NextCursor, pageLastDate)
+	}
+
+	resultsView := ledgerResultsView{
+		TotalFormatted: money.Format(res.TotalMinor, money.List),
+		Groups:         groups,
+		LoadMoreURL:    loadMoreURL,
+	}
+
+	// htmx "Load more" appends the next page of rows + updated button.
+	if isHTMX(e.Request) && cursor != "" {
+		return h.renderer.renderPartial(e, http.StatusOK, "ledger_page_rows", resultsView)
+	}
+
+	// htmx filter submit swaps #ledger-results.
+	if isHTMX(e.Request) && e.Request.Header.Get("HX-Target") == "ledger-results" {
+		return h.renderer.renderPartial(e, http.StatusOK, "ledger_results", resultsView)
+	}
+
+	months, err := svc.Months(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	monthOpts := make([]monthOptionView, 0, len(months))
+	seenSelected := false
+	for _, m := range months {
+		if m == res.Month {
+			seenSelected = true
+		}
+		monthOpts = append(monthOpts, monthOptionView{
+			Value: m,
+			Label: formatMonthLabel(tr, m),
+		})
+	}
+	if !seenSelected && res.Month != "" {
+		monthOpts = append([]monthOptionView{{Value: res.Month, Label: formatMonthLabel(tr, res.Month)}}, monthOpts...)
+	}
+
+	cats, err := svc.Categories(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+
+	return h.renderer.render(e, http.StatusOK, "ledger", pageData{
+		TitleKey:  "ledger.title",
+		ShowNav:   true,
+		ActiveNav: "ledger",
+		Ledger: ledgerPageView{
+			Months:           monthOpts,
+			SelectedMonth:    res.Month,
+			Categories:       cats,
+			SelectedCategory: filter.CategoryID,
+			Query:            filter.Query,
+			Results:          resultsView,
+		},
+	})
+}
+
+func (h *Handler) handleExpenseRowGet(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	id := e.Request.PathValue("id")
+	svc := h.ledgerService(e.App)
+	entry, err := svc.Get(e.Request.Context(), sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		return h.internalError(e, err)
+	}
+
+	if !isHTMX(e.Request) {
+		return e.Redirect(http.StatusSeeOther, "/ledger")
+	}
+
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	return h.renderer.renderPartial(e, http.StatusOK, "expense_row", toRowView(tr, entry, false))
+}
+
+func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	id := e.Request.PathValue("id")
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+
+	entry, err := svc.Get(ctx, sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		return h.internalError(e, err)
+	}
+
+	cats, err := svc.Categories(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+
+	editView := expenseEditView{
+		ID: entry.ID,
+		Values: ledger.Input{
+			Amount:        money.FormValue(entry.AmountMinor),
+			CategoryID:    entry.CategoryID,
+			OccurredOn:    entry.OccurredOn,
+			PaymentMethod: entry.PaymentMethod,
+			Note:          entry.Note,
+		},
+		Categories: cats,
+	}
+
+	if isHTMX(e.Request) {
+		return h.renderer.renderPartial(e, http.StatusOK, "expense_edit_row", editView)
+	}
+
+	return h.renderer.render(e, http.StatusOK, "edit", pageData{
+		TitleKey:  "expense.edit_title",
+		ShowNav:   true,
+		ActiveNav: "ledger",
+		EditForm:  editView,
+	})
+}
+
+func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	if err := e.Request.ParseForm(); err != nil {
+		return h.internalError(e, err)
+	}
+
+	id := e.Request.PathValue("id")
+	in := inputFromForm(e.Request)
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+
+	entry, err := svc.Update(ctx, sess.AccountID, id, in)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		var ve *ledger.ValidationError
+		if errors.As(err, &ve) {
+			cats, catErr := svc.Categories(ctx, sess.AccountID)
+			if catErr != nil {
+				return h.internalError(e, catErr)
+			}
+			editView := expenseEditView{
+				ID:         id,
+				Values:     in,
+				Errors:     mapValidationErrors(ve),
+				HasErrors:  true,
+				Categories: cats,
+			}
+			if isHTMX(e.Request) {
+				return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_edit_row", editView)
+			}
+			return h.renderer.render(e, http.StatusUnprocessableEntity, "edit", pageData{
+				TitleKey:  "expense.edit_title",
+				ShowNav:   true,
+				ActiveNav: "ledger",
+				EditForm:  editView,
+			})
+		}
+		return h.internalError(e, err)
+	}
+
+	if isHTMX(e.Request) {
+		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+		return h.renderer.renderPartial(e, http.StatusOK, "expense_row", toRowView(tr, entry, false))
+	}
+
+	return e.Redirect(http.StatusSeeOther, "/ledger")
+}
+
+func (h *Handler) handleExpenseDelete(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	id := e.Request.PathValue("id")
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+
+	deleted, err := svc.SoftDelete(ctx, sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		return h.internalError(e, err)
+	}
+
+	if !isHTMX(e.Request) {
+		if e.Request.URL.Query().Get("from") == "add" {
+			return e.Redirect(http.StatusSeeOther, "/add")
+		}
+		return e.Redirect(http.StatusSeeOther, "/ledger")
+	}
+
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	if e.Request.URL.Query().Get("from") == "add" {
+		recentEntries, err := svc.Recent(ctx, sess.AccountID, ledger.DefaultRecentLimit)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		return h.renderer.renderPartial(e, http.StatusOK, "add_undone_response", addUndoneResponseView{
+			Deleted: toRowView(tr, deleted, true),
+			Recent:  toRowViews(tr, recentEntries, true),
+		})
+	}
+
+	return h.renderer.renderPartial(e, http.StatusOK, "expense_deleted_row", toRowView(tr, deleted, false))
+}
+
+func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	id := e.Request.PathValue("id")
+	svc := h.ledgerService(e.App)
+
+	restored, err := svc.Restore(e.Request.Context(), sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		return h.internalError(e, err)
+	}
+
+	if isHTMX(e.Request) {
+		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+		return h.renderer.renderPartial(e, http.StatusOK, "expense_row", toRowView(tr, restored, false))
+	}
+
+	return e.Redirect(http.StatusSeeOther, "/ledger")
+}
+
+func (h *Handler) notFound(e *core.RequestEvent) error {
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	return e.String(http.StatusNotFound, tr.T("expense.not_found"))
+}
+
+func (h *Handler) internalError(e *core.RequestEvent, err error) error {
+	h.logger.Error("ui handler error", "path", e.Request.URL.Path, "err", err)
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	return e.String(http.StatusInternalServerError, tr.T("error.internal"))
+}
+
+func inputFromForm(r *http.Request) ledger.Input {
+	return ledger.Input{
+		Amount:        r.FormValue("amount"),
+		CategoryID:    r.FormValue("category_id"),
+		OccurredOn:    r.FormValue("occurred_on"),
+		PaymentMethod: r.FormValue("payment_method"),
+		Note:          r.FormValue("note"),
+	}
+}
+
+func mapValidationErrors(ve *ledger.ValidationError) expenseFormErrors {
+	var out expenseFormErrors
+	for _, f := range ve.Fields {
+		switch f.Field {
+		case "amount":
+			out.Amount = moneyReasonKey(f.MoneyReason)
+		case "category":
+			switch f.Reason {
+			case ledger.ReasonCategoryRequired:
+				out.CategoryID = "error.category.required"
+			case ledger.ReasonCategoryArchived:
+				out.CategoryID = "error.category.archived"
+			default:
+				out.CategoryID = "error.category.invalid"
+			}
+		case "occurred_on":
+			if f.Reason == ledger.ReasonDateRequired {
+				out.OccurredOn = "error.date.required"
+			} else {
+				out.OccurredOn = "error.date.invalid"
+			}
+		case "payment_method":
+			out.PaymentMethod = "error.payment_method.invalid"
+		case "note":
+			out.Note = "error.note.too_long"
+		}
+	}
+	return out
+}
+
+func moneyReasonKey(r money.Reason) string {
+	switch r {
+	case money.ReasonEmpty:
+		return "error.amount.empty"
+	case money.ReasonNegative:
+		return "error.amount.negative"
+	case money.ReasonZero:
+		return "error.amount.zero"
+	case money.ReasonInvalidChar:
+		return "error.amount.invalid_char"
+	case money.ReasonInvalidComma:
+		return "error.amount.invalid_comma"
+	case money.ReasonTooManyDots:
+		return "error.amount.too_many_dots"
+	case money.ReasonTooPrecise:
+		return "error.amount.too_precise"
+	case money.ReasonTooLarge:
+		return "error.amount.too_large"
+	default:
+		return "error.amount.no_digits"
+	}
+}
+
+func paymentMethodKey(pm string) string {
+	switch pm {
+	case "cash":
+		return "payment.cash"
+	case "card":
+		return "payment.card"
+	case "upi":
+		return "payment.upi"
+	case "other":
+		return "payment.other"
+	default:
+		return ""
+	}
+}
+
+func toRowView(tr *i18n.Translator, e ledger.Entry, showDate bool) expenseRowView {
+	return expenseRowView{
+		ID:              e.ID,
+		CategoryName:    e.CategoryName,
+		AmountFormatted: money.Format(e.AmountMinor, money.List),
+		OccurredOn:      e.OccurredOn,
+		DateShort:       formatDateShort(tr, e.OccurredOn),
+		Note:            e.Note,
+		PaymentKey:      paymentMethodKey(e.PaymentMethod),
+		ShowDate:        showDate,
+	}
+}
+
+func toRowViews(tr *i18n.Translator, entries []ledger.Entry, showDate bool) []expenseRowView {
+	views := make([]expenseRowView, len(entries))
+	for i, e := range entries {
+		views[i] = toRowView(tr, e, showDate)
+	}
+	return views
+}
+
+func groupRowsByDate(tr *i18n.Translator, entries []ledger.Entry, prevDate string) ([]dateGroupView, string) {
+	var groups []dateGroupView
+	lastDate := prevDate
+
+	for _, e := range entries {
+		rv := toRowView(tr, e, false)
+		if len(groups) == 0 || groups[len(groups)-1].Date != e.OccurredOn {
+			heading := ""
+			if e.OccurredOn != lastDate {
+				heading = formatDateHeading(tr, e.OccurredOn)
+			}
+			groups = append(groups, dateGroupView{
+				Date:    e.OccurredOn,
+				Heading: heading,
+				Rows:    []expenseRowView{rv},
+			})
+		} else {
+			groups[len(groups)-1].Rows = append(groups[len(groups)-1].Rows, rv)
+		}
+		lastDate = e.OccurredOn
+	}
+
+	return groups, lastDate
+}
+
+func formatDateHeading(tr *i18n.Translator, dateStr string) string {
+	t, err := time.Parse(ledger.DateLayout, dateStr)
+	if err != nil {
+		return dateStr
+	}
+	wdKey := fmt.Sprintf("weekday.short.%d", int(t.Weekday()))
+	monKey := fmt.Sprintf("month.short.%02d", int(t.Month()))
+	return tr.T("date.heading",
+		"weekday", tr.T(wdKey),
+		"day", strconv.Itoa(t.Day()),
+		"month", tr.T(monKey),
+	)
+}
+
+func formatDateShort(tr *i18n.Translator, dateStr string) string {
+	t, err := time.Parse(ledger.DateLayout, dateStr)
+	if err != nil {
+		return dateStr
+	}
+	monKey := fmt.Sprintf("month.short.%02d", int(t.Month()))
+	return tr.T("date.short",
+		"day", strconv.Itoa(t.Day()),
+		"month", tr.T(monKey),
+	)
+}
+
+func formatMonthLabel(tr *i18n.Translator, monthStr string) string {
+	t, err := time.Parse(ledger.MonthLayout, monthStr)
+	if err != nil {
+		return monthStr
+	}
+	monKey := fmt.Sprintf("month.short.%02d", int(t.Month()))
+	return tr.T("date.month_year",
+		"month", tr.T(monKey),
+		"year", strconv.Itoa(t.Year()),
+	)
+}
+
+func buildLoadMoreURL(month, category, q, cursor, lastDate string) string {
+	v := url.Values{}
+	v.Set("month", month)
+	if category != "" {
+		v.Set("category", category)
+	}
+	if q != "" {
+		v.Set("q", q)
+	}
+	v.Set("cursor", cursor)
+	if lastDate != "" {
+		v.Set("last_date", lastDate)
+	}
+	return "/ledger?" + v.Encode()
+}

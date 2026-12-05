@@ -1,4 +1,4 @@
-/* Oorangadi V1 application stylesheet (UI-DESIGN.md sections 2-4). */
+/* Oorangadi V1 application stylesheet (UI-DESIGN.md sections 2-5). */
 
 :root {
   --oor-max-width: 48rem;
@@ -82,6 +82,7 @@
 .amount {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .needs-attention {
@@ -95,6 +96,14 @@
   margin-top: 0.25rem;
 }
 
+.field-error {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--pico-del-color);
+  margin-top: -0.65rem;
+  margin-bottom: 0.75rem;
+}
+
 .muted {
   color: var(--pico-muted-color);
 }
@@ -104,6 +113,158 @@
   padding: 0.75rem 1rem;
   background: var(--pico-card-background-color);
   border-radius: var(--pico-border-radius);
+}
+
+.status-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-left: 4px solid var(--pico-primary);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--pico-card-background-color);
+  border-radius: var(--pico-border-radius);
+}
+
+.status-banner p {
+  margin: 0;
+}
+
+.status-banner form {
+  margin: 0;
+}
+
+.amount-input {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: var(--pico-spacing);
+}
+
+.amount-input .rupee-prefix {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 0.75rem;
+  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+  border-right: 0;
+  border-radius: var(--pico-border-radius) 0 0 var(--pico-border-radius);
+  background: var(--pico-card-sectionning-background-color);
+  color: var(--pico-color);
+  font-weight: 600;
+}
+
+.amount-input input {
+  margin-bottom: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.form-actions button,
+.form-actions a[role="button"] {
+  width: auto;
+  margin-bottom: 0;
+}
+
+.recent-section {
+  margin-top: 2rem;
+}
+
+.filter-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr auto;
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.filter-form .filter-field {
+  min-width: 0;
+}
+
+.filter-form label {
+  margin-bottom: 0.25rem;
+}
+
+.filter-form select,
+.filter-form input,
+.filter-form button {
+  margin-bottom: 0;
+}
+
+.ledger-total {
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin-bottom: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-heading {
+  font-size: 0.95rem;
+  color: var(--pico-muted-color);
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.expense-row {
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.expense-row-top,
+.expense-row-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.expense-row-top {
+  margin-bottom: 0.25rem;
+}
+
+.expense-category {
+  font-weight: 600;
+}
+
+.expense-meta {
+  font-size: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.expense-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.expense-actions form {
+  margin: 0;
+}
+
+.btn-compact {
+  width: auto;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.load-more {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.load-more a[role="button"] {
+  width: auto;
 }
 
 .theme-options {
@@ -131,5 +292,13 @@
 
   .app-brand {
     display: none;
+  }
+
+  .filter-form {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-form button {
+    width: 100%;
   }
 }

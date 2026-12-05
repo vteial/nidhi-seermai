@@ -1,0 +1,205 @@
+{{ define "expense_row" -}}
+<article id="expense-row-{{ .ID }}" class="expense-row">
+  <div class="expense-row-top">
+    <span class="expense-category">{{ .CategoryName }}</span>
+    <span class="amount">{{ .AmountFormatted }}</span>
+  </div>
+  <div class="expense-row-bottom">
+    <span class="expense-meta muted">
+      {{- if .ShowDate }}{{ .DateShort }}{{ end -}}
+      {{- if and .ShowDate (or .Note .PaymentKey) }} · {{ end -}}
+      {{- if .Note }}{{ .Note }}{{ end -}}
+      {{- if and .Note .PaymentKey }} · {{ end -}}
+      {{- if .PaymentKey }}{{ T .PaymentKey }}{{ end -}}
+    </span>
+    <span class="expense-actions">
+      <a
+        href="/expenses/{{ .ID }}/edit"
+        role="button"
+        class="secondary outline btn-compact"
+        hx-get="/expenses/{{ .ID }}/edit"
+        hx-target="#expense-row-{{ .ID }}"
+        hx-swap="outerHTML">{{ T "expense.edit" }}</a>
+      <button
+        type="button"
+        class="secondary outline btn-compact"
+        hx-delete="/expenses/{{ .ID }}"
+        hx-confirm="{{ T "expense.delete_confirm" }}"
+        hx-target="#expense-row-{{ .ID }}"
+        hx-swap="outerHTML">{{ T "expense.delete" }}</button>
+    </span>
+  </div>
+</article>
+{{- end }}
+
+{{ define "expense_edit_row" -}}
+<article id="expense-row-{{ .ID }}" class="expense-row">
+  <form
+    method="post"
+    action="/expenses/{{ .ID }}"
+    hx-put="/expenses/{{ .ID }}"
+    hx-target="#expense-row-{{ .ID }}"
+    hx-swap="outerHTML">
+    {{ if .HasErrors }}
+    <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
+    {{ end }}
+
+    <div class="grid">
+      <div>
+        <label for="edit-amount-{{ .ID }}">{{ T "form.amount" }}</label>
+        <div class="amount-input">
+          <span class="rupee-prefix" aria-hidden="true">₹</span>
+          <input
+            id="edit-amount-{{ .ID }}"
+            name="amount"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            autofocus
+            value="{{ .Values.Amount }}"{{ if .Errors.Amount }}
+            aria-invalid="true"
+            class="needs-attention"{{ end }}>
+        </div>
+        {{ if .Errors.Amount }}
+        <small class="field-error">{{ T .Errors.Amount }}</small>
+        {{ end }}
+      </div>
+
+      <div>
+        <label for="edit-date-{{ .ID }}">{{ T "form.date" }}</label>
+        <input
+          id="edit-date-{{ .ID }}"
+          name="occurred_on"
+          type="date"
+          value="{{ .Values.OccurredOn }}"{{ if .Errors.OccurredOn }}
+          aria-invalid="true"
+          class="needs-attention"{{ end }}>
+        {{ if .Errors.OccurredOn }}
+        <small class="field-error">{{ T .Errors.OccurredOn }}</small>
+        {{ end }}
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="edit-category-{{ .ID }}">{{ T "form.category" }}</label>
+        <select
+          id="edit-category-{{ .ID }}"
+          name="category_id"{{ if .Errors.CategoryID }}
+          aria-invalid="true"
+          class="needs-attention"{{ end }}>
+          <option value="">{{ T "form.category_placeholder" }}</option>
+          {{ range .Categories }}
+          <option value="{{ .ID }}"{{ if eq .ID $.Values.CategoryID }} selected{{ end }}>{{ .Name }}</option>
+          {{ end }}
+        </select>
+        {{ if .Errors.CategoryID }}
+        <small class="field-error">{{ T .Errors.CategoryID }}</small>
+        {{ end }}
+      </div>
+
+      <div>
+        <label for="edit-payment-{{ .ID }}">{{ T "form.payment_method" }}</label>
+        <select
+          id="edit-payment-{{ .ID }}"
+          name="payment_method"{{ if .Errors.PaymentMethod }}
+          aria-invalid="true"
+          class="needs-attention"{{ end }}>
+          <option value="">{{ T "form.payment_method_blank" }}</option>
+          <option value="cash"{{ if eq .Values.PaymentMethod "cash" }} selected{{ end }}>{{ T "payment.cash" }}</option>
+          <option value="card"{{ if eq .Values.PaymentMethod "card" }} selected{{ end }}>{{ T "payment.card" }}</option>
+          <option value="upi"{{ if eq .Values.PaymentMethod "upi" }} selected{{ end }}>{{ T "payment.upi" }}</option>
+          <option value="other"{{ if eq .Values.PaymentMethod "other" }} selected{{ end }}>{{ T "payment.other" }}</option>
+        </select>
+        {{ if .Errors.PaymentMethod }}
+        <small class="field-error">{{ T .Errors.PaymentMethod }}</small>
+        {{ end }}
+      </div>
+    </div>
+
+    <div>
+      <label for="edit-note-{{ .ID }}">{{ T "form.note" }}</label>
+      <input
+        id="edit-note-{{ .ID }}"
+        name="note"
+        type="text"
+        maxlength="500"
+        placeholder="{{ T "form.note_placeholder" }}"
+        value="{{ .Values.Note }}"{{ if .Errors.Note }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+      {{ if .Errors.Note }}
+      <small class="field-error">{{ T .Errors.Note }}</small>
+      {{ end }}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-compact">{{ T "form.save" }}</button>
+      <a
+        href="/ledger"
+        role="button"
+        class="secondary outline btn-compact"
+        hx-get="/expenses/{{ .ID }}"
+        hx-target="#expense-row-{{ .ID }}"
+        hx-swap="outerHTML">{{ T "form.cancel" }}</a>
+    </div>
+  </form>
+</article>
+{{- end }}
+
+{{ define "expense_deleted_row" -}}
+<div id="expense-row-{{ .ID }}" class="status-banner" role="status" aria-live="polite">
+  <p>{{ T "expense.deleted_status" "amount" .AmountFormatted "category" .CategoryName }}</p>
+  <form
+    method="post"
+    action="/expenses/{{ .ID }}/restore"
+    hx-post="/expenses/{{ .ID }}/restore"
+    hx-target="#expense-row-{{ .ID }}"
+    hx-swap="outerHTML">
+    <button type="submit" class="secondary outline btn-compact">{{ T "expense.undo" }}</button>
+  </form>
+</div>
+{{- end }}
+
+{{ define "recent_list" -}}
+{{ if . }}
+  {{ range . }}
+    {{ template "expense_row" . }}
+  {{ end }}
+{{ else }}
+  <p class="muted">{{ T "add.empty" }}</p>
+{{ end }}
+{{- end }}
+
+{{ define "ledger_page_rows" -}}
+{{ range .Groups }}
+  {{ if .Heading }}
+  <h2 class="date-heading">{{ .Heading }}</h2>
+  {{ end }}
+  {{ range .Rows }}
+    {{ template "expense_row" . }}
+  {{ end }}
+{{ end }}
+{{ if .LoadMoreURL }}
+<div id="load-more-wrap" class="load-more">
+  <a
+    href="{{ .LoadMoreURL }}"
+    role="button"
+    class="secondary outline"
+    hx-get="{{ .LoadMoreURL }}"
+    hx-target="#load-more-wrap"
+    hx-swap="outerHTML">{{ T "ledger.load_more" }}</a>
+</div>
+{{ end }}
+{{- end }}
+
+{{ define "ledger_results" -}}
+<p class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</p>
+{{ if .Groups }}
+  <div id="ledger-rows">
+    {{ template "ledger_page_rows" . }}
+  </div>
+{{ else }}
+  <p class="muted">{{ T "ledger.empty" }}</p>
+{{ end }}
+{{- end }}

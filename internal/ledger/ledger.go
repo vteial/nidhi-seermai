@@ -1,0 +1,696 @@
+package ledger
+
+import (
+	"context"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
+	"github.com/vteial/oorangadi/internal/money"
+)
+
+const (
+	// DefaultPageSize is the server-side ledger pagination size (FR-9).
+	DefaultPageSize = 25
+
+	// DefaultRecentLimit is the number of recent expenses shown on the Add page.
+	DefaultRecentLimit = 5
+
+	// MaxMonthsReturned caps the month selector list.
+	MaxMonthsReturned = 36
+
+	// MaxNoteLength is the maximum length of a trimmed expense note in runes.
+	MaxNoteLength = 500
+
+	// DateLayout is the calendar date format used in forms and filters.
+	DateLayout = "2006-01-02"
+
+	// MonthLayout is the year-month filter format.
+	MonthLayout = "2006-01"
+)
+
+// ValidPaymentMethods lists allowed non-empty payment_method values (FR-1).
+var ValidPaymentMethods = []string{"cash", "card", "upi", "other"}
+
+// Input holds raw user-submitted fields for creating or updating an expense.
+type Input struct {
+	Amount        string
+	CategoryID    string
+	OccurredOn    string
+	PaymentMethod string
+	Note          string
+}
+
+// Entry represents an expense row belonging to an account.
+type Entry struct {
+	ID            string
+	AccountID     string
+	Direction     string
+	AmountMinor   int64
+	Currency      string
+	CategoryID    string
+	CategoryName  string
+	OccurredOn    string // YYYY-MM-DD
+	PaymentMethod string
+	Note          string
+	Created       string
+	DeletedAt     string
+}
+
+// Category represents an account-scoped category option.
+type Category struct {
+	ID       string
+	Name     string
+	Archived bool
+}
+
+// ListFilter narrows Ledger listing and total queries.
+type ListFilter struct {
+	Month      string // YYYY-MM; defaults to current month in APP_TZ when empty
+	CategoryID string // optional
+	Query      string // optional case-insensitive substring match on note
+}
+
+// ListResult holds one page of ledger entries, the next keyset cursor (if any),
+// the resolved month, and the total amount in paise across the entire filter.
+type ListResult struct {
+	Entries    []Entry
+	NextCursor string
+	TotalMinor int64
+	Month      string
+}
+
+type pageCursor struct {
+	OccurredOn string `json:"o"`
+	Created    string `json:"c"`
+	ID         string `json:"i"`
+}
+
+// Service implements account-scoped expense business logic over PocketBase.
+type Service struct {
+	app core.App
+	loc *time.Location
+	now func() time.Time
+}
+
+// New constructs a ledger Service using loc for "today" and month calculations.
+func New(app core.App, loc *time.Location) *Service {
+	if loc == nil {
+		loc = time.UTC
+	}
+	return &Service{
+		app: app,
+		loc: loc,
+		now: time.Now,
+	}
+}
+
+// WithNow overrides the clock function (primarily for deterministic timezone tests).
+func (s *Service) WithNow(fn func() time.Time) *Service {
+	if fn != nil {
+		s.now = fn
+	}
+	return s
+}
+
+// Today returns today's calendar date (YYYY-MM-DD) in APP_TZ.
+func (s *Service) Today() string {
+	return s.now().In(s.loc).Format(DateLayout)
+}
+
+// CurrentMonth returns the current year-month (YYYY-MM) in APP_TZ.
+func (s *Service) CurrentMonth() string {
+	return s.now().In(s.loc).Format(MonthLayout)
+}
+
+type validatedInput struct {
+	amountMinor  int64
+	categoryID   string
+	categoryName string
+	occurredDate string // YYYY-MM-DD
+	storedDate   string // YYYY-MM-DD 00:00:00.000Z
+	payment      string
+	note         string
+}
+
+func (s *Service) validateInput(accountID string, in Input) (validatedInput, error) {
+	var errs []FieldError
+	var out validatedInput
+
+	// 1. Amount (integer paise via internal/money, zero floats).
+	minor, err := money.Parse(in.Amount)
+	if err != nil {
+		var pe *money.ParseError
+		var mr money.Reason
+		if errors.As(err, &pe) {
+			mr = pe.Reason
+		}
+		errs = append(errs, FieldError{
+			Field:       "amount",
+			Reason:      ReasonInvalidAmount,
+			MoneyReason: mr,
+		})
+	} else {
+		out.amountMinor = minor
+	}
+
+	// 2. Category (must belong to same account and must not be archived).
+	catID := strings.TrimSpace(in.CategoryID)
+	if catID == "" {
+		errs = append(errs, FieldError{Field: "category", Reason: ReasonCategoryRequired})
+	} else {
+		cat, err := s.app.FindFirstRecordByFilter(
+			"categories",
+			"id = {:id} && account = {:account}",
+			dbx.Params{"id": catID, "account": accountID},
+		)
+		if err != nil || cat == nil {
+			// A category ID from another account behaves identically to a nonexistent one.
+			errs = append(errs, FieldError{Field: "category", Reason: ReasonCategoryInvalid})
+		} else if cat.GetBool("archived") {
+			errs = append(errs, FieldError{Field: "category", Reason: ReasonCategoryArchived})
+		} else {
+			out.categoryID = cat.Id
+			out.categoryName = cat.GetString("name")
+		}
+	}
+
+	// 3. OccurredOn (calendar date YYYY-MM-DD, stored at 00:00:00Z; future dates allowed).
+	dateStr := strings.TrimSpace(in.OccurredOn)
+	if dateStr == "" {
+		errs = append(errs, FieldError{Field: "occurred_on", Reason: ReasonDateRequired})
+	} else if parsed, err := time.Parse(DateLayout, dateStr); err != nil || parsed.Format(DateLayout) != dateStr {
+		errs = append(errs, FieldError{Field: "occurred_on", Reason: ReasonDateInvalid})
+	} else {
+		out.occurredDate = dateStr
+		out.storedDate = dateStr + " 00:00:00.000Z"
+	}
+
+	// 4. PaymentMethod (optional: blank, cash, card, upi, other).
+	pm := strings.TrimSpace(in.PaymentMethod)
+	if pm != "" && !slices.Contains(ValidPaymentMethods, pm) {
+		errs = append(errs, FieldError{Field: "payment_method", Reason: ReasonPaymentMethodInvalid})
+	} else {
+		out.payment = pm
+	}
+
+	// 5. Note (optional, trimmed, max 500 runes).
+	note := strings.TrimSpace(in.Note)
+	if utf8.RuneCountInString(note) > MaxNoteLength {
+		errs = append(errs, FieldError{Field: "note", Reason: ReasonNoteTooLong})
+	} else {
+		out.note = note
+	}
+
+	if len(errs) > 0 {
+		return validatedInput{}, &ValidationError{Fields: errs}
+	}
+
+	return out, nil
+}
+
+// Create validates and inserts a new V1 expense (direction=out, currency=INR, source=manual).
+func (s *Service) Create(ctx context.Context, accountID, userID string, in Input) (Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+
+	v, err := s.validateInput(accountID, in)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	col, err := s.app.FindCollectionByNameOrId("ledger_entries")
+	if err != nil {
+		return Entry{}, fmt.Errorf("find ledger_entries collection: %w", err)
+	}
+
+	rec := core.NewRecord(col)
+	rec.Set("account", accountID)
+	rec.Set("direction", "out")
+	rec.Set("amount_minor", v.amountMinor)
+	rec.Set("currency", "INR")
+	rec.Set("category", v.categoryID)
+	rec.Set("occurred_on", v.storedDate)
+	rec.Set("payment_method", v.payment)
+	rec.Set("note", v.note)
+	rec.Set("source", "manual")
+	rec.Set("created_by", userID)
+
+	if err := s.app.Save(rec); err != nil {
+		return Entry{}, fmt.Errorf("save ledger entry: %w", err)
+	}
+
+	return recordToEntry(rec, v.categoryName), nil
+}
+
+// Get fetches a single active (non-deleted) expense scoped to accountID.
+func (s *Service) Get(ctx context.Context, accountID, id string) (Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+
+	var row entryRow
+	err := s.app.DB().NewQuery(`
+		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
+		       le.category, COALESCE(c.name, '') AS category_name,
+		       le.occurred_on, le.payment_method, le.note, le.created, le.deleted_at
+		FROM ledger_entries le
+		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		WHERE le.id = {:id}
+		  AND le.account = {:account}
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		LIMIT 1
+	`).Bind(dbx.Params{
+		"id":      id,
+		"account": accountID,
+	}).One(&row)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Entry{}, ErrNotFound
+		}
+		return Entry{}, fmt.Errorf("get ledger entry: %w", err)
+	}
+
+	return row.toEntry(), nil
+}
+
+// Update validates and updates an active expense belonging to accountID.
+func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+
+	rec, err := s.findActiveRecord(accountID, id)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	v, err := s.validateInput(accountID, in)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	rec.Set("amount_minor", v.amountMinor)
+	rec.Set("category", v.categoryID)
+	rec.Set("occurred_on", v.storedDate)
+	rec.Set("payment_method", v.payment)
+	rec.Set("note", v.note)
+
+	if err := s.app.Save(rec); err != nil {
+		return Entry{}, fmt.Errorf("update ledger entry: %w", err)
+	}
+
+	return recordToEntry(rec, v.categoryName), nil
+}
+
+// SoftDelete marks an active expense as deleted by setting deleted_at to now.
+func (s *Service) SoftDelete(ctx context.Context, accountID, id string) (Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+
+	entry, err := s.Get(ctx, accountID, id)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	rec, err := s.findActiveRecord(accountID, id)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	nowDT := types.NowDateTime()
+	rec.Set("deleted_at", nowDT)
+	if err := s.app.Save(rec); err != nil {
+		return Entry{}, fmt.Errorf("soft-delete ledger entry: %w", err)
+	}
+
+	entry.DeletedAt = nowDT.String()
+	return entry, nil
+}
+
+// Restore clears deleted_at on an expense belonging to accountID.
+func (s *Service) Restore(ctx context.Context, accountID, id string) (Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+
+	rec, err := s.app.FindFirstRecordByFilter(
+		"ledger_entries",
+		"id = {:id} && account = {:account}",
+		dbx.Params{"id": id, "account": accountID},
+	)
+	if err != nil || rec == nil {
+		return Entry{}, ErrNotFound
+	}
+
+	rec.Set("deleted_at", "")
+	if err := s.app.Save(rec); err != nil {
+		return Entry{}, fmt.Errorf("restore ledger entry: %w", err)
+	}
+
+	return s.Get(ctx, accountID, id)
+}
+
+// List returns one keyset-paged slice of non-deleted expenses matching filter,
+// plus TotalMinor computed across ALL matching rows (not just the visible page).
+func (s *Service) List(ctx context.Context, accountID string, filter ListFilter, cursor string, limit int) (ListResult, error) {
+	if err := ctx.Err(); err != nil {
+		return ListResult{}, err
+	}
+
+	if limit <= 0 {
+		limit = DefaultPageSize
+	}
+
+	month := strings.TrimSpace(filter.Month)
+	if month == "" {
+		month = s.CurrentMonth()
+	}
+	monthStart, monthEnd, err := monthBounds(month)
+	if err != nil {
+		return ListResult{}, err
+	}
+
+	where := []string{
+		"le.account = {:account}",
+		"(le.deleted_at = '' OR le.deleted_at IS NULL)",
+		"le.occurred_on >= {:monthStart}",
+		"le.occurred_on < {:monthEnd}",
+	}
+	params := dbx.Params{
+		"account":    accountID,
+		"monthStart": monthStart,
+		"monthEnd":   monthEnd,
+	}
+
+	if catID := strings.TrimSpace(filter.CategoryID); catID != "" {
+		where = append(where, "le.category = {:category}")
+		params["category"] = catID
+	}
+
+	if q := strings.TrimSpace(filter.Query); q != "" {
+		where = append(where, `LOWER(le.note) LIKE {:q} ESCAPE '\'`)
+		params["q"] = "%" + strings.ToLower(escapeLike(q)) + "%"
+	}
+
+	baseWhere := strings.Join(where, " AND ")
+
+	// Total across the entire filter (independent of cursor and page size).
+	var totalRow struct {
+		Total int64 `db:"total"`
+	}
+	if err := s.app.DB().NewQuery(
+		"SELECT COALESCE(SUM(le.amount_minor), 0) AS total FROM ledger_entries le WHERE " + baseWhere,
+	).Bind(params).One(&totalRow); err != nil {
+		return ListResult{}, fmt.Errorf("sum ledger entries: %w", err)
+	}
+
+	// Apply keyset cursor for the page query.
+	pageWhere := baseWhere
+	pageParams := dbx.Params{}
+	for k, v := range params {
+		pageParams[k] = v
+	}
+
+	if trimmedCur := strings.TrimSpace(cursor); trimmedCur != "" {
+		cur, err := decodeCursor(trimmedCur)
+		if err != nil {
+			return ListResult{}, err
+		}
+		pageWhere += ` AND (
+			le.occurred_on < {:curOcc}
+			OR (le.occurred_on = {:curOcc} AND le.created < {:curCreated})
+			OR (le.occurred_on = {:curOcc} AND le.created = {:curCreated} AND le.id < {:curID})
+		)`
+		pageParams["curOcc"] = cur.OccurredOn
+		pageParams["curCreated"] = cur.Created
+		pageParams["curID"] = cur.ID
+	}
+
+	pageParams["limit"] = limit + 1
+
+	var rows []entryRow
+	if err := s.app.DB().NewQuery(`
+		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
+		       le.category, COALESCE(c.name, '') AS category_name,
+		       le.occurred_on, le.payment_method, le.note, le.created, le.deleted_at
+		FROM ledger_entries le
+		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		WHERE ` + pageWhere + `
+		ORDER BY le.occurred_on DESC, le.created DESC, le.id DESC
+		LIMIT {:limit}
+	`).Bind(pageParams).All(&rows); err != nil {
+		return ListResult{}, fmt.Errorf("list ledger entries: %w", err)
+	}
+
+	var nextCursor string
+	if len(rows) > limit {
+		rows = rows[:limit]
+		last := rows[limit-1]
+		nextCursor = encodeCursor(pageCursor{
+			OccurredOn: last.OccurredOn,
+			Created:    last.Created,
+			ID:         last.ID,
+		})
+	}
+
+	entries := make([]Entry, len(rows))
+	for i, r := range rows {
+		entries[i] = r.toEntry()
+	}
+
+	return ListResult{
+		Entries:    entries,
+		NextCursor: nextCursor,
+		TotalMinor: totalRow.Total,
+		Month:      month,
+	}, nil
+}
+
+// Recent returns the most recent active expenses for accountID across all months.
+func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if limit <= 0 {
+		limit = DefaultRecentLimit
+	}
+
+	var rows []entryRow
+	if err := s.app.DB().NewQuery(`
+		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
+		       le.category, COALESCE(c.name, '') AS category_name,
+		       le.occurred_on, le.payment_method, le.note, le.created, le.deleted_at
+		FROM ledger_entries le
+		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		WHERE le.account = {:account}
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		ORDER BY le.occurred_on DESC, le.created DESC, le.id DESC
+		LIMIT {:limit}
+	`).Bind(dbx.Params{
+		"account": accountID,
+		"limit":   limit,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("list recent ledger entries: %w", err)
+	}
+
+	entries := make([]Entry, len(rows))
+	for i, r := range rows {
+		entries[i] = r.toEntry()
+	}
+	return entries, nil
+}
+
+// Months returns distinct YYYY-MM months that have active entries for accountID,
+// always including the current month in APP_TZ, sorted newest first and capped at 36.
+func (s *Service) Months(ctx context.Context, accountID string) ([]string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	var rows []struct {
+		Month string `db:"m"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT DISTINCT substr(occurred_on, 1, 7) AS m
+		FROM ledger_entries
+		WHERE account = {:account}
+		  AND (deleted_at = '' OR deleted_at IS NULL)
+		  AND length(occurred_on) >= 7
+		ORDER BY m DESC
+		LIMIT {:limit}
+	`).Bind(dbx.Params{
+		"account": accountID,
+		"limit":   MaxMonthsReturned,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("list ledger months: %w", err)
+	}
+
+	curMonth := s.CurrentMonth()
+	seen := map[string]bool{curMonth: true}
+	months := []string{curMonth}
+
+	for _, r := range rows {
+		if r.Month == "" || seen[r.Month] {
+			continue
+		}
+		seen[r.Month] = true
+		months = append(months, r.Month)
+	}
+
+	slices.SortFunc(months, func(a, b string) int {
+		return strings.Compare(b, a) // descending (newest first)
+	})
+
+	if len(months) > MaxMonthsReturned {
+		months = months[:MaxMonthsReturned]
+	}
+
+	return months, nil
+}
+
+// Categories returns active (non-archived) categories for accountID,
+// sorted alphabetically (case-insensitive) with "Other" last.
+func (s *Service) Categories(ctx context.Context, accountID string) ([]Category, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	var rows []struct {
+		ID       string `db:"id"`
+		Name     string `db:"name"`
+		Archived bool   `db:"archived"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT id, name, archived
+		FROM categories
+		WHERE account = {:account}
+		  AND archived = FALSE
+		ORDER BY CASE WHEN LOWER(name) = 'other' THEN 1 ELSE 0 END, LOWER(name) ASC
+	`).Bind(dbx.Params{
+		"account": accountID,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("list categories: %w", err)
+	}
+
+	cats := make([]Category, len(rows))
+	for i, r := range rows {
+		cats[i] = Category{
+			ID:       r.ID,
+			Name:     r.Name,
+			Archived: r.Archived,
+		}
+	}
+	return cats, nil
+}
+
+func (s *Service) findActiveRecord(accountID, id string) (*core.Record, error) {
+	rec, err := s.app.FindFirstRecordByFilter(
+		"ledger_entries",
+		"id = {:id} && account = {:account} && deleted_at = ''",
+		dbx.Params{"id": id, "account": accountID},
+	)
+	if err != nil || rec == nil {
+		return nil, ErrNotFound
+	}
+	return rec, nil
+}
+
+type entryRow struct {
+	ID            string `db:"id"`
+	AccountID     string `db:"account"`
+	Direction     string `db:"direction"`
+	AmountMinor   int64  `db:"amount_minor"`
+	Currency      string `db:"currency"`
+	CategoryID    string `db:"category"`
+	CategoryName  string `db:"category_name"`
+	OccurredOn    string `db:"occurred_on"`
+	PaymentMethod string `db:"payment_method"`
+	Note          string `db:"note"`
+	Created       string `db:"created"`
+	DeletedAt     string `db:"deleted_at"`
+}
+
+func (r entryRow) toEntry() Entry {
+	occ := r.OccurredOn
+	if len(occ) >= 10 {
+		occ = occ[:10]
+	}
+	return Entry{
+		ID:            r.ID,
+		AccountID:     r.AccountID,
+		Direction:     r.Direction,
+		AmountMinor:   r.AmountMinor,
+		Currency:      r.Currency,
+		CategoryID:    r.CategoryID,
+		CategoryName:  r.CategoryName,
+		OccurredOn:    occ,
+		PaymentMethod: r.PaymentMethod,
+		Note:          r.Note,
+		Created:       r.Created,
+		DeletedAt:     r.DeletedAt,
+	}
+}
+
+func recordToEntry(rec *core.Record, categoryName string) Entry {
+	occ := rec.GetString("occurred_on")
+	if len(occ) >= 10 {
+		occ = occ[:10]
+	}
+	return Entry{
+		ID:            rec.Id,
+		AccountID:     rec.GetString("account"),
+		Direction:     rec.GetString("direction"),
+		AmountMinor:   int64(rec.GetInt("amount_minor")),
+		Currency:      rec.GetString("currency"),
+		CategoryID:    rec.GetString("category"),
+		CategoryName:  categoryName,
+		OccurredOn:    occ,
+		PaymentMethod: rec.GetString("payment_method"),
+		Note:          rec.GetString("note"),
+		Created:       rec.GetString("created"),
+		DeletedAt:     rec.GetString("deleted_at"),
+	}
+}
+
+func monthBounds(month string) (string, string, error) {
+	t, err := time.Parse(MonthLayout, month)
+	if err != nil || t.Format(MonthLayout) != month {
+		return "", "", &Error{Reason: ReasonMonthInvalid, Detail: month}
+	}
+	start := t.Format(DateLayout) + " 00:00:00.000Z"
+	end := t.AddDate(0, 1, 0).Format(DateLayout) + " 00:00:00.000Z"
+	return start, end, nil
+}
+
+func encodeCursor(c pageCursor) string {
+	b, _ := json.Marshal(c)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func decodeCursor(raw string) (pageCursor, error) {
+	b, err := base64.RawURLEncoding.DecodeString(raw)
+	if err != nil {
+		return pageCursor{}, &Error{Reason: ReasonCursorInvalid, Detail: "invalid base64"}
+	}
+	var c pageCursor
+	if err := json.Unmarshal(b, &c); err != nil || c.OccurredOn == "" || c.ID == "" {
+		return pageCursor{}, &Error{Reason: ReasonCursorInvalid, Detail: "invalid cursor payload"}
+	}
+	return c, nil
+}
+
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}

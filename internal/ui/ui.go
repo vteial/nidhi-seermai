@@ -4,11 +4,15 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
+	"time"
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/router"
+	"github.com/vteial/oorangadi/internal/config"
 	"github.com/vteial/oorangadi/internal/i18n"
+	"github.com/vteial/oorangadi/internal/ledger"
 )
 
 // Handler groups thin HTTP handlers for the V1 server-rendered UI.
@@ -17,12 +21,21 @@ type Handler struct {
 	static   *staticHandler
 	bundle   *i18n.Bundle
 	logger   *slog.Logger
+	loc      *time.Location
 }
 
 // Register initializes templates, i18n, static assets, middleware, and routes on r.
 func Register(r *router.Router[*core.RequestEvent], logger *slog.Logger) error {
+	return RegisterWithLocation(r, resolveLocationFromEnv(), logger)
+}
+
+// RegisterWithLocation registers UI routes using an explicit APP_TZ location.
+func RegisterWithLocation(r *router.Router[*core.RequestEvent], loc *time.Location, logger *slog.Logger) error {
 	if logger == nil {
 		logger = slog.Default()
+	}
+	if loc == nil {
+		loc = resolveLocationFromEnv()
 	}
 
 	bundle, err := i18n.New(logger)
@@ -45,6 +58,7 @@ func Register(r *router.Router[*core.RequestEvent], logger *slog.Logger) error {
 		static:   static,
 		bundle:   bundle,
 		logger:   logger,
+		loc:      loc,
 	}
 
 	// App-only middleware (PocketBase /api/* and /_/* are explicitly bypassed).
@@ -60,12 +74,38 @@ func Register(r *router.Router[*core.RequestEvent], logger *slog.Logger) error {
 	// Authenticated app routes
 	r.GET("/{$}", h.handleRoot)
 	r.POST("/logout", h.handleLogoutPost)
-	r.GET("/add", h.handleStub("add", "add.title"))
-	r.GET("/ledger", h.handleStub("ledger", "ledger.title"))
+	r.GET("/add", h.handleAddGet)
+	r.POST("/expenses", h.handleExpenseCreate)
+	r.GET("/ledger", h.handleLedgerGet)
+	r.GET("/expenses/{id}", h.handleExpenseRowGet)
+	r.GET("/expenses/{id}/edit", h.handleExpenseEditGet)
+	r.PUT("/expenses/{id}", h.handleExpenseUpdate)
+	r.POST("/expenses/{id}", h.handleExpenseUpdate)
+	r.DELETE("/expenses/{id}", h.handleExpenseDelete)
+	r.POST("/expenses/{id}/delete", h.handleExpenseDelete)
+	r.POST("/expenses/{id}/restore", h.handleExpenseRestore)
 	r.GET("/summary", h.handleStub("summary", "summary.title"))
 	r.GET("/settings", h.handleStub("settings", "settings.title"))
 
 	return nil
+}
+
+func resolveLocationFromEnv() *time.Location {
+	tz := config.DefaultAppTZ
+	if raw, ok := os.LookupEnv("APP_TZ"); ok && strings.TrimSpace(raw) != "" {
+		tz = strings.TrimSpace(raw)
+	}
+	if loc, err := time.LoadLocation(tz); err == nil {
+		return loc
+	}
+	if loc, err := time.LoadLocation(config.DefaultAppTZ); err == nil {
+		return loc
+	}
+	return time.UTC
+}
+
+func (h *Handler) ledgerService(app core.App) *ledger.Service {
+	return ledger.New(app, h.loc)
 }
 
 func (h *Handler) handleRoot(e *core.RequestEvent) error {

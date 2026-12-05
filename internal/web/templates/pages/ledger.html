@@ -1,6 +1,52 @@
 {{ define "content" -}}
 <section>
   <h1>{{ T "ledger.heading" }}</h1>
-  <p class="muted">{{ T "ledger.coming_soon" }}</p>
+
+  <form
+    method="get"
+    action="/ledger"
+    class="filter-form"
+    hx-get="/ledger"
+    hx-target="#ledger-results"
+    hx-push-url="true">
+    <div class="filter-field">
+      <label for="filter-month">{{ T "ledger.filter_month" }}</label>
+      <select id="filter-month" name="month">
+        {{ range .Ledger.Months }}
+        <option value="{{ .Value }}"{{ if eq .Value $.Ledger.SelectedMonth }} selected{{ end }}>{{ .Label }}</option>
+        {{ end }}
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-category">{{ T "ledger.filter_category" }}</label>
+      <select id="filter-category" name="category">
+        <option value="">{{ T "ledger.filter_category_all" }}</option>
+        {{ range .Ledger.Categories }}
+        <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedCategory }} selected{{ end }}>{{ .Name }}</option>
+        {{ end }}
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-q">{{ T "ledger.filter_search" }}</label>
+      <input
+        id="filter-q"
+        name="q"
+        type="search"
+        placeholder="{{ T "ledger.filter_search_placeholder" }}"
+        value="{{ .Ledger.Query }}">
+    </div>
+
+    <div>
+      <button type="submit">{{ T "ledger.filter_apply" }}</button>
+    </div>
+  </form>
+
+  <div id="ledger-status" role="status" aria-live="polite"></div>
+
+  <div id="ledger-results">
+    {{ template "ledger_results" .Ledger.Results }}
+  </div>
 </section>
 {{- end }}
