@@ -1,0 +1,426 @@
+[↑ Back to Docs Index](../README.md)
+
+# Oorangadi — Tamil UI Approval Register
+
+> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) T5 (22 settings and backup strings) and T6 (45 import page strings) approved as written, T7 (23 import error and result strings) and T8 (2 branding strings) approved as written. **The register is complete: all 232 rows and all 66 glossary terms are approved.** Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+
+## How this works
+
+- **Tamil text is never invented by an agent.** The Operator (Kiro Crew) *proposes* Tamil here; **Agni Eialarasu approves each row**, edits it, or rejects it. These proposals are machine-drafted and have **not** been checked by a native speaker, so read every row critically.
+- Status values: `not drafted`, `proposed`, `approved` (as written), `edited` (the approved text is the Tamil column as the owner changed it), `rejected`.
+- Only `approved` and `edited` rows go into `internal/i18n/messages/ta.json`, copied **verbatim** by the Executor. A script then checks `ta.json` against this register (same keys, same text, same placeholders). Nobody edits an approved row; a change is a new proposal.
+- Rules for every row: keep `{placeholders}` exactly as in English; Western digits (0 to 9), `₹` and brackets as in English; `CSV`, `PDF`, `UPI`, `MB`, file-type names, `#category ^date @payment` and the app name **Oorangadi** stay in Latin letters; polite imperative style (-வும்) for sentences and bare imperatives for buttons (approved).
+- Batches follow your usual order: highest risk first. Approve a whole batch as written, or list row keys to change.
+- **Data, not UI text, so not translated here:** the ten seeded category names (Food & Dining, Groceries, ...) are rows in your database that you can rename yourself; CSV column names (`date, amount, category, payment_method, note`) are file format and stay English.
+
+## Planned changes to English strings (made in M7a, not here)
+
+- Remove the unused key `summary.coming_soon` (left over from the M2 stub); it is excluded from this register.
+- Reword `settings.language.hint` (now: "Tamil arrives in a later milestone."; new English: "Your choice is saved on this device.") and add `settings.language.ta` (English "Tamil", Tamil `தமிழ்`). Both are rows in batch T5, which therefore has 22 rows.
+- `app.tagline` ("Every rupee, in its place.") and `add.flow_hint` ("Type it. Check it. Save it.") arrive with OOR-002 and join batch T2 when that PR is merged. Whether to translate the tagline is your decision.
+- `month.short.*`, `weekday.short.*`, `import.status.*` and `import.field.*` look unused in a text search because the code builds the key at run time; they are used.
+
+## Decisions so far (owner, 2026-12-05)
+
+1. Ledger = பதிவுகள் (not பேரேடு).
+2. Trash = குப்பைத்தொட்டி (not நீக்கியவை or குப்பை).
+3. Undo = செயல்தவிர் (not திரும்பப்பெறு).
+4. Light / Dark theme = வெளிச்சம் / இருள் (not வெளிர் / அடர் or ஒளி / இருள்).
+5. Archived = காப்பகப்படுத்தப்பட்ட (not செயலற்ற).
+6. Payment method = கட்டண முறை (not செலுத்தும் முறை). The narrow import column "Payment" is decided in batch T6.
+7. Cash / Card / Other (payment) = ரொக்கம் / அட்டை / மற்றவை.
+8. Add / Delete / Clear = சேர் / நீக்கு / அழி.
+9. Backup / Import / Export = காப்புப்பிரதி / இறக்குமதி / ஏற்றுமதி.
+10. Style of sentences = polite imperative ending in -வும் (for example தொகையை உள்ளிடவும்). Buttons stay bare imperatives (சேமி, நீக்கு, சேர்).
+11. Batch T1 (31 error, confirmation and status messages) approved as written.
+12. Batch T2 (55 daily-screen strings: navigation, sign-in, Add, Ledger, form labels, payment methods) approved as written. The app name stays Oorangadi in Latin letters; no Tamil name yet.
+13. Batch T3 (40 strings: summary, trash, dates, short month and weekday names) approved as written.
+14. Batch T4 (14 strings: quick add and receipts) and the term G47 படிவம் (form) approved as written. Note: the quick-add parser understands English only in V1, so the example placeholder stays English.
+15. Batch T5 (22 strings: settings and backup, including the new `settings.language.ta` and the reworded `settings.language.hint`) and the terms G48 to G54 approved as written.
+16. Batch T6 (45 strings: the Import / Export page and preview) and the terms G55 to G62 approved as written. The narrow import column "Payment" uses கட்டண முறை.
+17. Batch T7 (23 strings: import row errors, file errors and the result page) and the terms G63 to G66 approved as written. With this, batches T1 to T7 are complete: 230 rows approved.
+18. Batch T8 (the tagline and the Add page hint, both from OOR-002) approved as written. The register is complete: 232 rows. These two keys exist only once the OOR-002 PR is merged.
+
+## Open questions for the owner
+
+1. **Tamil app name:** none proposed. The app name stays Oorangadi in Latin letters unless the owner gives a Tamil name (it would be a new row to approve).
+2. The installed-app manifest (name, description) stays English in V1.
+
+## Glossary (decide first)
+
+G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 (with batch T4) and G48 to G54 (with batch T5) were added later and approved with those batches. G55 to G62 (with T6) were approved with that batch. G63 to G66 (with T7) were approved with that batch. Every glossary term is now approved. Note: வரிசை (row) and வரி (line of a file) look alike; the import page uses both.
+
+| ID | English | Proposed Tamil | Alternative | Status |
+|----|---------|----------------|-------------|--------|
+| G01 | Expense | **செலவு** | — | **approved as proposed 2026-12-05** |
+| G02 | Ledger (nav, page title) | **பதிவுகள்** | பேரேடு (accounting term) | **approved 2026-12-05** |
+| G03 | Summary | **சுருக்கம்** | — | **approved as proposed 2026-12-05** |
+| G04 | Add (nav) | **சேர்** | சேர்க்க | **approved 2026-12-05** |
+| G05 | More (menu) | **மேலும்** | — | **approved as proposed 2026-12-05** |
+| G06 | Settings | **அமைப்புகள்** | — | **approved as proposed 2026-12-05** |
+| G07 | Sign in / Sign out | **உள்நுழை / வெளியேறு** | உள்நுழைக / வெளியேறுக | **approved as proposed 2026-12-05** |
+| G08 | Trash | **குப்பைத்தொட்டி** | நீக்கியவை | **approved 2026-12-05** |
+| G09 | Restore | **மீட்டெடு** | மீட்க | **approved as proposed 2026-12-05** |
+| G10 | Undo | **செயல்தவிர்** | திரும்பப்பெறு | **approved 2026-12-05** |
+| G11 | Delete | **நீக்கு** | அழி | **approved 2026-12-05** |
+| G12 | Edit | **திருத்து** | மாற்று | **approved as proposed 2026-12-05** |
+| G13 | Save | **சேமி** | — | **approved as proposed 2026-12-05** |
+| G14 | Cancel | **ரத்துசெய்** | — | **approved as proposed 2026-12-05** |
+| G15 | Clear (empty the form) | **அழி** | துடை | **approved 2026-12-05** |
+| G16 | Amount | **தொகை** | — | **approved as proposed 2026-12-05** |
+| G17 | Date | **தேதி** | — | **approved as proposed 2026-12-05** |
+| G18 | Category | **வகை** | — | **approved as proposed 2026-12-05** |
+| G19 | Payment method | **கட்டண முறை** | செலுத்தும் முறை | **approved 2026-12-05** |
+| G20 | Cash | **ரொக்கம்** | பணம் | **approved 2026-12-05** |
+| G21 | Card | **அட்டை** | — | **approved 2026-12-05** |
+| G22 | UPI | **UPI (stays Latin)** | — | **approved as proposed 2026-12-05** |
+| G23 | Other (payment) | **மற்றவை** | பிற | **approved 2026-12-05** |
+| G24 | Note | **குறிப்பு** | — | **approved as proposed 2026-12-05** |
+| G25 | Receipt | **ரசீது** | பற்றுச்சீட்டு | **approved as proposed 2026-12-05** |
+| G26 | Search | **தேடு** | — | **approved as proposed 2026-12-05** |
+| G27 | Filter | **வடிகட்டு** | — | **approved as proposed 2026-12-05** |
+| G28 | Month | **மாதம்** | — | **approved as proposed 2026-12-05** |
+| G29 | Total | **மொத்தம்** | — | **approved as proposed 2026-12-05** |
+| G30 | Load more | **மேலும் காட்டு** | — | **approved as proposed 2026-12-05** |
+| G31 | Archived (category) | **காப்பகப்படுத்தப்பட்ட** | செயலற்ற | **approved 2026-12-05** |
+| G32 | Backup | **காப்புப்பிரதி** | — | **approved 2026-12-05** |
+| G33 | Import | **இறக்குமதி** | உள்ளிடு | **approved 2026-12-05** |
+| G34 | Export | **ஏற்றுமதி** | வெளியே எடு | **approved 2026-12-05** |
+| G35 | Preview | **முன்னோட்டம்** | — | **approved as proposed 2026-12-05** |
+| G36 | Duplicate (row) | **நகல்** | — | **approved as proposed 2026-12-05** |
+| G37 | Theme | **தோற்றம்** | — | **approved as proposed 2026-12-05** |
+| G38 | Light / Dark | **வெளிச்சம் / இருள்** | வெளிர் / அடர் | **approved 2026-12-05** |
+| G39 | Auto (follow system) | **தானியங்கி (கணினியைப் பின்பற்று)** | — | **approved as proposed 2026-12-05** |
+| G40 | Language | **மொழி** | — | **approved as proposed 2026-12-05** |
+| G41 | Email / Password | **மின்னஞ்சல் / கடவுச்சொல்** | — | **approved as proposed 2026-12-05** |
+| G42 | File | **கோப்பு** | — | **approved as proposed 2026-12-05** |
+| G43 | Photo | **புகைப்படம்** | — | **approved as proposed 2026-12-05** |
+| G44 | Camera | **கேமரா** | — | **approved as proposed 2026-12-05** |
+| G45 | Field (a form field) | **புலம்** | — | **approved as proposed 2026-12-05** |
+| G46 | Quick add | **விரைவுச் சேர்ப்பு** | விரைவுப் பதிவு | **approved as proposed 2026-12-05** |
+| G47 | Form (the expense form) | **படிவம்** | — | **approved 2026-12-05** |
+| G48 | Download | **பதிவிறக்கு** | — | **approved 2026-12-05** |
+| G49 | App | **செயலி** | ஆப் | **approved 2026-12-05** |
+| G50 | Folder | **கோப்புறை** | — | **approved 2026-12-05** |
+| G51 | Version | **பதிப்பு** | — | **approved 2026-12-05** |
+| G52 | Device | **சாதனம்** | — | **approved 2026-12-05** |
+| G53 | Encrypted | **குறியாக்கம் செய்யப்பட்ட** | — | **approved 2026-12-05** |
+| G54 | Button | **பொத்தான்** | — | **approved 2026-12-05** |
+| G55 | Row (of a table or file) | **வரிசை** | — | **approved 2026-12-05** |
+| G56 | Column | **நெடுவரிசை** | பத்தி | **approved 2026-12-05** |
+| G57 | Status | **நிலை** | — | **approved 2026-12-05** |
+| G58 | Error | **பிழை** | — | **approved 2026-12-05** |
+| G59 | Line (of a file) | **வரி** | — | **approved 2026-12-05** |
+| G60 | Sample | **மாதிரி** | — | **approved 2026-12-05** |
+| G61 | Confirm | **உறுதிசெய்** | — | **approved 2026-12-05** |
+| G62 | New (row status) | **புதியது** | — | **approved 2026-12-05** |
+| G63 | Upload | **பதிவேற்றம்** | — | **approved 2026-12-05** |
+| G64 | Header row (first row of a CSV) | **தலைப்பு வரிசை** | — | **approved 2026-12-05** |
+| G65 | Checkbox (tick-box) | **தேர்வுப்பெட்டி** | — | **approved 2026-12-05** |
+| G66 | Text (plain text in a file) | **உரை** | — | **approved 2026-12-05** |
+
+## Batches
+
+Row format: key, English (current `en.json`), Tamil, note, status.
+
+### T1 — Errors, confirmations and status messages (highest risk: the user must not misread these)
+
+31 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `login.error_invalid` | Invalid email or password. | மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது. |  | approved 2026-12-05 |
+| `error.unauthorized` | Sign in required. | உள்நுழைவு தேவை. |  | approved 2026-12-05 |
+| `error.csrf_rejected` | Request rejected: cross-origin requests are not allowed. | கோரிக்கை நிராகரிக்கப்பட்டது: வேறு தளங்களிலிருந்து வரும் கோரிக்கைகள் அனுமதிக்கப்படுவதில்லை. | Technical; a plainer wording is possible. | approved 2026-12-05 |
+| `error.internal` | Something went wrong. Please try again. | ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயற்சிக்கவும். |  | approved 2026-12-05 |
+| `expense.delete_confirm` | Delete this expense? | இந்தச் செலவை நீக்கவா? | Question form. The entry goes to the Trash, not gone for good. | approved 2026-12-05 |
+| `expense.not_found` | Expense not found. | செலவு கிடைக்கவில்லை. |  | approved 2026-12-05 |
+| `expense.deleted_status` | Deleted: {amount} {category}. | நீக்கப்பட்டது: {amount} {category}. | Keep {amount} and {category} exactly. | approved 2026-12-05 |
+| `add.undone_status` | Removed: {amount} {category}. | அகற்றப்பட்டது: {amount} {category}. | English says Removed (after Undo on a new entry); Tamil uses a different verb from Deleted on purpose. | approved 2026-12-05 |
+| `trash.restored_status` | Restored: {amount} {category}. | மீட்டெடுக்கப்பட்டது: {amount} {category}. |  | approved 2026-12-05 |
+| `form.validation_summary` | Please fix the highlighted fields. | குறிக்கப்பட்ட புலங்களைச் சரிசெய்யவும். | "fields" = form fields (G45). | approved 2026-12-05 |
+| `error.amount.empty` | Enter an amount. | தொகையை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.amount.negative` | Amount must be positive. | தொகை நேர்மறை எண்ணாக இருக்க வேண்டும். |  | approved 2026-12-05 |
+| `error.amount.zero` | Amount must be greater than zero. | தொகை பூஜ்யத்தை விட அதிகமாக இருக்க வேண்டும். |  | approved 2026-12-05 |
+| `error.amount.invalid_char` | Enter digits only (for example 250, 1,250, or 1.2k). | இலக்கங்களை மட்டும் உள்ளிடவும் (எ.கா. 250, 1,250 அல்லது 1.2k). | The examples stay as typed; 1.2k is what the app accepts. | approved 2026-12-05 |
+| `error.amount.invalid_comma` | Check the commas in the amount. | தொகையில் உள்ள காற்புள்ளிகளைச் சரிபார்க்கவும். |  | approved 2026-12-05 |
+| `error.amount.too_many_dots` | Use at most one decimal point. | தசமப் புள்ளி ஒன்றுக்கு மேல் இருக்கக்கூடாது. |  | approved 2026-12-05 |
+| `error.amount.too_precise` | Use at most 2 decimal places. | தசம இடங்கள் அதிகபட்சம் 2 வரை மட்டும் பயன்படுத்தவும். |  | approved 2026-12-05 |
+| `error.amount.too_large` | Amount exceeds the maximum allowed. | தொகை அனுமதிக்கப்பட்ட அதிகபட்ச அளவை மீறுகிறது. |  | approved 2026-12-05 |
+| `error.amount.no_digits` | Enter a valid amount. | சரியான தொகையை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.category.required` | Choose a category. | வகையைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `error.category.invalid` | Choose a valid category. | சரியான வகையைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `error.category.archived` | That category is archived; choose an active category. | அந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது; செயலில் உள்ள வகையைத் தேர்ந்தெடுக்கவும். | Uses G31 (archived). Alternative: செயலற்ற. | approved 2026-12-05 |
+| `error.date.required` | Enter a date. | தேதியை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.date.invalid` | Enter a valid date. | சரியான தேதியை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.payment_method.invalid` | Choose a valid payment method. | சரியான கட்டண முறையைத் தேர்ந்தெடுக்கவும். | Uses G19 (decided 2026-12-05: கட்டண முறை). | approved 2026-12-05 |
+| `error.note.too_long` | Note must be 500 characters or fewer. | குறிப்பு 500 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும். |  | approved 2026-12-05 |
+| `error.receipt.too_large` | That file is over 5 MB. Choose a smaller file. | அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | MB stays Latin. | approved 2026-12-05 |
+| `error.receipt.empty` | That file is empty. Choose the file again. | அந்தக் கோப்பு காலியாக உள்ளது. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `error.receipt.type` | Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again. | புகைப்படம் (JPEG, PNG, WebP, GIF, HEIC, AVIF) அல்லது PDF-ஐப் பயன்படுத்தவும். கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | File type names stay Latin. | approved 2026-12-05 |
+| `quickadd.error.too_long` | Please keep it to 500 characters or fewer. | 500 எழுத்துகளுக்கு மிகாமல் உள்ளிடவும். |  | approved 2026-12-05 |
+| `form.receipt_choose_again` | Your receipt file was not kept. Choose the file again. | உங்கள் ரசீது கோப்பு சேமிக்கப்படவில்லை. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+
+### T2 — Daily screens: navigation, sign-in, Add, Ledger, form labels, payment methods, expense actions
+
+55 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `app.name` | Oorangadi | Oorangadi | The name stays in Latin letters. A Tamil app name is your decision; none is proposed. | approved 2026-12-05 |
+| `nav.add` | Add | சேர் | G04. | approved 2026-12-05 |
+| `nav.ledger` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
+| `nav.summary` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
+| `nav.more` | More | மேலும் | G05. | approved 2026-12-05 |
+| `nav.settings` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
+| `nav.sign_out` | Sign out | வெளியேறு | G07. | approved 2026-12-05 |
+| `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | approved 2026-12-05 |
+| `footer.version` | Oorangadi {version} | Oorangadi {version} | Same as English: name plus version number. | approved 2026-12-05 |
+| `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | approved 2026-12-05 |
+| `login.title` | Sign in — Oorangadi | உள்நுழை — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `login.heading` | Sign in | உள்நுழை | G07. | approved 2026-12-05 |
+| `login.email` | Email | மின்னஞ்சல் | G41. | approved 2026-12-05 |
+| `login.password` | Password | கடவுச்சொல் | G41. | approved 2026-12-05 |
+| `login.submit` | Sign in | உள்நுழை | Button. | approved 2026-12-05 |
+| `add.title` | Add — Oorangadi | சேர் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `add.heading` | Add an expense | செலவைச் சேர் | Heading uses the same bare imperative as the nav and buttons. | approved 2026-12-05 |
+| `add.recent_heading` | Recent | சமீபத்தியவை |  | approved 2026-12-05 |
+| `add.empty` | No expenses yet. Add your first expense above. | இன்னும் செலவுகள் இல்லை. உங்கள் முதல் செலவை மேலே சேர்க்கவும். |  | approved 2026-12-05 |
+| `add.saved_status` | Saved: {amount} {category}, {date}. | சேமிக்கப்பட்டது: {amount} {category}, {date}. | Keep all three placeholders. | approved 2026-12-05 |
+| `ledger.title` | Ledger — Oorangadi | பதிவுகள் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `ledger.heading` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
+| `ledger.filter_month` | Month | மாதம் | G28. | approved 2026-12-05 |
+| `ledger.filter_category` | Category | வகை | G18. | approved 2026-12-05 |
+| `ledger.filter_category_all` | All | அனைத்தும் |  | approved 2026-12-05 |
+| `ledger.filter_search` | Search | தேடு | G26. | approved 2026-12-05 |
+| `ledger.filter_search_placeholder` | Search notes... | குறிப்புகளில் தேடு... |  | approved 2026-12-05 |
+| `ledger.filter_apply` | Filter | வடிகட்டு | G27. Button. | approved 2026-12-05 |
+| `ledger.total_this_filter` | Total this filter: {amount} | இந்த வடிகட்டலின் மொத்தம்: {amount} | G29. | approved 2026-12-05 |
+| `ledger.load_more` | Load more | மேலும் காட்டு | G30. | approved 2026-12-05 |
+| `ledger.empty` | No matching expenses. | பொருந்தும் செலவுகள் இல்லை. |  | approved 2026-12-05 |
+| `form.amount` | Amount | தொகை | G16. | approved 2026-12-05 |
+| `form.date` | Date | தேதி | G17. | approved 2026-12-05 |
+| `form.category` | Category | வகை | G18. | approved 2026-12-05 |
+| `form.category_placeholder` | Choose category | வகையைத் தேர்ந்தெடுக்கவும் | Placeholder option; sentence style. | approved 2026-12-05 |
+| `form.payment_method` | Payment method | கட்டண முறை | G19. | approved 2026-12-05 |
+| `form.payment_method_blank` | Optional | விருப்பமானது | The empty option of the dropdown: "Optional". | approved 2026-12-05 |
+| `form.note` | Note | குறிப்பு | G24. | approved 2026-12-05 |
+| `form.note_placeholder` | Optional note | விருப்பமான குறிப்பு |  | approved 2026-12-05 |
+| `form.save` | Save | சேமி | G13. | approved 2026-12-05 |
+| `form.clear` | Clear | அழி | G15. | approved 2026-12-05 |
+| `form.cancel` | Cancel | ரத்துசெய் | G14. | approved 2026-12-05 |
+| `payment.cash` | Cash | ரொக்கம் | G20. | approved 2026-12-05 |
+| `payment.card` | Card | அட்டை | G21. | approved 2026-12-05 |
+| `payment.upi` | UPI | UPI | G22. Stays Latin. | approved 2026-12-05 |
+| `payment.other` | Other | மற்றவை | G23. | approved 2026-12-05 |
+| `expense.edit` | Edit | திருத்து | G12. | approved 2026-12-05 |
+| `expense.edit_title` | Edit expense — Oorangadi | செலவைத் திருத்து — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `expense.edit_heading` | Edit expense | செலவைத் திருத்து |  | approved 2026-12-05 |
+| `expense.delete` | Delete | நீக்கு | G11. | approved 2026-12-05 |
+| `expense.undo` | Undo | செயல்தவிர் | G10. | approved 2026-12-05 |
+| `nav.trash` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
+| `nav.data` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
+| `ledger.export_csv` | Export CSV | CSV ஏற்றுமதி | G34. CSV stays Latin. | approved 2026-12-05 |
+| `ledger.import_export` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
+
+### T3 — Summary, Trash and dates (month and weekday names are short forms)
+
+40 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `summary.title` | Summary — Oorangadi | சுருக்கம் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `summary.heading` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
+| `month.short.01` | Jan | ஜன | Short month names. Alternatives are the full names (ஜனவரி ...) if you prefer. | approved 2026-12-05 |
+| `month.short.02` | Feb | பிப் |  | approved 2026-12-05 |
+| `month.short.03` | Mar | மார் |  | approved 2026-12-05 |
+| `month.short.04` | Apr | ஏப் |  | approved 2026-12-05 |
+| `month.short.05` | May | மே |  | approved 2026-12-05 |
+| `month.short.06` | Jun | ஜூன் |  | approved 2026-12-05 |
+| `month.short.07` | Jul | ஜூலை |  | approved 2026-12-05 |
+| `month.short.08` | Aug | ஆக |  | approved 2026-12-05 |
+| `month.short.09` | Sep | செப் |  | approved 2026-12-05 |
+| `month.short.10` | Oct | அக் |  | approved 2026-12-05 |
+| `month.short.11` | Nov | நவ |  | approved 2026-12-05 |
+| `month.short.12` | Dec | டிச |  | approved 2026-12-05 |
+| `weekday.short.0` | Sun | ஞாயி | Sunday (ஞாயிறு). Short weekday names; single letters (ஞா தி செ பு வி வெ ச) are the alternative. | approved 2026-12-05 |
+| `weekday.short.1` | Mon | திங் | Monday (திங்கள்). | approved 2026-12-05 |
+| `weekday.short.2` | Tue | செவ் | Tuesday (செவ்வாய்). | approved 2026-12-05 |
+| `weekday.short.3` | Wed | புத | Wednesday (புதன்). | approved 2026-12-05 |
+| `weekday.short.4` | Thu | வியா | Thursday (வியாழன்). | approved 2026-12-05 |
+| `weekday.short.5` | Fri | வெள் | Friday (வெள்ளி). | approved 2026-12-05 |
+| `weekday.short.6` | Sat | சனி | Saturday (சனி). | approved 2026-12-05 |
+| `date.heading` | {weekday} {day} {month} | {weekday} {day} {month} | Same order as English: weekday, day, month (digits stay Western). | approved 2026-12-05 |
+| `date.short` | {day} {month} | {day} {month} | Same order as English. | approved 2026-12-05 |
+| `date.month_year` | {month} {year} | {month} {year} | Same order as English. | approved 2026-12-05 |
+| `summary.month_label` | Month | மாதம் | G28. | approved 2026-12-05 |
+| `summary.prev_month` | Previous month | முந்தைய மாதம் | Screen-reader label of the < button. | approved 2026-12-05 |
+| `summary.next_month` | Next month | அடுத்த மாதம் | Screen-reader label of the > button. | approved 2026-12-05 |
+| `summary.total_spent` | Total spent | மொத்தச் செலவு | G29, G01. | approved 2026-12-05 |
+| `summary.by_category` | By category | வகை வாரியாக |  | approved 2026-12-05 |
+| `summary.percent` | {percent}% | {percent}% | Same as English. | approved 2026-12-05 |
+| `summary.category_hint` | Select a category to view its expenses in the ledger. | பதிவுகளில் அந்த வகையின் செலவுகளைக் காண ஒரு வகையைத் தேர்ந்தெடுக்கவும். | Uses G02 (பதிவுகள்) for the Ledger page. | approved 2026-12-05 |
+| `summary.empty` | No expenses in {month}. | {month}-இல் செலவுகள் இல்லை. | {month} is a short month and year such as டிச 2026; "-இல்" is "in". | approved 2026-12-05 |
+| `summary.empty_cta` | Add an expense | செலவைச் சேர் | Button; same as the Add heading. | approved 2026-12-05 |
+| `trash.title` | Trash — Oorangadi | குப்பைத்தொட்டி — Oorangadi | Browser tab title (G08). | approved 2026-12-05 |
+| `trash.heading` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
+| `trash.retention_note` | Items are kept until purged. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | approved 2026-12-05 |
+| `trash.deleted_on` | Deleted {date} | நீக்கப்பட்டது {date} | Keep {date}. | approved 2026-12-05 |
+| `trash.restore` | Restore | மீட்டெடு | G09. | approved 2026-12-05 |
+| `trash.load_more` | Load more | மேலும் காட்டு | G30. | approved 2026-12-05 |
+| `trash.empty` | Trash is empty. | குப்பைத்தொட்டி காலியாக உள்ளது. |  | approved 2026-12-05 |
+
+### T4 — Quick add and receipts
+
+14 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `quickadd.label` | Quick add | விரைவுச் சேர்ப்பு | G46. | approved 2026-12-05 |
+| `quickadd.placeholder` | 250 lunch #food ^yesterday @cash | 250 lunch #food ^yesterday @cash | Same as English ON PURPOSE: in V1 the quick-add parser only understands English words, English dates and your category names, so a Tamil example would mislead. | approved 2026-12-05 |
+| `quickadd.submit` | Fill the form | படிவத்தை நிரப்பு | Button. Uses G47 (படிவம், form). | approved 2026-12-05 |
+| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | approved 2026-12-05 |
+| `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. | # க்குப் பிறகு, வகையைத் தேர்ந்தெடுக்க மேல், கீழ் அம்புக்குறி விசைகளையும், ஏற்க Enter அல்லது Tab விசையையும், மூட Esc விசையையும் பயன்படுத்தவும். | Key names (Enter, Tab, Esc) stay Latin as on the keyboard. | approved 2026-12-05 |
+| `quickadd.suggestions_label` | Category suggestions | வகை பரிந்துரைகள் | Read aloud by screen readers. | approved 2026-12-05 |
+| `form.check_this` | Check this: not sure | இதைச் சரிபார்க்கவும்: உறுதியாகத் தெரியவில்லை | Shown next to a field the quick-add parser was unsure about. | approved 2026-12-05 |
+| `form.receipt` | Receipt (optional) | ரசீது (விருப்பமானது) | G25; "optional" as in the approved form.payment_method_blank. | approved 2026-12-05 |
+| `form.receipt_hint` | Photo or PDF, up to 5 MB. | புகைப்படம் அல்லது PDF, 5 MB வரை. | G43. | approved 2026-12-05 |
+| `form.receipt_camera` | On a phone, this can open the camera. | கைபேசியில் இது கேமராவைத் திறக்கக்கூடும். | G44. "கைபேசி" = mobile phone. | approved 2026-12-05 |
+| `form.receipt_attach_after` | Attach the file after filling the form. | படிவத்தை நிரப்பிய பிறகு கோப்பை இணைக்கவும். | Uses G47. | approved 2026-12-05 |
+| `form.receipt_remove` | Remove the receipt | ரசீதை நீக்கு | Checkbox label; G11. | approved 2026-12-05 |
+| `expense.receipt_view` | View receipt | ரசீதைப் பார் | Link next to a saved receipt. | approved 2026-12-05 |
+| `expense.receipt_link` | Receipt | ரசீது | G25. Small link on a row. | approved 2026-12-05 |
+
+### T5 — Settings and backup
+
+22 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `settings.title` | Settings — Oorangadi | அமைப்புகள் — Oorangadi | Browser tab title (G06). | approved 2026-12-05 |
+| `settings.heading` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
+| `settings.theme.heading` | Theme | தோற்றம் | G37. | approved 2026-12-05 |
+| `settings.theme.legend` | Color theme | வண்ணத் தோற்றம் | Label for the radio group (read by screen readers). | approved 2026-12-05 |
+| `settings.theme.auto` | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | G39, as approved. | approved 2026-12-05 |
+| `settings.theme.light` | Light | வெளிச்சம் | G38. | approved 2026-12-05 |
+| `settings.theme.dark` | Dark | இருள் | G38. | approved 2026-12-05 |
+| `settings.theme.hint` | Saved on this device. | இந்தச் சாதனத்தில் சேமிக்கப்படும். | Uses G52 (சாதனம், device). | approved 2026-12-05 |
+| `settings.language.heading` | Language | மொழி | G40. | approved 2026-12-05 |
+| `settings.language.label` | Display language | காட்டப்படும் மொழி |  | approved 2026-12-05 |
+| `settings.language.en` | English | English | A language name is shown in its own script in the list, so this stays English in both languages. | approved 2026-12-05 |
+| `settings.language.hint` | Your choice is saved on this device. | உங்கள் தேர்வு இந்தச் சாதனத்தில் சேமிக்கப்படும். | The ENGLISH text changes in M7a (now: "Tamil arrives in a later milestone."). G52. | approved 2026-12-05 |
+| `settings.backup.heading` | Backup | காப்புப்பிரதி | G32. | approved 2026-12-05 |
+| `settings.backup.contents` | The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums. | காப்புப்பிரதி ஒரு zip கோப்பு. அதில் உங்கள் செலவுகள் (குப்பைத்தொட்டியில் உள்ளவை உட்பட) மற்றும் வகைகள் CSV கோப்புகளாகவும், உங்கள் ரசீது கோப்புகளும், எண்ணிக்கைகளும் சரிபார்ப்புக் கூட்டுத்தொகைகளும் கொண்ட manifest.json கோப்பும் இருக்கும். | zip, CSV and manifest.json are file names and stay Latin. "Checksums" = சரிபார்ப்புக் கூட்டுத்தொகைகள். | approved 2026-12-05 |
+| `settings.backup.restore` | Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe. | பதிப்பு 1-இல் மீட்டெடுக்கும் பொத்தான் இல்லை. மீட்டெடுக்க, செயலியை நிறுத்திவிட்டு, சேமித்து வைத்த pb_data கோப்புறையைத் திரும்ப நகலெடுக்கவும். zip கோப்பு குறியாக்கம் செய்யப்படவில்லை; அதில் தனிப்பட்ட ரசீதுகள் உள்ளன. எனவே அதைப் பாதுகாப்பான இடத்தில் வைக்கவும். | New terms: G49 செயலி (app), G50 கோப்புறை (folder), G51 பதிப்பு (version), G53 குறியாக்கம் (encryption), G54 பொத்தான் (button). pb_data is a folder name and stays Latin. | approved 2026-12-05 |
+| `settings.backup.counts_label` | What the backup will contain | காப்புப்பிரதியில் என்ன இருக்கும் | Read by screen readers. | approved 2026-12-05 |
+| `settings.backup.count_entries` | Expenses: {n} | செலவுகள்: {n} | G01. | approved 2026-12-05 |
+| `settings.backup.count_trash` | In the Trash: {n} | குப்பைத்தொட்டியில்: {n} | G08. | approved 2026-12-05 |
+| `settings.backup.count_categories` | Categories: {n} | வகைகள்: {n} | G18. | approved 2026-12-05 |
+| `settings.backup.count_receipts` | Receipts: {n} | ரசீதுகள்: {n} | G25. | approved 2026-12-05 |
+| `settings.backup.download` | Download backup | காப்புப்பிரதியைப் பதிவிறக்கு | Uses G48 (பதிவிறக்கு, download). | approved 2026-12-05 |
+| `settings.language.ta` | Tamil | தமிழ் | NEW key added in M7a. The language name in its own script, as in the language list. | approved 2026-12-05 |
+
+### T6 — Import / Export, part 1: page, preview, table headings and statuses
+
+45 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `data.title` | Import / Export — Oorangadi | இறக்குமதி / ஏற்றுமதி — Oorangadi | Browser tab title (G33, G34). | approved 2026-12-05 |
+| `data.heading` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
+| `data.export.heading` | Export | ஏற்றுமதி | G34. | approved 2026-12-05 |
+| `data.export.hint` | Download your expenses as a CSV file that opens in Excel, Numbers and Google Sheets. To export one month or category, use Export CSV on the Ledger. | உங்கள் செலவுகளை Excel, Numbers, Google Sheets ஆகியவற்றில் திறக்கக்கூடிய CSV கோப்பாகப் பதிவிறக்கவும். ஒரு மாதம் அல்லது வகையை மட்டும் ஏற்றுமதி செய்ய, பதிவுகள் பக்கத்தில் உள்ள “CSV ஏற்றுமதி” ஐப் பயன்படுத்தவும். | Program names stay Latin. "CSV ஏற்றுமதி" is the approved text of the Ledger button; பதிவுகள் is the Ledger (G02). | approved 2026-12-05 |
+| `data.export.all` | Export everything | அனைத்தையும் ஏற்றுமதி செய் | Button. | approved 2026-12-05 |
+| `data.import.heading` | Import | இறக்குமதி | G33. | approved 2026-12-05 |
+| `data.import.file_label` | CSV file | CSV கோப்பு | G42. | approved 2026-12-05 |
+| `data.import.hint_columns` | Columns: date, amount, category, payment_method, note. The first three are required. Other columns are ignored. | நெடுவரிசைகள்: date, amount, category, payment_method, note. முதல் மூன்று கட்டாயம். மற்ற நெடுவரிசைகள் புறக்கணிக்கப்படும். | The five column names are the file format and stay in English letters. G56 நெடுவரிசை (column). | approved 2026-12-05 |
+| `data.import.hint_date` | Dates: YYYY-MM-DD, or day first as 31/12/2026, 31-12-2026 or 31.12.2026. | தேதிகள்: YYYY-MM-DD, அல்லது நாள் முதலில்: 31/12/2026, 31-12-2026 அல்லது 31.12.2026. | Formats stay as typed. | approved 2026-12-05 |
+| `data.import.hint_amount` | Amounts: for example 1250.00, 1,250 or 1.2k. Zero, negative amounts and more than 2 decimals are rejected. | தொகைகள்: எ.கா. 1250.00, 1,250 அல்லது 1.2k. பூஜ்யம், எதிர்மறைத் தொகைகள் மற்றும் 2-க்கு மேற்பட்ட தசம இடங்கள் நிராகரிக்கப்படும். |  | approved 2026-12-05 |
+| `data.import.hint_category` | Category: the name of one of your active categories (capitals do not matter). An import never creates categories. Payment method: blank, cash, card, upi or other. | வகை: உங்கள் செயலில் உள்ள வகைகளில் ஒன்றின் பெயர் (ஆங்கில எழுத்துகளில் பெரிய, சிறிய எழுத்து வேறுபாடு பொருட்டல்ல). இறக்குமதி புதிய வகைகளை உருவாக்காது. கட்டண முறை: காலியாக, அல்லது cash, card, upi, other. | The payment values in the file are English words and stay Latin. | approved 2026-12-05 |
+| `data.import.hint_limits` | A file can have up to 2000 rows and 1 MB. | ஒரு கோப்பில் அதிகபட்சம் 2000 வரிசைகளும் 1 MB அளவும் இருக்கலாம். | G55 வரிசை (row). | approved 2026-12-05 |
+| `data.import.sample_link` | Download a sample file | மாதிரிக் கோப்பைப் பதிவிறக்கு | G60, G48. | approved 2026-12-05 |
+| `data.import.preview_button` | Preview | முன்னோட்டம் | G35. | approved 2026-12-05 |
+| `data.import.note_new_only` | An import only adds new entries. It never changes or deletes existing ones. | இறக்குமதி புதிய செலவுகளை மட்டுமே சேர்க்கும். ஏற்கனவே உள்ளவற்றை மாற்றாது, நீக்காது. |  | approved 2026-12-05 |
+| `import.preview.heading` | Preview | முன்னோட்டம் | G35. | approved 2026-12-05 |
+| `import.preview.not_saved` | Nothing has been saved yet. Check the rows, then confirm. | இன்னும் எதுவும் சேமிக்கப்படவில்லை. வரிசைகளைச் சரிபார்த்து, பிறகு உறுதிசெய்யவும். | G61 உறுதிசெய் (confirm). | approved 2026-12-05 |
+| `import.preview.counts_label` | Rows by status | நிலை வாரியாக வரிசைகள் | Read by screen readers. G57 நிலை (status). | approved 2026-12-05 |
+| `import.preview.table_label` | Rows found in the file | கோப்பில் கண்ட வரிசைகள் | Read by screen readers. | approved 2026-12-05 |
+| `import.preview.showing_first` | Showing the first {shown} of {total} rows. Every row with an error is listed below. | {total} வரிசைகளில் முதல் {shown} காட்டப்படுகின்றன. பிழை உள்ள ஒவ்வொரு வரிசையும் கீழே பட்டியலிடப்பட்டுள்ளது. | Keep {shown} and {total}; the order of the two numbers is swapped on purpose to read naturally in Tamil. | approved 2026-12-05 |
+| `import.preview.include_duplicates` | Also import the rows marked as duplicates | நகல் எனக் குறிக்கப்பட்ட வரிசைகளையும் இறக்குமதி செய் | Checkbox label. G36. | approved 2026-12-05 |
+| `import.preview.confirm` | Confirm import | இறக்குமதியை உறுதிசெய் | Button. G61. | approved 2026-12-05 |
+| `import.preview.nothing` | Nothing to import. No row in this file can be added. | இறக்குமதி செய்ய எதுவும் இல்லை. இந்தக் கோப்பில் எந்த வரிசையையும் சேர்க்க முடியாது. |  | approved 2026-12-05 |
+| `import.preview.nothing_new` | No new rows. Every valid row already exists in your ledger. | புதிய வரிசைகள் இல்லை. சரியான ஒவ்வொரு வரிசையும் ஏற்கனவே உங்கள் பதிவுகளில் உள்ளது. | பதிவுகள் = the Ledger (G02). | approved 2026-12-05 |
+| `import.preview.back` | Choose another file | வேறு கோப்பைத் தேர்ந்தெடு | Button. | approved 2026-12-05 |
+| `import.count.ok` | New: {n} | புதியவை: {n} | G62. | approved 2026-12-05 |
+| `import.count.duplicate` | Duplicates: {n} | நகல்கள்: {n} | G36. | approved 2026-12-05 |
+| `import.count.error` | Errors: {n} | பிழைகள்: {n} | G58. | approved 2026-12-05 |
+| `import.col.line` | Line | வரி | G59. The line number in the file. | approved 2026-12-05 |
+| `import.col.date` | Date | தேதி | G17. | approved 2026-12-05 |
+| `import.col.amount` | Amount | தொகை | G16. | approved 2026-12-05 |
+| `import.col.category` | Category | வகை | G18. | approved 2026-12-05 |
+| `import.col.payment` | Payment | கட்டண முறை | Narrow column heading. Same words as the approved form label (decision 6). கட்டணம் alone could be read as "fee", so it is not used. | approved 2026-12-05 |
+| `import.col.note` | Note | குறிப்பு | G24. | approved 2026-12-05 |
+| `import.col.status` | Status | நிலை | G57. | approved 2026-12-05 |
+| `import.status.ok` | New | புதியது | G62. | approved 2026-12-05 |
+| `import.status.duplicate` | Duplicate | நகல் | G36. | approved 2026-12-05 |
+| `import.status.error` | Error | பிழை | G58. | approved 2026-12-05 |
+| `import.errors.heading` | Rows with errors | பிழைகள் உள்ள வரிசைகள் |  | approved 2026-12-05 |
+| `import.errors.line` | Line {line} | வரி {line} | Keep {line}. | approved 2026-12-05 |
+| `import.field.date` | Date | தேதி | G17. | approved 2026-12-05 |
+| `import.field.amount` | Amount | தொகை | G16. | approved 2026-12-05 |
+| `import.field.category` | Category | வகை | G18. | approved 2026-12-05 |
+| `import.field.payment_method` | Payment method | கட்டண முறை | G19. | approved 2026-12-05 |
+| `import.field.note` | Note | குறிப்பு | G24. | approved 2026-12-05 |
+
+### T7 — Import / Export, part 2: row errors, file errors and the result page
+
+23 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `import.row_error.date_required` | The date is missing. | தேதி இல்லை. | Shown next to a row of the import preview. | approved 2026-12-05 |
+| `import.row_error.date_invalid` | The date is not valid. Use YYYY-MM-DD or day first (31/12/2026). | தேதி சரியானதல்ல. YYYY-MM-DD அல்லது நாள் முதலில் (31/12/2026) என்ற வடிவத்தைப் பயன்படுத்தவும். | Date formats stay as typed. | approved 2026-12-05 |
+| `import.row_error.category_required` | The category is missing. | வகை இல்லை. |  | approved 2026-12-05 |
+| `import.row_error.category_invalid` | No active category has this name. Add the category first; an import never creates one. | இந்தப் பெயரில் செயலில் உள்ள வகை எதுவும் இல்லை. முதலில் அந்த வகையைச் சேர்க்கவும்; இறக்குமதி வகைகளை உருவாக்காது. |  | approved 2026-12-05 |
+| `import.row_error.category_archived` | This category is archived. | இந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது. | G31, same wording as the approved error.category.archived. | approved 2026-12-05 |
+| `import.row_error.payment_method_invalid` | The payment method must be blank, cash, card, upi or other. | கட்டண முறை காலியாக இருக்க வேண்டும், அல்லது cash, card, upi, other ஆக இருக்க வேண்டும். | The four values are English words typed in the file and stay Latin. | approved 2026-12-05 |
+| `import.row_error.note_too_long` | The note is longer than 500 characters. | குறிப்பு 500 எழுத்துகளுக்கு மேல் உள்ளது. |  | approved 2026-12-05 |
+| `import.row_error.unknown` | This row is not valid. | இந்த வரிசை சரியானதல்ல. | G55. | approved 2026-12-05 |
+| `import.file_error.too_large` | That file is over 1 MB. Split it into smaller files. | அந்தக் கோப்பு 1 MB-ஐ விடப் பெரியது. அதைச் சிறிய கோப்புகளாகப் பிரிக்கவும். | MB stays Latin. | approved 2026-12-05 |
+| `import.file_error.too_many_rows` | That file has more than 2000 rows. Split it into smaller files. | அந்தக் கோப்பில் 2000-க்கு மேற்பட்ட வரிசைகள் உள்ளன. அதைச் சிறிய கோப்புகளாகப் பிரிக்கவும். |  | approved 2026-12-05 |
+| `import.file_error.empty` | That file is empty or has no header row. | அந்தக் கோப்பு காலியாக உள்ளது, அல்லது தலைப்பு வரிசை இல்லை. | G64 தலைப்பு வரிசை (header row). | approved 2026-12-05 |
+| `import.file_error.encoding` | That file is not valid UTF-8 text. In Excel, save it as CSV UTF-8. | அந்தக் கோப்பு சரியான UTF-8 உரை அல்ல. Excel-இல் அதை CSV UTF-8 ஆகச் சேமிக்கவும். | G66 உரை (text). "CSV UTF-8" is the name of the Excel save option and stays Latin. | approved 2026-12-05 |
+| `import.file_error.missing_column` | The header row is missing required columns: {columns}. | தலைப்பு வரிசையில் தேவையான நெடுவரிசைகள் இல்லை: {columns}. | {columns} is a list of English column names such as date, amount. | approved 2026-12-05 |
+| `import.file_error.malformed` | That file could not be read as CSV (problem near line {line}). | அந்தக் கோப்பை CSV ஆகப் படிக்க முடியவில்லை (வரி {line}-க்கு அருகில் சிக்கல்). | Keep {line}. G59. | approved 2026-12-05 |
+| `import.file_error.no_file` | Choose a CSV file first. | முதலில் ஒரு CSV கோப்பைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `import.file_error.unreadable` | That upload could not be read. Choose the file again. | அந்தப் பதிவேற்றத்தைப் படிக்க முடியவில்லை. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | G63 பதிவேற்றம் (upload). | approved 2026-12-05 |
+| `import.result.heading` | Import finished | இறக்குமதி முடிந்தது | G33. | approved 2026-12-05 |
+| `import.result.created` | Created: {n} | உருவாக்கப்பட்டவை: {n} |  | approved 2026-12-05 |
+| `import.result.skipped_duplicates` | Skipped duplicates: {n} | தவிர்க்கப்பட்ட நகல்கள்: {n} | G36. | approved 2026-12-05 |
+| `import.result.skipped_errors` | Skipped rows with errors: {n} | தவிர்க்கப்பட்ட பிழை உள்ள வரிசைகள்: {n} | G58, G55. | approved 2026-12-05 |
+| `import.result.again_note` | Importing the same file again skips rows that already exist, unless you tick the duplicates box. | அதே கோப்பை மீண்டும் இறக்குமதி செய்தால், ஏற்கனவே உள்ள வரிசைகள் தவிர்க்கப்படும்; நகல் வரிசைகளுக்கான தேர்வுப்பெட்டியைத் தேர்ந்தெடுத்தால் மட்டும் அவை சேர்க்கப்படும். | Same meaning as the English: the duplicates tick-box is the only way to add them. G65 தேர்வுப்பெட்டி (checkbox). | approved 2026-12-05 |
+| `import.result.view_ledger` | View {month} in the Ledger | பதிவுகளில் {month}-ஐப் பார் | {month} is a short month and year such as டிச 2026. G02. | approved 2026-12-05 |
+| `import.result.back` | Back to Import / Export | இறக்குமதி / ஏற்றுமதிக்குத் திரும்பு | Link; G33, G34. | approved 2026-12-05 |
+
+### T8 — Branding strings that arrive with OOR-002 (the tagline and the Add page hint); optional
+
+2 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `app.tagline` | Every rupee, in its place. | ஒவ்வொரு ரூபாயும், அதற்குரிய இடத்தில். | OPTIONAL. Shown on the sign-in page. English only is also fine for V1; if you skip this row the English text is shown. The installed-app manifest stays English either way. | approved 2026-12-05 |
+| `add.flow_hint` | Type it. Check it. Save it. | உள்ளிடு. சரிபார். சேமி. | OPTIONAL. A three-word reminder under the Add heading (type, check, save). Bare imperatives like the buttons. | approved 2026-12-05 |
+
+## Coverage
+
+| Batch | Rows | Drafted | Approved |
+|-------|------|---------|----------|
+| T1 | 31 | 31 | 31 |
+| T2 | 55 | 55 | 55 |
+| T3 | 40 | 40 | 40 |
+| T4 | 14 | 14 | 14 |
+| T5 | 22 | 22 | 22 |
+| T6 | 45 | 45 | 45 |
+| T7 | 23 | 23 | 23 |
+| T8 | 2 | 2 | 2 |
+| **Total** | **232** | **232** | **232** |
