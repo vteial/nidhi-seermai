@@ -194,7 +194,7 @@
 {{- end }}
 
 {{ define "ledger_results" -}}
-<p class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</p>
+<p id="ledger-total" class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</p>
 {{ if .Groups }}
   <div id="ledger-rows">
     {{ template "ledger_page_rows" . }}
@@ -202,4 +202,22 @@
 {{ else }}
   <p class="muted">{{ T "ledger.empty" }}</p>
 {{ end }}
+{{- end }}
+
+{{ define "ledger_total_oob" -}}
+<p id="ledger-total" class="ledger-total" hx-swap-oob="true">{{ T "ledger.total_this_filter" "amount" . }}</p>
+{{- end }}
+
+{{ define "expense_row_with_total" -}}
+{{ template "expense_row" .Row }}
+{{- if .IncludeTotal }}
+{{ template "ledger_total_oob" .TotalFormatted }}
+{{- end }}
+{{- end }}
+
+{{ define "expense_deleted_row_with_total" -}}
+{{ template "expense_deleted_row" .Row }}
+{{- if .IncludeTotal }}
+{{ template "ledger_total_oob" .TotalFormatted }}
+{{- end }}
 {{- end }}

@@ -498,3 +498,190 @@ func TestLedgerLoadMoreAndFilters(t *testing.T) {
 		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
 	}).Test(t)
 }
+
+func TestLedgerTotalOOBRefresh(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	defer app.Cleanup()
+
+	accID := user.GetString("account")
+	foodID := getSeededCategoryID(t, app, accID, "Food & Dining")
+	transportID := getSeededCategoryID(t, app, accID, "Transport")
+
+	ist, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		t.Fatalf("load Asia/Kolkata: %v", err)
+	}
+	svc := ledger.New(app, ist)
+	today := svc.Today()
+	curMonth := svc.CurrentMonth()
+
+	// Seed 4 entries in the current month:
+	//   entry1: Food, ₹100, "filter coffee morning"   (matches category=Food & q=coffee)
+	//   entry2: Food, ₹250, "filter coffee evening"   (matches category=Food & q=coffee)
+	//   entry3: Food, ₹400, "lunch thali"             (Food only)
+	//   entry4: Transport, ₹500, "coffee shop auto"   (q=coffee only)
+	// Filtered total = ₹350; unfiltered current-month total = ₹1,250.
+	entry1, err := svc.Create(context.Background(), accID, user.Id, ledger.Input{
+		Amount:     "100",
+		CategoryID: foodID,
+		OccurredOn: today,
+		Note:       "filter coffee morning",
+	})
+	if err != nil {
+		t.Fatalf("seed entry1: %v", err)
+	}
+	for _, in := range []ledger.Input{
+		{Amount: "250", CategoryID: foodID, OccurredOn: today, Note: "filter coffee evening"},
+		{Amount: "400", CategoryID: foodID, OccurredOn: today, Note: "lunch thali"},
+		{Amount: "500", CategoryID: transportID, OccurredOn: today, Note: "coffee shop auto"},
+	} {
+		if _, err := svc.Create(context.Background(), accID, user.Id, in); err != nil {
+			t.Fatalf("seed entry (%s): %v", in.Note, err)
+		}
+	}
+
+	filteredURL := fmt.Sprintf("http://127.0.0.1:8090/ledger?month=%s&category=%s&q=coffee", curMonth, foodID)
+
+	// Confirm GET /ledger exposes stable id="ledger-total" with initial filtered total ₹350.
+	(&tests.ApiScenario{
+		Name:   "GET /ledger exposes stable id=ledger-total",
+		Method: http.MethodGet,
+		URL:    fmt.Sprintf("/ledger?month=%s&category=%s&q=coffee", curMonth, foodID),
+		Headers: map[string]string{
+			"Cookie": ui.SessionCookieName + "=" + tok,
+		},
+		ExpectedStatus: http.StatusOK,
+		ExpectedContent: []string{
+			`<p id="ledger-total" class="ledger-total">Total this filter: ₹350</p>`,
+		},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+	}).Test(t)
+
+	// (a) PUT /expenses/{id} changing amount ₹100 -> ₹175 refreshes filtered OOB total to ₹425.
+	editForm := url.Values{
+		"amount":      {"175"},
+		"category_id": {foodID},
+		"occurred_on": {today},
+		"note":        {"filter coffee morning"},
+	}
+	(&tests.ApiScenario{
+		Name:   "PUT /expenses/{id} emits OOB total for active filter",
+		Method: http.MethodPut,
+		URL:    "/expenses/" + entry1.ID,
+		Headers: map[string]string{
+			"Cookie":         ui.SessionCookieName + "=" + tok,
+			"Content-Type":   "application/x-www-form-urlencoded",
+			"HX-Request":     "true",
+			"HX-Current-URL": filteredURL,
+		},
+		Body:           strings.NewReader(editForm.Encode()),
+		ExpectedStatus: http.StatusOK,
+		ExpectedContent: []string{
+			`₹175`,
+			`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</p>`,
+		},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+	}).Test(t)
+
+	// (b) DELETE /expenses/{id} refreshes filtered OOB total to ₹250.
+	(&tests.ApiScenario{
+		Name:   "DELETE /expenses/{id} emits OOB total for active filter",
+		Method: http.MethodDelete,
+		URL:    "/expenses/" + entry1.ID,
+		Headers: map[string]string{
+			"Cookie":         ui.SessionCookieName + "=" + tok,
+			"HX-Request":     "true",
+			"HX-Current-URL": filteredURL,
+		},
+		ExpectedStatus: http.StatusOK,
+		ExpectedContent: []string{
+			`Deleted: ₹175 Food &amp; Dining.`,
+			`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹250</p>`,
+		},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+	}).Test(t)
+
+	// (c) POST /expenses/{id}/restore refreshes filtered OOB total back to ₹425.
+	(&tests.ApiScenario{
+		Name:   "POST /expenses/{id}/restore emits OOB total for active filter",
+		Method: http.MethodPost,
+		URL:    "/expenses/" + entry1.ID + "/restore",
+		Headers: map[string]string{
+			"Cookie":         ui.SessionCookieName + "=" + tok,
+			"HX-Request":     "true",
+			"HX-Current-URL": filteredURL,
+		},
+		ExpectedStatus: http.StatusOK,
+		ExpectedContent: []string{
+			`₹175`,
+			`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</p>`,
+		},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+	}).Test(t)
+
+	// (d) Missing or garbage HX-Current-URL falls back safely to current month with no filters (never errors).
+	// Update entry1 to ₹200 so unfiltered current-month total becomes 200 + 250 + 400 + 500 = ₹1,350.
+	fallbackCases := []struct {
+		name       string
+		currentURL string
+		amount     string
+		wantTotal  string
+	}{
+		{"missing HX-Current-URL", "", "200", "₹1,350"},
+		{"unparseable HX-Current-URL", "://not-a-valid-url", "200", "₹1,350"},
+		{"malformed query escape in HX-Current-URL", "http://127.0.0.1:8090/ledger?q=%ZZ", "200", "₹1,350"},
+		{"invalid month in HX-Current-URL", "http://127.0.0.1:8090/ledger?month=not-a-month", "200", "₹1,350"},
+	}
+	for _, tc := range fallbackCases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := url.Values{
+				"amount":      {tc.amount},
+				"category_id": {foodID},
+				"occurred_on": {today},
+				"note":        {"filter coffee morning"},
+			}
+			hdrs := map[string]string{
+				"Cookie":       ui.SessionCookieName + "=" + tok,
+				"Content-Type": "application/x-www-form-urlencoded",
+				"HX-Request":   "true",
+			}
+			if tc.currentURL != "" {
+				hdrs["HX-Current-URL"] = tc.currentURL
+			}
+			(&tests.ApiScenario{
+				Name:           "fallback " + tc.name,
+				Method:         http.MethodPut,
+				URL:            "/expenses/" + entry1.ID,
+				Headers:        hdrs,
+				Body:           strings.NewReader(f.Encode()),
+				ExpectedStatus: http.StatusOK,
+				ExpectedContent: []string{
+					`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ` + tc.wantTotal + `</p>`,
+				},
+				DisableTestAppCleanup: true,
+				TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+			}).Test(t)
+		})
+	}
+
+	// (e) Undo from /add (?from=add) skips #ledger-total OOB since total is not shown on /add.
+	(&tests.ApiScenario{
+		Name:   "DELETE /expenses/{id}?from=add omits ledger-total OOB",
+		Method: http.MethodDelete,
+		URL:    "/expenses/" + entry1.ID + "?from=add",
+		Headers: map[string]string{
+			"Cookie":         ui.SessionCookieName + "=" + tok,
+			"HX-Request":     "true",
+			"HX-Current-URL": "http://127.0.0.1:8090/add",
+		},
+		ExpectedStatus:        http.StatusOK,
+		ExpectedContent:       []string{`id="recent-list"`},
+		NotExpectedContent:    []string{`id="ledger-total"`},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+	}).Test(t)
+}

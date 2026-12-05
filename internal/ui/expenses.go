@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -83,6 +85,12 @@ type expenseCreateResponseView struct {
 type addUndoneResponseView struct {
 	Deleted expenseRowView
 	Recent  []expenseRowView
+}
+
+type expenseMutationResponseView struct {
+	Row            expenseRowView
+	IncludeTotal   bool
+	TotalFormatted string
 }
 
 func isHTMX(r *http.Request) bool {
@@ -201,26 +209,16 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 	ctx := e.Request.Context()
 	q := e.Request.URL.Query()
 
-	filter := ledger.ListFilter{
-		Month:      q.Get("month"),
-		CategoryID: q.Get("category"),
-		Query:      q.Get("q"),
-	}
+	filter := listFilterFromValues(q)
 	cursor := q.Get("cursor")
 	lastDate := q.Get("last_date")
 
-	res, err := svc.List(ctx, sess.AccountID, filter, cursor, ledger.DefaultPageSize)
+	res, filter, cursor, err := listWithFallback(ctx, svc, sess.AccountID, filter, cursor, ledger.DefaultPageSize)
 	if err != nil {
-		if errors.Is(err, ledger.ErrMonthInvalid) || errors.Is(err, ledger.ErrCursorInvalid) {
-			// Fall back to the current month without cursor on bogus query parameters.
-			filter.Month = svc.CurrentMonth()
-			cursor = ""
-			lastDate = ""
-			res, err = svc.List(ctx, sess.AccountID, filter, "", ledger.DefaultPageSize)
-		}
-		if err != nil {
-			return h.internalError(e, err)
-		}
+		return h.internalError(e, err)
+	}
+	if cursor == "" {
+		lastDate = ""
 	}
 
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
@@ -404,8 +402,16 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 	}
 
 	if isHTMX(e.Request) {
+		totalFormatted, includeTotal, onAdd, err := ledgerTotalForRequest(ctx, svc, sess.AccountID, e.Request)
+		if err != nil {
+			return h.internalError(e, err)
+		}
 		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
-		return h.renderer.renderPartial(e, http.StatusOK, "expense_row", toRowView(tr, entry, false))
+		return h.renderer.renderPartial(e, http.StatusOK, "expense_row_with_total", expenseMutationResponseView{
+			Row:            toRowView(tr, entry, onAdd),
+			IncludeTotal:   includeTotal,
+			TotalFormatted: totalFormatted,
+		})
 	}
 
 	return e.Redirect(http.StatusSeeOther, "/ledger")
@@ -448,7 +454,15 @@ func (h *Handler) handleExpenseDelete(e *core.RequestEvent) error {
 		})
 	}
 
-	return h.renderer.renderPartial(e, http.StatusOK, "expense_deleted_row", toRowView(tr, deleted, false))
+	totalFormatted, includeTotal, onAdd, err := ledgerTotalForRequest(ctx, svc, sess.AccountID, e.Request)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	return h.renderer.renderPartial(e, http.StatusOK, "expense_deleted_row_with_total", expenseMutationResponseView{
+		Row:            toRowView(tr, deleted, onAdd),
+		IncludeTotal:   includeTotal,
+		TotalFormatted: totalFormatted,
+	})
 }
 
 func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
@@ -459,8 +473,9 @@ func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
 
 	id := e.Request.PathValue("id")
 	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
 
-	restored, err := svc.Restore(e.Request.Context(), sess.AccountID, id)
+	restored, err := svc.Restore(ctx, sess.AccountID, id)
 	if err != nil {
 		if errors.Is(err, ledger.ErrNotFound) {
 			return h.notFound(e)
@@ -469,11 +484,76 @@ func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
 	}
 
 	if isHTMX(e.Request) {
+		totalFormatted, includeTotal, onAdd, err := ledgerTotalForRequest(ctx, svc, sess.AccountID, e.Request)
+		if err != nil {
+			return h.internalError(e, err)
+		}
 		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
-		return h.renderer.renderPartial(e, http.StatusOK, "expense_row", toRowView(tr, restored, false))
+		return h.renderer.renderPartial(e, http.StatusOK, "expense_row_with_total", expenseMutationResponseView{
+			Row:            toRowView(tr, restored, onAdd),
+			IncludeTotal:   includeTotal,
+			TotalFormatted: totalFormatted,
+		})
 	}
 
 	return e.Redirect(http.StatusSeeOther, "/ledger")
+}
+
+func listFilterFromValues(q url.Values) ledger.ListFilter {
+	return ledger.ListFilter{
+		Month:      q.Get("month"),
+		CategoryID: q.Get("category"),
+		Query:      q.Get("q"),
+	}
+}
+
+func listWithFallback(ctx context.Context, svc *ledger.Service, accountID string, filter ledger.ListFilter, cursor string, limit int) (ledger.ListResult, ledger.ListFilter, string, error) {
+	res, err := svc.List(ctx, accountID, filter, cursor, limit)
+	if err != nil && (errors.Is(err, ledger.ErrMonthInvalid) || errors.Is(err, ledger.ErrCursorInvalid)) {
+		// Fall back to the current month without cursor on bogus query parameters.
+		filter.Month = svc.CurrentMonth()
+		cursor = ""
+		res, err = svc.List(ctx, accountID, filter, "", limit)
+	}
+	return res, filter, cursor, err
+}
+
+// ledgerFilterFromCurrentURL extracts the active ledger filter from htmx's HX-Current-URL header.
+// If the header is absent, unparseable, or not /ledger, it falls back to the current month with
+// no filters. Requests originating from /add report onAddPage=true so no orphan #ledger-total
+// OOB swap is emitted where the total element does not exist.
+func ledgerFilterFromCurrentURL(r *http.Request) (ledger.ListFilter, bool) {
+	raw := strings.TrimSpace(r.Header.Get("HX-Current-URL"))
+	if raw == "" {
+		return ledger.ListFilter{}, false
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ledger.ListFilter{}, false
+	}
+	if u.Path == "/add" {
+		return ledger.ListFilter{}, true
+	}
+	if u.Path != "/ledger" || u.RawQuery == "" {
+		return ledger.ListFilter{}, false
+	}
+	q, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return ledger.ListFilter{}, false
+	}
+	return listFilterFromValues(q), false
+}
+
+func ledgerTotalForRequest(ctx context.Context, svc *ledger.Service, accountID string, r *http.Request) (totalFormatted string, includeTotal bool, onAddPage bool, err error) {
+	filter, onAdd := ledgerFilterFromCurrentURL(r)
+	if onAdd {
+		return "", false, true, nil
+	}
+	res, _, _, err := listWithFallback(ctx, svc, accountID, filter, "", 1)
+	if err != nil {
+		return "", false, false, err
+	}
+	return money.Format(res.TotalMinor, money.List), true, false, nil
 }
 
 func (h *Handler) notFound(e *core.RequestEvent) error {

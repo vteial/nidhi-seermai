@@ -599,3 +599,194 @@ func TestCategoriesOrderWithOtherLast(t *testing.T) {
 		t.Errorf("first category = %q, want Bills & Utilities", cats[0].Name)
 	}
 }
+
+func TestRecentDefaultLimitAndAccountScoping(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	// Create 7 entries for Account A and 2 for Account B.
+	var createdA []ledger.Entry
+	for i := 1; i <= 7; i++ {
+		e, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+			Amount:     fmt.Sprintf("%d0", i),
+			CategoryID: f.foodCatA,
+			OccurredOn: "2026-12-04",
+			Note:       fmt.Sprintf("A-entry-%d", i),
+		})
+		if err != nil {
+			t.Fatalf("Create A %d: %v", i, err)
+		}
+		createdA = append(createdA, e)
+	}
+	for i := 1; i <= 2; i++ {
+		if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
+			Amount:     "99",
+			CategoryID: f.catB,
+			OccurredOn: "2026-12-04",
+			Note:       fmt.Sprintf("B-entry-%d", i),
+		}); err != nil {
+			t.Fatalf("Create B %d: %v", i, err)
+		}
+	}
+
+	// Soft-delete the newest Account A entry; it must not appear in Recent.
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, createdA[6].ID); err != nil {
+		t.Fatalf("SoftDelete newest A: %v", err)
+	}
+
+	// limit <= 0 must default to DefaultRecentLimit (5).
+	recentA, err := f.svc.Recent(ctx, f.accountA, 0)
+	if err != nil {
+		t.Fatalf("Recent A: %v", err)
+	}
+	if len(recentA) != ledger.DefaultRecentLimit {
+		t.Fatalf("Recent A len = %d, want %d", len(recentA), ledger.DefaultRecentLimit)
+	}
+	for _, e := range recentA {
+		if e.ID == createdA[6].ID {
+			t.Errorf("soft-deleted entry %q appeared in Recent", e.ID)
+		}
+		if e.AccountID != f.accountA {
+			t.Errorf("other-account entry %q leaked into Recent A", e.ID)
+		}
+	}
+
+	recentB, err := f.svc.Recent(ctx, f.accountB, 10)
+	if err != nil {
+		t.Fatalf("Recent B: %v", err)
+	}
+	if len(recentB) != 2 {
+		t.Fatalf("Recent B len = %d, want 2", len(recentB))
+	}
+}
+
+func TestMonthsCapCurrentMonthAndEdgeErrors(t *testing.T) {
+	// Also exercise New(app, nil) defaulting location to UTC.
+	f := newFixture(t, func() time.Time {
+		return time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	})
+	utcSvc := ledger.New(f.app, nil).WithNow(func() time.Time {
+		return time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	})
+	if got := utcSvc.Today(); got != "2026-12-10" {
+		t.Fatalf("utcSvc.Today() = %q, want 2026-12-10", got)
+	}
+
+	ctx := context.Background()
+
+	// Seed 38 distinct prior months for Account A (no entry in current month 2026-12),
+	// plus 1 deleted month and 1 distinct month for Account B.
+	base := time.Date(2026, 11, 15, 0, 0, 0, 0, time.UTC)
+	for i := 0; i < 38; i++ {
+		d := base.AddDate(0, -i, 0).Format(ledger.DateLayout)
+		if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+			Amount:     "10",
+			CategoryID: f.foodCatA,
+			OccurredOn: d,
+		}); err != nil {
+			t.Fatalf("Create month %d (%s): %v", i, d, err)
+		}
+	}
+	delMonthEntry, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "10",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2027-02-05",
+	})
+	if err != nil {
+		t.Fatalf("Create deleted future month: %v", err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, delMonthEntry.ID); err != nil {
+		t.Fatalf("SoftDelete future month: %v", err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
+		Amount:     "10",
+		CategoryID: f.catB,
+		OccurredOn: "2027-03-05",
+	}); err != nil {
+		t.Fatalf("Create Account B future month: %v", err)
+	}
+
+	months, err := f.svc.Months(ctx, f.accountA)
+	if err != nil {
+		t.Fatalf("Months: %v", err)
+	}
+	if len(months) != ledger.MaxMonthsReturned {
+		t.Fatalf("Months len = %d, want cap %d", len(months), ledger.MaxMonthsReturned)
+	}
+	if months[0] != "2026-12" {
+		t.Errorf("Months[0] = %q, want current month 2026-12", months[0])
+	}
+	for _, m := range months {
+		if m == "2027-02" || m == "2027-03" {
+			t.Errorf("unexpected deleted or other-account month %q in Months", m)
+		}
+	}
+
+	// CRUD and cursor edge errors.
+	if _, err := f.svc.Get(ctx, f.accountA, ""); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("Get blank id err = %v, want ErrNotFound", err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, delMonthEntry.ID); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("SoftDelete already-deleted err = %v, want ErrNotFound", err)
+	}
+	if _, err := f.svc.Update(ctx, f.accountA, delMonthEntry.ID, ledger.Input{
+		Amount: "20", CategoryID: f.foodCatA, OccurredOn: "2026-12-04",
+	}); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("Update deleted entry err = %v, want ErrNotFound", err)
+	}
+
+	active, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "50", CategoryID: f.foodCatA, OccurredOn: "2026-12-04",
+	})
+	if err != nil {
+		t.Fatalf("Create active: %v", err)
+	}
+	if _, err := f.svc.Restore(ctx, f.accountA, "nonexistentid999"); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("Restore nonexistent err = %v, want ErrNotFound", err)
+	}
+	if restored, err := f.svc.Restore(ctx, f.accountA, active.ID); err != nil || restored.ID != active.ID {
+		t.Errorf("idempotent Restore active = (%+v, %v), want active entry", restored, err)
+	}
+	if _, err := f.svc.Update(ctx, f.accountA, active.ID, ledger.Input{
+		Amount: "-5", CategoryID: f.foodCatA, OccurredOn: "2026-12-04",
+	}); err == nil {
+		t.Fatal("Update invalid amount succeeded, want ValidationError")
+	} else {
+		var ve *ledger.ValidationError
+		if !errors.As(err, &ve) {
+			t.Errorf("Update validation error = %v, want *ValidationError", err)
+		} else {
+			_, hasAmount := ve.HasField("amount")
+			_, hasNote := ve.HasField("note")
+			if !hasAmount || hasNote || ve.Error() == "" {
+				t.Errorf("Update validation error = %v (hasAmount=%v, hasNote=%v)", err, hasAmount, hasNote)
+			}
+		}
+	}
+
+	// Valid base64url but empty JSON object cursor rejected with ErrCursorInvalid.
+	if _, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{Month: "2026-12"}, "e30", 0); !errors.Is(err, ledger.ErrCursorInvalid) {
+		t.Errorf("empty-json cursor err = %v, want ErrCursorInvalid", err)
+	}
+
+	// Error type methods distinguish reasons cleanly.
+	if ledger.ErrNotFound.Error() == "" || errors.Is(ledger.ErrMonthInvalid, ledger.ErrCursorInvalid) {
+		t.Errorf("Error.Error() or Error.Is() behaved unexpectedly")
+	}
+
+	// Cancelled context returns ctx.Err() promptly.
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := f.svc.List(cctx, f.accountA, ledger.ListFilter{}, "", 25); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled List err = %v, want context.Canceled", err)
+	}
+	if _, err := f.svc.Recent(cctx, f.accountA, 5); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled Recent err = %v, want context.Canceled", err)
+	}
+	if _, err := f.svc.Months(cctx, f.accountA); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled Months err = %v, want context.Canceled", err)
+	}
+	if _, err := f.svc.Categories(cctx, f.accountA); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled Categories err = %v, want context.Canceled", err)
+	}
+}
