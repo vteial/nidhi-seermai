@@ -32,6 +32,26 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | Revoke a session on sign-out | Tokens are stateless; sign-out only clears the cookie | M7 hardening |
 | Login rate limiting | Use PocketBase's built-in rate limiter | M7 hardening |
 
+## Ideas from Nidhi Seermai (reviewed 2026-12-05)
+
+Nidhi Seermai (`vteial/nidhi-seermai`, private, shelved June 2026) is an earlier project: a Vue 3 + Supabase app for project cash flow and recurring obligations. It is not a feature superset of Oorangadi; its spec excludes everyday expenses. Only the ideas below fit Oorangadi. Review was from its docs and sprint tracker, not its source code. Nothing here is committed to a version; promote an item through a spec decision.
+
+| Item | What Nidhi Seermai had | Oorangadi shape | Likely lands in |
+|------|------------------------|-----------------|-----------------|
+| **Recurring bills (main intent)** | Billing cycle (monthly, quarterly, yearly), next payment date, mark paid (advances the date, one-time items settle), payment history, cancel-at date, priority | A `recurring_bills` collection per account (name, amount in paise, category, cycle, next due date, active). "Mark paid" writes a normal `ledger_entries` row (`direction=out`) and advances the due date. The ledger stays the only record of money. | V1.1 as a small module, or V2 with the shop; own requirements doc first |
+| Cash-flow figures | Normalized monthly burn (quarterly / 3, yearly / 12, truncated), next-30-days outflow, "due soon" tag at 2 days or fewer | Computed from `recurring_bills`, integer paise, shown on Summary and in a Due list. No floats. | With recurring bills |
+| Tags | Free-form chips, tag filter, rename and delete | Already planned (see Deferred out of V1) | V1.1 |
+| Saved filters | Not present | Already planned | V1.1 |
+| Monthly budget per category | Per-project `budget_cents` and a utilization bar | One optional monthly limit per category, shown as a bar on Summary. Needs a spec decision (V1 non-goal today). | V1.1 or V2 |
+| Summary charts | Category donut, project breakdown, 6 to 12 month trend (Chart.js) | Server-rendered SVG or CSS only, no chart library, no JS build step | V1.1 |
+| Projects (jobs) as a grouping | First-class projects with status and per-project totals | Likely a tag or an optional `project` field on the ledger; decide with V2 (shop jobs, events, suppliers) | V2 |
+| Calendar of due and logged dates | Month grid with payment density | Only worth it once recurring bills exist | After recurring bills |
+| Rule-based insights | Burn change, payment clusters, long-running subscriptions | Deterministic server code; low priority | V2+ |
+| Cross-account security test | Playwright tests that try to read another user's rows | Go integration test that a second account cannot read or write the first account's rows | V3 (multi-user), earlier if cheap |
+| Landing, FAQ, Terms and Privacy pages | Marketing site | Not needed until V3 deployment | V3 |
+
+Not adopted, with reasons: push notifications (needs a cloud service; conflicts with local-first), Capacitor mobile shell (frontend is decided at V2), Supabase/Vue stack (Oorangadi is Go + PocketBase), sync-based offline (see Deferred ideas), shareable snapshots (needs public hosting; V3 at the earliest).
+
 ## Dependency watch
 
 | Dependency | Status | Decision |
@@ -43,6 +63,7 @@ If we ever need a replacement CSS layer, candidates to compare then (not now): a
 
 ## Future versions (from the roadmap, spec §10)
 - **V2 — Shop:** items/stock (≤100), sales (`direction=in`), cash drawer/reconciliation; retire htmx → SvelteKit *or* Flutter; deployable. Earns its own `V2-SHOP-REQUIREMENTS.md`.
+- **Recurring bills** (from Nidhi Seermai, see above) is the first candidate to start next, after V1 ships. It earns its own short requirements doc before any code.
 - **V3 — Multi-user Shop:** staff accounts, roles/permissions, multi-org, deployed (Fly/Railway + Litestream).
 
 ## Open questions (none blocking V1)
