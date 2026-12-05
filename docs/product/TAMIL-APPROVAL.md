@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** All 46 glossary terms approved by the owner on 2026-12-05; no batch approved yet. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** All 46 glossary terms approved by the owner on 2026-12-05; batch T1 (31 messages) approved as written; T2 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -32,10 +32,11 @@
 8. Add / Delete / Clear = சேர் / நீக்கு / அழி.
 9. Backup / Import / Export = காப்புப்பிரதி / இறக்குமதி / ஏற்றுமதி.
 10. Style of sentences = polite imperative ending in -வும் (for example தொகையை உள்ளிடவும்). Buttons stay bare imperatives (சேமி, நீக்கு, சேர்).
+11. Batch T1 (31 error, confirmation and status messages) approved as written.
 
 ## Open questions for the owner
 
-1. **Batch T1** (31 rows, Tamil proposed): approve as written, or list keys to change. The row `error.payment_method.invalid` already uses decision 6.
+1. **Batch T2** (55 rows, Tamil proposed): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
 2. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
 ## Glossary (decide first)
@@ -101,103 +102,103 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `login.error_invalid` | Invalid email or password. | மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது. |  | proposed |
-| `error.unauthorized` | Sign in required. | உள்நுழைவு தேவை. |  | proposed |
-| `error.csrf_rejected` | Request rejected: cross-origin requests are not allowed. | கோரிக்கை நிராகரிக்கப்பட்டது: வேறு தளங்களிலிருந்து வரும் கோரிக்கைகள் அனுமதிக்கப்படுவதில்லை. | Technical; a plainer wording is possible. | proposed |
-| `error.internal` | Something went wrong. Please try again. | ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயற்சிக்கவும். |  | proposed |
-| `expense.delete_confirm` | Delete this expense? | இந்தச் செலவை நீக்கவா? | Question form. The entry goes to the Trash, not gone for good. | proposed |
-| `expense.not_found` | Expense not found. | செலவு கிடைக்கவில்லை. |  | proposed |
-| `expense.deleted_status` | Deleted: {amount} {category}. | நீக்கப்பட்டது: {amount} {category}. | Keep {amount} and {category} exactly. | proposed |
-| `add.undone_status` | Removed: {amount} {category}. | அகற்றப்பட்டது: {amount} {category}. | English says Removed (after Undo on a new entry); Tamil uses a different verb from Deleted on purpose. | proposed |
-| `trash.restored_status` | Restored: {amount} {category}. | மீட்டெடுக்கப்பட்டது: {amount} {category}. |  | proposed |
-| `form.validation_summary` | Please fix the highlighted fields. | குறிக்கப்பட்ட புலங்களைச் சரிசெய்யவும். | "fields" = form fields (G45). | proposed |
-| `error.amount.empty` | Enter an amount. | தொகையை உள்ளிடவும். |  | proposed |
-| `error.amount.negative` | Amount must be positive. | தொகை நேர்மறை எண்ணாக இருக்க வேண்டும். |  | proposed |
-| `error.amount.zero` | Amount must be greater than zero. | தொகை பூஜ்யத்தை விட அதிகமாக இருக்க வேண்டும். |  | proposed |
-| `error.amount.invalid_char` | Enter digits only (for example 250, 1,250, or 1.2k). | இலக்கங்களை மட்டும் உள்ளிடவும் (எ.கா. 250, 1,250 அல்லது 1.2k). | The examples stay as typed; 1.2k is what the app accepts. | proposed |
-| `error.amount.invalid_comma` | Check the commas in the amount. | தொகையில் உள்ள காற்புள்ளிகளைச் சரிபார்க்கவும். |  | proposed |
-| `error.amount.too_many_dots` | Use at most one decimal point. | தசமப் புள்ளி ஒன்றுக்கு மேல் இருக்கக்கூடாது. |  | proposed |
-| `error.amount.too_precise` | Use at most 2 decimal places. | தசம இடங்கள் அதிகபட்சம் 2 வரை மட்டும் பயன்படுத்தவும். |  | proposed |
-| `error.amount.too_large` | Amount exceeds the maximum allowed. | தொகை அனுமதிக்கப்பட்ட அதிகபட்ச அளவை மீறுகிறது. |  | proposed |
-| `error.amount.no_digits` | Enter a valid amount. | சரியான தொகையை உள்ளிடவும். |  | proposed |
-| `error.category.required` | Choose a category. | வகையைத் தேர்ந்தெடுக்கவும். |  | proposed |
-| `error.category.invalid` | Choose a valid category. | சரியான வகையைத் தேர்ந்தெடுக்கவும். |  | proposed |
-| `error.category.archived` | That category is archived; choose an active category. | அந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது; செயலில் உள்ள வகையைத் தேர்ந்தெடுக்கவும். | Uses G31 (archived). Alternative: செயலற்ற. | proposed |
-| `error.date.required` | Enter a date. | தேதியை உள்ளிடவும். |  | proposed |
-| `error.date.invalid` | Enter a valid date. | சரியான தேதியை உள்ளிடவும். |  | proposed |
-| `error.payment_method.invalid` | Choose a valid payment method. | சரியான கட்டண முறையைத் தேர்ந்தெடுக்கவும். | Uses G19 (decided 2026-12-05: கட்டண முறை). | proposed |
-| `error.note.too_long` | Note must be 500 characters or fewer. | குறிப்பு 500 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும். |  | proposed |
-| `error.receipt.too_large` | That file is over 5 MB. Choose a smaller file. | அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | MB stays Latin. | proposed |
-| `error.receipt.empty` | That file is empty. Choose the file again. | அந்தக் கோப்பு காலியாக உள்ளது. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | proposed |
-| `error.receipt.type` | Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again. | புகைப்படம் (JPEG, PNG, WebP, GIF, HEIC, AVIF) அல்லது PDF-ஐப் பயன்படுத்தவும். கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | File type names stay Latin. | proposed |
-| `quickadd.error.too_long` | Please keep it to 500 characters or fewer. | 500 எழுத்துகளுக்கு மிகாமல் உள்ளிடவும். |  | proposed |
-| `form.receipt_choose_again` | Your receipt file was not kept. Choose the file again. | உங்கள் ரசீது கோப்பு சேமிக்கப்படவில்லை. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | proposed |
+| `login.error_invalid` | Invalid email or password. | மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது. |  | approved 2026-12-05 |
+| `error.unauthorized` | Sign in required. | உள்நுழைவு தேவை. |  | approved 2026-12-05 |
+| `error.csrf_rejected` | Request rejected: cross-origin requests are not allowed. | கோரிக்கை நிராகரிக்கப்பட்டது: வேறு தளங்களிலிருந்து வரும் கோரிக்கைகள் அனுமதிக்கப்படுவதில்லை. | Technical; a plainer wording is possible. | approved 2026-12-05 |
+| `error.internal` | Something went wrong. Please try again. | ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயற்சிக்கவும். |  | approved 2026-12-05 |
+| `expense.delete_confirm` | Delete this expense? | இந்தச் செலவை நீக்கவா? | Question form. The entry goes to the Trash, not gone for good. | approved 2026-12-05 |
+| `expense.not_found` | Expense not found. | செலவு கிடைக்கவில்லை. |  | approved 2026-12-05 |
+| `expense.deleted_status` | Deleted: {amount} {category}. | நீக்கப்பட்டது: {amount} {category}. | Keep {amount} and {category} exactly. | approved 2026-12-05 |
+| `add.undone_status` | Removed: {amount} {category}. | அகற்றப்பட்டது: {amount} {category}. | English says Removed (after Undo on a new entry); Tamil uses a different verb from Deleted on purpose. | approved 2026-12-05 |
+| `trash.restored_status` | Restored: {amount} {category}. | மீட்டெடுக்கப்பட்டது: {amount} {category}. |  | approved 2026-12-05 |
+| `form.validation_summary` | Please fix the highlighted fields. | குறிக்கப்பட்ட புலங்களைச் சரிசெய்யவும். | "fields" = form fields (G45). | approved 2026-12-05 |
+| `error.amount.empty` | Enter an amount. | தொகையை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.amount.negative` | Amount must be positive. | தொகை நேர்மறை எண்ணாக இருக்க வேண்டும். |  | approved 2026-12-05 |
+| `error.amount.zero` | Amount must be greater than zero. | தொகை பூஜ்யத்தை விட அதிகமாக இருக்க வேண்டும். |  | approved 2026-12-05 |
+| `error.amount.invalid_char` | Enter digits only (for example 250, 1,250, or 1.2k). | இலக்கங்களை மட்டும் உள்ளிடவும் (எ.கா. 250, 1,250 அல்லது 1.2k). | The examples stay as typed; 1.2k is what the app accepts. | approved 2026-12-05 |
+| `error.amount.invalid_comma` | Check the commas in the amount. | தொகையில் உள்ள காற்புள்ளிகளைச் சரிபார்க்கவும். |  | approved 2026-12-05 |
+| `error.amount.too_many_dots` | Use at most one decimal point. | தசமப் புள்ளி ஒன்றுக்கு மேல் இருக்கக்கூடாது. |  | approved 2026-12-05 |
+| `error.amount.too_precise` | Use at most 2 decimal places. | தசம இடங்கள் அதிகபட்சம் 2 வரை மட்டும் பயன்படுத்தவும். |  | approved 2026-12-05 |
+| `error.amount.too_large` | Amount exceeds the maximum allowed. | தொகை அனுமதிக்கப்பட்ட அதிகபட்ச அளவை மீறுகிறது. |  | approved 2026-12-05 |
+| `error.amount.no_digits` | Enter a valid amount. | சரியான தொகையை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.category.required` | Choose a category. | வகையைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `error.category.invalid` | Choose a valid category. | சரியான வகையைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `error.category.archived` | That category is archived; choose an active category. | அந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது; செயலில் உள்ள வகையைத் தேர்ந்தெடுக்கவும். | Uses G31 (archived). Alternative: செயலற்ற. | approved 2026-12-05 |
+| `error.date.required` | Enter a date. | தேதியை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.date.invalid` | Enter a valid date. | சரியான தேதியை உள்ளிடவும். |  | approved 2026-12-05 |
+| `error.payment_method.invalid` | Choose a valid payment method. | சரியான கட்டண முறையைத் தேர்ந்தெடுக்கவும். | Uses G19 (decided 2026-12-05: கட்டண முறை). | approved 2026-12-05 |
+| `error.note.too_long` | Note must be 500 characters or fewer. | குறிப்பு 500 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும். |  | approved 2026-12-05 |
+| `error.receipt.too_large` | That file is over 5 MB. Choose a smaller file. | அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | MB stays Latin. | approved 2026-12-05 |
+| `error.receipt.empty` | That file is empty. Choose the file again. | அந்தக் கோப்பு காலியாக உள்ளது. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `error.receipt.type` | Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again. | புகைப்படம் (JPEG, PNG, WebP, GIF, HEIC, AVIF) அல்லது PDF-ஐப் பயன்படுத்தவும். கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | File type names stay Latin. | approved 2026-12-05 |
+| `quickadd.error.too_long` | Please keep it to 500 characters or fewer. | 500 எழுத்துகளுக்கு மிகாமல் உள்ளிடவும். |  | approved 2026-12-05 |
+| `form.receipt_choose_again` | Your receipt file was not kept. Choose the file again. | உங்கள் ரசீது கோப்பு சேமிக்கப்படவில்லை. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
 
 ### T2 — Daily screens: navigation, sign-in, Add, Ledger, form labels, payment methods, expense actions
 
-55 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+55 rows. Tamil proposed for every row below.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `app.name` | Oorangadi |  |  | not drafted |
-| `nav.add` | Add |  |  | not drafted |
-| `nav.ledger` | Ledger |  |  | not drafted |
-| `nav.summary` | Summary |  |  | not drafted |
-| `nav.more` | More |  |  | not drafted |
-| `nav.settings` | Settings |  |  | not drafted |
-| `nav.sign_out` | Sign out |  |  | not drafted |
-| `nav.aria_label` | Primary navigation |  |  | not drafted |
-| `footer.version` | Oorangadi {version} |  |  | not drafted |
-| `footer.signed_in_as` | Signed in as {email} |  |  | not drafted |
-| `login.title` | Sign in — Oorangadi |  |  | not drafted |
-| `login.heading` | Sign in |  |  | not drafted |
-| `login.email` | Email |  |  | not drafted |
-| `login.password` | Password |  |  | not drafted |
-| `login.submit` | Sign in |  |  | not drafted |
-| `add.title` | Add — Oorangadi |  |  | not drafted |
-| `add.heading` | Add an expense |  |  | not drafted |
-| `add.recent_heading` | Recent |  |  | not drafted |
-| `add.empty` | No expenses yet. Add your first expense above. |  |  | not drafted |
-| `add.saved_status` | Saved: {amount} {category}, {date}. |  |  | not drafted |
-| `ledger.title` | Ledger — Oorangadi |  |  | not drafted |
-| `ledger.heading` | Ledger |  |  | not drafted |
-| `ledger.filter_month` | Month |  |  | not drafted |
-| `ledger.filter_category` | Category |  |  | not drafted |
-| `ledger.filter_category_all` | All |  |  | not drafted |
-| `ledger.filter_search` | Search |  |  | not drafted |
-| `ledger.filter_search_placeholder` | Search notes... |  |  | not drafted |
-| `ledger.filter_apply` | Filter |  |  | not drafted |
-| `ledger.total_this_filter` | Total this filter: {amount} |  |  | not drafted |
-| `ledger.load_more` | Load more |  |  | not drafted |
-| `ledger.empty` | No matching expenses. |  |  | not drafted |
-| `form.amount` | Amount |  |  | not drafted |
-| `form.date` | Date |  |  | not drafted |
-| `form.category` | Category |  |  | not drafted |
-| `form.category_placeholder` | Choose category |  |  | not drafted |
-| `form.payment_method` | Payment method |  |  | not drafted |
-| `form.payment_method_blank` | Optional |  |  | not drafted |
-| `form.note` | Note |  |  | not drafted |
-| `form.note_placeholder` | Optional note |  |  | not drafted |
-| `form.save` | Save |  |  | not drafted |
-| `form.clear` | Clear |  |  | not drafted |
-| `form.cancel` | Cancel |  |  | not drafted |
-| `payment.cash` | Cash |  |  | not drafted |
-| `payment.card` | Card |  |  | not drafted |
-| `payment.upi` | UPI |  |  | not drafted |
-| `payment.other` | Other |  |  | not drafted |
-| `expense.edit` | Edit |  |  | not drafted |
-| `expense.edit_title` | Edit expense — Oorangadi |  |  | not drafted |
-| `expense.edit_heading` | Edit expense |  |  | not drafted |
-| `expense.delete` | Delete |  |  | not drafted |
-| `expense.undo` | Undo |  |  | not drafted |
-| `nav.trash` | Trash |  |  | not drafted |
-| `nav.data` | Import / Export |  |  | not drafted |
-| `ledger.export_csv` | Export CSV |  |  | not drafted |
-| `ledger.import_export` | Import / Export |  |  | not drafted |
+| `app.name` | Oorangadi | Oorangadi | The name stays in Latin letters. A Tamil app name is your decision; none is proposed. | proposed |
+| `nav.add` | Add | சேர் | G04. | proposed |
+| `nav.ledger` | Ledger | பதிவுகள் | G02. | proposed |
+| `nav.summary` | Summary | சுருக்கம் | G03. | proposed |
+| `nav.more` | More | மேலும் | G05. | proposed |
+| `nav.settings` | Settings | அமைப்புகள் | G06. | proposed |
+| `nav.sign_out` | Sign out | வெளியேறு | G07. | proposed |
+| `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | proposed |
+| `footer.version` | Oorangadi {version} | Oorangadi {version} | Same as English: name plus version number. | proposed |
+| `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | proposed |
+| `login.title` | Sign in — Oorangadi | உள்நுழை — Oorangadi | Browser tab title. | proposed |
+| `login.heading` | Sign in | உள்நுழை | G07. | proposed |
+| `login.email` | Email | மின்னஞ்சல் | G41. | proposed |
+| `login.password` | Password | கடவுச்சொல் | G41. | proposed |
+| `login.submit` | Sign in | உள்நுழை | Button. | proposed |
+| `add.title` | Add — Oorangadi | சேர் — Oorangadi | Browser tab title. | proposed |
+| `add.heading` | Add an expense | செலவைச் சேர் | Heading uses the same bare imperative as the nav and buttons. | proposed |
+| `add.recent_heading` | Recent | சமீபத்தியவை |  | proposed |
+| `add.empty` | No expenses yet. Add your first expense above. | இன்னும் செலவுகள் இல்லை. உங்கள் முதல் செலவை மேலே சேர்க்கவும். |  | proposed |
+| `add.saved_status` | Saved: {amount} {category}, {date}. | சேமிக்கப்பட்டது: {amount} {category}, {date}. | Keep all three placeholders. | proposed |
+| `ledger.title` | Ledger — Oorangadi | பதிவுகள் — Oorangadi | Browser tab title. | proposed |
+| `ledger.heading` | Ledger | பதிவுகள் | G02. | proposed |
+| `ledger.filter_month` | Month | மாதம் | G28. | proposed |
+| `ledger.filter_category` | Category | வகை | G18. | proposed |
+| `ledger.filter_category_all` | All | அனைத்தும் |  | proposed |
+| `ledger.filter_search` | Search | தேடு | G26. | proposed |
+| `ledger.filter_search_placeholder` | Search notes... | குறிப்புகளில் தேடு... |  | proposed |
+| `ledger.filter_apply` | Filter | வடிகட்டு | G27. Button. | proposed |
+| `ledger.total_this_filter` | Total this filter: {amount} | இந்த வடிகட்டலின் மொத்தம்: {amount} | G29. | proposed |
+| `ledger.load_more` | Load more | மேலும் காட்டு | G30. | proposed |
+| `ledger.empty` | No matching expenses. | பொருந்தும் செலவுகள் இல்லை. |  | proposed |
+| `form.amount` | Amount | தொகை | G16. | proposed |
+| `form.date` | Date | தேதி | G17. | proposed |
+| `form.category` | Category | வகை | G18. | proposed |
+| `form.category_placeholder` | Choose category | வகையைத் தேர்ந்தெடுக்கவும் | Placeholder option; sentence style. | proposed |
+| `form.payment_method` | Payment method | கட்டண முறை | G19. | proposed |
+| `form.payment_method_blank` | Optional | விருப்பமானது | The empty option of the dropdown: "Optional". | proposed |
+| `form.note` | Note | குறிப்பு | G24. | proposed |
+| `form.note_placeholder` | Optional note | விருப்பமான குறிப்பு |  | proposed |
+| `form.save` | Save | சேமி | G13. | proposed |
+| `form.clear` | Clear | அழி | G15. | proposed |
+| `form.cancel` | Cancel | ரத்துசெய் | G14. | proposed |
+| `payment.cash` | Cash | ரொக்கம் | G20. | proposed |
+| `payment.card` | Card | அட்டை | G21. | proposed |
+| `payment.upi` | UPI | UPI | G22. Stays Latin. | proposed |
+| `payment.other` | Other | மற்றவை | G23. | proposed |
+| `expense.edit` | Edit | திருத்து | G12. | proposed |
+| `expense.edit_title` | Edit expense — Oorangadi | செலவைத் திருத்து — Oorangadi | Browser tab title. | proposed |
+| `expense.edit_heading` | Edit expense | செலவைத் திருத்து |  | proposed |
+| `expense.delete` | Delete | நீக்கு | G11. | proposed |
+| `expense.undo` | Undo | செயல்தவிர் | G10. | proposed |
+| `nav.trash` | Trash | குப்பைத்தொட்டி | G08. | proposed |
+| `nav.data` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | proposed |
+| `ledger.export_csv` | Export CSV | CSV ஏற்றுமதி | G34. CSV stays Latin. | proposed |
+| `ledger.import_export` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | proposed |
 
 ### T3 — Summary, Trash and dates (month and weekday names are short forms)
 
-40 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+40 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
@@ -244,7 +245,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 ### T4 — Quick add and receipts
 
-14 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+14 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
@@ -265,7 +266,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 ### T5 — Settings and backup
 
-21 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+21 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
@@ -293,7 +294,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 ### T6 — Import / Export, part 1: page, preview, table headings and statuses
 
-45 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+45 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
@@ -345,7 +346,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 ### T7 — Import / Export, part 2: row errors, file errors and the result page
 
-23 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+23 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
@@ -375,13 +376,13 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 ## Coverage
 
-| Batch | Rows | Drafted |
-|-------|------|---------|
-| T1 | 31 | 31 |
-| T2 | 55 | 0 |
-| T3 | 40 | 0 |
-| T4 | 14 | 0 |
-| T5 | 21 | 0 |
-| T6 | 45 | 0 |
-| T7 | 23 | 0 |
-| **Total** | **229** | **31** |
+| Batch | Rows | Drafted | Approved |
+|-------|------|---------|----------|
+| T1 | 31 | 31 | 31 |
+| T2 | 55 | 55 | 0 |
+| T3 | 40 | 0 | 0 |
+| T4 | 14 | 0 | 0 |
+| T5 | 21 | 0 | 0 |
+| T6 | 45 | 0 | 0 |
+| T7 | 23 | 0 | 0 |
+| **Total** | **229** | **86** | **31** |
