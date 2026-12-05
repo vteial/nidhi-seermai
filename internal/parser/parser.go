@@ -260,7 +260,7 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 			if consumed[i] {
 				continue
 			}
-			pm := resolvePayment(normaliseWord(w))
+			pm := resolvePaymentFreeText(normaliseWord(w))
 			if pm != "" {
 				found = append(found, i)
 				methods = append(methods, pm)
@@ -416,7 +416,8 @@ func normaliseWord(s string) string {
 	return strings.ToLower(s)
 }
 
-// resolvePayment maps a payment keyword (already lowercased) to a canonical value.
+// resolvePayment maps a payment keyword (already lowercased) to a canonical
+// value. Used for the @token path, where "other" is a valid explicit token.
 // Returns "" if not recognised.
 func resolvePayment(s string) string {
 	switch s {
@@ -430,6 +431,26 @@ func resolvePayment(s string) string {
 		return "upi"
 	case "other":
 		return "other"
+	default:
+		return ""
+	}
+}
+
+// resolvePaymentFreeText maps a free-text payment keyword to a canonical value.
+// Unlike resolvePayment, "other" is NOT recognised here: the word "other" in
+// free text is reserved for category matching (the "Other" category). Only
+// cash, card, upi, gpay and phonepe are accepted as free-text keywords.
+// Returns "" if not recognised.
+func resolvePaymentFreeText(s string) string {
+	switch s {
+	case "cash":
+		return "cash"
+	case "card":
+		return "card"
+	case "upi":
+		return "upi"
+	case "gpay", "phonepe":
+		return "upi"
 	default:
 		return ""
 	}
