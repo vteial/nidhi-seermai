@@ -1,5 +1,5 @@
 {{ define "expense_form" -}}
-<form method="post" action="/expenses" hx-post="/expenses" hx-target="#expense-form-wrap" hx-swap="innerHTML">
+<form method="post" action="/expenses" enctype="multipart/form-data" hx-post="/expenses" hx-encoding="multipart/form-data" hx-target="#expense-form-wrap" hx-swap="innerHTML">
   {{ if .HasErrors }}
   <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
   {{ end }}
@@ -109,6 +109,29 @@
       class="needs-attention"{{ end }}>
     {{ if .Errors.Note }}
     <small class="field-error">{{ T .Errors.Note }}</small>
+    {{ end }}
+  </div>
+
+  <div>
+    <label for="receipt">{{ T "form.receipt" }}</label>
+    <input
+      id="receipt"
+      name="receipt"
+      type="file"
+      accept="image/*,application/pdf"
+      capture="environment"
+      aria-describedby="receipt-hint{{ if .Errors.Receipt }} receipt-error{{ end }}"{{ if .Errors.Receipt }}
+      aria-invalid="true"
+      class="needs-attention"{{ end }}>
+    {{ if .Errors.Receipt }}
+    <small id="receipt-error" class="field-error">{{ T .Errors.Receipt }}</small>
+    {{ end }}
+    {{ if .ReceiptRetry }}
+    <small class="field-error">{{ T "form.receipt_choose_again" }}</small>
+    {{ end }}
+    <small id="receipt-hint" class="field-hint">{{ T "form.receipt_hint" }} {{ T "form.receipt_camera" }}</small>
+    {{ if .AttachHint }}
+    <small class="field-hint">{{ T "form.receipt_attach_after" }}</small>
     {{ end }}
   </div>
 

@@ -137,5 +137,16 @@
   "quickadd.shortcuts": "After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close.",
   "quickadd.error.too_long": "Please keep it to 500 characters or fewer.",
   "quickadd.suggestions_label": "Category suggestions",
-  "form.check_this": "Check this: not sure"
+  "form.check_this": "Check this: not sure",
+  "form.receipt": "Receipt (optional)",
+  "form.receipt_hint": "Photo or PDF, up to 5 MB.",
+  "form.receipt_camera": "On a phone, this can open the camera.",
+  "form.receipt_attach_after": "Attach the file after filling the form.",
+  "form.receipt_choose_again": "Your receipt file was not kept. Choose the file again.",
+  "form.receipt_remove": "Remove the receipt",
+  "expense.receipt_view": "View receipt",
+  "expense.receipt_link": "Receipt",
+  "error.receipt.too_large": "That file is over 5 MB. Choose a smaller file.",
+  "error.receipt.empty": "That file is empty. Choose the file again.",
+  "error.receipt.type": "Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again."
 }

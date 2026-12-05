@@ -23,6 +23,9 @@ const (
 	ReasonNoteTooLong          Reason = "note_too_long"
 	ReasonMonthInvalid         Reason = "month_invalid"
 	ReasonCursorInvalid        Reason = "cursor_invalid"
+	ReasonReceiptTooLarge      Reason = "receipt_too_large"
+	ReasonReceiptEmpty         Reason = "receipt_empty"
+	ReasonReceiptType          Reason = "receipt_type"
 )
 
 // Error is a typed service error with a machine-readable Reason.

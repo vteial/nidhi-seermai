@@ -13,6 +13,14 @@
       {{- if .PaymentKey }}{{ T .PaymentKey }}{{ end -}}
     </span>
     <span class="expense-actions">
+      {{- if .HasReceipt }}
+      <a
+        href="/expenses/{{ .ID }}/receipt"
+        target="_blank"
+        rel="noopener noreferrer"
+        role="button"
+        class="secondary outline btn-compact">{{ T "expense.receipt_link" }}</a>
+      {{- end }}
       <a
         href="/expenses/{{ .ID }}/edit"
         role="button"
@@ -37,7 +45,9 @@
   <form
     method="post"
     action="/expenses/{{ .ID }}"
+    enctype="multipart/form-data"
     hx-put="/expenses/{{ .ID }}"
+    hx-encoding="multipart/form-data"
     hx-target="#expense-row-{{ .ID }}"
     hx-swap="outerHTML">
     {{ if .HasErrors }}
@@ -131,6 +141,42 @@
       {{ if .Errors.Note }}
       <small class="field-error">{{ T .Errors.Note }}</small>
       {{ end }}
+    </div>
+
+    <div>
+      {{ if .HasReceipt }}
+      <p>
+        <a
+          href="/expenses/{{ .ID }}/receipt"
+          target="_blank"
+          rel="noopener noreferrer">{{ T "expense.receipt_view" }}</a>
+      </p>
+      <label for="edit-remove-receipt-{{ .ID }}">
+        <input
+          id="edit-remove-receipt-{{ .ID }}"
+          name="remove_receipt"
+          type="checkbox"
+          value="1">
+        {{ T "form.receipt_remove" }}
+      </label>
+      {{ end }}
+      <label for="edit-receipt-{{ .ID }}">{{ T "form.receipt" }}</label>
+      <input
+        id="edit-receipt-{{ .ID }}"
+        name="receipt"
+        type="file"
+        accept="image/*,application/pdf"
+        capture="environment"
+        aria-describedby="edit-receipt-hint-{{ .ID }}{{ if .Errors.Receipt }} edit-receipt-error-{{ .ID }}{{ end }}"{{ if .Errors.Receipt }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+      {{ if .Errors.Receipt }}
+      <small id="edit-receipt-error-{{ .ID }}" class="field-error">{{ T .Errors.Receipt }}</small>
+      {{ end }}
+      {{ if .ReceiptRetry }}
+      <small class="field-error">{{ T "form.receipt_choose_again" }}</small>
+      {{ end }}
+      <small id="edit-receipt-hint-{{ .ID }}" class="field-hint">{{ T "form.receipt_hint" }} {{ T "form.receipt_camera" }}</small>
     </div>
 
     <div class="form-actions">

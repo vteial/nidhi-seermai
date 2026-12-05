@@ -74,6 +74,8 @@ type call struct {
 	tok     string
 	htmx    bool
 	form    url.Values
+	body    io.Reader // raw body (for example multipart); used with contentType
+	ctype   string
 	status  int
 	want    []string
 	notWant []string
@@ -90,6 +92,10 @@ func run(t *testing.T, app *tests.TestApp, name string, c call) {
 	if c.form != nil {
 		headers["Content-Type"] = formEnc
 		body = strings.NewReader(c.form.Encode())
+	}
+	if c.body != nil {
+		headers["Content-Type"] = c.ctype
+		body = c.body
 	}
 	if c.htmx {
 		headers["HX-Request"] = "true"

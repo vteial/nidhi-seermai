@@ -42,7 +42,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** `AI_MODE=none` still gives a working empty form; `AI_MODE=rules` pre-fills; highlighted fields visible; the boundary check still passes.
 - **Depends on:** M4a, M2b.
 
-### [ ] M5 — Receipts
+### [x] M5 — Receipts
 - File field, 5 MB and type limits, `capture` input, view, replace, remove (FR-A1..A3).
 - **Done when:** upload and download work; oversize and wrong-type uploads are rejected (tested).
 - **Depends on:** M2b.

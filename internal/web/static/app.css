@@ -486,3 +486,16 @@
   outline: 2px solid var(--pico-primary-focus);
   outline-offset: -2px;
 }
+
+/* M5 receipts (additive). */
+.expense-row-bottom {
+  flex-wrap: wrap;
+}
+
+input[type="file"].needs-attention {
+  border: 2px solid var(--pico-del-color);
+}
+
+.expense-row form label input[type="checkbox"] {
+  margin-right: 0.4rem;
+}

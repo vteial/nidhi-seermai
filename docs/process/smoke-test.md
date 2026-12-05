@@ -101,8 +101,20 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 31 | Narrow `/add` to about 390px in light and dark, with the suggestion list open and with a parsed form | Quick-add, list and highlights fit; no sideways scroll | FR-UI9, FR-UI10 |
 | 32 | Set `AI_MODE` to `none`, `local` or `cloud` | The quick-add box is hidden and the plain form works. Covered by automated tests only; no manual check needed | FR-AI5, FR-UI3 |
 
+### Receipts (M5)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 33 | On `/add`, fill the form, choose a small photo or PDF in "Receipt (optional)" and Save | "Saved" message; the Recent row shows a "Receipt" link | FR-A1, FR-A3 |
+| 34 | Click the "Receipt" link; then sign out and open the same address | A new tab shows the photo or PDF; after signing out the address goes to the login page | FR-A2, NFR-4 |
+| 35 | In `/ledger`, Edit that row, choose another file and Save | The row's link now opens the new file | FR-A2 |
+| 36 | Edit the row, check "View receipt" opens the file, tick "Remove the receipt" and Save | The "Receipt" link disappears from the row | FR-A2 |
+| 37 | On `/add`, try a file over 5 MB, then a `.txt` file renamed to `.png` | A message under the file input ("over 5 MB" or "Use a photo ... or a PDF"), the field is highlighted, and the amount, date, category and note you typed are still there; nothing is saved | FR-A3, FR-UI6 |
+| 38 | Delete a row that has a receipt, then Undo | The "Receipt" link is back; in More, Trash, trashed rows show no receipt link | FR-S1, FR-S2 |
+| 39 | Narrow `/add`, `/ledger` and an open edit form to about 390px in light and dark | File input, hints and the "Receipt" link fit; no sideways scroll | FR-UI9, FR-UI10 |
+| 40 | Use the camera on a phone | Not testable in V1: the phone camera needs HTTPS and cannot be tried on `127.0.0.1`; check it when the app is deployed over HTTPS (V2/V3) | FR-A3 |
+
 ### Later milestones (rows are added by their PRs)
 
-- Receipts (M5).
 - CSV export/import and backup zip (M6).
 - Tamil UI (M7a).

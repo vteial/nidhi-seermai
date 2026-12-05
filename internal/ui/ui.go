@@ -113,6 +113,7 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.GET("/ledger", h.handleLedgerGet)
 	r.GET("/expenses/{id}", h.handleExpenseRowGet)
 	r.GET("/expenses/{id}/edit", h.handleExpenseEditGet)
+	r.GET("/expenses/{id}/receipt", h.handleReceiptGet)
 	r.PUT("/expenses/{id}", h.handleExpenseUpdate)
 	r.POST("/expenses/{id}", h.handleExpenseUpdate)
 	r.DELETE("/expenses/{id}", h.handleExpenseDelete)
