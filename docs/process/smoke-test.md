@@ -35,8 +35,8 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 | Account | Email | Password | Port |
 |---------|-------|----------|------|
-| App user | `user@example.invalid` | `smoke-user-pass-1` | 8091 |
-| Admin (PocketBase `/_/`) | `admin@example.invalid` | `smoke-admin-pass-1` | 8091 |
+| App user | `user@example.invalid` | `passpass` | 8091 |
+| Admin (PocketBase `/_/`) | `admin@example.invalid` | `passpass` | 8091 |
 
 `just try-seed` fills about 30 invented expenses spread over three months (current + previous two), including entries that exercise Load more (>25 in one month), lakh-sized amounts, unicode notes, and notes containing `%` and `_`. Three entries are soft-deleted so the Trash view has rows.
 
