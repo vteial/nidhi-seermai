@@ -17,6 +17,21 @@ These were considered for V1 and consciously deferred — they are **not** gaps,
 
 Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `payment_method`, `₹` amount entry with lakh/crore display, 25 per page with Load more, in-app backup zip (export only), `capture="environment"` receipt input, `#category ^date @payment` tokens.
 
+## Planned small items (not milestones)
+
+| Item | What | Needs from the owner | When |
+|------|------|----------------------|------|
+| OOR-002 Branding | Logo (inline SVG using `currentColor`), wordmark, favicon, apple-touch and 192/512 icons, `manifest.webmanifest` (standalone, jade theme colour, start at `/add`), header logo in the nav, English tagline, and a `NOTICE` saying the name and logo are not licensed for reuse in forks (the AGPL covers the code). No service worker. | Logo direction, tagline, Tamil name if wanted (Tamil text goes through the approval register, never invented) | After M2b-2 and M3, before M7 |
+
+## Deferred ideas
+
+| Item | Why deferred | Likely lands in |
+|------|--------------|-----------------|
+| Offline entry (service worker, local queue, sync) | Needs a sync and conflict design; V1 is local and online-only. A shop till is the real use case. | V2, decided with the frontend |
+| Phone access over HTTPS (for example a Tailscale proxy in front of 127.0.0.1) | V1 binds to localhost only (NFR-4); phone camera capture needs HTTPS | Optional test setup, or V2 deployment |
+| Revoke a session on sign-out | Tokens are stateless; sign-out only clears the cookie | M7 hardening |
+| Login rate limiting | Use PocketBase's built-in rate limiter | M7 hardening |
+
 ## Future versions (from the roadmap, spec §10)
 - **V2 — Shop:** items/stock (≤100), sales (`direction=in`), cash drawer/reconciliation; retire htmx → SvelteKit *or* Flutter; deployable. Earns its own `V2-SHOP-REQUIREMENTS.md`.
 - **V3 — Multi-user Shop:** staff accounts, roles/permissions, multi-org, deployed (Fly/Railway + Litestream).

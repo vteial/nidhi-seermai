@@ -30,6 +30,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | Doc | Purpose |
 |-----|---------|
 | [process/backlog.md](process/backlog.md) | Candidate/future work + explicitly-deferred (non-V1) items + future versions. |
+| [process/smoke-test.md](process/smoke-test.md) | The owner's short manual smoke checklist, run on demand; PRs that change behaviour update its rows. |
 | [process/build-plan.md](process/build-plan.md) | The V1 milestone plan (M0 to M7) with Definitions of Done and sequencing. Ticked inside each milestone's PR. |
 | [AGENTS.md](../AGENTS.md) | Roles, process, gates and invariants for agents and humans (repo root). |
 | [RESUME.md](../RESUME.md) | Cross-machine session/decision state — the "resume here" pointer (repo root). |

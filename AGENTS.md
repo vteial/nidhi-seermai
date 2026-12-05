@@ -24,6 +24,7 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 - UI changes need the owner's local check (`just run`); reply "all fine" or the item number. Passing tests do not replace a human look at the rendered page.
 - The owner merges in the browser (squash). Delete a branch only after `gh pr view <n>` reads `MERGED`.
 - Tick the milestone in `docs/process/build-plan.md` inside the same PR that completes it. There is no tidy PR.
+- `docs/process/smoke-test.md` is the owner's manual smoke plan, run on demand. A PR that changes UI or money behaviour adds or edits its rows in the same PR.
 - `main` is protected by a ruleset: every change, docs-only included, goes through a PR. Docs-only PRs may be merged as soon as they open, provided no open PR owns the same file.
 - While a release tag is pending, nothing merges to `main`.
 
