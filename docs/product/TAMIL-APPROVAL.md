@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft, nothing approved yet.** Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** Glossary decisions 1 to 9 approved by the owner on 2026-12-05; no batch approved yet. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -20,41 +20,54 @@
 - `app.tagline` ("Every rupee, in its place.") and `add.flow_hint` ("Type it. Check it. Save it.") arrive with OOR-002 and join batch T2 when that PR is merged. Whether to translate the tagline is your decision.
 - `month.short.*`, `weekday.short.*`, `import.status.*` and `import.field.*` look unused in a text search because the code builds the key at run time; they are used.
 
+## Decisions so far (owner, 2026-12-05)
+
+1. Ledger = பதிவுகள் (not பேரேடு).
+2. Trash = குப்பைத்தொட்டி (not நீக்கியவை or குப்பை).
+3. Undo = செயல்தவிர் (not திரும்பப்பெறு).
+4. Light / Dark theme = வெளிச்சம் / இருள் (not வெளிர் / அடர் or ஒளி / இருள்).
+5. Archived = காப்பகப்படுத்தப்பட்ட (not செயலற்ற).
+6. Payment method = கட்டண முறை (not செலுத்தும் முறை). The narrow import column "Payment" is decided in batch T6.
+7. Cash / Card / Other (payment) = ரொக்கம் / அட்டை / மற்றவை.
+8. Add / Delete / Clear = சேர் / நீக்கு / அழி.
+9. Backup / Import / Export = காப்புப்பிரதி / இறக்குமதி / ஏற்றுமதி.
+
 ## Open questions for the owner
 
-1. **Glossary first.** Approve or change the terms below before the batches, so every batch uses the same words.
+1. **Remaining glossary terms** (the 31 rows below not marked approved): confirm as proposed, or list IDs to change.
 2. **Style:** polite imperative (-வும், as drafted) or a shorter, more casual form?
-3. **Ledger** is the nav word on every screen. `பதிவுகள்` ("records") is plain; `பேரேடு` is the accounting word. Which do you prefer?
-4. **Trash** — `குப்பைத்தொட்டி` or `நீக்கியவை` ("removed items")? Items are kept until purged, so the second is arguably more accurate.
-5. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
+3. **Batch T1** (31 rows, Tamil proposed): approve as written, or list keys to change. The row `error.payment_method.invalid` already uses decision 6.
+4. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
-## Glossary (decide first; status: proposed)
+## Glossary (decide first)
+
+Rows marked approved were decided one by one by the owner on 2026-12-05. The other rows are still proposals and need one confirmation (see Open questions).
 
 | ID | English | Proposed Tamil | Alternative | Status |
 |----|---------|----------------|-------------|--------|
 | G01 | Expense | செலவு | — | proposed |
-| G02 | Ledger (nav, page title) | பதிவுகள் | பேரேடு (accounting term) | proposed |
+| G02 | Ledger (nav, page title) | **பதிவுகள்** | பேரேடு (accounting term) | **approved 2026-12-05** |
 | G03 | Summary | சுருக்கம் | — | proposed |
-| G04 | Add (nav) | சேர் | சேர்க்க | proposed |
+| G04 | Add (nav) | **சேர்** | சேர்க்க | **approved 2026-12-05** |
 | G05 | More (menu) | மேலும் | — | proposed |
 | G06 | Settings | அமைப்புகள் | — | proposed |
 | G07 | Sign in / Sign out | உள்நுழை / வெளியேறு | உள்நுழைக / வெளியேறுக | proposed |
-| G08 | Trash | குப்பைத்தொட்டி | நீக்கியவை | proposed |
+| G08 | Trash | **குப்பைத்தொட்டி** | நீக்கியவை | **approved 2026-12-05** |
 | G09 | Restore | மீட்டெடு | மீட்க | proposed |
-| G10 | Undo | செயல்தவிர் | திரும்பப்பெறு | proposed |
-| G11 | Delete | நீக்கு | அழி | proposed |
+| G10 | Undo | **செயல்தவிர்** | திரும்பப்பெறு | **approved 2026-12-05** |
+| G11 | Delete | **நீக்கு** | அழி | **approved 2026-12-05** |
 | G12 | Edit | திருத்து | மாற்று | proposed |
 | G13 | Save | சேமி | — | proposed |
 | G14 | Cancel | ரத்துசெய் | — | proposed |
-| G15 | Clear (empty the form) | அழி | துடை | proposed |
+| G15 | Clear (empty the form) | **அழி** | துடை | **approved 2026-12-05** |
 | G16 | Amount | தொகை | — | proposed |
 | G17 | Date | தேதி | — | proposed |
 | G18 | Category | வகை | — | proposed |
-| G19 | Payment method | செலுத்தும் முறை | கட்டண முறை | proposed |
-| G20 | Cash | ரொக்கம் | பணம் | proposed |
-| G21 | Card | அட்டை | — | proposed |
+| G19 | Payment method | **கட்டண முறை** | செலுத்தும் முறை | **approved 2026-12-05** |
+| G20 | Cash | **ரொக்கம்** | பணம் | **approved 2026-12-05** |
+| G21 | Card | **அட்டை** | — | **approved 2026-12-05** |
 | G22 | UPI | UPI (stays Latin) | — | proposed |
-| G23 | Other (payment) | மற்றவை | பிற | proposed |
+| G23 | Other (payment) | **மற்றவை** | பிற | **approved 2026-12-05** |
 | G24 | Note | குறிப்பு | — | proposed |
 | G25 | Receipt | ரசீது | பற்றுச்சீட்டு | proposed |
 | G26 | Search | தேடு | — | proposed |
@@ -62,14 +75,14 @@
 | G28 | Month | மாதம் | — | proposed |
 | G29 | Total | மொத்தம் | — | proposed |
 | G30 | Load more | மேலும் காட்டு | — | proposed |
-| G31 | Archived (category) | காப்பகப்படுத்தப்பட்ட | செயலற்ற | proposed |
-| G32 | Backup | காப்புப்பிரதி | — | proposed |
-| G33 | Import | இறக்குமதி | உள்ளிடு | proposed |
-| G34 | Export | ஏற்றுமதி | வெளியே எடு | proposed |
+| G31 | Archived (category) | **காப்பகப்படுத்தப்பட்ட** | செயலற்ற | **approved 2026-12-05** |
+| G32 | Backup | **காப்புப்பிரதி** | — | **approved 2026-12-05** |
+| G33 | Import | **இறக்குமதி** | உள்ளிடு | **approved 2026-12-05** |
+| G34 | Export | **ஏற்றுமதி** | வெளியே எடு | **approved 2026-12-05** |
 | G35 | Preview | முன்னோட்டம் | — | proposed |
 | G36 | Duplicate (row) | நகல் | — | proposed |
 | G37 | Theme | தோற்றம் | — | proposed |
-| G38 | Light / Dark | வெளிச்சம் / இருள் | வெளிர் / அடர் | proposed |
+| G38 | Light / Dark | **வெளிச்சம் / இருள்** | வெளிர் / அடர் | **approved 2026-12-05** |
 | G39 | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | — | proposed |
 | G40 | Language | மொழி | — | proposed |
 | G41 | Email / Password | மின்னஞ்சல் / கடவுச்சொல் | — | proposed |
@@ -113,7 +126,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `error.category.archived` | That category is archived; choose an active category. | அந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது; செயலில் உள்ள வகையைத் தேர்ந்தெடுக்கவும். | Uses G31 (archived). Alternative: செயலற்ற. | proposed |
 | `error.date.required` | Enter a date. | தேதியை உள்ளிடவும். |  | proposed |
 | `error.date.invalid` | Enter a valid date. | சரியான தேதியை உள்ளிடவும். |  | proposed |
-| `error.payment_method.invalid` | Choose a valid payment method. | சரியான செலுத்தும் முறையைத் தேர்ந்தெடுக்கவும். | Uses G19. | proposed |
+| `error.payment_method.invalid` | Choose a valid payment method. | சரியான கட்டண முறையைத் தேர்ந்தெடுக்கவும். | Uses G19 (decided 2026-12-05: கட்டண முறை). | proposed |
 | `error.note.too_long` | Note must be 500 characters or fewer. | குறிப்பு 500 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும். |  | proposed |
 | `error.receipt.too_large` | That file is over 5 MB. Choose a smaller file. | அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | MB stays Latin. | proposed |
 | `error.receipt.empty` | That file is empty. Choose the file again. | அந்தக் கோப்பு காலியாக உள்ளது. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | proposed |
