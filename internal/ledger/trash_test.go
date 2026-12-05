@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"strings"
 	"testing"
 	"time"
 
@@ -388,5 +389,115 @@ func TestPurgeTrashCutoffDryRunAndReceipts(t *testing.T) {
 	cancel()
 	if _, err := f.svc.PurgeTrash(cctx, 30*24*time.Hour, true); !errors.Is(err, context.Canceled) {
 		t.Errorf("cancelled PurgeTrash err = %v, want context.Canceled", err)
+	}
+}
+
+func TestPurgeTrashCommand(t *testing.T) {
+	fixedNow := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	f := newFixture(t, func() time.Time { return fixedNow })
+	ctx := context.Background()
+
+	// 1. Missing --older-than flag via NewPurgeTrashCommand fails clearly.
+	var missingBuf bytes.Buffer
+	missingCmd := ledger.NewPurgeTrashCommand(f.app, &missingBuf)
+	missingCmd.SetErr(&missingBuf)
+	missingCmd.SetArgs([]string{})
+	if err := missingCmd.Execute(); err == nil || !strings.Contains(err.Error(), "--older-than is required") {
+		t.Fatalf("missing flag err = %v, want --older-than is required", err)
+	}
+
+	// 2. Below-minimum duration (< 1d) is refused.
+	var badBuf bytes.Buffer
+	badCmd := ledger.NewPurgeTrashCommandWithNow(f.app, &badBuf, func() time.Time { return fixedNow })
+	badCmd.SetErr(&badBuf)
+	badCmd.SetArgs([]string{"--older-than", "12h"})
+	if err := badCmd.Execute(); err == nil || !strings.Contains(err.Error(), "minimum 1d") {
+		t.Fatalf("sub-1d err = %v, want minimum 1d message", err)
+	}
+
+	// 3. Dry run with 0 matching trashed rows prints 0 without --yes hint.
+	var zeroBuf bytes.Buffer
+	zeroCmd := ledger.NewPurgeTrashCommandWithNow(f.app, &zeroBuf, func() time.Time { return fixedNow })
+	zeroCmd.SetArgs([]string{"--older-than", "30d"})
+	if err := zeroCmd.Execute(); err != nil {
+		t.Fatalf("zero-match dry run Execute: %v", err)
+	}
+	if !strings.Contains(zeroBuf.String(), "Dry run: 0 trashed expense(s)") || strings.Contains(zeroBuf.String(), "Re-run with --yes") {
+		t.Errorf("zero-match dry run output = %q", zeroBuf.String())
+	}
+
+	// Seed 1 old trashed row (45d ago), 1 recent trashed row (3d ago), and 1 active row.
+	oldEntry, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "150",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-10-15",
+		Note:       "cli old trash",
+	})
+	if err != nil {
+		t.Fatalf("create old: %v", err)
+	}
+	recOld, _ := f.app.FindRecordById("ledger_entries", oldEntry.ID)
+	recOld.Set("deleted_at", fixedNow.Add(-45*24*time.Hour).Format("2006-01-02 15:04:05.000Z"))
+	if err := f.app.Save(recOld); err != nil {
+		t.Fatalf("save old: %v", err)
+	}
+
+	recentEntry, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "250",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-12-01",
+		Note:       "cli recent trash",
+	})
+	if err != nil {
+		t.Fatalf("create recent: %v", err)
+	}
+	recRecent, _ := f.app.FindRecordById("ledger_entries", recentEntry.ID)
+	recRecent.Set("deleted_at", fixedNow.Add(-3*24*time.Hour).Format("2006-01-02 15:04:05.000Z"))
+	if err := f.app.Save(recRecent); err != nil {
+		t.Fatalf("save recent: %v", err)
+	}
+
+	activeEntry, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "350",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-10-01",
+		Note:       "cli active stay",
+	})
+	if err != nil {
+		t.Fatalf("create active: %v", err)
+	}
+
+	// 4. Dry run with 1 old trashed row prints 1 and --yes hint, deleting nothing.
+	var dryBuf bytes.Buffer
+	dryCmd := ledger.NewPurgeTrashCommandWithNow(f.app, &dryBuf, func() time.Time { return fixedNow })
+	dryCmd.SetArgs([]string{"--older-than", "30d"})
+	if err := dryCmd.Execute(); err != nil {
+		t.Fatalf("dry run Execute: %v", err)
+	}
+	if !strings.Contains(dryBuf.String(), "Dry run: 1 trashed expense(s)") || !strings.Contains(dryBuf.String(), "Re-run with --yes") {
+		t.Errorf("dry run output = %q", dryBuf.String())
+	}
+	if _, err := f.app.FindRecordById("ledger_entries", oldEntry.ID); err != nil {
+		t.Fatalf("oldEntry deleted during dry run: %v", err)
+	}
+
+	// 5. Execute with --yes purges only oldEntry and keeps recentEntry and activeEntry.
+	var execBuf bytes.Buffer
+	execCmd := ledger.NewPurgeTrashCommandWithNow(f.app, &execBuf, func() time.Time { return fixedNow })
+	execCmd.SetArgs([]string{"--older-than", "30d", "--yes"})
+	if err := execCmd.Execute(); err != nil {
+		t.Fatalf("execute Execute: %v", err)
+	}
+	if !strings.Contains(execBuf.String(), "Purged 1 trashed expense(s)") {
+		t.Errorf("execute output = %q", execBuf.String())
+	}
+	if _, err := f.app.FindRecordById("ledger_entries", oldEntry.ID); err == nil {
+		t.Errorf("oldEntry still exists after --yes")
+	}
+	if _, err := f.app.FindRecordById("ledger_entries", recentEntry.ID); err != nil {
+		t.Errorf("recentEntry removed unexpectedly: %v", err)
+	}
+	if _, err := f.app.FindRecordById("ledger_entries", activeEntry.ID); err != nil {
+		t.Errorf("activeEntry removed unexpectedly: %v", err)
 	}
 }
