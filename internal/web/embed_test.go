@@ -6,24 +6,56 @@ import (
 	"testing"
 )
 
-func TestEmbeddedAssets(t *testing.T) {
-	tmplBytes, err := fs.ReadFile(Templates, "templates/placeholder.html")
-	if err != nil {
-		t.Fatalf("failed to read embedded placeholder template: %v", err)
-	}
-	if len(tmplBytes) == 0 {
-		t.Fatal("embedded placeholder template is empty")
+func TestEmbeddedStaticAssets(t *testing.T) {
+	required := []string{
+		"static/pico.min.css",
+		"static/htmx.min.js",
+		"static/app.css",
+		"static/theme-init.js",
+		"static/app.js",
+		"static/PICO-LICENSE",
+		"static/HTMX-LICENSE",
+		"static/VENDOR.md",
 	}
 
-	if _, err := template.ParseFS(Templates, "templates/*.html"); err != nil {
-		t.Fatalf("failed to parse embedded templates: %v", err)
+	for _, path := range required {
+		b, err := fs.ReadFile(Static, path)
+		if err != nil {
+			t.Fatalf("failed to read embedded static asset %q: %v", path, err)
+		}
+		if len(b) == 0 {
+			t.Errorf("embedded static asset %q is empty", path)
+		}
+	}
+}
+
+func TestEmbeddedTemplatesParse(t *testing.T) {
+	pages := []string{
+		"templates/pages/login.html",
+		"templates/pages/add.html",
+		"templates/pages/ledger.html",
+		"templates/pages/summary.html",
+		"templates/pages/settings.html",
 	}
 
-	staticBytes, err := fs.ReadFile(Static, "static/placeholder.css")
-	if err != nil {
-		t.Fatalf("failed to read embedded placeholder static file: %v", err)
+	funcs := template.FuncMap{
+		"T": func(key string, _ ...any) string { return key },
 	}
-	if len(staticBytes) == 0 {
-		t.Fatal("embedded placeholder static file is empty")
+
+	for _, page := range pages {
+		t.Run(page, func(t *testing.T) {
+			tmpl, err := template.New("layout").Funcs(funcs).ParseFS(
+				Templates,
+				"templates/layout.html",
+				"templates/partials/*.html",
+				page,
+			)
+			if err != nil {
+				t.Fatalf("failed to parse %q with layout and partials: %v", page, err)
+			}
+			if tmpl.Lookup("layout") == nil || tmpl.Lookup("content") == nil {
+				t.Fatalf("parsed %q missing layout or content template", page)
+			}
+		})
 	}
 }

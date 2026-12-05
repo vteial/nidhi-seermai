@@ -47,7 +47,7 @@ Planning. V1 requirements drafted; locked decisions in the spec's §11, open bra
    just run
    ```
 
-5. Open `http://127.0.0.1:8090/healthz` (or run `curl -s -i http://127.0.0.1:8090/healthz`) to confirm `200 OK` and `{"status":"ok"}`.
+5. Open `http://127.0.0.1:8090/` and sign in with the `USER_EMAIL` and `USER_PASSWORD` from your local `.env` (or check `http://127.0.0.1:8090/healthz` for `200 OK` and `{"status":"ok"}`).
 
 6. Run an isolated end-to-end smoke check on a spare port (`8099`) with a temporary data directory:
 

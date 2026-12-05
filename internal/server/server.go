@@ -12,6 +12,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/vteial/oorangadi/internal/config"
 	"github.com/vteial/oorangadi/internal/seed"
+	"github.com/vteial/oorangadi/internal/ui"
 	"github.com/vteial/oorangadi/internal/web"
 )
 
@@ -62,6 +63,10 @@ func Register(app core.App, cfg config.Config, logger *slog.Logger) Assets {
 		}
 
 		se.Router.GET("/healthz", handleHealthz)
+
+		if err := ui.Register(se.Router, logger); err != nil {
+			return err
+		}
 
 		return se.Next()
 	})
