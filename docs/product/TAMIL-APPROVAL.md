@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) T5 (22 settings and backup strings) and T6 (45 import page strings) approved as written, T7 (23 import error and result strings) approved as written. Only the optional batch T8 (2 branding strings) is open. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) T5 (22 settings and backup strings) and T6 (45 import page strings) approved as written, T7 (23 import error and result strings) and T8 (2 branding strings) approved as written. **The register is complete: all 232 rows and all 66 glossary terms are approved.** Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -39,11 +39,12 @@
 15. Batch T5 (22 strings: settings and backup, including the new `settings.language.ta` and the reworded `settings.language.hint`) and the terms G48 to G54 approved as written.
 16. Batch T6 (45 strings: the Import / Export page and preview) and the terms G55 to G62 approved as written. The narrow import column "Payment" uses கட்டண முறை.
 17. Batch T7 (23 strings: import row errors, file errors and the result page) and the terms G63 to G66 approved as written. With this, batches T1 to T7 are complete: 230 rows approved.
+18. Batch T8 (the tagline and the Add page hint, both from OOR-002) approved as written. The register is complete: 232 rows. These two keys exist only once the OOR-002 PR is merged.
 
 ## Open questions for the owner
 
-1. **Batch T8** (2 optional rows, Tamil proposed): approve, edit, or skip them. Skipped rows show the English text in the Tamil UI. The installed-app manifest (name, description) stays English either way.
-2. **Tamil app name:** none proposed. The app name stays Oorangadi in Latin letters unless you give a Tamil name.
+1. **Tamil app name:** none proposed. The app name stays Oorangadi in Latin letters unless the owner gives a Tamil name (it would be a new row to approve).
+2. The installed-app manifest (name, description) stays English in V1.
 
 ## Glossary (decide first)
 
@@ -407,8 +408,8 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `app.tagline` | Every rupee, in its place. | ஒவ்வொரு ரூபாயும், அதற்குரிய இடத்தில். | OPTIONAL. Shown on the sign-in page. English only is also fine for V1; if you skip this row the English text is shown. The installed-app manifest stays English either way. | proposed |
-| `add.flow_hint` | Type it. Check it. Save it. | உள்ளிடு. சரிபார். சேமி. | OPTIONAL. A three-word reminder under the Add heading (type, check, save). Bare imperatives like the buttons. | proposed |
+| `app.tagline` | Every rupee, in its place. | ஒவ்வொரு ரூபாயும், அதற்குரிய இடத்தில். | OPTIONAL. Shown on the sign-in page. English only is also fine for V1; if you skip this row the English text is shown. The installed-app manifest stays English either way. | approved 2026-12-05 |
+| `add.flow_hint` | Type it. Check it. Save it. | உள்ளிடு. சரிபார். சேமி. | OPTIONAL. A three-word reminder under the Add heading (type, check, save). Bare imperatives like the buttons. | approved 2026-12-05 |
 
 ## Coverage
 
@@ -421,5 +422,5 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | T5 | 22 | 22 | 22 |
 | T6 | 45 | 45 | 45 |
 | T7 | 23 | 23 | 23 |
-| T8 | 2 | 2 | 0 |
-| **Total** | **232** | **232** | **230** |
+| T8 | 2 | 2 | 2 |
+| **Total** | **232** | **232** | **232** |
