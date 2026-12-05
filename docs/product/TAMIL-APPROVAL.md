@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) T5 (22 settings and backup strings) and T6 (45 import page strings) approved as written; T7, the last batch, proposed and waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) T5 (22 settings and backup strings) and T6 (45 import page strings) approved as written, T7 (23 import error and result strings) approved as written. Only the optional batch T8 (2 branding strings) is open. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -38,15 +38,16 @@
 14. Batch T4 (14 strings: quick add and receipts) and the term G47 படிவம் (form) approved as written. Note: the quick-add parser understands English only in V1, so the example placeholder stays English.
 15. Batch T5 (22 strings: settings and backup, including the new `settings.language.ta` and the reworded `settings.language.hint`) and the terms G48 to G54 approved as written.
 16. Batch T6 (45 strings: the Import / Export page and preview) and the terms G55 to G62 approved as written. The narrow import column "Payment" uses கட்டண முறை.
+17. Batch T7 (23 strings: import row errors, file errors and the result page) and the terms G63 to G66 approved as written. With this, batches T1 to T7 are complete: 230 rows approved.
 
 ## Open questions for the owner
 
-1. **Batch T7** (23 rows, Tamil proposed, plus the new glossary terms G63 to G66): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
-2. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
+1. **Batch T8** (2 optional rows, Tamil proposed): approve, edit, or skip them. Skipped rows show the English text in the Tamil UI. The installed-app manifest (name, description) stays English either way.
+2. **Tamil app name:** none proposed. The app name stays Oorangadi in Latin letters unless you give a Tamil name.
 
 ## Glossary (decide first)
 
-G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 (with batch T4) and G48 to G54 (with batch T5) were added later and approved with those batches. G55 to G62 (with T6) were approved with that batch. G63 to G66 are new terms that the last batch, T7, needs; they are approved together with T7. Note: வரிசை (row) and வரி (line of a file) look alike; the import page uses both.
+G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 (with batch T4) and G48 to G54 (with batch T5) were added later and approved with those batches. G55 to G62 (with T6) were approved with that batch. G63 to G66 (with T7) were approved with that batch. Every glossary term is now approved. Note: வரிசை (row) and வரி (line of a file) look alike; the import page uses both.
 
 | ID | English | Proposed Tamil | Alternative | Status |
 |----|---------|----------------|-------------|--------|
@@ -112,10 +113,10 @@ G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 w
 | G60 | Sample | **மாதிரி** | — | **approved 2026-12-05** |
 | G61 | Confirm | **உறுதிசெய்** | — | **approved 2026-12-05** |
 | G62 | New (row status) | **புதியது** | — | **approved 2026-12-05** |
-| G63 | Upload | பதிவேற்றம் | — | proposed (new term, needed by batch T7) |
-| G64 | Header row (first row of a CSV) | தலைப்பு வரிசை | — | proposed (new term, needed by batch T7) |
-| G65 | Checkbox (tick-box) | தேர்வுப்பெட்டி | — | proposed (new term, needed by batch T7) |
-| G66 | Text (plain text in a file) | உரை | — | proposed (new term, needed by batch T7) |
+| G63 | Upload | **பதிவேற்றம்** | — | **approved 2026-12-05** |
+| G64 | Header row (first row of a CSV) | **தலைப்பு வரிசை** | — | **approved 2026-12-05** |
+| G65 | Checkbox (tick-box) | **தேர்வுப்பெட்டி** | — | **approved 2026-12-05** |
+| G66 | Text (plain text in a file) | **உரை** | — | **approved 2026-12-05** |
 
 ## Batches
 
@@ -376,29 +377,38 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `import.row_error.date_required` | The date is missing. | தேதி இல்லை. | Shown next to a row of the import preview. | proposed |
-| `import.row_error.date_invalid` | The date is not valid. Use YYYY-MM-DD or day first (31/12/2026). | தேதி சரியானதல்ல. YYYY-MM-DD அல்லது நாள் முதலில் (31/12/2026) என்ற வடிவத்தைப் பயன்படுத்தவும். | Date formats stay as typed. | proposed |
-| `import.row_error.category_required` | The category is missing. | வகை இல்லை. |  | proposed |
-| `import.row_error.category_invalid` | No active category has this name. Add the category first; an import never creates one. | இந்தப் பெயரில் செயலில் உள்ள வகை எதுவும் இல்லை. முதலில் அந்த வகையைச் சேர்க்கவும்; இறக்குமதி வகைகளை உருவாக்காது. |  | proposed |
-| `import.row_error.category_archived` | This category is archived. | இந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது. | G31, same wording as the approved error.category.archived. | proposed |
-| `import.row_error.payment_method_invalid` | The payment method must be blank, cash, card, upi or other. | கட்டண முறை காலியாக இருக்க வேண்டும், அல்லது cash, card, upi, other ஆக இருக்க வேண்டும். | The four values are English words typed in the file and stay Latin. | proposed |
-| `import.row_error.note_too_long` | The note is longer than 500 characters. | குறிப்பு 500 எழுத்துகளுக்கு மேல் உள்ளது. |  | proposed |
-| `import.row_error.unknown` | This row is not valid. | இந்த வரிசை சரியானதல்ல. | G55. | proposed |
-| `import.file_error.too_large` | That file is over 1 MB. Split it into smaller files. | அந்தக் கோப்பு 1 MB-ஐ விடப் பெரியது. அதைச் சிறிய கோப்புகளாகப் பிரிக்கவும். | MB stays Latin. | proposed |
-| `import.file_error.too_many_rows` | That file has more than 2000 rows. Split it into smaller files. | அந்தக் கோப்பில் 2000-க்கு மேற்பட்ட வரிசைகள் உள்ளன. அதைச் சிறிய கோப்புகளாகப் பிரிக்கவும். |  | proposed |
-| `import.file_error.empty` | That file is empty or has no header row. | அந்தக் கோப்பு காலியாக உள்ளது, அல்லது தலைப்பு வரிசை இல்லை. | G64 தலைப்பு வரிசை (header row). | proposed |
-| `import.file_error.encoding` | That file is not valid UTF-8 text. In Excel, save it as CSV UTF-8. | அந்தக் கோப்பு சரியான UTF-8 உரை அல்ல. Excel-இல் அதை CSV UTF-8 ஆகச் சேமிக்கவும். | G66 உரை (text). "CSV UTF-8" is the name of the Excel save option and stays Latin. | proposed |
-| `import.file_error.missing_column` | The header row is missing required columns: {columns}. | தலைப்பு வரிசையில் தேவையான நெடுவரிசைகள் இல்லை: {columns}. | {columns} is a list of English column names such as date, amount. | proposed |
-| `import.file_error.malformed` | That file could not be read as CSV (problem near line {line}). | அந்தக் கோப்பை CSV ஆகப் படிக்க முடியவில்லை (வரி {line}-க்கு அருகில் சிக்கல்). | Keep {line}. G59. | proposed |
-| `import.file_error.no_file` | Choose a CSV file first. | முதலில் ஒரு CSV கோப்பைத் தேர்ந்தெடுக்கவும். |  | proposed |
-| `import.file_error.unreadable` | That upload could not be read. Choose the file again. | அந்தப் பதிவேற்றத்தைப் படிக்க முடியவில்லை. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | G63 பதிவேற்றம் (upload). | proposed |
-| `import.result.heading` | Import finished | இறக்குமதி முடிந்தது | G33. | proposed |
-| `import.result.created` | Created: {n} | உருவாக்கப்பட்டவை: {n} |  | proposed |
-| `import.result.skipped_duplicates` | Skipped duplicates: {n} | தவிர்க்கப்பட்ட நகல்கள்: {n} | G36. | proposed |
-| `import.result.skipped_errors` | Skipped rows with errors: {n} | தவிர்க்கப்பட்ட பிழை உள்ள வரிசைகள்: {n} | G58, G55. | proposed |
-| `import.result.again_note` | Importing the same file again skips rows that already exist, unless you tick the duplicates box. | அதே கோப்பை மீண்டும் இறக்குமதி செய்தால், ஏற்கனவே உள்ள வரிசைகள் தவிர்க்கப்படும்; நகல் வரிசைகளுக்கான தேர்வுப்பெட்டியைத் தேர்ந்தெடுத்தால் மட்டும் அவை சேர்க்கப்படும். | Same meaning as the English: the duplicates tick-box is the only way to add them. G65 தேர்வுப்பெட்டி (checkbox). | proposed |
-| `import.result.view_ledger` | View {month} in the Ledger | பதிவுகளில் {month}-ஐப் பார் | {month} is a short month and year such as டிச 2026. G02. | proposed |
-| `import.result.back` | Back to Import / Export | இறக்குமதி / ஏற்றுமதிக்குத் திரும்பு | Link; G33, G34. | proposed |
+| `import.row_error.date_required` | The date is missing. | தேதி இல்லை. | Shown next to a row of the import preview. | approved 2026-12-05 |
+| `import.row_error.date_invalid` | The date is not valid. Use YYYY-MM-DD or day first (31/12/2026). | தேதி சரியானதல்ல. YYYY-MM-DD அல்லது நாள் முதலில் (31/12/2026) என்ற வடிவத்தைப் பயன்படுத்தவும். | Date formats stay as typed. | approved 2026-12-05 |
+| `import.row_error.category_required` | The category is missing. | வகை இல்லை. |  | approved 2026-12-05 |
+| `import.row_error.category_invalid` | No active category has this name. Add the category first; an import never creates one. | இந்தப் பெயரில் செயலில் உள்ள வகை எதுவும் இல்லை. முதலில் அந்த வகையைச் சேர்க்கவும்; இறக்குமதி வகைகளை உருவாக்காது. |  | approved 2026-12-05 |
+| `import.row_error.category_archived` | This category is archived. | இந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது. | G31, same wording as the approved error.category.archived. | approved 2026-12-05 |
+| `import.row_error.payment_method_invalid` | The payment method must be blank, cash, card, upi or other. | கட்டண முறை காலியாக இருக்க வேண்டும், அல்லது cash, card, upi, other ஆக இருக்க வேண்டும். | The four values are English words typed in the file and stay Latin. | approved 2026-12-05 |
+| `import.row_error.note_too_long` | The note is longer than 500 characters. | குறிப்பு 500 எழுத்துகளுக்கு மேல் உள்ளது. |  | approved 2026-12-05 |
+| `import.row_error.unknown` | This row is not valid. | இந்த வரிசை சரியானதல்ல. | G55. | approved 2026-12-05 |
+| `import.file_error.too_large` | That file is over 1 MB. Split it into smaller files. | அந்தக் கோப்பு 1 MB-ஐ விடப் பெரியது. அதைச் சிறிய கோப்புகளாகப் பிரிக்கவும். | MB stays Latin. | approved 2026-12-05 |
+| `import.file_error.too_many_rows` | That file has more than 2000 rows. Split it into smaller files. | அந்தக் கோப்பில் 2000-க்கு மேற்பட்ட வரிசைகள் உள்ளன. அதைச் சிறிய கோப்புகளாகப் பிரிக்கவும். |  | approved 2026-12-05 |
+| `import.file_error.empty` | That file is empty or has no header row. | அந்தக் கோப்பு காலியாக உள்ளது, அல்லது தலைப்பு வரிசை இல்லை. | G64 தலைப்பு வரிசை (header row). | approved 2026-12-05 |
+| `import.file_error.encoding` | That file is not valid UTF-8 text. In Excel, save it as CSV UTF-8. | அந்தக் கோப்பு சரியான UTF-8 உரை அல்ல. Excel-இல் அதை CSV UTF-8 ஆகச் சேமிக்கவும். | G66 உரை (text). "CSV UTF-8" is the name of the Excel save option and stays Latin. | approved 2026-12-05 |
+| `import.file_error.missing_column` | The header row is missing required columns: {columns}. | தலைப்பு வரிசையில் தேவையான நெடுவரிசைகள் இல்லை: {columns}. | {columns} is a list of English column names such as date, amount. | approved 2026-12-05 |
+| `import.file_error.malformed` | That file could not be read as CSV (problem near line {line}). | அந்தக் கோப்பை CSV ஆகப் படிக்க முடியவில்லை (வரி {line}-க்கு அருகில் சிக்கல்). | Keep {line}. G59. | approved 2026-12-05 |
+| `import.file_error.no_file` | Choose a CSV file first. | முதலில் ஒரு CSV கோப்பைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
+| `import.file_error.unreadable` | That upload could not be read. Choose the file again. | அந்தப் பதிவேற்றத்தைப் படிக்க முடியவில்லை. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | G63 பதிவேற்றம் (upload). | approved 2026-12-05 |
+| `import.result.heading` | Import finished | இறக்குமதி முடிந்தது | G33. | approved 2026-12-05 |
+| `import.result.created` | Created: {n} | உருவாக்கப்பட்டவை: {n} |  | approved 2026-12-05 |
+| `import.result.skipped_duplicates` | Skipped duplicates: {n} | தவிர்க்கப்பட்ட நகல்கள்: {n} | G36. | approved 2026-12-05 |
+| `import.result.skipped_errors` | Skipped rows with errors: {n} | தவிர்க்கப்பட்ட பிழை உள்ள வரிசைகள்: {n} | G58, G55. | approved 2026-12-05 |
+| `import.result.again_note` | Importing the same file again skips rows that already exist, unless you tick the duplicates box. | அதே கோப்பை மீண்டும் இறக்குமதி செய்தால், ஏற்கனவே உள்ள வரிசைகள் தவிர்க்கப்படும்; நகல் வரிசைகளுக்கான தேர்வுப்பெட்டியைத் தேர்ந்தெடுத்தால் மட்டும் அவை சேர்க்கப்படும். | Same meaning as the English: the duplicates tick-box is the only way to add them. G65 தேர்வுப்பெட்டி (checkbox). | approved 2026-12-05 |
+| `import.result.view_ledger` | View {month} in the Ledger | பதிவுகளில் {month}-ஐப் பார் | {month} is a short month and year such as டிச 2026. G02. | approved 2026-12-05 |
+| `import.result.back` | Back to Import / Export | இறக்குமதி / ஏற்றுமதிக்குத் திரும்பு | Link; G33, G34. | approved 2026-12-05 |
+
+### T8 — Branding strings that arrive with OOR-002 (the tagline and the Add page hint); optional
+
+2 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `app.tagline` | Every rupee, in its place. | ஒவ்வொரு ரூபாயும், அதற்குரிய இடத்தில். | OPTIONAL. Shown on the sign-in page. English only is also fine for V1; if you skip this row the English text is shown. The installed-app manifest stays English either way. | proposed |
+| `add.flow_hint` | Type it. Check it. Save it. | உள்ளிடு. சரிபார். சேமி. | OPTIONAL. A three-word reminder under the Add heading (type, check, save). Bare imperatives like the buttons. | proposed |
 
 ## Coverage
 
@@ -410,5 +420,6 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | T4 | 14 | 14 | 14 |
 | T5 | 22 | 22 | 22 |
 | T6 | 45 | 45 | 45 |
-| T7 | 23 | 23 | 0 |
-| **Total** | **230** | **230** | **207** |
+| T7 | 23 | 23 | 23 |
+| T8 | 2 | 2 | 0 |
+| **Total** | **232** | **232** | **230** |
