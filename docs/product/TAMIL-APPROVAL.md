@@ -1,0 +1,375 @@
+[↑ Back to Docs Index](../README.md)
+
+# Oorangadi — Tamil UI Approval Register
+
+> Status: **draft, nothing approved yet.** Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+
+## How this works
+
+- **Tamil text is never invented by an agent.** The Operator (Kiro Crew) *proposes* Tamil here; **Agni Eialarasu approves each row**, edits it, or rejects it. These proposals are machine-drafted and have **not** been checked by a native speaker, so read every row critically.
+- Status values: `not drafted`, `proposed`, `approved` (as written), `edited` (the approved text is the Tamil column as the owner changed it), `rejected`.
+- Only `approved` and `edited` rows go into `internal/i18n/messages/ta.json`, copied **verbatim** by the Executor. A script then checks `ta.json` against this register (same keys, same text, same placeholders). Nobody edits an approved row; a change is a new proposal.
+- Rules for every row: keep `{placeholders}` exactly as in English; Western digits (0 to 9), `₹` and brackets as in English; `CSV`, `PDF`, `UPI`, `MB`, file-type names, `#category ^date @payment` and the app name **Oorangadi** stay in Latin letters; polite imperative style for instructions (ending in -வும்) unless you prefer another.
+- Batches follow your usual order: highest risk first. Approve a whole batch as written, or list row keys to change.
+- **Data, not UI text, so not translated here:** the ten seeded category names (Food & Dining, Groceries, ...) are rows in your database that you can rename yourself; CSV column names (`date, amount, category, payment_method, note`) are file format and stay English.
+
+## Planned changes to English strings (made in M7a, not here)
+
+- Remove the unused key `summary.coming_soon` (left over from the M2 stub); it is excluded from this register.
+- Reword `settings.language.hint` (now: "Tamil arrives in a later milestone.") and add `settings.language.ta` (the language name in the language list; the usual self-name is `தமிழ்`). Proposed with batch T5.
+- `app.tagline` ("Every rupee, in its place.") and `add.flow_hint` ("Type it. Check it. Save it.") arrive with OOR-002 and join batch T2 when that PR is merged. Whether to translate the tagline is your decision.
+- `month.short.*`, `weekday.short.*`, `import.status.*` and `import.field.*` look unused in a text search because the code builds the key at run time; they are used.
+
+## Open questions for the owner
+
+1. **Glossary first.** Approve or change the terms below before the batches, so every batch uses the same words.
+2. **Style:** polite imperative (-வும், as drafted) or a shorter, more casual form?
+3. **Ledger** is the nav word on every screen. `பதிவுகள்` ("records") is plain; `பேரேடு` is the accounting word. Which do you prefer?
+4. **Trash** — `குப்பைத்தொட்டி` or `நீக்கியவை` ("removed items")? Items are kept until purged, so the second is arguably more accurate.
+5. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
+
+## Glossary (decide first; status: proposed)
+
+| ID | English | Proposed Tamil | Alternative | Status |
+|----|---------|----------------|-------------|--------|
+| G01 | Expense | செலவு | — | proposed |
+| G02 | Ledger (nav, page title) | பதிவுகள் | பேரேடு (accounting term) | proposed |
+| G03 | Summary | சுருக்கம் | — | proposed |
+| G04 | Add (nav) | சேர் | சேர்க்க | proposed |
+| G05 | More (menu) | மேலும் | — | proposed |
+| G06 | Settings | அமைப்புகள் | — | proposed |
+| G07 | Sign in / Sign out | உள்நுழை / வெளியேறு | உள்நுழைக / வெளியேறுக | proposed |
+| G08 | Trash | குப்பைத்தொட்டி | நீக்கியவை | proposed |
+| G09 | Restore | மீட்டெடு | மீட்க | proposed |
+| G10 | Undo | செயல்தவிர் | திரும்பப்பெறு | proposed |
+| G11 | Delete | நீக்கு | அழி | proposed |
+| G12 | Edit | திருத்து | மாற்று | proposed |
+| G13 | Save | சேமி | — | proposed |
+| G14 | Cancel | ரத்துசெய் | — | proposed |
+| G15 | Clear (empty the form) | அழி | துடை | proposed |
+| G16 | Amount | தொகை | — | proposed |
+| G17 | Date | தேதி | — | proposed |
+| G18 | Category | வகை | — | proposed |
+| G19 | Payment method | செலுத்தும் முறை | கட்டண முறை | proposed |
+| G20 | Cash | ரொக்கம் | பணம் | proposed |
+| G21 | Card | அட்டை | — | proposed |
+| G22 | UPI | UPI (stays Latin) | — | proposed |
+| G23 | Other (payment) | மற்றவை | பிற | proposed |
+| G24 | Note | குறிப்பு | — | proposed |
+| G25 | Receipt | ரசீது | பற்றுச்சீட்டு | proposed |
+| G26 | Search | தேடு | — | proposed |
+| G27 | Filter | வடிகட்டு | — | proposed |
+| G28 | Month | மாதம் | — | proposed |
+| G29 | Total | மொத்தம் | — | proposed |
+| G30 | Load more | மேலும் காட்டு | — | proposed |
+| G31 | Archived (category) | காப்பகப்படுத்தப்பட்ட | செயலற்ற | proposed |
+| G32 | Backup | காப்புப்பிரதி | — | proposed |
+| G33 | Import | இறக்குமதி | உள்ளிடு | proposed |
+| G34 | Export | ஏற்றுமதி | வெளியே எடு | proposed |
+| G35 | Preview | முன்னோட்டம் | — | proposed |
+| G36 | Duplicate (row) | நகல் | — | proposed |
+| G37 | Theme | தோற்றம் | — | proposed |
+| G38 | Light / Dark | வெளிச்சம் / இருள் | வெளிர் / அடர் | proposed |
+| G39 | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | — | proposed |
+| G40 | Language | மொழி | — | proposed |
+| G41 | Email / Password | மின்னஞ்சல் / கடவுச்சொல் | — | proposed |
+| G42 | File | கோப்பு | — | proposed |
+| G43 | Photo | புகைப்படம் | — | proposed |
+| G44 | Camera | கேமரா | — | proposed |
+| G45 | Field (a form field) | புலம் | — | proposed |
+| G46 | Quick add | விரைவுச் சேர்ப்பு | விரைவுப் பதிவு | proposed |
+
+## Batches
+
+Row format: key, English (current `en.json`), Tamil, note, status.
+
+### T1 — Errors, confirmations and status messages (highest risk: the user must not misread these)
+
+31 rows. Tamil proposed for every row below.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `login.error_invalid` | Invalid email or password. | மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது. |  | proposed |
+| `error.unauthorized` | Sign in required. | உள்நுழைவு தேவை. |  | proposed |
+| `error.csrf_rejected` | Request rejected: cross-origin requests are not allowed. | கோரிக்கை நிராகரிக்கப்பட்டது: வேறு தளங்களிலிருந்து வரும் கோரிக்கைகள் அனுமதிக்கப்படுவதில்லை. | Technical; a plainer wording is possible. | proposed |
+| `error.internal` | Something went wrong. Please try again. | ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயற்சிக்கவும். |  | proposed |
+| `expense.delete_confirm` | Delete this expense? | இந்தச் செலவை நீக்கவா? | Question form. The entry goes to the Trash, not gone for good. | proposed |
+| `expense.not_found` | Expense not found. | செலவு கிடைக்கவில்லை. |  | proposed |
+| `expense.deleted_status` | Deleted: {amount} {category}. | நீக்கப்பட்டது: {amount} {category}. | Keep {amount} and {category} exactly. | proposed |
+| `add.undone_status` | Removed: {amount} {category}. | அகற்றப்பட்டது: {amount} {category}. | English says Removed (after Undo on a new entry); Tamil uses a different verb from Deleted on purpose. | proposed |
+| `trash.restored_status` | Restored: {amount} {category}. | மீட்டெடுக்கப்பட்டது: {amount} {category}. |  | proposed |
+| `form.validation_summary` | Please fix the highlighted fields. | குறிக்கப்பட்ட புலங்களைச் சரிசெய்யவும். | "fields" = form fields (G45). | proposed |
+| `error.amount.empty` | Enter an amount. | தொகையை உள்ளிடவும். |  | proposed |
+| `error.amount.negative` | Amount must be positive. | தொகை நேர்மறை எண்ணாக இருக்க வேண்டும். |  | proposed |
+| `error.amount.zero` | Amount must be greater than zero. | தொகை பூஜ்யத்தை விட அதிகமாக இருக்க வேண்டும். |  | proposed |
+| `error.amount.invalid_char` | Enter digits only (for example 250, 1,250, or 1.2k). | இலக்கங்களை மட்டும் உள்ளிடவும் (எ.கா. 250, 1,250 அல்லது 1.2k). | The examples stay as typed; 1.2k is what the app accepts. | proposed |
+| `error.amount.invalid_comma` | Check the commas in the amount. | தொகையில் உள்ள காற்புள்ளிகளைச் சரிபார்க்கவும். |  | proposed |
+| `error.amount.too_many_dots` | Use at most one decimal point. | தசமப் புள்ளி ஒன்றுக்கு மேல் இருக்கக்கூடாது. |  | proposed |
+| `error.amount.too_precise` | Use at most 2 decimal places. | தசம இடங்கள் அதிகபட்சம் 2 வரை மட்டும் பயன்படுத்தவும். |  | proposed |
+| `error.amount.too_large` | Amount exceeds the maximum allowed. | தொகை அனுமதிக்கப்பட்ட அதிகபட்ச அளவை மீறுகிறது. |  | proposed |
+| `error.amount.no_digits` | Enter a valid amount. | சரியான தொகையை உள்ளிடவும். |  | proposed |
+| `error.category.required` | Choose a category. | வகையைத் தேர்ந்தெடுக்கவும். |  | proposed |
+| `error.category.invalid` | Choose a valid category. | சரியான வகையைத் தேர்ந்தெடுக்கவும். |  | proposed |
+| `error.category.archived` | That category is archived; choose an active category. | அந்த வகை காப்பகப்படுத்தப்பட்டுள்ளது; செயலில் உள்ள வகையைத் தேர்ந்தெடுக்கவும். | Uses G31 (archived). Alternative: செயலற்ற. | proposed |
+| `error.date.required` | Enter a date. | தேதியை உள்ளிடவும். |  | proposed |
+| `error.date.invalid` | Enter a valid date. | சரியான தேதியை உள்ளிடவும். |  | proposed |
+| `error.payment_method.invalid` | Choose a valid payment method. | சரியான செலுத்தும் முறையைத் தேர்ந்தெடுக்கவும். | Uses G19. | proposed |
+| `error.note.too_long` | Note must be 500 characters or fewer. | குறிப்பு 500 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும். |  | proposed |
+| `error.receipt.too_large` | That file is over 5 MB. Choose a smaller file. | அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | MB stays Latin. | proposed |
+| `error.receipt.empty` | That file is empty. Choose the file again. | அந்தக் கோப்பு காலியாக உள்ளது. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | proposed |
+| `error.receipt.type` | Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again. | புகைப்படம் (JPEG, PNG, WebP, GIF, HEIC, AVIF) அல்லது PDF-ஐப் பயன்படுத்தவும். கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | File type names stay Latin. | proposed |
+| `quickadd.error.too_long` | Please keep it to 500 characters or fewer. | 500 எழுத்துகளுக்கு மிகாமல் உள்ளிடவும். |  | proposed |
+| `form.receipt_choose_again` | Your receipt file was not kept. Choose the file again. | உங்கள் ரசீது கோப்பு சேமிக்கப்படவில்லை. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | proposed |
+
+### T2 — Daily screens: navigation, sign-in, Add, Ledger, form labels, payment methods, expense actions
+
+55 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `app.name` | Oorangadi |  |  | not drafted |
+| `nav.add` | Add |  |  | not drafted |
+| `nav.ledger` | Ledger |  |  | not drafted |
+| `nav.summary` | Summary |  |  | not drafted |
+| `nav.more` | More |  |  | not drafted |
+| `nav.settings` | Settings |  |  | not drafted |
+| `nav.sign_out` | Sign out |  |  | not drafted |
+| `nav.aria_label` | Primary navigation |  |  | not drafted |
+| `footer.version` | Oorangadi {version} |  |  | not drafted |
+| `footer.signed_in_as` | Signed in as {email} |  |  | not drafted |
+| `login.title` | Sign in — Oorangadi |  |  | not drafted |
+| `login.heading` | Sign in |  |  | not drafted |
+| `login.email` | Email |  |  | not drafted |
+| `login.password` | Password |  |  | not drafted |
+| `login.submit` | Sign in |  |  | not drafted |
+| `add.title` | Add — Oorangadi |  |  | not drafted |
+| `add.heading` | Add an expense |  |  | not drafted |
+| `add.recent_heading` | Recent |  |  | not drafted |
+| `add.empty` | No expenses yet. Add your first expense above. |  |  | not drafted |
+| `add.saved_status` | Saved: {amount} {category}, {date}. |  |  | not drafted |
+| `ledger.title` | Ledger — Oorangadi |  |  | not drafted |
+| `ledger.heading` | Ledger |  |  | not drafted |
+| `ledger.filter_month` | Month |  |  | not drafted |
+| `ledger.filter_category` | Category |  |  | not drafted |
+| `ledger.filter_category_all` | All |  |  | not drafted |
+| `ledger.filter_search` | Search |  |  | not drafted |
+| `ledger.filter_search_placeholder` | Search notes... |  |  | not drafted |
+| `ledger.filter_apply` | Filter |  |  | not drafted |
+| `ledger.total_this_filter` | Total this filter: {amount} |  |  | not drafted |
+| `ledger.load_more` | Load more |  |  | not drafted |
+| `ledger.empty` | No matching expenses. |  |  | not drafted |
+| `form.amount` | Amount |  |  | not drafted |
+| `form.date` | Date |  |  | not drafted |
+| `form.category` | Category |  |  | not drafted |
+| `form.category_placeholder` | Choose category |  |  | not drafted |
+| `form.payment_method` | Payment method |  |  | not drafted |
+| `form.payment_method_blank` | Optional |  |  | not drafted |
+| `form.note` | Note |  |  | not drafted |
+| `form.note_placeholder` | Optional note |  |  | not drafted |
+| `form.save` | Save |  |  | not drafted |
+| `form.clear` | Clear |  |  | not drafted |
+| `form.cancel` | Cancel |  |  | not drafted |
+| `payment.cash` | Cash |  |  | not drafted |
+| `payment.card` | Card |  |  | not drafted |
+| `payment.upi` | UPI |  |  | not drafted |
+| `payment.other` | Other |  |  | not drafted |
+| `expense.edit` | Edit |  |  | not drafted |
+| `expense.edit_title` | Edit expense — Oorangadi |  |  | not drafted |
+| `expense.edit_heading` | Edit expense |  |  | not drafted |
+| `expense.delete` | Delete |  |  | not drafted |
+| `expense.undo` | Undo |  |  | not drafted |
+| `nav.trash` | Trash |  |  | not drafted |
+| `nav.data` | Import / Export |  |  | not drafted |
+| `ledger.export_csv` | Export CSV |  |  | not drafted |
+| `ledger.import_export` | Import / Export |  |  | not drafted |
+
+### T3 — Summary, Trash and dates (month and weekday names are short forms)
+
+40 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `summary.title` | Summary — Oorangadi |  |  | not drafted |
+| `summary.heading` | Summary |  |  | not drafted |
+| `month.short.01` | Jan |  |  | not drafted |
+| `month.short.02` | Feb |  |  | not drafted |
+| `month.short.03` | Mar |  |  | not drafted |
+| `month.short.04` | Apr |  |  | not drafted |
+| `month.short.05` | May |  |  | not drafted |
+| `month.short.06` | Jun |  |  | not drafted |
+| `month.short.07` | Jul |  |  | not drafted |
+| `month.short.08` | Aug |  |  | not drafted |
+| `month.short.09` | Sep |  |  | not drafted |
+| `month.short.10` | Oct |  |  | not drafted |
+| `month.short.11` | Nov |  |  | not drafted |
+| `month.short.12` | Dec |  |  | not drafted |
+| `weekday.short.0` | Sun |  |  | not drafted |
+| `weekday.short.1` | Mon |  |  | not drafted |
+| `weekday.short.2` | Tue |  |  | not drafted |
+| `weekday.short.3` | Wed |  |  | not drafted |
+| `weekday.short.4` | Thu |  |  | not drafted |
+| `weekday.short.5` | Fri |  |  | not drafted |
+| `weekday.short.6` | Sat |  |  | not drafted |
+| `date.heading` | {weekday} {day} {month} |  |  | not drafted |
+| `date.short` | {day} {month} |  |  | not drafted |
+| `date.month_year` | {month} {year} |  |  | not drafted |
+| `summary.month_label` | Month |  |  | not drafted |
+| `summary.prev_month` | Previous month |  |  | not drafted |
+| `summary.next_month` | Next month |  |  | not drafted |
+| `summary.total_spent` | Total spent |  |  | not drafted |
+| `summary.by_category` | By category |  |  | not drafted |
+| `summary.percent` | {percent}% |  |  | not drafted |
+| `summary.category_hint` | Select a category to view its expenses in the ledger. |  |  | not drafted |
+| `summary.empty` | No expenses in {month}. |  |  | not drafted |
+| `summary.empty_cta` | Add an expense |  |  | not drafted |
+| `trash.title` | Trash — Oorangadi |  |  | not drafted |
+| `trash.heading` | Trash |  |  | not drafted |
+| `trash.retention_note` | Items are kept until purged. |  |  | not drafted |
+| `trash.deleted_on` | Deleted {date} |  |  | not drafted |
+| `trash.restore` | Restore |  |  | not drafted |
+| `trash.load_more` | Load more |  |  | not drafted |
+| `trash.empty` | Trash is empty. |  |  | not drafted |
+
+### T4 — Quick add and receipts
+
+14 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `quickadd.label` | Quick add |  |  | not drafted |
+| `quickadd.placeholder` | 250 lunch #food ^yesterday @cash |  |  | not drafted |
+| `quickadd.submit` | Fill the form |  |  | not drafted |
+| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment |  |  | not drafted |
+| `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. |  |  | not drafted |
+| `quickadd.suggestions_label` | Category suggestions |  |  | not drafted |
+| `form.check_this` | Check this: not sure |  |  | not drafted |
+| `form.receipt` | Receipt (optional) |  |  | not drafted |
+| `form.receipt_hint` | Photo or PDF, up to 5 MB. |  |  | not drafted |
+| `form.receipt_camera` | On a phone, this can open the camera. |  |  | not drafted |
+| `form.receipt_attach_after` | Attach the file after filling the form. |  |  | not drafted |
+| `form.receipt_remove` | Remove the receipt |  |  | not drafted |
+| `expense.receipt_view` | View receipt |  |  | not drafted |
+| `expense.receipt_link` | Receipt |  |  | not drafted |
+
+### T5 — Settings and backup
+
+21 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `settings.title` | Settings — Oorangadi |  |  | not drafted |
+| `settings.heading` | Settings |  |  | not drafted |
+| `settings.theme.heading` | Theme |  |  | not drafted |
+| `settings.theme.legend` | Color theme |  |  | not drafted |
+| `settings.theme.auto` | Auto (follow system) |  |  | not drafted |
+| `settings.theme.light` | Light |  |  | not drafted |
+| `settings.theme.dark` | Dark |  |  | not drafted |
+| `settings.theme.hint` | Saved on this device. |  |  | not drafted |
+| `settings.language.heading` | Language |  |  | not drafted |
+| `settings.language.label` | Display language |  |  | not drafted |
+| `settings.language.en` | English |  |  | not drafted |
+| `settings.language.hint` | Tamil arrives in a later milestone. |  |  | not drafted |
+| `settings.backup.heading` | Backup |  |  | not drafted |
+| `settings.backup.contents` | The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums. |  |  | not drafted |
+| `settings.backup.restore` | Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe. |  |  | not drafted |
+| `settings.backup.counts_label` | What the backup will contain |  |  | not drafted |
+| `settings.backup.count_entries` | Expenses: {n} |  |  | not drafted |
+| `settings.backup.count_trash` | In the Trash: {n} |  |  | not drafted |
+| `settings.backup.count_categories` | Categories: {n} |  |  | not drafted |
+| `settings.backup.count_receipts` | Receipts: {n} |  |  | not drafted |
+| `settings.backup.download` | Download backup |  |  | not drafted |
+
+### T6 — Import / Export, part 1: page, preview, table headings and statuses
+
+45 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `data.title` | Import / Export — Oorangadi |  |  | not drafted |
+| `data.heading` | Import / Export |  |  | not drafted |
+| `data.export.heading` | Export |  |  | not drafted |
+| `data.export.hint` | Download your expenses as a CSV file that opens in Excel, Numbers and Google Sheets. To export one month or category, use Export CSV on the Ledger. |  |  | not drafted |
+| `data.export.all` | Export everything |  |  | not drafted |
+| `data.import.heading` | Import |  |  | not drafted |
+| `data.import.file_label` | CSV file |  |  | not drafted |
+| `data.import.hint_columns` | Columns: date, amount, category, payment_method, note. The first three are required. Other columns are ignored. |  |  | not drafted |
+| `data.import.hint_date` | Dates: YYYY-MM-DD, or day first as 31/12/2026, 31-12-2026 or 31.12.2026. |  |  | not drafted |
+| `data.import.hint_amount` | Amounts: for example 1250.00, 1,250 or 1.2k. Zero, negative amounts and more than 2 decimals are rejected. |  |  | not drafted |
+| `data.import.hint_category` | Category: the name of one of your active categories (capitals do not matter). An import never creates categories. Payment method: blank, cash, card, upi or other. |  |  | not drafted |
+| `data.import.hint_limits` | A file can have up to 2000 rows and 1 MB. |  |  | not drafted |
+| `data.import.sample_link` | Download a sample file |  |  | not drafted |
+| `data.import.preview_button` | Preview |  |  | not drafted |
+| `data.import.note_new_only` | An import only adds new entries. It never changes or deletes existing ones. |  |  | not drafted |
+| `import.preview.heading` | Preview |  |  | not drafted |
+| `import.preview.not_saved` | Nothing has been saved yet. Check the rows, then confirm. |  |  | not drafted |
+| `import.preview.counts_label` | Rows by status |  |  | not drafted |
+| `import.preview.table_label` | Rows found in the file |  |  | not drafted |
+| `import.preview.showing_first` | Showing the first {shown} of {total} rows. Every row with an error is listed below. |  |  | not drafted |
+| `import.preview.include_duplicates` | Also import the rows marked as duplicates |  |  | not drafted |
+| `import.preview.confirm` | Confirm import |  |  | not drafted |
+| `import.preview.nothing` | Nothing to import. No row in this file can be added. |  |  | not drafted |
+| `import.preview.nothing_new` | No new rows. Every valid row already exists in your ledger. |  |  | not drafted |
+| `import.preview.back` | Choose another file |  |  | not drafted |
+| `import.count.ok` | New: {n} |  |  | not drafted |
+| `import.count.duplicate` | Duplicates: {n} |  |  | not drafted |
+| `import.count.error` | Errors: {n} |  |  | not drafted |
+| `import.col.line` | Line |  |  | not drafted |
+| `import.col.date` | Date |  |  | not drafted |
+| `import.col.amount` | Amount |  |  | not drafted |
+| `import.col.category` | Category |  |  | not drafted |
+| `import.col.payment` | Payment |  |  | not drafted |
+| `import.col.note` | Note |  |  | not drafted |
+| `import.col.status` | Status |  |  | not drafted |
+| `import.status.ok` | New |  |  | not drafted |
+| `import.status.duplicate` | Duplicate |  |  | not drafted |
+| `import.status.error` | Error |  |  | not drafted |
+| `import.errors.heading` | Rows with errors |  |  | not drafted |
+| `import.errors.line` | Line {line} |  |  | not drafted |
+| `import.field.date` | Date |  |  | not drafted |
+| `import.field.amount` | Amount |  |  | not drafted |
+| `import.field.category` | Category |  |  | not drafted |
+| `import.field.payment_method` | Payment method |  |  | not drafted |
+| `import.field.note` | Note |  |  | not drafted |
+
+### T7 — Import / Export, part 2: row errors, file errors and the result page
+
+23 rows. English inventory only; Tamil will be proposed after the glossary and T1 are approved.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `import.row_error.date_required` | The date is missing. |  |  | not drafted |
+| `import.row_error.date_invalid` | The date is not valid. Use YYYY-MM-DD or day first (31/12/2026). |  |  | not drafted |
+| `import.row_error.category_required` | The category is missing. |  |  | not drafted |
+| `import.row_error.category_invalid` | No active category has this name. Add the category first; an import never creates one. |  |  | not drafted |
+| `import.row_error.category_archived` | This category is archived. |  |  | not drafted |
+| `import.row_error.payment_method_invalid` | The payment method must be blank, cash, card, upi or other. |  |  | not drafted |
+| `import.row_error.note_too_long` | The note is longer than 500 characters. |  |  | not drafted |
+| `import.row_error.unknown` | This row is not valid. |  |  | not drafted |
+| `import.file_error.too_large` | That file is over 1 MB. Split it into smaller files. |  |  | not drafted |
+| `import.file_error.too_many_rows` | That file has more than 2000 rows. Split it into smaller files. |  |  | not drafted |
+| `import.file_error.empty` | That file is empty or has no header row. |  |  | not drafted |
+| `import.file_error.encoding` | That file is not valid UTF-8 text. In Excel, save it as CSV UTF-8. |  |  | not drafted |
+| `import.file_error.missing_column` | The header row is missing required columns: {columns}. |  |  | not drafted |
+| `import.file_error.malformed` | That file could not be read as CSV (problem near line {line}). |  |  | not drafted |
+| `import.file_error.no_file` | Choose a CSV file first. |  |  | not drafted |
+| `import.file_error.unreadable` | That upload could not be read. Choose the file again. |  |  | not drafted |
+| `import.result.heading` | Import finished |  |  | not drafted |
+| `import.result.created` | Created: {n} |  |  | not drafted |
+| `import.result.skipped_duplicates` | Skipped duplicates: {n} |  |  | not drafted |
+| `import.result.skipped_errors` | Skipped rows with errors: {n} |  |  | not drafted |
+| `import.result.again_note` | Importing the same file again skips rows that already exist, unless you tick the duplicates box. |  |  | not drafted |
+| `import.result.view_ledger` | View {month} in the Ledger |  |  | not drafted |
+| `import.result.back` | Back to Import / Export |  |  | not drafted |
+
+## Coverage
+
+| Batch | Rows | Drafted |
+|-------|------|---------|
+| T1 | 31 | 31 |
+| T2 | 55 | 0 |
+| T3 | 40 | 0 |
+| T4 | 14 | 0 |
+| T5 | 21 | 0 |
+| T6 | 45 | 0 |
+| T7 | 23 | 0 |
+| **Total** | **229** | **31** |
