@@ -168,7 +168,7 @@ func TestParseHTMXFragments(t *testing.T) {
 				if n := count(autofocusRe, body); n != 1 {
 					t.Errorf("autofocus count = %d, want 1", n)
 				}
-				if !regexp.MustCompile(`<button type="submit" autofocus>Save</button>`).MatchString(body) {
+				if !regexp.MustCompile(`<button type="submit" autofocus>(?:<svg[^>]*>.*?</svg>)?Save</button>`).MatchString(body) {
 					t.Errorf("Save button should hold autofocus when nothing is highlighted")
 				}
 			},

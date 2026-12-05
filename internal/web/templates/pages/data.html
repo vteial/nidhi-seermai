@@ -12,7 +12,7 @@
   <article>
     <h2>{{ T "data.export.heading" }}</h2>
     <p class="muted">{{ T "data.export.hint" }}</p>
-    <p class="link-row"><a href="/export.csv?month=all" role="button" class="secondary outline">{{ T "data.export.all" }}</a></p>
+    <p class="link-row"><a href="/export.csv?month=all" role="button" class="secondary outline">{{ template "icon-export" }}{{ T "data.export.all" }}</a></p>
   </article>
   <article>
     <h2>{{ T "data.import.heading" }}</h2>
@@ -27,7 +27,7 @@
         <p class="muted">{{ T "data.import.hint_limits" }}</p>
         <p class="link-row"><a href="/import-sample.csv">{{ T "data.import.sample_link" }}</a></p>
       </div>
-      <button type="submit">{{ T "data.import.preview_button" }}</button>
+      <button type="submit">{{ template "icon-import" }}{{ T "data.import.preview_button" }}</button>
     </form>
     <p class="muted">{{ T "data.import.note_new_only" }}</p>
   </article>
