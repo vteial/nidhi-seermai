@@ -483,6 +483,10 @@ func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 
+	if e.Request.URL.Query().Get("from") == "trash" {
+		return h.handleTrashRestore(e, ctx, svc, sess.AccountID, restored)
+	}
+
 	if isHTMX(e.Request) {
 		totalFormatted, includeTotal, onAdd, err := ledgerTotalForRequest(ctx, svc, sess.AccountID, e.Request)
 		if err != nil {
@@ -520,8 +524,8 @@ func listWithFallback(ctx context.Context, svc *ledger.Service, accountID string
 
 // ledgerFilterFromCurrentURL extracts the active ledger filter from htmx's HX-Current-URL header.
 // If the header is absent, unparseable, or not /ledger, it falls back to the current month with
-// no filters. Requests originating from /add report onAddPage=true so no orphan #ledger-total
-// OOB swap is emitted where the total element does not exist.
+// no filters. Requests originating from /add or /trash report non-ledger so no orphan
+// #ledger-total OOB swap is emitted where the total element does not exist.
 func ledgerFilterFromCurrentURL(r *http.Request) (ledger.ListFilter, bool) {
 	raw := strings.TrimSpace(r.Header.Get("HX-Current-URL"))
 	if raw == "" {
@@ -531,7 +535,7 @@ func ledgerFilterFromCurrentURL(r *http.Request) (ledger.ListFilter, bool) {
 	if err != nil {
 		return ledger.ListFilter{}, false
 	}
-	if u.Path == "/add" {
+	if u.Path == "/add" || u.Path == "/trash" {
 		return ledger.ListFilter{}, true
 	}
 	if u.Path != "/ledger" || u.RawQuery == "" {

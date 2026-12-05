@@ -75,9 +75,21 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 15 | With >25 entries in a month, check `/ledger` and click Load more | First 25 shown while total covers all entries; Load more appends remaining rows then disappears | FR-9, FR-13 |
 | 16 | Narrow `/add` and `/ledger` to ~390px in light and dark themes | Filters stack cleanly, amounts stay right-aligned, no sideways scroll | FR-UI9, FR-UI10 |
 
+### Summary and trash (M3)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 17 | Open `/summary` for a month with multiple categories | "Total spent" and per-category amounts match `/ledger` for the same month; bars and percentages align | FR-13, FR-14 |
+| 18 | Step back to the earliest month, then forward to the latest month | `<` disables at the earliest month with entries; `>` disables at the latest/current month | FR-13, accessibility |
+| 19 | Click any category row on `/summary` | Opens `/ledger?month=...&category=...` filtered to that month and category | FR-10, FR-14 |
+| 20 | Delete an expense, open More -> Trash, click Restore | Retention note shown; restored row vanishes with a status message and reappears on `/ledger` | FR-S2 |
+| 21 | Step to an empty month on `/summary` | Empty month state appears with an Add an expense button | FR-UI5 |
+| 22 | Narrow `/summary` and `/trash` to ~390px in light and dark themes | Summary rows and progress bars wrap cleanly; no sideways scroll | FR-UI9, FR-UI10 |
+| 23 | After `just try-seed`, open `/summary` for the current month | Several categories listed with non-zero amounts; totals match `/ledger` for that month | FR-13, FR-14 |
+| 24 | After `just try-seed`, open More → Trash | At least 3 rows shown with a retention note | FR-S2 |
+
 ### Later milestones (rows are added by their PRs)
 
-- Summary totals, trash view and restore (M3).
 - Quick-add parsing (M4).
 - Receipts (M5).
 - CSV export/import and backup zip (M6).

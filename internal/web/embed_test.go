@@ -36,6 +36,7 @@ func TestEmbeddedTemplatesParse(t *testing.T) {
 		"templates/pages/ledger.html",
 		"templates/pages/edit.html",
 		"templates/pages/summary.html",
+		"templates/pages/trash.html",
 		"templates/pages/settings.html",
 	}
 

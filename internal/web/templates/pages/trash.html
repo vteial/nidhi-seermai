@@ -1,0 +1,16 @@
+{{ define "content" -}}
+<section>
+  <h1>{{ T "trash.heading" }}</h1>
+  <p class="muted">{{ T "trash.retention_note" }}</p>
+
+  <div id="trash-status" role="status" aria-live="polite"></div>
+
+  <div id="trash-rows">
+    {{ if .Trash.Rows }}
+      {{ template "trash_page_rows" .Trash }}
+    {{ else }}
+      <p class="muted">{{ T "trash.empty" }}</p>
+    {{ end }}
+  </div>
+</section>
+{{- end }}

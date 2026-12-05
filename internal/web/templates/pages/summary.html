@@ -1,6 +1,65 @@
 {{ define "content" -}}
 <section>
   <h1>{{ T "summary.heading" }}</h1>
-  <p class="muted">{{ T "summary.coming_soon" }}</p>
+
+  <div class="month-stepper" role="group" aria-label="{{ T "summary.month_label" }}">
+    <span class="muted">{{ T "summary.month_label" }}</span>
+    <div class="month-stepper-controls">
+      {{ if .Summary.HasPrev }}
+      <a
+        href="/summary?month={{ .Summary.PrevMonth }}"
+        role="button"
+        class="secondary outline btn-compact stepper-btn"
+        aria-label="{{ T "summary.prev_month" }}">&lt;</a>
+      {{ else }}
+      <span
+        class="btn-compact stepper-btn stepper-disabled"
+        aria-disabled="true"
+        aria-label="{{ T "summary.prev_month" }}">&lt;</span>
+      {{ end }}
+
+      <strong class="stepper-current">{{ .Summary.MonthLabel }}</strong>
+
+      {{ if .Summary.HasNext }}
+      <a
+        href="/summary?month={{ .Summary.NextMonth }}"
+        role="button"
+        class="secondary outline btn-compact stepper-btn"
+        aria-label="{{ T "summary.next_month" }}">&gt;</a>
+      {{ else }}
+      <span
+        class="btn-compact stepper-btn stepper-disabled"
+        aria-disabled="true"
+        aria-label="{{ T "summary.next_month" }}">&gt;</span>
+      {{ end }}
+    </div>
+  </div>
+
+  <p class="summary-total">
+    <span>{{ T "summary.total_spent" }}</span>
+    <span class="amount summary-total-amount">{{ .Summary.TotalFormatted }}</span>
+  </p>
+
+  {{ if .Summary.Categories }}
+  <h2>{{ T "summary.by_category" }}</h2>
+  <ul class="summary-categories">
+    {{ range .Summary.Categories }}
+    <li>
+      <a class="summary-category-row" href="/ledger?month={{ $.Summary.Month }}&amp;category={{ .CategoryID }}">
+        <span class="summary-category-name">{{ .CategoryName }}</span>
+        <span class="amount">{{ .AmountFormatted }}</span>
+        <progress class="summary-progress" value="{{ .Percent }}" max="100" aria-hidden="true"></progress>
+        <span class="summary-percent amount">{{ T "summary.percent" "percent" .Percent }}</span>
+      </a>
+    </li>
+    {{ end }}
+  </ul>
+  <p class="muted">{{ T "summary.category_hint" }}</p>
+  {{ else }}
+  <div class="summary-empty">
+    <p class="muted">{{ T "summary.empty" "month" .Summary.MonthLabel }}</p>
+    <p><a href="/add" role="button" class="secondary outline">{{ T "summary.empty_cta" }}</a></p>
+  </div>
+  {{ end }}
 </section>
 {{- end }}
