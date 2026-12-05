@@ -74,3 +74,8 @@ Soft-deleted expenses stay in **More → Trash** until purged (`FR-S3`). To insp
 - `--older-than` accepts whole integers with `d` (days) or `h` (hours) suffixes, with a minimum of `1d` (`24h`).
 - Use `PB_DATA_DIR=/path/to/pb_data` or PocketBase's `--dir /path/to/pb_data` flag to target a specific data directory.
 - Active (non-deleted) rows are never touched. Any attached receipt files on purged rows are cleaned up by PocketBase automatically.
+
+## Name and logo
+
+The code is AGPL-3.0, but the name "Oorangadi", the tagline and the logo are not licensed for forks.
+A fork must use its own name, tagline and logo. See [`NOTICE`](NOTICE).

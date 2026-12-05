@@ -141,6 +141,17 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 59 | Open `ledger_entries.csv` in a spreadsheet with an entry whose note has Tamil text, a comma or a leading `=` | Text reads correctly; the `=` note starts with a quote and is not calculated | FR-B1 |
 | 60 | Search the unzipped files for your sign-in e-mail address | Not found anywhere (no users or passwords in a backup) | FR-B1, NFR-4 |
 | 61 | Narrow Settings to about 390px in light and dark | The Backup section, counts and button fit; no sideways scroll | FR-UI9, FR-UI10 |
+### Branding (OOR-002)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 62 | Open `/add` at 1280px and set the theme to Light, Dark and Auto in Settings | The awning logo and the word "Oorangadi" sit at the left of the header in every theme; the logo is jade with a white awning | OOR-002 |
+| 63 | Narrow the window to 390px in light and dark | The logo shows, the word is hidden visually, the one-row nav fits, and the page does not scroll sideways | OOR-002, FR-UI9 |
+| 64 | Look at the browser tab | It shows the awning icon; the tab title is unchanged | OOR-002 |
+| 65 | Sign out and open `/login` | The logo, the heading "Sign in" and the line "Every rupee, in its place." are centered above the form | OOR-002 |
+| 66 | Open `/add` | A muted line under the heading reads "Type it. Check it. Save it." | OOR-002 |
+| 67 | While signed out, open `/static/brand/manifest.webmanifest` and `/static/brand/icon-192.png` directly | Both load without a redirect to sign-in | OOR-002 |
+| 68 | Install the app (Chrome: install icon in the address bar or menu "Install"; Safari: File, Add to Dock) | A standalone window opens on `/add` with the awning icon | OOR-002 |
+| 69 | Read this note | Installing on a phone needs HTTPS and cannot be tested on 127.0.0.1. Offline mode is intentionally not provided (decision 23). | OOR-002 |
 ### Later milestones (rows are added by their PRs)
 
 - Tamil UI (M7a).

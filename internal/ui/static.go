@@ -69,6 +69,10 @@ func contentTypeForPath(p string, data []byte) string {
 		return "text/javascript; charset=utf-8"
 	case ".svg":
 		return "image/svg+xml"
+	case ".webmanifest":
+		return "application/manifest+json"
+	case ".png":
+		return "image/png"
 	case ".md":
 		return "text/markdown; charset=utf-8"
 	}

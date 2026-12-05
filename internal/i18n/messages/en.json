@@ -1,5 +1,7 @@
 {
   "app.name": "Oorangadi",
+  "app.tagline": "Every rupee, in its place.",
+  "add.flow_hint": "Type it. Check it. Save it.",
   "nav.add": "Add",
   "nav.ledger": "Ledger",
   "nav.summary": "Summary",

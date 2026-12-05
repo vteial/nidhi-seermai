@@ -79,6 +79,43 @@
   margin-top: 2rem;
 }
 
+.login-card {
+  text-align: center;
+}
+.login-card form {
+  text-align: start;
+}
+.login-logo {
+  display: block;
+  margin-inline: auto;
+  margin-bottom: 0.5rem;
+}
+.login-tagline {
+  margin-top: -0.5rem;
+}
+.brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+.brand-link img {
+  display: block;
+  flex: none;
+}
+@media (max-width: 480px) {
+  .brand-link strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
 .amount {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -290,9 +327,6 @@
     padding-inline: 0.25rem;
   }
 
-  .app-brand {
-    display: none;
-  }
 
   .filter-form {
     grid-template-columns: 1fr;

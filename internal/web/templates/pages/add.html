@@ -1,6 +1,7 @@
 {{ define "content" -}}
 <section>
   <h1>{{ T "add.heading" }}</h1>
+  <p class="muted">{{ T "add.flow_hint" }}</p>
   {{ if .QuickAdd.Enabled }}
   {{ template "quick_add_form" .QuickAdd }}
   <script src="/static/quickadd.js" defer></script>
