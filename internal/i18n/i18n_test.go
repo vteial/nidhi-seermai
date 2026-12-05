@@ -149,16 +149,16 @@ func TestFallbackBehaviour(t *testing.T) {
 		t.Fatalf("i18n.New failed: %v", err)
 	}
 
-	// Active "ta" falls back to "en" with no warning.
+	// Active "ta" serves the approved Tamil text with no warning.
 	ta := bundle.Translator("ta")
 	if ta.Lang() != "ta" {
 		t.Fatalf("ta.Lang() = %q, want %q", ta.Lang(), "ta")
 	}
-	if got, want := ta.T("nav.add"), "Add"; got != want {
+	if got, want := ta.T("nav.add"), loadCatalog(t, "ta")["nav.add"]; got != want || got == "" || got == "Add" {
 		t.Errorf("ta.T(\"nav.add\") = %q, want %q", got, want)
 	}
 	if logBuf.Len() != 0 {
-		t.Errorf("expected no warning when falling back from ta to en, got %q", logBuf.String())
+		t.Errorf("expected no warning for an approved Tamil key, got %q", logBuf.String())
 	}
 
 	// Missing in both "ta" and "en" returns key itself and logs a warning.
@@ -229,7 +229,7 @@ func TestLangFromRequest(t *testing.T) {
 	}
 }
 
-// TestReportMissingTaKeys is report-only: it logs en.json keys not yet present in ta.json (closed in M7a).
+// TestReportMissingTaKeys is report-only: it logs en.json keys not yet present in ta.json (0 since M7a).
 func TestReportMissingTaKeys(t *testing.T) {
 	bundle, err := i18n.New(nil)
 	if err != nil {

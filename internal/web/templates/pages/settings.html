@@ -26,10 +26,14 @@
 
   <article>
     <h2>{{ T "settings.language.heading" }}</h2>
-    <label for="settings-lang">{{ T "settings.language.label" }}</label>
-    <select id="settings-lang" name="lang" disabled>
-      <option value="en" selected>{{ T "settings.language.en" }}</option>
-    </select>
+    <form method="post" action="/settings/language">
+      <label for="settings-lang">{{ T "settings.language.label" }}</label>
+      <select id="settings-lang" name="lang">
+        <option value="en"{{ if eq .Lang "en" }} selected{{ end }}>{{ T "settings.language.en" }}</option>
+        <option value="ta"{{ if eq .Lang "ta" }} selected{{ end }}>{{ T "settings.language.ta" }}</option>
+      </select>
+      <button type="submit">{{ T "form.save" }}</button>
+    </form>
     <p class="muted">{{ T "settings.language.hint" }}</p>
   </article>
   <article>

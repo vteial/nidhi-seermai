@@ -73,6 +73,8 @@ func contentTypeForPath(p string, data []byte) string {
 		return "application/manifest+json"
 	case ".png":
 		return "image/png"
+	case ".woff2":
+		return "font/woff2"
 	case ".md":
 		return "text/markdown; charset=utf-8"
 	}
