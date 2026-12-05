@@ -2,7 +2,7 @@
 <header class="app-header">
   <nav aria-label="{{ T "nav.aria_label" }}">
     <ul class="app-brand">
-      <li><a href="/add"><strong>{{ T "app.name" }}</strong></a></li>
+      <li><a href="/add" class="brand-link"><img src="/static/brand/logo.svg" alt="" width="28" height="28"><strong>{{ T "app.name" }}</strong></a></li>
     </ul>
     <ul>
       <li><a href="/add"{{ if eq .ActiveNav "add" }} aria-current="page"{{ end }}>{{ T "nav.add" }}</a></li>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Oorangadi">
+
+  <title>Oorangadi</title>
+
+  <rect width="64" height="64" fill="#007a50"/>
+
+  <g transform="translate(6.4 6.4) scale(0.8)" fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+
+    <path stroke="none" d="M12 18 H52 L56 30 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/>
+
+    <path fill="none" stroke-width="3.5" d="M14 37 V50 H50 V37"/>
+
+    <rect stroke="none" x="28" y="40" width="8" height="10"/>
+
+  </g>
+
+</svg>

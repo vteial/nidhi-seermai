@@ -21,7 +21,7 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 
 | Item | What | Needs from the owner | When |
 |------|------|----------------------|------|
-| OOR-002 Branding | Logo (inline SVG using `currentColor`), wordmark, favicon, apple-touch and 192/512 icons, `manifest.webmanifest` (standalone, jade theme colour, start at `/add`), header logo in the nav, English tagline, and a `NOTICE` saying the name and logo are not licensed for reuse in forks (the AGPL covers the code). No service worker. | Logo direction, tagline, Tamil name if wanted (Tamil text goes through the approval register, never invented) | After M2b-2 and M3, before M7 |
+| OOR-002 Branding (done) | Shipped: awning logo (SVG), favicon, apple-touch and 192/512/maskable icons, `manifest.webmanifest` (standalone, jade, starts at `/add`), header and login logo, tagline "Every rupee, in its place.", add-page hint, and `NOTICE`. English only, no service worker. | Nothing further | Done |
 
 ## Deferred ideas
 
