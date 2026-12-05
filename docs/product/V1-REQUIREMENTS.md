@@ -1,6 +1,6 @@
 # Expense Management System — V1 Requirements
 
-**Status:** Draft for review · **Owner:** (you) · **Date:** 2026-09-29
+**Status:** V1 spec, in build (milestones M0 to M6 are built; Tamil UI and hardening remain) · **Owner:** Agni Eialarasu · **Date:** 2026-09-29 · **Last updated:** 2026-12-05
 **Scope of this document:** V1 (personal expenses) in full detail, with forward-compatibility seams for the product roadmap **V1 Expenses → V2 Shop → V3 Multi-user Shop**. This is a requirements spec — no implementation code.
 
 > **Strategic framing:** A personal expense tracker is not itself a sellable product. The sellable product is a **small-shop manager** (V2) and then a **multi-user shop product** (V3). **V1 is therefore the foundation of that product, not the product** — it must be a genuinely useful personal expense tracker *and* lay the money-ledger + account + auth seams the shop needs, **without building shop features.**
@@ -261,9 +261,12 @@ Server-rendered HTML pages + htmx fragment endpoints (illustrative, not final):
 - `GET  /categories`           → manage categories
 - `POST /categories`           → add category
 - `GET  /reports/monthly`      → monthly + per-category totals
-- `GET  /export.csv`           → CSV export (honors filters)
+- `GET  /export.csv`           → CSV export (honors filters; `month=all` for everything)
 - `GET  /settings/backup.zip`  → full backup zip (FR-B1)
-- `POST /import`               → CSV import (with preview)
+- `GET  /data`                 → Import / Export page; `GET /import-sample.csv` sample file
+- `POST /import`               → CSV import preview (no write); `POST /import/confirm` writes the rows
+- `GET  /expenses/{id}/receipt`→ the receipt file, signed-in only (FR-A2)
+- `GET  /summary`              → monthly summary (FR-13, FR-14)
 - `GET  /healthz`              → liveness
 
 **Note:** PocketBase's built-in REST API (`/api/collections/expenses/records`, `/api/collections/users/...`) is *also* live underneath in V1 (used by the admin UI). This is the exact JSON API V2's SvelteKit/Flutter client will consume — no new API to build for V2.
@@ -375,6 +378,10 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 22. **Bootstrap and scoping (M1)** = the app user is seeded from `USER_EMAIL`/`USER_PASSWORD`, separate from the superuser (`ADMIN_*`); `users` gets an `account` relation that API rules compare against; the seeded "Other" category can be neither renamed nor archived; the schema is defined in Go migrations. ✅
 23. **PWA** = V1 ships an installable web manifest and icons only (with the branding item OOR-002). No service worker and no offline mode. Offline entry is considered for V2 together with the frontend choice. ✅
 24. **Parser details (M4)** = recorded in §5.6: numeric dates are day-first, weekday rules, `Rs`/`INR`/`/-` amounts, category matching by whole words of the user's own category names (no aliases in V1), the bare word `other` is a category and never a payment method, `local` and `cloud` behave like `none` in V1. ✅
+25. **Receipts are private (M5)** = the `receipt` file field is protected (PocketBase file URLs need a token); receipts are shown only through the signed-in route `GET /expenses/{id}/receipt`, which returns 404 for other accounts, trashed entries and entries without a receipt. The file type is decided from the file content (JPEG, PNG, GIF, WebP, PDF, HEIC, HEIF, AVIF; SVG and HTML are rejected), the size limit is exactly 5 MiB, and the stored name is generated, never the uploaded one. EXIF (GPS) data is kept as uploaded; stripping it is deferred to V1.1. ✅
+26. **CSV (M6a)** = columns `date,amount,category,payment_method,note`; export is UTF-8 with a BOM, CRLF, rupee amounts with two decimals and category names; text cells that start with `=`, `+`, `-`, `@`, TAB or CR get a leading quote on export and import reverses it. Import accepts ISO or day-first dates, validates every row on the server, matches categories by name among the account's active ones (never creates them; unknown or archived is a row error), marks duplicates in the preview and skips them unless the user opts in, and writes in one transaction. Limits: 1 MiB and 2000 rows. Imports only add entries. Export, import, export is byte-identical. ✅
+27. **Backup zip (M6b)** = Settings -> Backup downloads `oorangadi-backup-<date>.zip`: `ledger_entries.csv` (all entries including the Trash, with ids and `deleted_at`), `categories.csv` (archived included), `receipts/<entry id>/<file>`, `README.txt` and `manifest.json` (format version, counts, latest migration as schema version, size and sha256 of every file, missing receipts). It holds no users, passwords or e-mail addresses and is not encrypted (deferred to V1.1). It is streamed, holds no database lock, and the route refuses requests browsers mark as cross-site. V1 has no in-app restore: the disaster-recovery path is copying `pb_data` back with the app stopped (`docs/process/backup-restore.md`). ✅
+28. **Pico CSS is archived upstream (2026-12-05)** = keep the vendored v2.1.1 for V1; nothing depends on npm or a CDN. Revisit if a browser change breaks the UI (patch the vendored copy and `app.css` first) or when the V2 frontend is chosen. See `docs/process/backlog.md`, Dependency watch. ✅
 
 ---
 
