@@ -3,7 +3,7 @@
 # Oorangadi — Backlog
 
 > Candidate / future work and explicitly-deferred items. Not committed to any version until promoted into a requirements spec.
-> Last verified: 2026-12-04.
+> Last verified: 2026-12-05.
 
 ## Deferred out of V1 (decided 2026-11-22, see spec §11–§12)
 These were considered for V1 and consciously deferred — they are **not** gaps, they are choices.
@@ -31,6 +31,15 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | Phone access over HTTPS (for example a Tailscale proxy in front of 127.0.0.1) | V1 binds to localhost only (NFR-4); phone camera capture needs HTTPS | Optional test setup, or V2 deployment |
 | Revoke a session on sign-out | Tokens are stateless; sign-out only clears the cookie | M7 hardening |
 | Login rate limiting | Use PocketBase's built-in rate limiter | M7 hardening |
+
+## Dependency watch
+
+| Dependency | Status | Decision |
+|------------|--------|----------|
+| Pico CSS v2.1.1 (vendored in `internal/web/static/`) | Archived upstream; v2.1.1 is the final release (2026-12-05). Nothing breaks: the file is vendored and embedded. | Keep for V1. Record in `VENDOR.md`. Revisit if a browser change breaks the UI (patch the vendored copy and `app.css` first) or when the V2 frontend is chosen. |
+| htmx v2.0.11 (vendored) | Maintained upstream. | Update deliberately; re-run the smoke plan after an upgrade. |
+
+If we ever need a replacement CSS layer, candidates to compare then (not now): a small hand-written stylesheet on our own CSS variables (smallest dependency, most work), Simple.css (classless, MIT, maintained), or a community Pico fork under its own name (drop-in variables, but unproven). A change would touch every template and needs a full dark-mode and 390px pass.
 
 ## Future versions (from the roadmap, spec §10)
 - **V2 — Shop:** items/stock (≤100), sales (`direction=in`), cash drawer/reconciliation; retire htmx → SvelteKit *or* Flutter; deployable. Earns its own `V2-SHOP-REQUIREMENTS.md`.
