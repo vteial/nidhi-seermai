@@ -22,6 +22,7 @@ type expenseFormErrors struct {
 	OccurredOn    string
 	PaymentMethod string
 	Note          string
+	Receipt       string
 }
 
 type expenseFormData struct {
@@ -36,6 +37,12 @@ type expenseFormData struct {
 	Focus string
 	Check attentionView
 	AI    *aiMetaView
+
+	// ReceiptRetry asks the user to choose the receipt file again (browsers
+	// empty file inputs on a re-render); AttachHint reminds Add-page users that a
+	// quick-add parse swaps the form, which drops a chosen file.
+	ReceiptRetry bool
+	AttachHint   bool
 }
 
 type expenseEditView struct {
@@ -44,6 +51,9 @@ type expenseEditView struct {
 	Errors     expenseFormErrors
 	HasErrors  bool
 	Categories []ledger.Category
+
+	HasReceipt   bool
+	ReceiptRetry bool
 }
 
 type expenseRowView struct {
@@ -55,6 +65,7 @@ type expenseRowView struct {
 	Note            string
 	PaymentKey      string
 	ShowDate        bool
+	HasReceipt      bool
 }
 
 type dateGroupView struct {
@@ -123,7 +134,7 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 
-	form := emptyForm(svc, cats, h.defaultFormFocus())
+	form := h.emptyForm(svc, cats, h.defaultFormFocus())
 	qa := h.quickAddFor(cats, "", "", true)
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	return h.renderer.render(e, http.StatusOK, "add", pageData{
@@ -142,37 +153,51 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 		return e.Redirect(http.StatusSeeOther, "/login")
 	}
 
-	if err := e.Request.ParseForm(); err != nil {
-		return h.internalError(e, err)
-	}
-
-	in := inputFromForm(e.Request)
+	sub := h.readExpenseForm(e)
+	defer sub.cleanup()
+	in := sub.In
 	svc := h.ledgerService(e.App)
 	ctx := e.Request.Context()
 
-	entry, err := svc.Create(ctx, sess.AccountID, sess.User.Id, in)
-	if err != nil {
-		var ve *ledger.ValidationError
-		if errors.As(err, &ve) {
-			cats, catErr := svc.Categories(ctx, sess.AccountID)
-			if catErr != nil {
-				return h.internalError(e, catErr)
+	var entry ledger.Entry
+	var errs expenseFormErrors
+	failed := false
+	if sub.ReceiptErrKey != "" {
+		failed = true
+		errs.Receipt = sub.ReceiptErrKey
+	} else {
+		var err error
+		entry, err = svc.Create(ctx, sess.AccountID, sess.User.Id, in)
+		if err != nil {
+			var ve *ledger.ValidationError
+			if !errors.As(err, &ve) {
+				return h.internalError(e, err)
 			}
-			formData := expenseFormData{
-				Values:     in,
-				Errors:     mapValidationErrors(ve),
-				HasErrors:  true,
-				Categories: cats,
-				Focus:      focusAmount,
-				AI:         aiMetaFromInput(in),
-			}
-			if isHTMX(e.Request) {
-				return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_form", formData)
-			}
-			// The form holds the page's single autofocus after a failed save.
-			return h.renderAddPage(e, http.StatusUnprocessableEntity, svc, sess.AccountID, formData, h.quickAddFor(cats, "", "", false))
+			failed = true
+			errs = mapValidationErrors(ve)
 		}
-		return h.internalError(e, err)
+	}
+
+	if failed {
+		cats, catErr := svc.Categories(ctx, sess.AccountID)
+		if catErr != nil {
+			return h.internalError(e, catErr)
+		}
+		formData := expenseFormData{
+			Values:       in,
+			Errors:       errs,
+			HasErrors:    true,
+			Categories:   cats,
+			Focus:        focusAmount,
+			AI:           aiMetaFromInput(in),
+			ReceiptRetry: sub.FileSent && errs.Receipt == "",
+			AttachHint:   h.parser != nil,
+		}
+		if isHTMX(e.Request) {
+			return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_form", formData)
+		}
+		// The form holds the page's single autofocus after a failed save.
+		return h.renderAddPage(e, http.StatusUnprocessableEntity, svc, sess.AccountID, formData, h.quickAddFor(cats, "", "", false))
 	}
 
 	if !isHTMX(e.Request) {
@@ -193,7 +218,7 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	qa := h.quickAddFor(cats, "", "", true)
 	qa.OOB = true
 	return h.renderer.renderPartial(e, http.StatusOK, "expense_create_response", expenseCreateResponseView{
-		Form:     emptyForm(svc, cats, h.defaultFormFocus()),
+		Form:     h.emptyForm(svc, cats, h.defaultFormFocus()),
 		Saved:    toRowView(tr, entry, true),
 		Recent:   toRowViews(tr, recentEntries, true),
 		QuickAdd: qa,
@@ -342,6 +367,7 @@ func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
 			Note:          entry.Note,
 		},
 		Categories: cats,
+		HasReceipt: entry.ReceiptName != "",
 	}
 
 	if isHTMX(e.Request) {
@@ -362,44 +388,72 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 		return e.Redirect(http.StatusSeeOther, "/login")
 	}
 
-	if err := e.Request.ParseForm(); err != nil {
-		return h.internalError(e, err)
-	}
-
 	id := e.Request.PathValue("id")
-	in := inputFromForm(e.Request)
+	sub := h.readExpenseForm(e)
+	defer sub.cleanup()
+	in := sub.In
 	svc := h.ledgerService(e.App)
 	ctx := e.Request.Context()
 
-	entry, err := svc.Update(ctx, sess.AccountID, id, in)
-	if err != nil {
-		if errors.Is(err, ledger.ErrNotFound) {
-			return h.notFound(e)
+	var entry ledger.Entry
+	var errs expenseFormErrors
+	failed := false
+	if sub.ReceiptErrKey != "" {
+		// Make sure the entry exists and belongs to the caller before re-rendering.
+		if _, err := svc.Get(ctx, sess.AccountID, id); err != nil {
+			if errors.Is(err, ledger.ErrNotFound) {
+				return h.notFound(e)
+			}
+			return h.internalError(e, err)
 		}
-		var ve *ledger.ValidationError
-		if errors.As(err, &ve) {
-			cats, catErr := svc.Categories(ctx, sess.AccountID)
-			if catErr != nil {
-				return h.internalError(e, catErr)
+		failed = true
+		errs.Receipt = sub.ReceiptErrKey
+	} else {
+		var err error
+		entry, err = svc.Update(ctx, sess.AccountID, id, in)
+		if err != nil {
+			if errors.Is(err, ledger.ErrNotFound) {
+				return h.notFound(e)
 			}
-			editView := expenseEditView{
-				ID:         id,
-				Values:     in,
-				Errors:     mapValidationErrors(ve),
-				HasErrors:  true,
-				Categories: cats,
+			var ve *ledger.ValidationError
+			if !errors.As(err, &ve) {
+				return h.internalError(e, err)
 			}
-			if isHTMX(e.Request) {
-				return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_edit_row", editView)
-			}
-			return h.renderer.render(e, http.StatusUnprocessableEntity, "edit", pageData{
-				TitleKey:  "expense.edit_title",
-				ShowNav:   true,
-				ActiveNav: "ledger",
-				EditForm:  editView,
-			})
+			failed = true
+			errs = mapValidationErrors(ve)
 		}
-		return h.internalError(e, err)
+	}
+
+	if failed {
+		current, err := svc.Get(ctx, sess.AccountID, id)
+		if err != nil {
+			if errors.Is(err, ledger.ErrNotFound) {
+				return h.notFound(e)
+			}
+			return h.internalError(e, err)
+		}
+		cats, catErr := svc.Categories(ctx, sess.AccountID)
+		if catErr != nil {
+			return h.internalError(e, catErr)
+		}
+		editView := expenseEditView{
+			ID:           id,
+			Values:       in,
+			Errors:       errs,
+			HasErrors:    true,
+			Categories:   cats,
+			HasReceipt:   current.ReceiptName != "",
+			ReceiptRetry: sub.FileSent && errs.Receipt == "",
+		}
+		if isHTMX(e.Request) {
+			return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_edit_row", editView)
+		}
+		return h.renderer.render(e, http.StatusUnprocessableEntity, "edit", pageData{
+			TitleKey:  "expense.edit_title",
+			ShowNav:   true,
+			ActiveNav: "ledger",
+			EditForm:  editView,
+		})
 	}
 
 	if isHTMX(e.Request) {
@@ -572,17 +626,17 @@ func (h *Handler) internalError(e *core.RequestEvent, err error) error {
 	return e.String(http.StatusInternalServerError, tr.T("error.internal"))
 }
 
-func inputFromForm(r *http.Request) ledger.Input {
+func inputFromValues(get func(string) string) ledger.Input {
 	return ledger.Input{
-		Amount:        r.FormValue("amount"),
-		CategoryID:    r.FormValue("category_id"),
-		OccurredOn:    r.FormValue("occurred_on"),
-		PaymentMethod: r.FormValue("payment_method"),
-		Note:          r.FormValue("note"),
+		Amount:        get("amount"),
+		CategoryID:    get("category_id"),
+		OccurredOn:    get("occurred_on"),
+		PaymentMethod: get("payment_method"),
+		Note:          get("note"),
 
 		// Untrusted quick-add metadata (FR-AI8); only Create reads it.
-		AISourceText:    r.FormValue("ai_source_text"),
-		AIConfidencePct: aiConfidenceFromForm(r.FormValue("ai_confidence")),
+		AISourceText:    get("ai_source_text"),
+		AIConfidencePct: aiConfidenceFromForm(get("ai_confidence")),
 	}
 }
 
@@ -611,6 +665,15 @@ func mapValidationErrors(ve *ledger.ValidationError) expenseFormErrors {
 			out.PaymentMethod = "error.payment_method.invalid"
 		case "note":
 			out.Note = "error.note.too_long"
+		case "receipt":
+			switch f.Reason {
+			case ledger.ReasonReceiptTooLarge:
+				out.Receipt = "error.receipt.too_large"
+			case ledger.ReasonReceiptEmpty:
+				out.Receipt = "error.receipt.empty"
+			default:
+				out.Receipt = "error.receipt.type"
+			}
 		}
 	}
 	return out
@@ -664,6 +727,7 @@ func toRowView(tr *i18n.Translator, e ledger.Entry, showDate bool) expenseRowVie
 		Note:            e.Note,
 		PaymentKey:      paymentMethodKey(e.PaymentMethod),
 		ShowDate:        showDate,
+		HasReceipt:      e.ReceiptName != "",
 	}
 }
 

@@ -115,6 +115,9 @@ func TestSchemaAfterFreshStart(t *testing.T) {
 	if receiptField.MaxSelect != 1 || receiptField.MaxSize != 5*1024*1024 {
 		t.Errorf("receipt field limits = (maxSelect=%d, maxSize=%d), want (1, %d)", receiptField.MaxSelect, receiptField.MaxSize, 5*1024*1024)
 	}
+	if !receiptField.Protected {
+		t.Errorf("receipt field must be protected so /api/files URLs need a file token")
+	}
 	if !hasIndexContaining(ledger.Indexes, "account", "deleted_at", "occurred_on") {
 		t.Errorf("ledger_entries missing index on (account, deleted_at, occurred_on); got %v", ledger.Indexes)
 	}

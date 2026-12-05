@@ -165,7 +165,7 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 		if err != nil {
 			return h.internalError(e, err)
 		}
-		return h.renderer.renderPartial(e, http.StatusOK, "expense_form", emptyForm(svc, cats, focusAmount))
+		return h.renderer.renderPartial(e, http.StatusOK, "expense_form", h.emptyForm(svc, cats, focusAmount))
 	}
 
 	if err := e.Request.ParseForm(); err != nil {
@@ -197,9 +197,10 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 	if perr != nil {
 		// Never fail the user on parser problems; log without the typed text.
 		h.logger.Error("quick-add parse failed", "err", perr)
-		form = emptyForm(svc, cats, focusAmount)
+		form = h.emptyForm(svc, cats, focusAmount)
 	} else {
 		form = formFromProposal(prop, text, cats)
+		form.AttachHint = true
 	}
 
 	if isHTMX(e.Request) {
@@ -219,14 +220,15 @@ func (h *Handler) renderParseTooLong(e *core.RequestEvent, svc *ledger.Service, 
 		e.Response.Header().Set("HX-Reswap", "none")
 		return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "quick_add_form", qa)
 	}
-	return h.renderAddPage(e, http.StatusUnprocessableEntity, svc, accountID, emptyForm(svc, cats, focusNone), qa)
+	return h.renderAddPage(e, http.StatusUnprocessableEntity, svc, accountID, h.emptyForm(svc, cats, focusNone), qa)
 }
 
-func emptyForm(svc *ledger.Service, cats []ledger.Category, focus string) expenseFormData {
+func (h *Handler) emptyForm(svc *ledger.Service, cats []ledger.Category, focus string) expenseFormData {
 	return expenseFormData{
 		Values:     ledger.Input{OccurredOn: svc.Today()},
 		Categories: cats,
 		Focus:      focus,
+		AttachHint: h.parser != nil,
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/pocketbase/pocketbase/tools/types"
 	"github.com/vteial/oorangadi/internal/money"
 )
@@ -54,6 +55,12 @@ type Input struct {
 	// trimming. They are untrusted: invalid values are ignored, never an error.
 	AISourceText    string
 	AIConfidencePct int
+
+	// Receipt attaches (Create) or replaces (Update) the receipt file. It is
+	// validated by content before anything is stored. RemoveReceipt removes the
+	// current receipt on Update; a Receipt given together with it wins.
+	Receipt       *filesystem.File
+	RemoveReceipt bool
 }
 
 // Entry represents an expense row belonging to an account.
@@ -68,6 +75,7 @@ type Entry struct {
 	OccurredOn    string // YYYY-MM-DD
 	PaymentMethod string
 	Note          string
+	ReceiptName   string // stored filename; empty when the entry has no receipt
 	Created       string
 	DeletedAt     string
 }
@@ -146,6 +154,7 @@ type validatedInput struct {
 	storedDate   string // YYYY-MM-DD 00:00:00.000Z
 	payment      string
 	note         string
+	receipt      *filesystem.File // validated, renamed copy; nil when none given
 }
 
 func (s *Service) validateInput(accountID string, in Input) (validatedInput, error) {
@@ -217,6 +226,16 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 		out.note = note
 	}
 
+	// 6. Receipt (optional): validated by content before anything is stored.
+	if in.Receipt != nil {
+		file, reason := validateReceipt(in.Receipt)
+		if reason != "" {
+			errs = append(errs, FieldError{Field: "receipt", Reason: reason})
+		} else {
+			out.receipt = file
+		}
+	}
+
 	if len(errs) > 0 {
 		return validatedInput{}, &ValidationError{Fields: errs}
 	}
@@ -252,6 +271,10 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 	rec.Set("source", "manual")
 	rec.Set("created_by", userID)
 
+	if v.receipt != nil {
+		rec.Set("receipt", v.receipt)
+	}
+
 	if text, ok := validAISourceText(in.AISourceText); ok {
 		rec.Set("ai_source_text", text)
 		if in.AIConfidencePct >= 0 && in.AIConfidencePct <= 100 {
@@ -261,6 +284,9 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 	}
 
 	if err := s.app.Save(rec); err != nil {
+		if isReceiptFieldError(err) {
+			return Entry{}, receiptTypeError()
+		}
 		return Entry{}, fmt.Errorf("save ledger entry: %w", err)
 	}
 
@@ -287,7 +313,7 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (Entry, error) 
 	err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.id = {:id}
@@ -329,8 +355,17 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 	rec.Set("occurred_on", v.storedDate)
 	rec.Set("payment_method", v.payment)
 	rec.Set("note", v.note)
+	switch {
+	case v.receipt != nil:
+		rec.Set("receipt", v.receipt) // replacement wins over RemoveReceipt
+	case in.RemoveReceipt:
+		rec.Set("receipt", nil)
+	}
 
 	if err := s.app.Save(rec); err != nil {
+		if isReceiptFieldError(err) {
+			return Entry{}, receiptTypeError()
+		}
 		return Entry{}, fmt.Errorf("update ledger entry: %w", err)
 	}
 
@@ -468,7 +503,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE ` + pageWhere + `
@@ -515,7 +550,7 @@ func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]En
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.account = {:account}
@@ -642,6 +677,7 @@ type entryRow struct {
 	OccurredOn    string `db:"occurred_on"`
 	PaymentMethod string `db:"payment_method"`
 	Note          string `db:"note"`
+	Receipt       string `db:"receipt"`
 	Created       string `db:"created"`
 	DeletedAt     string `db:"deleted_at"`
 }
@@ -662,6 +698,7 @@ func (r entryRow) toEntry() Entry {
 		OccurredOn:    occ,
 		PaymentMethod: r.PaymentMethod,
 		Note:          r.Note,
+		ReceiptName:   r.Receipt,
 		Created:       r.Created,
 		DeletedAt:     r.DeletedAt,
 	}
@@ -683,6 +720,7 @@ func recordToEntry(rec *core.Record, categoryName string) Entry {
 		OccurredOn:    occ,
 		PaymentMethod: rec.GetString("payment_method"),
 		Note:          rec.GetString("note"),
+		ReceiptName:   rec.GetString("receipt"),
 		Created:       rec.GetString("created"),
 		DeletedAt:     rec.GetString("deleted_at"),
 	}
