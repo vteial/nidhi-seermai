@@ -1,0 +1,36 @@
+{{ define "content" -}}
+<section>
+  <h1>{{ T "data.heading" }}</h1>
+  {{ if .Data.ErrorText }}
+  <p class="alert-error" role="alert">{{ .Data.ErrorText }}</p>
+  {{ end }}
+  {{ if eq .Data.Mode "preview" }}
+    {{ template "import_preview" .Data.Preview }}
+  {{ else if eq .Data.Mode "result" }}
+    {{ template "import_result" .Data.Result }}
+  {{ else }}
+  <article>
+    <h2>{{ T "data.export.heading" }}</h2>
+    <p class="muted">{{ T "data.export.hint" }}</p>
+    <p class="link-row"><a href="/export.csv?month=all" role="button" class="secondary outline">{{ T "data.export.all" }}</a></p>
+  </article>
+  <article>
+    <h2>{{ T "data.import.heading" }}</h2>
+    <form method="post" action="/import" enctype="multipart/form-data">
+      <label for="import-file">{{ T "data.import.file_label" }}</label>
+      <input id="import-file" name="file" type="file" accept=".csv,text/csv" required aria-describedby="import-hints">
+      <div id="import-hints" class="import-hints">
+        <p class="muted">{{ T "data.import.hint_columns" }}</p>
+        <p class="muted">{{ T "data.import.hint_date" }}</p>
+        <p class="muted">{{ T "data.import.hint_amount" }}</p>
+        <p class="muted">{{ T "data.import.hint_category" }}</p>
+        <p class="muted">{{ T "data.import.hint_limits" }}</p>
+        <p class="link-row"><a href="/import-sample.csv">{{ T "data.import.sample_link" }}</a></p>
+      </div>
+      <button type="submit">{{ T "data.import.preview_button" }}</button>
+    </form>
+    <p class="muted">{{ T "data.import.note_new_only" }}</p>
+  </article>
+  {{ end }}
+</section>
+{{- end }}

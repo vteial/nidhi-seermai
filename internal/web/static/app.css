@@ -499,3 +499,67 @@ input[type="file"].needs-attention {
 .expense-row form label input[type="checkbox"] {
   margin-right: 0.4rem;
 }
+
+/* M6a import / export styles. */
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.import-hints p {
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+.count-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+.count-badges li {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.count-error {
+  border-color: var(--pico-del-color);
+}
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+.import-table {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  margin-bottom: 0;
+}
+.import-table td.amount {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.row-status {
+  font-weight: 600;
+}
+.row-status-error {
+  color: var(--pico-del-color);
+}
+.row-status-duplicate {
+  font-style: italic;
+}
+.import-errors {
+  padding-inline-start: 1.25rem;
+}
+.import-errors ul {
+  margin-bottom: 0.5rem;
+}
+.import-preview form label {
+  margin-bottom: 1rem;
+}

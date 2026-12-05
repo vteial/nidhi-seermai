@@ -1,0 +1,71 @@
+{{ define "import_preview" -}}
+<article class="import-preview">
+  <h2>{{ T "import.preview.heading" }}</h2>
+  <p class="muted">{{ T "import.preview.not_saved" }}</p>
+  <ul class="count-badges" aria-label="{{ T "import.preview.counts_label" }}">
+    <li class="count-badge count-ok">{{ T "import.count.ok" "n" .OK }}</li>
+    <li class="count-badge count-duplicate">{{ T "import.count.duplicate" "n" .Duplicates }}</li>
+    <li class="count-badge count-error">{{ T "import.count.error" "n" .Errors }}</li>
+  </ul>
+  {{ if .Rows }}
+  {{ if .Truncated }}<p class="muted">{{ T "import.preview.showing_first" "shown" .Shown "total" .Total }}</p>{{ end }}
+  <div class="table-scroll" role="region" aria-label="{{ T "import.preview.table_label" }}" tabindex="0">
+    <table class="import-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ T "import.col.line" }}</th>
+          <th scope="col">{{ T "import.col.date" }}</th>
+          <th scope="col">{{ T "import.col.amount" }}</th>
+          <th scope="col">{{ T "import.col.category" }}</th>
+          <th scope="col">{{ T "import.col.payment" }}</th>
+          <th scope="col">{{ T "import.col.note" }}</th>
+          <th scope="col">{{ T "import.col.status" }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Rows }}
+        <tr>
+          <td>{{ .Line }}</td>
+          <td>{{ .Date }}</td>
+          <td class="amount">{{ .Amount }}</td>
+          <td>{{ .Category }}</td>
+          <td>{{ if .PaymentKey }}{{ T .PaymentKey }}{{ end }}</td>
+          <td>{{ .Note }}</td>
+          <td><span class="row-status row-status-{{ .Status }}">{{ T .StatusKey }}</span></td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ end }}
+  {{ if .ErrorRows }}
+  <h3>{{ T "import.errors.heading" }}</h3>
+  <ul class="import-errors">
+    {{ range .ErrorRows }}
+    <li>
+      <strong>{{ T "import.errors.line" "line" .Line }}</strong>
+      <ul>
+        {{ range .Items }}<li>{{ .Field }}: {{ .Reason }}</li>{{ end }}
+      </ul>
+    </li>
+    {{ end }}
+  </ul>
+  {{ end }}
+  {{ if .NothingToDo }}
+  <p role="status">{{ T "import.preview.nothing" }}</p>
+  {{ else }}
+  {{ if .OnlyDuplicates }}<p role="status">{{ T "import.preview.nothing_new" }}</p>{{ end }}
+  <form method="post" action="/import/confirm" enctype="multipart/form-data">
+    <input type="hidden" name="csv_text" value="{{ .CSVText }}">
+    {{ if .Duplicates }}
+    <label for="include-duplicates">
+      <input id="include-duplicates" type="checkbox" name="include_duplicates" value="1">
+      {{ T "import.preview.include_duplicates" }}
+    </label>
+    {{ end }}
+    <button type="submit">{{ T "import.preview.confirm" }}</button>
+  </form>
+  {{ end }}
+  <p class="link-row"><a href="/data">{{ T "import.preview.back" }}</a></p>
+</article>
+{{- end }}

@@ -47,10 +47,15 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** upload and download work; oversize and wrong-type uploads are rejected (tested).
 - **Depends on:** M2b.
 
-### [ ] M6 — Portability
-- CSV export honoring filters, CSV import with dry-run preview, backup zip with manifest (FR-16, FR-17, FR-B1).
-- **Done when:** export then import round-trips with no diff (tested).
+### [x] M6a — CSV export and import
+- One CSV format (`date,amount,category,payment_method,note`, UTF-8 with BOM, CRLF, spreadsheet formula prefix) in `internal/ledger/csv.go`. `GET /export.csv` streams the ledger filter (month, category, search) or everything in keyset batches; `/data` page "Import / Export"; `POST /import` previews (counts, first 100 rows, every error row, duplicate hints, 1 MiB and 2000-row limits) and writes nothing; `POST /import/confirm` re-validates the whole file and creates the rows in one transaction; `/import-sample.csv` (FR-16, FR-17).
+- **Done when:** export then import round-trips with no diff and the preview writes nothing (tested).
 - **Depends on:** M2b, M5.
+
+### [ ] M6b — Backup zip
+- Settings -> Backup downloads `oorangadi-backup-<date>.zip` containing `ledger_entries.csv`, `categories.csv`, `receipts/` and a manifest with the schema version, reusing the M6a writer (FR-B1).
+- **Done when:** the zip downloads, opens, and its CSV files and receipts match the database (tested).
+- **Depends on:** M6a, M5.
 
 ### [ ] M7a — Tamil UI
 - Operator drafts `docs/product/TAMIL-APPROVAL.md` (key, English, proposed Tamil, status). The owner approves each row as written or edits it. Only approved rows enter `ta.json`, copied verbatim (checked by script).

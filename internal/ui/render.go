@@ -37,6 +37,9 @@ type pageData struct {
 	// M3 summary and trash view models
 	Summary summaryPageView
 	Trash   trashPageView
+
+	// M6a import / export view model
+	Data dataPageView
 }
 
 type renderer struct {
@@ -54,6 +57,7 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 		"summary":  "templates/pages/summary.html",
 		"trash":    "templates/pages/trash.html",
 		"settings": "templates/pages/settings.html",
+		"data":     "templates/pages/data.html",
 	}
 
 	placeholderFuncs := template.FuncMap{

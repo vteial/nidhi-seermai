@@ -1,0 +1,15 @@
+{{ define "import_result" -}}
+<article class="import-result">
+  <h2>{{ T "import.result.heading" }}</h2>
+  <ul class="count-badges" role="status">
+    <li class="count-badge count-ok">{{ T "import.result.created" "n" .Created }}</li>
+    <li class="count-badge count-duplicate">{{ T "import.result.skipped_duplicates" "n" .SkippedDuplicates }}</li>
+    <li class="count-badge count-error">{{ T "import.result.skipped_errors" "n" .SkippedErrors }}</li>
+  </ul>
+  <p class="muted">{{ T "import.result.again_note" }}</p>
+  <p class="link-row">
+    {{ if .HasLedger }}<a href="{{ .LedgerURL }}" role="button">{{ .LedgerLabel }}</a>{{ end }}
+    <a href="/data">{{ T "import.result.back" }}</a>
+  </p>
+</article>
+{{- end }}

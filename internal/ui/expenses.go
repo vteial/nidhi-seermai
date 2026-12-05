@@ -83,6 +83,8 @@ type ledgerResultsView struct {
 	TotalFormatted string
 	Groups         []dateGroupView
 	LoadMoreURL    string
+	// ExportURL is the /export.csv link carrying the filter on screen.
+	ExportURL string
 }
 
 type ledgerPageView struct {
@@ -259,6 +261,7 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 		TotalFormatted: money.Format(res.TotalMinor, money.List),
 		Groups:         groups,
 		LoadMoreURL:    loadMoreURL,
+		ExportURL:      exportURL(res.Month, filter.CategoryID, filter.Query),
 	}
 
 	// htmx "Load more" appends the next page of rows + updated button.
