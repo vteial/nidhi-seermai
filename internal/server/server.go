@@ -64,7 +64,8 @@ func Register(app core.App, cfg config.Config, logger *slog.Logger) Assets {
 
 		se.Router.GET("/healthz", handleHealthz)
 
-		if err := ui.Register(se.Router, logger); err != nil {
+		uiOpts := ui.Options{Location: cfg.Location, AIMode: cfg.AIMode}
+		if err := ui.RegisterWithOptions(se.Router, uiOpts, logger); err != nil {
 			return err
 		}
 

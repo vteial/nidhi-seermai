@@ -37,7 +37,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** the table-driven suite (60+ cases + property + fuzz) passes, coverage ≥ 90%, and the package-boundary test confirms no DB, HTTP, clock, or forbidden import access.
 - **Depends on:** M2a (money.Parse).
 
-### [ ] M4b — Quick-add UI wiring
+### [x] M4b — Quick-add UI wiring
 - Quick-add box on `/add`, `POST /parse` returning the pre-filled form fragment with highlighted fields (`.needs-attention`), `AI_MODE` wiring where `local` and `cloud` fall back to `none` with a logged warning, saving `ai_source_text` and `ai_confidence` through the existing create path (FR-AI8), no DB write from `/parse`, smoke rows.
 - **Done when:** `AI_MODE=none` still gives a working empty form; `AI_MODE=rules` pre-fills; highlighted fields visible; the boundary check still passes.
 - **Depends on:** M4a, M2b.

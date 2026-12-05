@@ -1,6 +1,10 @@
 {{ define "content" -}}
 <section>
   <h1>{{ T "add.heading" }}</h1>
+  {{ if .QuickAdd.Enabled }}
+  {{ template "quick_add_form" .QuickAdd }}
+  <script src="/static/quickadd.js" defer></script>
+  {{ end }}
   <div id="add-status" role="status" aria-live="polite"></div>
   <div id="expense-form-wrap">
     {{ template "expense_form" .ExpenseForm }}

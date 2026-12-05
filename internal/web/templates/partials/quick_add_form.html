@@ -1,0 +1,29 @@
+{{ define "quick_add_form" -}}
+<form id="quick-add" class="quick-add" method="post" action="/parse" hx-post="/parse" hx-target="#expense-form-wrap" hx-swap="innerHTML"{{ if .OOB }} hx-swap-oob="true"{{ end }}>
+  <label for="quick-text">{{ T "quickadd.label" }}</label>
+  <input
+    id="quick-text"
+    name="text"
+    type="text"
+    maxlength="500"
+    autocomplete="off"{{ if .Autofocus }}
+    autofocus{{ end }}
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="false"
+    aria-controls="quick-suggest"
+    aria-describedby="quick-hint quick-shortcuts{{ if .ErrorKey }} quick-error{{ end }}"
+    placeholder="{{ T "quickadd.placeholder" }}"
+    data-categories="{{ .CategoriesJSON }}"
+    value="{{ .Text }}"{{ if .ErrorKey }}
+    aria-invalid="true"
+    class="needs-attention"{{ end }}>
+  <ul id="quick-suggest" class="quick-suggest" role="listbox" aria-label="{{ T "quickadd.suggestions_label" }}" hidden></ul>
+  {{ if .ErrorKey }}
+  <small id="quick-error" class="field-error" role="alert">{{ T .ErrorKey }}</small>
+  {{ end }}
+  <small id="quick-hint" class="field-hint">{{ T "quickadd.hint" }}</small>
+  <small id="quick-shortcuts" class="field-hint">{{ T "quickadd.shortcuts" }}</small>
+  <button type="submit">{{ T "quickadd.submit" }}</button>
+</form>
+{{- end }}

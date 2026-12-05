@@ -3,6 +3,10 @@
   {{ if .HasErrors }}
   <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
   {{ end }}
+  {{ if .AI }}
+  <input type="hidden" name="ai_source_text" value="{{ .AI.SourceText }}">
+  <input type="hidden" name="ai_confidence" value="{{ .AI.Confidence }}">
+  {{ end }}
 
   <div class="grid">
     <div>
@@ -14,14 +18,17 @@
           name="amount"
           type="text"
           inputmode="decimal"
-          autocomplete="off"
-          autofocus
-          value="{{ .Values.Amount }}"{{ if .Errors.Amount }}
+          autocomplete="off"{{ if eq .Focus "amount" }}
+          autofocus{{ end }}
+          value="{{ .Values.Amount }}"{{ if or .Errors.Amount .Check.Amount }}
           aria-invalid="true"
-          class="needs-attention"{{ end }}>
+          class="needs-attention"{{ end }}{{ if and .Check.Amount (not .Errors.Amount) }}
+          aria-describedby="amount-check"{{ end }}>
       </div>
       {{ if .Errors.Amount }}
       <small class="field-error">{{ T .Errors.Amount }}</small>
+      {{ else if .Check.Amount }}
+      <small id="amount-check" class="field-error field-check">{{ T "form.check_this" }}</small>
       {{ end }}
     </div>
 
@@ -30,12 +37,16 @@
       <input
         id="occurred_on"
         name="occurred_on"
-        type="date"
-        value="{{ .Values.OccurredOn }}"{{ if .Errors.OccurredOn }}
+        type="date"{{ if eq .Focus "date" }}
+        autofocus{{ end }}
+        value="{{ .Values.OccurredOn }}"{{ if or .Errors.OccurredOn .Check.OccurredOn }}
         aria-invalid="true"
-        class="needs-attention"{{ end }}>
+        class="needs-attention"{{ end }}{{ if and .Check.OccurredOn (not .Errors.OccurredOn) }}
+        aria-describedby="date-check"{{ end }}>
       {{ if .Errors.OccurredOn }}
       <small class="field-error">{{ T .Errors.OccurredOn }}</small>
+      {{ else if .Check.OccurredOn }}
+      <small id="date-check" class="field-error field-check">{{ T "form.check_this" }}</small>
       {{ end }}
     </div>
   </div>
@@ -45,9 +56,11 @@
       <label for="category_id">{{ T "form.category" }}</label>
       <select
         id="category_id"
-        name="category_id"{{ if .Errors.CategoryID }}
+        name="category_id"{{ if eq .Focus "category" }}
+        autofocus{{ end }}{{ if or .Errors.CategoryID .Check.CategoryID }}
         aria-invalid="true"
-        class="needs-attention"{{ end }}>
+        class="needs-attention"{{ end }}{{ if and .Check.CategoryID (not .Errors.CategoryID) }}
+        aria-describedby="category-check"{{ end }}>
         <option value="">{{ T "form.category_placeholder" }}</option>
         {{ range .Categories }}
         <option value="{{ .ID }}"{{ if eq .ID $.Values.CategoryID }} selected{{ end }}>{{ .Name }}</option>
@@ -55,6 +68,8 @@
       </select>
       {{ if .Errors.CategoryID }}
       <small class="field-error">{{ T .Errors.CategoryID }}</small>
+      {{ else if .Check.CategoryID }}
+      <small id="category-check" class="field-error field-check">{{ T "form.check_this" }}</small>
       {{ end }}
     </div>
 
@@ -62,9 +77,11 @@
       <label for="payment_method">{{ T "form.payment_method" }}</label>
       <select
         id="payment_method"
-        name="payment_method"{{ if .Errors.PaymentMethod }}
+        name="payment_method"{{ if eq .Focus "payment" }}
+        autofocus{{ end }}{{ if or .Errors.PaymentMethod .Check.PaymentMethod }}
         aria-invalid="true"
-        class="needs-attention"{{ end }}>
+        class="needs-attention"{{ end }}{{ if and .Check.PaymentMethod (not .Errors.PaymentMethod) }}
+        aria-describedby="payment-check"{{ end }}>
         <option value="">{{ T "form.payment_method_blank" }}</option>
         <option value="cash"{{ if eq .Values.PaymentMethod "cash" }} selected{{ end }}>{{ T "payment.cash" }}</option>
         <option value="card"{{ if eq .Values.PaymentMethod "card" }} selected{{ end }}>{{ T "payment.card" }}</option>
@@ -73,6 +90,8 @@
       </select>
       {{ if .Errors.PaymentMethod }}
       <small class="field-error">{{ T .Errors.PaymentMethod }}</small>
+      {{ else if .Check.PaymentMethod }}
+      <small id="payment-check" class="field-error field-check">{{ T "form.check_this" }}</small>
       {{ end }}
     </div>
   </div>
@@ -94,7 +113,7 @@
   </div>
 
   <div class="form-actions">
-    <button type="submit">{{ T "form.save" }}</button>
+    <button type="submit"{{ if eq .Focus "save" }} autofocus{{ end }}>{{ T "form.save" }}</button>
     <a href="/add" role="button" class="secondary outline">{{ T "form.clear" }}</a>
   </div>
 </form>
@@ -113,6 +132,9 @@
 <div id="recent-list" hx-swap-oob="innerHTML">
   {{ template "recent_list" .Recent }}
 </div>
+{{ if .QuickAdd.Enabled }}
+{{ template "quick_add_form" .QuickAdd }}
+{{ end }}
 {{- end }}
 
 {{ define "add_undone_response" -}}
