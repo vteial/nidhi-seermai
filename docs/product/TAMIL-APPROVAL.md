@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** Glossary decisions 1 to 9 approved by the owner on 2026-12-05; no batch approved yet. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** All 46 glossary terms approved by the owner on 2026-12-05; no batch approved yet. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -34,63 +34,62 @@
 
 ## Open questions for the owner
 
-1. **Remaining glossary terms** (the 31 rows below not marked approved): confirm as proposed, or list IDs to change.
-2. **Style:** polite imperative (-வும், as drafted) or a shorter, more casual form?
-3. **Batch T1** (31 rows, Tamil proposed): approve as written, or list keys to change. The row `error.payment_method.invalid` already uses decision 6.
-4. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
+1. **Style:** polite imperative (-வும், as drafted) or a shorter, more casual form?
+2. **Batch T1** (31 rows, Tamil proposed): approve as written, or list keys to change. The row `error.payment_method.invalid` already uses decision 6.
+3. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
 ## Glossary (decide first)
 
-Rows marked approved were decided one by one by the owner on 2026-12-05. The other rows are still proposals and need one confirmation (see Open questions).
+All 46 terms are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed.
 
 | ID | English | Proposed Tamil | Alternative | Status |
 |----|---------|----------------|-------------|--------|
-| G01 | Expense | செலவு | — | proposed |
+| G01 | Expense | **செலவு** | — | **approved as proposed 2026-12-05** |
 | G02 | Ledger (nav, page title) | **பதிவுகள்** | பேரேடு (accounting term) | **approved 2026-12-05** |
-| G03 | Summary | சுருக்கம் | — | proposed |
+| G03 | Summary | **சுருக்கம்** | — | **approved as proposed 2026-12-05** |
 | G04 | Add (nav) | **சேர்** | சேர்க்க | **approved 2026-12-05** |
-| G05 | More (menu) | மேலும் | — | proposed |
-| G06 | Settings | அமைப்புகள் | — | proposed |
-| G07 | Sign in / Sign out | உள்நுழை / வெளியேறு | உள்நுழைக / வெளியேறுக | proposed |
+| G05 | More (menu) | **மேலும்** | — | **approved as proposed 2026-12-05** |
+| G06 | Settings | **அமைப்புகள்** | — | **approved as proposed 2026-12-05** |
+| G07 | Sign in / Sign out | **உள்நுழை / வெளியேறு** | உள்நுழைக / வெளியேறுக | **approved as proposed 2026-12-05** |
 | G08 | Trash | **குப்பைத்தொட்டி** | நீக்கியவை | **approved 2026-12-05** |
-| G09 | Restore | மீட்டெடு | மீட்க | proposed |
+| G09 | Restore | **மீட்டெடு** | மீட்க | **approved as proposed 2026-12-05** |
 | G10 | Undo | **செயல்தவிர்** | திரும்பப்பெறு | **approved 2026-12-05** |
 | G11 | Delete | **நீக்கு** | அழி | **approved 2026-12-05** |
-| G12 | Edit | திருத்து | மாற்று | proposed |
-| G13 | Save | சேமி | — | proposed |
-| G14 | Cancel | ரத்துசெய் | — | proposed |
+| G12 | Edit | **திருத்து** | மாற்று | **approved as proposed 2026-12-05** |
+| G13 | Save | **சேமி** | — | **approved as proposed 2026-12-05** |
+| G14 | Cancel | **ரத்துசெய்** | — | **approved as proposed 2026-12-05** |
 | G15 | Clear (empty the form) | **அழி** | துடை | **approved 2026-12-05** |
-| G16 | Amount | தொகை | — | proposed |
-| G17 | Date | தேதி | — | proposed |
-| G18 | Category | வகை | — | proposed |
+| G16 | Amount | **தொகை** | — | **approved as proposed 2026-12-05** |
+| G17 | Date | **தேதி** | — | **approved as proposed 2026-12-05** |
+| G18 | Category | **வகை** | — | **approved as proposed 2026-12-05** |
 | G19 | Payment method | **கட்டண முறை** | செலுத்தும் முறை | **approved 2026-12-05** |
 | G20 | Cash | **ரொக்கம்** | பணம் | **approved 2026-12-05** |
 | G21 | Card | **அட்டை** | — | **approved 2026-12-05** |
-| G22 | UPI | UPI (stays Latin) | — | proposed |
+| G22 | UPI | **UPI (stays Latin)** | — | **approved as proposed 2026-12-05** |
 | G23 | Other (payment) | **மற்றவை** | பிற | **approved 2026-12-05** |
-| G24 | Note | குறிப்பு | — | proposed |
-| G25 | Receipt | ரசீது | பற்றுச்சீட்டு | proposed |
-| G26 | Search | தேடு | — | proposed |
-| G27 | Filter | வடிகட்டு | — | proposed |
-| G28 | Month | மாதம் | — | proposed |
-| G29 | Total | மொத்தம் | — | proposed |
-| G30 | Load more | மேலும் காட்டு | — | proposed |
+| G24 | Note | **குறிப்பு** | — | **approved as proposed 2026-12-05** |
+| G25 | Receipt | **ரசீது** | பற்றுச்சீட்டு | **approved as proposed 2026-12-05** |
+| G26 | Search | **தேடு** | — | **approved as proposed 2026-12-05** |
+| G27 | Filter | **வடிகட்டு** | — | **approved as proposed 2026-12-05** |
+| G28 | Month | **மாதம்** | — | **approved as proposed 2026-12-05** |
+| G29 | Total | **மொத்தம்** | — | **approved as proposed 2026-12-05** |
+| G30 | Load more | **மேலும் காட்டு** | — | **approved as proposed 2026-12-05** |
 | G31 | Archived (category) | **காப்பகப்படுத்தப்பட்ட** | செயலற்ற | **approved 2026-12-05** |
 | G32 | Backup | **காப்புப்பிரதி** | — | **approved 2026-12-05** |
 | G33 | Import | **இறக்குமதி** | உள்ளிடு | **approved 2026-12-05** |
 | G34 | Export | **ஏற்றுமதி** | வெளியே எடு | **approved 2026-12-05** |
-| G35 | Preview | முன்னோட்டம் | — | proposed |
-| G36 | Duplicate (row) | நகல் | — | proposed |
-| G37 | Theme | தோற்றம் | — | proposed |
+| G35 | Preview | **முன்னோட்டம்** | — | **approved as proposed 2026-12-05** |
+| G36 | Duplicate (row) | **நகல்** | — | **approved as proposed 2026-12-05** |
+| G37 | Theme | **தோற்றம்** | — | **approved as proposed 2026-12-05** |
 | G38 | Light / Dark | **வெளிச்சம் / இருள்** | வெளிர் / அடர் | **approved 2026-12-05** |
-| G39 | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | — | proposed |
-| G40 | Language | மொழி | — | proposed |
-| G41 | Email / Password | மின்னஞ்சல் / கடவுச்சொல் | — | proposed |
-| G42 | File | கோப்பு | — | proposed |
-| G43 | Photo | புகைப்படம் | — | proposed |
-| G44 | Camera | கேமரா | — | proposed |
-| G45 | Field (a form field) | புலம் | — | proposed |
-| G46 | Quick add | விரைவுச் சேர்ப்பு | விரைவுப் பதிவு | proposed |
+| G39 | Auto (follow system) | **தானியங்கி (கணினியைப் பின்பற்று)** | — | **approved as proposed 2026-12-05** |
+| G40 | Language | **மொழி** | — | **approved as proposed 2026-12-05** |
+| G41 | Email / Password | **மின்னஞ்சல் / கடவுச்சொல்** | — | **approved as proposed 2026-12-05** |
+| G42 | File | **கோப்பு** | — | **approved as proposed 2026-12-05** |
+| G43 | Photo | **புகைப்படம்** | — | **approved as proposed 2026-12-05** |
+| G44 | Camera | **கேமரா** | — | **approved as proposed 2026-12-05** |
+| G45 | Field (a form field) | **புலம்** | — | **approved as proposed 2026-12-05** |
+| G46 | Quick add | **விரைவுச் சேர்ப்பு** | விரைவுப் பதிவு | **approved as proposed 2026-12-05** |
 
 ## Batches
 
