@@ -13,6 +13,7 @@
           <summary role="button" class="secondary outline">{{ T "nav.more" }}</summary>
           <ul dir="rtl">
             <li><a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }}>{{ T "nav.settings" }}</a></li>
+            <li><a href="/trash"{{ if eq .ActiveNav "trash" }} aria-current="page"{{ end }}>{{ T "nav.trash" }}</a></li>
             <li>
               <form method="post" action="/logout" class="nav-logout-form">
                 <button type="submit" class="nav-logout-btn">{{ T "nav.sign_out" }}</button>

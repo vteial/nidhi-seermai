@@ -27,7 +27,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** the owner's local check passes in light and dark themes and on a phone-width window; money is stored as paise; the i18n test passes.
 - **Depends on:** M1, M2a.
 
-### [ ] M3 — Summary and trash
+### [x] M3 — Summary and trash
 - Monthly total, per-category totals, trash view with restore (FR-13, FR-14, FR-S2, FR-S3 doc).
 - **Done when:** totals cover the whole filter, not the visible page (tested).
 - **Depends on:** M2b.

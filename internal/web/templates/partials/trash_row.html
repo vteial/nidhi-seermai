@@ -1,0 +1,53 @@
+{{ define "trash_row" -}}
+<article id="trash-row-{{ .ID }}" class="expense-row">
+  <div class="expense-row-top">
+    <span class="expense-category">{{ .CategoryName }}</span>
+    <span class="amount">{{ .AmountFormatted }}</span>
+  </div>
+  <div class="expense-row-bottom">
+    <span class="expense-meta muted">
+      {{- .DateShort -}}
+      {{- if .Note }} · {{ .Note }}{{ end -}}
+      {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end }} · {{ T "trash.deleted_on" "date" .DeletedDateShort -}}
+    </span>
+    <span class="expense-actions">
+      <form
+        method="post"
+        action="/expenses/{{ .ID }}/restore?from=trash"
+        hx-post="/expenses/{{ .ID }}/restore?from=trash"
+        hx-target="#trash-row-{{ .ID }}"
+        hx-swap="outerHTML">
+        <button type="submit" class="secondary outline btn-compact">{{ T "trash.restore" }}</button>
+      </form>
+    </span>
+  </div>
+</article>
+{{- end }}
+
+{{ define "trash_page_rows" -}}
+{{ range .Rows }}
+  {{ template "trash_row" . }}
+{{ end }}
+{{ if .LoadMoreURL }}
+<div id="trash-load-more-wrap" class="load-more">
+  <a
+    href="{{ .LoadMoreURL }}"
+    role="button"
+    class="secondary outline"
+    hx-get="{{ .LoadMoreURL }}"
+    hx-target="#trash-load-more-wrap"
+    hx-swap="outerHTML">{{ T "trash.load_more" }}</a>
+</div>
+{{ end }}
+{{- end }}
+
+{{ define "trash_restored_response" -}}
+<div id="trash-status" class="status-banner" role="status" aria-live="polite" hx-swap-oob="outerHTML">
+  <p>{{ T "trash.restored_status" "amount" .Row.AmountFormatted "category" .Row.CategoryName }}</p>
+</div>
+{{ if .IsEmpty }}
+<div id="trash-rows" hx-swap-oob="innerHTML">
+  <p class="muted">{{ T "trash.empty" }}</p>
+</div>
+{{ end }}
+{{- end }}

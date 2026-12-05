@@ -84,7 +84,8 @@ func RegisterWithLocation(r *router.Router[*core.RequestEvent], loc *time.Locati
 	r.DELETE("/expenses/{id}", h.handleExpenseDelete)
 	r.POST("/expenses/{id}/delete", h.handleExpenseDelete)
 	r.POST("/expenses/{id}/restore", h.handleExpenseRestore)
-	r.GET("/summary", h.handleStub("summary", "summary.title"))
+	r.GET("/summary", h.handleSummaryGet)
+	r.GET("/trash", h.handleTrashGet)
 	r.GET("/settings", h.handleStub("settings", "settings.title"))
 
 	return nil

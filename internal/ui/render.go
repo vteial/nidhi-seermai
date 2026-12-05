@@ -32,6 +32,10 @@ type pageData struct {
 	Recent      []expenseRowView
 	Ledger      ledgerPageView
 	EditForm    expenseEditView
+
+	// M3 summary and trash view models
+	Summary summaryPageView
+	Trash   trashPageView
 }
 
 type renderer struct {
@@ -47,6 +51,7 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 		"ledger":   "templates/pages/ledger.html",
 		"edit":     "templates/pages/edit.html",
 		"summary":  "templates/pages/summary.html",
+		"trash":    "templates/pages/trash.html",
 		"settings": "templates/pages/settings.html",
 	}
 

@@ -56,3 +56,21 @@ Planning. V1 requirements drafted; locked decisions in the spec's §11, open bra
    ```
 
 7. To test a PR or branch in an isolated worktree, see [`docs/process/smoke-test.md`](docs/process/smoke-test.md) (`just try <PR|branch|main>`).
+
+## Maintenance
+
+### Purging old trash entries
+
+Soft-deleted expenses stay in **More → Trash** until purged (`FR-S3`). To inspect and permanently remove trashed items older than a retention period (for example 30 days):
+
+```sh
+# Dry run (default — prints the matching count without deleting anything):
+./bin/oorangadi purge-trash --older-than 30d
+
+# Permanently delete trashed expenses deleted more than 30 days ago:
+./bin/oorangadi purge-trash --older-than 30d --yes
+```
+
+- `--older-than` accepts whole integers with `d` (days) or `h` (hours) suffixes, with a minimum of `1d` (`24h`).
+- Use `PB_DATA_DIR=/path/to/pb_data` or PocketBase's `--dir /path/to/pb_data` flag to target a specific data directory.
+- Active (non-deleted) rows are never touched. Any attached receipt files on purged rows are cleaned up by PocketBase automatically.

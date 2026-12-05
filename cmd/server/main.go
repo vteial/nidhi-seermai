@@ -8,6 +8,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/vteial/oorangadi/internal/config"
+	"github.com/vteial/oorangadi/internal/ledger"
 	"github.com/vteial/oorangadi/internal/server"
 	_ "github.com/vteial/oorangadi/migrations"
 )
@@ -32,6 +33,8 @@ func main() {
 	migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{
 		Automigrate: false,
 	})
+
+	app.RootCmd.AddCommand(ledger.NewPurgeTrashCommand(app, os.Stdout))
 
 	_ = server.Register(app, cfg, logger)
 
