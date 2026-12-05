@@ -219,5 +219,14 @@
   "import.result.skipped_errors": "Skipped rows with errors: {n}",
   "import.result.again_note": "Importing the same file again skips rows that already exist, unless you tick the duplicates box.",
   "import.result.view_ledger": "View {month} in the Ledger",
-  "import.result.back": "Back to Import / Export"
+  "import.result.back": "Back to Import / Export",
+  "settings.backup.heading": "Backup",
+  "settings.backup.contents": "The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums.",
+  "settings.backup.restore": "Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe.",
+  "settings.backup.counts_label": "What the backup will contain",
+  "settings.backup.count_entries": "Expenses: {n}",
+  "settings.backup.count_trash": "In the Trash: {n}",
+  "settings.backup.count_categories": "Categories: {n}",
+  "settings.backup.count_receipts": "Receipts: {n}",
+  "settings.backup.download": "Download backup"
 }

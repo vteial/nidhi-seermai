@@ -144,12 +144,18 @@ type csvWriter struct {
 }
 
 func newCSVWriter(w io.Writer) (*csvWriter, error) {
+	return newCSVWriterHeader(w, CSVHeader)
+}
+
+// newCSVWriterHeader starts a CSV (BOM, CRLF, standard quoting) with the given
+// header row. The backup zip reuses it for its own column sets.
+func newCSVWriterHeader(w io.Writer, header []string) (*csvWriter, error) {
 	if _, err := io.WriteString(w, utf8BOM); err != nil {
 		return nil, err
 	}
 	cw := csv.NewWriter(w)
 	cw.UseCRLF = true
-	if err := cw.Write(CSVHeader); err != nil {
+	if err := cw.Write(header); err != nil {
 		return nil, err
 	}
 	return &csvWriter{w: w, cw: cw}, nil

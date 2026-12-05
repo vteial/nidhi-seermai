@@ -129,7 +129,18 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 50 | Choose a file that is not a CSV, an empty file, and a file over 1 MB | Each shows a message above the form and creates nothing | FR-17 |
 | 51 | Narrow `/data`, the preview and the result page to about 390px in light and dark | Counts wrap, the preview table scrolls inside its own box, no sideways scroll on the page | FR-UI9, FR-UI10 |
 | 52 | Open the More menu | "Import / Export" sits between Settings and Trash and is marked current on its page | FR-16, FR-17 |
+### Backup (M6b)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 53 | After `just try-seed`, open Settings | A Backup section below Theme and Language shows the counts (expenses, in the Trash, categories, receipts) and a "Download backup" button | FR-B1 |
+| 54 | Click "Download backup" and unzip the file | `oorangadi-backup-<today>.zip` contains `ledger_entries.csv`, `categories.csv`, `README.txt`, `manifest.json` and, if any entry has one, a `receipts/` folder | FR-B1 |
+| 55 | Compare the counts in `manifest.json` with Settings, the Ledger (all months) and the Trash | Entries, in-trash and categories match; the entry count equals Ledger plus Trash | FR-B1, FR-S1 |
+| 56 | Attach a receipt to an entry, download again, open the file from `receipts/<entry id>/` | It is the same picture or PDF as in the app | FR-A1, FR-B1 |
+| 57 | In a terminal run `shasum -a 256` on that receipt and compare with the `sha256` for it in `manifest.json` | The two values are the same | FR-B1 |
+| 58 | Delete an entry (it goes to the Trash), download again, open `ledger_entries.csv` | The row is still there with a `deleted_at` value | FR-S1, FR-B1 |
+| 59 | Open `ledger_entries.csv` in a spreadsheet with an entry whose note has Tamil text, a comma or a leading `=` | Text reads correctly; the `=` note starts with a quote and is not calculated | FR-B1 |
+| 60 | Search the unzipped files for your sign-in e-mail address | Not found anywhere (no users or passwords in a backup) | FR-B1, NFR-4 |
+| 61 | Narrow Settings to about 390px in light and dark | The Backup section, counts and button fit; no sideways scroll | FR-UI9, FR-UI10 |
 ### Later milestones (rows are added by their PRs)
 
-- Backup zip (M6b).
 - Tamil UI (M7a).
