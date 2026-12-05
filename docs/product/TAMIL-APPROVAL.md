@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings) and T3 (40 summary, trash and date strings) approved as written; T4 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) approved as written; T5 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -16,7 +16,7 @@
 ## Planned changes to English strings (made in M7a, not here)
 
 - Remove the unused key `summary.coming_soon` (left over from the M2 stub); it is excluded from this register.
-- Reword `settings.language.hint` (now: "Tamil arrives in a later milestone.") and add `settings.language.ta` (the language name in the language list; the usual self-name is `தமிழ்`). Proposed with batch T5.
+- Reword `settings.language.hint` (now: "Tamil arrives in a later milestone."; new English: "Your choice is saved on this device.") and add `settings.language.ta` (English "Tamil", Tamil `தமிழ்`). Both are rows in batch T5, which therefore has 22 rows.
 - `app.tagline` ("Every rupee, in its place.") and `add.flow_hint` ("Type it. Check it. Save it.") arrive with OOR-002 and join batch T2 when that PR is merged. Whether to translate the tagline is your decision.
 - `month.short.*`, `weekday.short.*`, `import.status.*` and `import.field.*` look unused in a text search because the code builds the key at run time; they are used.
 
@@ -35,15 +35,16 @@
 11. Batch T1 (31 error, confirmation and status messages) approved as written.
 12. Batch T2 (55 daily-screen strings: navigation, sign-in, Add, Ledger, form labels, payment methods) approved as written. The app name stays Oorangadi in Latin letters; no Tamil name yet.
 13. Batch T3 (40 strings: summary, trash, dates, short month and weekday names) approved as written.
+14. Batch T4 (14 strings: quick add and receipts) and the term G47 படிவம் (form) approved as written. Note: the quick-add parser understands English only in V1, so the example placeholder stays English.
 
 ## Open questions for the owner
 
-1. **Batch T4** (14 rows, Tamil proposed, plus the new glossary term G47): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
+1. **Batch T5** (22 rows, Tamil proposed, plus the new glossary terms G48 to G54): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
 2. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
 ## Glossary (decide first)
 
-G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 is a new term that batch T4 needs; it is approved together with T4.
+G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 was added with batch T4 and approved with it. G48 to G54 are new terms that batch T5 needs; they are approved together with T5.
 
 | ID | English | Proposed Tamil | Alternative | Status |
 |----|---------|----------------|-------------|--------|
@@ -93,7 +94,14 @@ G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 w
 | G44 | Camera | **கேமரா** | — | **approved as proposed 2026-12-05** |
 | G45 | Field (a form field) | **புலம்** | — | **approved as proposed 2026-12-05** |
 | G46 | Quick add | **விரைவுச் சேர்ப்பு** | விரைவுப் பதிவு | **approved as proposed 2026-12-05** |
-| G47 | Form (the expense form) | படிவம் | — | proposed (new term, needed by batch T4) |
+| G47 | Form (the expense form) | **படிவம்** | — | **approved 2026-12-05** |
+| G48 | Download | பதிவிறக்கு | — | proposed (new term, needed by batch T5) |
+| G49 | App | செயலி | ஆப் | proposed (new term, needed by batch T5) |
+| G50 | Folder | கோப்புறை | — | proposed (new term, needed by batch T5) |
+| G51 | Version | பதிப்பு | — | proposed (new term, needed by batch T5) |
+| G52 | Device | சாதனம் | — | proposed (new term, needed by batch T5) |
+| G53 | Encrypted | குறியாக்கம் செய்யப்பட்ட | — | proposed (new term, needed by batch T5) |
+| G54 | Button | பொத்தான் | — | proposed (new term, needed by batch T5) |
 
 ## Batches
 
@@ -252,48 +260,49 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `quickadd.label` | Quick add | விரைவுச் சேர்ப்பு | G46. | proposed |
-| `quickadd.placeholder` | 250 lunch #food ^yesterday @cash | 250 lunch #food ^yesterday @cash | Same as English ON PURPOSE: in V1 the quick-add parser only understands English words, English dates and your category names, so a Tamil example would mislead. | proposed |
-| `quickadd.submit` | Fill the form | படிவத்தை நிரப்பு | Button. Uses G47 (படிவம், form). | proposed |
-| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | proposed |
-| `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. | # க்குப் பிறகு, வகையைத் தேர்ந்தெடுக்க மேல், கீழ் அம்புக்குறி விசைகளையும், ஏற்க Enter அல்லது Tab விசையையும், மூட Esc விசையையும் பயன்படுத்தவும். | Key names (Enter, Tab, Esc) stay Latin as on the keyboard. | proposed |
-| `quickadd.suggestions_label` | Category suggestions | வகை பரிந்துரைகள் | Read aloud by screen readers. | proposed |
-| `form.check_this` | Check this: not sure | இதைச் சரிபார்க்கவும்: உறுதியாகத் தெரியவில்லை | Shown next to a field the quick-add parser was unsure about. | proposed |
-| `form.receipt` | Receipt (optional) | ரசீது (விருப்பமானது) | G25; "optional" as in the approved form.payment_method_blank. | proposed |
-| `form.receipt_hint` | Photo or PDF, up to 5 MB. | புகைப்படம் அல்லது PDF, 5 MB வரை. | G43. | proposed |
-| `form.receipt_camera` | On a phone, this can open the camera. | கைபேசியில் இது கேமராவைத் திறக்கக்கூடும். | G44. "கைபேசி" = mobile phone. | proposed |
-| `form.receipt_attach_after` | Attach the file after filling the form. | படிவத்தை நிரப்பிய பிறகு கோப்பை இணைக்கவும். | Uses G47. | proposed |
-| `form.receipt_remove` | Remove the receipt | ரசீதை நீக்கு | Checkbox label; G11. | proposed |
-| `expense.receipt_view` | View receipt | ரசீதைப் பார் | Link next to a saved receipt. | proposed |
-| `expense.receipt_link` | Receipt | ரசீது | G25. Small link on a row. | proposed |
+| `quickadd.label` | Quick add | விரைவுச் சேர்ப்பு | G46. | approved 2026-12-05 |
+| `quickadd.placeholder` | 250 lunch #food ^yesterday @cash | 250 lunch #food ^yesterday @cash | Same as English ON PURPOSE: in V1 the quick-add parser only understands English words, English dates and your category names, so a Tamil example would mislead. | approved 2026-12-05 |
+| `quickadd.submit` | Fill the form | படிவத்தை நிரப்பு | Button. Uses G47 (படிவம், form). | approved 2026-12-05 |
+| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | approved 2026-12-05 |
+| `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. | # க்குப் பிறகு, வகையைத் தேர்ந்தெடுக்க மேல், கீழ் அம்புக்குறி விசைகளையும், ஏற்க Enter அல்லது Tab விசையையும், மூட Esc விசையையும் பயன்படுத்தவும். | Key names (Enter, Tab, Esc) stay Latin as on the keyboard. | approved 2026-12-05 |
+| `quickadd.suggestions_label` | Category suggestions | வகை பரிந்துரைகள் | Read aloud by screen readers. | approved 2026-12-05 |
+| `form.check_this` | Check this: not sure | இதைச் சரிபார்க்கவும்: உறுதியாகத் தெரியவில்லை | Shown next to a field the quick-add parser was unsure about. | approved 2026-12-05 |
+| `form.receipt` | Receipt (optional) | ரசீது (விருப்பமானது) | G25; "optional" as in the approved form.payment_method_blank. | approved 2026-12-05 |
+| `form.receipt_hint` | Photo or PDF, up to 5 MB. | புகைப்படம் அல்லது PDF, 5 MB வரை. | G43. | approved 2026-12-05 |
+| `form.receipt_camera` | On a phone, this can open the camera. | கைபேசியில் இது கேமராவைத் திறக்கக்கூடும். | G44. "கைபேசி" = mobile phone. | approved 2026-12-05 |
+| `form.receipt_attach_after` | Attach the file after filling the form. | படிவத்தை நிரப்பிய பிறகு கோப்பை இணைக்கவும். | Uses G47. | approved 2026-12-05 |
+| `form.receipt_remove` | Remove the receipt | ரசீதை நீக்கு | Checkbox label; G11. | approved 2026-12-05 |
+| `expense.receipt_view` | View receipt | ரசீதைப் பார் | Link next to a saved receipt. | approved 2026-12-05 |
+| `expense.receipt_link` | Receipt | ரசீது | G25. Small link on a row. | approved 2026-12-05 |
 
 ### T5 — Settings and backup
 
-21 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
+22 rows. Tamil proposed for every row below.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `settings.title` | Settings — Oorangadi |  |  | not drafted |
-| `settings.heading` | Settings |  |  | not drafted |
-| `settings.theme.heading` | Theme |  |  | not drafted |
-| `settings.theme.legend` | Color theme |  |  | not drafted |
-| `settings.theme.auto` | Auto (follow system) |  |  | not drafted |
-| `settings.theme.light` | Light |  |  | not drafted |
-| `settings.theme.dark` | Dark |  |  | not drafted |
-| `settings.theme.hint` | Saved on this device. |  |  | not drafted |
-| `settings.language.heading` | Language |  |  | not drafted |
-| `settings.language.label` | Display language |  |  | not drafted |
-| `settings.language.en` | English |  |  | not drafted |
-| `settings.language.hint` | Tamil arrives in a later milestone. |  |  | not drafted |
-| `settings.backup.heading` | Backup |  |  | not drafted |
-| `settings.backup.contents` | The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums. |  |  | not drafted |
-| `settings.backup.restore` | Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe. |  |  | not drafted |
-| `settings.backup.counts_label` | What the backup will contain |  |  | not drafted |
-| `settings.backup.count_entries` | Expenses: {n} |  |  | not drafted |
-| `settings.backup.count_trash` | In the Trash: {n} |  |  | not drafted |
-| `settings.backup.count_categories` | Categories: {n} |  |  | not drafted |
-| `settings.backup.count_receipts` | Receipts: {n} |  |  | not drafted |
-| `settings.backup.download` | Download backup |  |  | not drafted |
+| `settings.title` | Settings — Oorangadi | அமைப்புகள் — Oorangadi | Browser tab title (G06). | proposed |
+| `settings.heading` | Settings | அமைப்புகள் | G06. | proposed |
+| `settings.theme.heading` | Theme | தோற்றம் | G37. | proposed |
+| `settings.theme.legend` | Color theme | வண்ணத் தோற்றம் | Label for the radio group (read by screen readers). | proposed |
+| `settings.theme.auto` | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | G39, as approved. | proposed |
+| `settings.theme.light` | Light | வெளிச்சம் | G38. | proposed |
+| `settings.theme.dark` | Dark | இருள் | G38. | proposed |
+| `settings.theme.hint` | Saved on this device. | இந்தச் சாதனத்தில் சேமிக்கப்படும். | Uses G52 (சாதனம், device). | proposed |
+| `settings.language.heading` | Language | மொழி | G40. | proposed |
+| `settings.language.label` | Display language | காட்டப்படும் மொழி |  | proposed |
+| `settings.language.en` | English | English | A language name is shown in its own script in the list, so this stays English in both languages. | proposed |
+| `settings.language.hint` | Your choice is saved on this device. | உங்கள் தேர்வு இந்தச் சாதனத்தில் சேமிக்கப்படும். | The ENGLISH text changes in M7a (now: "Tamil arrives in a later milestone."). G52. | proposed |
+| `settings.backup.heading` | Backup | காப்புப்பிரதி | G32. | proposed |
+| `settings.backup.contents` | The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums. | காப்புப்பிரதி ஒரு zip கோப்பு. அதில் உங்கள் செலவுகள் (குப்பைத்தொட்டியில் உள்ளவை உட்பட) மற்றும் வகைகள் CSV கோப்புகளாகவும், உங்கள் ரசீது கோப்புகளும், எண்ணிக்கைகளும் சரிபார்ப்புக் கூட்டுத்தொகைகளும் கொண்ட manifest.json கோப்பும் இருக்கும். | zip, CSV and manifest.json are file names and stay Latin. "Checksums" = சரிபார்ப்புக் கூட்டுத்தொகைகள். | proposed |
+| `settings.backup.restore` | Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe. | பதிப்பு 1-இல் மீட்டெடுக்கும் பொத்தான் இல்லை. மீட்டெடுக்க, செயலியை நிறுத்திவிட்டு, சேமித்து வைத்த pb_data கோப்புறையைத் திரும்ப நகலெடுக்கவும். zip கோப்பு குறியாக்கம் செய்யப்படவில்லை; அதில் தனிப்பட்ட ரசீதுகள் உள்ளன. எனவே அதைப் பாதுகாப்பான இடத்தில் வைக்கவும். | New terms: G49 செயலி (app), G50 கோப்புறை (folder), G51 பதிப்பு (version), G53 குறியாக்கம் (encryption), G54 பொத்தான் (button). pb_data is a folder name and stays Latin. | proposed |
+| `settings.backup.counts_label` | What the backup will contain | காப்புப்பிரதியில் என்ன இருக்கும் | Read by screen readers. | proposed |
+| `settings.backup.count_entries` | Expenses: {n} | செலவுகள்: {n} | G01. | proposed |
+| `settings.backup.count_trash` | In the Trash: {n} | குப்பைத்தொட்டியில்: {n} | G08. | proposed |
+| `settings.backup.count_categories` | Categories: {n} | வகைகள்: {n} | G18. | proposed |
+| `settings.backup.count_receipts` | Receipts: {n} | ரசீதுகள்: {n} | G25. | proposed |
+| `settings.backup.download` | Download backup | காப்புப்பிரதியைப் பதிவிறக்கு | Uses G48 (பதிவிறக்கு, download). | proposed |
+| `settings.language.ta` | Tamil | தமிழ் | NEW key added in M7a. The language name in its own script, as in the language list. | proposed |
 
 ### T6 — Import / Export, part 1: page, preview, table headings and statuses
 
@@ -384,8 +393,8 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | T1 | 31 | 31 | 31 |
 | T2 | 55 | 55 | 55 |
 | T3 | 40 | 40 | 40 |
-| T4 | 14 | 14 | 0 |
-| T5 | 21 | 0 | 0 |
+| T4 | 14 | 14 | 14 |
+| T5 | 22 | 22 | 0 |
 | T6 | 45 | 0 | 0 |
 | T7 | 23 | 0 | 0 |
-| **Total** | **229** | **140** | **126** |
+| **Total** | **230** | **162** | **140** |
