@@ -16,7 +16,7 @@ A handy, local-first money/stock app that grows into a sellable small-shop manag
 
 ## Status
 
-Planning. V1 requirements drafted; locked decisions in the spec's §11, open brainstorm items in §12. No code yet.
+V1 is in build. Milestones M0 to M6 are merged: skeleton, data and auth, expense CRUD, summary and trash, quick-add parser, receipts, CSV import and export, and the backup zip. Remaining for V1: the Tamil UI (M7a) and hardening and release (M7). Plan: [`docs/process/build-plan.md`](docs/process/build-plan.md). Decisions: the spec's §11.
 
 ## Run locally
 

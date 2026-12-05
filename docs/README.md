@@ -4,9 +4,8 @@
 
 All project documentation, **grouped by purpose**. Start here, then jump to what you need.
 
-> **Stage:** requirements-first, pre-code. The authoritative artifact right now is the V1
-> requirements spec under `product/`. The other groups are scaffolded for the standard
-> layout and fill in as the project moves through design → build.
+> **Stage:** V1 build, milestones M0 to M6 merged. The authoritative artifact is the V1
+> requirements spec under `product/`; the build order is `process/build-plan.md`.
 
 ---
 
