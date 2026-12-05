@@ -9,7 +9,7 @@
 - **Tamil text is never invented by an agent.** The Operator (Kiro Crew) *proposes* Tamil here; **Agni Eialarasu approves each row**, edits it, or rejects it. These proposals are machine-drafted and have **not** been checked by a native speaker, so read every row critically.
 - Status values: `not drafted`, `proposed`, `approved` (as written), `edited` (the approved text is the Tamil column as the owner changed it), `rejected`.
 - Only `approved` and `edited` rows go into `internal/i18n/messages/ta.json`, copied **verbatim** by the Executor. A script then checks `ta.json` against this register (same keys, same text, same placeholders). Nobody edits an approved row; a change is a new proposal.
-- Rules for every row: keep `{placeholders}` exactly as in English; Western digits (0 to 9), `₹` and brackets as in English; `CSV`, `PDF`, `UPI`, `MB`, file-type names, `#category ^date @payment` and the app name **Oorangadi** stay in Latin letters; polite imperative style for instructions (ending in -வும்) unless you prefer another.
+- Rules for every row: keep `{placeholders}` exactly as in English; Western digits (0 to 9), `₹` and brackets as in English; `CSV`, `PDF`, `UPI`, `MB`, file-type names, `#category ^date @payment` and the app name **Oorangadi** stay in Latin letters; polite imperative style (-வும்) for sentences and bare imperatives for buttons (approved).
 - Batches follow your usual order: highest risk first. Approve a whole batch as written, or list row keys to change.
 - **Data, not UI text, so not translated here:** the ten seeded category names (Food & Dining, Groceries, ...) are rows in your database that you can rename yourself; CSV column names (`date, amount, category, payment_method, note`) are file format and stay English.
 
@@ -31,12 +31,12 @@
 7. Cash / Card / Other (payment) = ரொக்கம் / அட்டை / மற்றவை.
 8. Add / Delete / Clear = சேர் / நீக்கு / அழி.
 9. Backup / Import / Export = காப்புப்பிரதி / இறக்குமதி / ஏற்றுமதி.
+10. Style of sentences = polite imperative ending in -வும் (for example தொகையை உள்ளிடவும்). Buttons stay bare imperatives (சேமி, நீக்கு, சேர்).
 
 ## Open questions for the owner
 
-1. **Style:** polite imperative (-வும், as drafted) or a shorter, more casual form?
-2. **Batch T1** (31 rows, Tamil proposed): approve as written, or list keys to change. The row `error.payment_method.invalid` already uses decision 6.
-3. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
+1. **Batch T1** (31 rows, Tamil proposed): approve as written, or list keys to change. The row `error.payment_method.invalid` already uses decision 6.
+2. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
 ## Glossary (decide first)
 
