@@ -366,6 +366,7 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 20. **Theme** = automatic light/dark from the OS with a manual Auto/Light/Dark override stored in `localStorage` (FR-UI9). ✅
 21. **Layout** = mobile-first, one centered column, top nav Add / Ledger / Summary / More; details and wireframes in `UI-DESIGN.md` (FR-UI10). Accent color = jade (Pico theme); Western digits in both languages; Tamil covers the whole UI including errors. Wireframe approval pending. ✅
 22. **Bootstrap and scoping (M1)** = the app user is seeded from `USER_EMAIL`/`USER_PASSWORD`, separate from the superuser (`ADMIN_*`); `users` gets an `account` relation that API rules compare against; the seeded "Other" category can be neither renamed nor archived; the schema is defined in Go migrations. ✅
+23. **PWA** = V1 ships an installable web manifest and icons only (with the branding item OOR-002). No service worker and no offline mode. Offline entry is considered for V2 together with the frontend choice. ✅
 
 ---
 
