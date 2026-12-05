@@ -198,16 +198,23 @@ interface AIParser {
 }
 ```
 - **`rules`** (V1 default): deterministic Go parser. No model, offline, zero cost.
-  - **Amount:** matches `250`, `₹1,250`, `1.2k`, `250.50`; strips separators; converts to minor units.
-  - **Date:** relative (`today`, `yesterday`, `last friday`, `3 days ago`) and absolute; resolved in `APP_TZ`; defaults to today.
-  - **Category:** keyword-match against the **user's own category names** (so it improves as categories are added); leaves blank if no confident match.
+  - **Amount:** matches `250`, `₹1,250`, `1.2k`, `250.50`; strips separators; converts to minor units. Uses `internal/money` only. Also accepts a preceding `Rs`, `Rs.` or `INR` and a trailing `/-` (`250/-`). The first valid amount wins; a second different amount in the text highlights the amount field.
+  - **Date:** relative (`today`, `yesterday`, `tomorrow`, `day before yesterday`, `last friday`, `3 days ago`) and absolute; resolved in `APP_TZ`; defaults to today. A date that was not typed is not highlighted.
+    - **Numeric dates are day-first** (Indian convention): `12/3` is 12 March and `03/04` is 3 April. Accepted forms: `D/M`, `D/M/YYYY` (also with `-` or `.`; a two-digit year means 20YY) and ISO `YYYY-MM-DD`.
+    - Month names (English, full or three letters): `12 dec`, `dec 12`, `12 december 2026`, with optional `st`/`nd`/`rd`/`th`.
+    - A date with no year uses the current year, or the previous year if that date would be later than today. An impossible date (`31/2`, 29 Feb in a non-leap year) is not treated as a date.
+    - `last <weekday>` is the most recent such weekday strictly before today. A bare `<weekday>` (or `this <weekday>`) is the most recent such weekday on or before today, so it is today when today is that weekday.
+  - **Category:** keyword-match against the **user's own category names** (so it improves as categories are added); leaves blank if no confident match. A word counts only when it equals a whole word of exactly one category name (words under 3 letters and `and`, `the`, `of`, `for`, `to`, `on`, `in`, `at` are ignored). There is no stemming and no synonym or alias list in V1, so `lunch` does not map to Food & Dining; an alias list is a V1.1 idea. The bare word `other` resolves the category Other and is never a payment method.
   - **Direction:** always `out` in V1.
-  - **Payment method:** keywords `cash`, `card`, `upi`, `gpay`, `phonepe` set `payment_method` (gpay/phonepe map to `upi`).
+  - **Payment method:** keywords `cash`, `card`, `upi`, `gpay`, `phonepe` set `payment_method` (gpay/phonepe map to `upi`). Two different keywords in one text leave it blank. A blank payment method is never highlighted. `@other` is valid as an explicit token only.
   - **Explicit tokens (FR-AI9):** override heuristics, confidence 1.0; free-text heuristics still run for anything not tokenised.
-    - `#food`: prefix match against the user's categories; an ambiguous match is left blank and highlighted.
+    - `#food`: matched against the user's categories in tiers: exact name, then name prefix, then the prefix of any word of the name; the first tier with a match is used, and exactly one match resolves it. An ambiguous or unknown token leaves the category blank and highlighted (`#e` matches both Entertainment and Education).
     - `^fri`, `^12/3`, `^yesterday`: reuse the existing date resolver.
     - `@upi`: sets `payment_method`.
     - Example: `250 lunch #food ^yesterday @cash`.
+  - **Proposal details:** the parser returns an integer confidence percent (50 for a found amount, 30 for a resolved category, 20 for an explicit date or 10 for the default date). The UI stores it as `ai_confidence` = percent / 100 together with the raw text in `ai_source_text` (FR-AI8), only when the entry was filled through the quick-add box. Notes are cleaned: the verbs spent, paid, pay, bought, buy, got and leading or trailing connective words are removed, and the note is cut at 500 characters.
+  - **Modes in V1:** only `rules` and `none` exist. `local` and `cloud` are accepted by the configuration but behave like `none` (the quick-add box is hidden) and log one startup warning.
+  - **Token autocomplete:** typing `#` in the quick-add box suggests the user's categories; accepting inserts `#` plus the first word of the name in lower case (for example `#food`). Two categories that share a first word stay ambiguous until the user types more.
 - **`local`:** Ollama (separate process) — same interface, same proposal shape.
 - **`cloud`:** OpenAI/Anthropic bring-your-own-key — same shape.
 - **`none`:** no parsing; form starts empty.
@@ -367,6 +374,7 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 21. **Layout** = mobile-first, one centered column, top nav Add / Ledger / Summary / More; details and wireframes in `UI-DESIGN.md` (FR-UI10). Accent color = jade (Pico theme); Western digits in both languages; Tamil covers the whole UI including errors. Wireframe approval pending. ✅
 22. **Bootstrap and scoping (M1)** = the app user is seeded from `USER_EMAIL`/`USER_PASSWORD`, separate from the superuser (`ADMIN_*`); `users` gets an `account` relation that API rules compare against; the seeded "Other" category can be neither renamed nor archived; the schema is defined in Go migrations. ✅
 23. **PWA** = V1 ships an installable web manifest and icons only (with the branding item OOR-002). No service worker and no offline mode. Offline entry is considered for V2 together with the frontend choice. ✅
+24. **Parser details (M4)** = recorded in §5.6: numeric dates are day-first, weekday rules, `Rs`/`INR`/`/-` amounts, category matching by whole words of the user's own category names (no aliases in V1), the bare word `other` is a category and never a payment method, `local` and `cloud` behave like `none` in V1. ✅
 
 ---
 
