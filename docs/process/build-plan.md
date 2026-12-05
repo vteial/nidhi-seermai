@@ -19,7 +19,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - One normaliser (`1250`, `1,250`, `1.2k`, `250.50` to paise) and one formatter (lakh/crore, drop `.00` in lists). FR-4, FR-UI6, FR-UI7.
 - **Done when:** a table-driven test suite passes, including rejection of negative, zero and more than 2 decimals.
 
-### [ ] M2b — Expense CRUD UI
+### [x] M2b — Expense CRUD UI
 - Login and logout pages, session cookie (HttpOnly, SameSite=Lax) and a route guard so every app page except `/healthz`, `/login` and static files requires sign-in (FR-21).
 - App shell and styling per `docs/product/UI-DESIGN.md`: vendored Pico CSS, `app.css`, vendored htmx, top nav, theme toggle (FR-UI9, FR-UI10).
 - i18n layer from the first template: `internal/i18n`, `en.json`, `T` template function, missing-key test (FR-UI8). No hard-coded UI strings.

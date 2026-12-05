@@ -1,6 +1,16 @@
 {{ define "content" -}}
 <section>
   <h1>{{ T "add.heading" }}</h1>
-  <p class="muted">{{ T "add.coming_soon" }}</p>
+  <div id="add-status" role="status" aria-live="polite"></div>
+  <div id="expense-form-wrap">
+    {{ template "expense_form" .ExpenseForm }}
+  </div>
+
+  <div class="recent-section">
+    <h2>{{ T "add.recent_heading" }}</h2>
+    <div id="recent-list">
+      {{ template "recent_list" .Recent }}
+    </div>
+  </div>
 </section>
 {{- end }}

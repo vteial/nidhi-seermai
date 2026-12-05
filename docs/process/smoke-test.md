@@ -42,10 +42,21 @@ Report back with "all fine" or the failing row numbers (a screenshot helps for v
 | 8 | Sign out, then browser Back | Signed-in pages are not shown again | FR-21 |
 | 9 | Open `/_/` | PocketBase admin sign-in works with `ADMIN_*` only | FR-20 |
 
+### Expense CRUD and ledger (M2b-2)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 10 | Open `/add` on a fresh database | Amount field focused, today's date pre-filled, empty Recent message | FR-5, FR-UI5 |
+| 11 | Submit `/add` with invalid amount (`12.345`) and blank category | Highlighted fields with error text next to each; entered values kept | FR-UI6, accessibility |
+| 12 | Save an expense (`1.2k`, Food & Dining, UPI, note) | Form clears, "Saved" status with Undo appears, row appears under Recent as `₹1,200` | FR-1, FR-4, FR-UI7 |
+| 13 | Open `/ledger`, edit an amount, delete the row, then click Undo | Inline edit, confirm prompt, and Undo each swap in place; "Total this filter" updates after each step without reloading | FR-2, FR-3, FR-13, FR-S1 |
+| 14 | Filter `/ledger` by month, category, and note search | Matching rows update, "Total this filter" matches sum of filtered rows; no-match shows empty state | FR-10, FR-11, FR-13 |
+| 15 | With >25 entries in a month, check `/ledger` and click Load more | First 25 shown while total covers all entries; Load more appends remaining rows then disappears | FR-9, FR-13 |
+| 16 | Narrow `/add` and `/ledger` to ~390px in light and dark themes | Filters stack cleanly, amounts stay right-aligned, no sideways scroll | FR-UI9, FR-UI10 |
+
 ### Later milestones (rows are added by their PRs)
 
-- Add and edit expenses, amounts and categories (M2b-2).
-- Ledger filters and paging, summary totals, trash and restore (M3).
+- Summary totals, trash view and restore (M3).
 - Quick-add parsing (M4).
 - Receipts (M5).
 - CSV export/import and backup zip (M6).

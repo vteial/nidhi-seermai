@@ -26,11 +26,18 @@ type pageData struct {
 	Next     string
 	ErrorKey string
 	HasError bool
+
+	// M2b-2 expense CRUD view models
+	ExpenseForm expenseFormData
+	Recent      []expenseRowView
+	Ledger      ledgerPageView
+	EditForm    expenseEditView
 }
 
 type renderer struct {
-	pages  map[string]*template.Template
-	bundle *i18n.Bundle
+	pages    map[string]*template.Template
+	partials *template.Template
+	bundle   *i18n.Bundle
 }
 
 func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
@@ -38,6 +45,7 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 		"login":    "templates/pages/login.html",
 		"add":      "templates/pages/add.html",
 		"ledger":   "templates/pages/ledger.html",
+		"edit":     "templates/pages/edit.html",
 		"summary":  "templates/pages/summary.html",
 		"settings": "templates/pages/settings.html",
 	}
@@ -60,9 +68,18 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 		pages[name] = tmpl
 	}
 
+	partials, err := template.New("partials").Funcs(placeholderFuncs).ParseFS(
+		web.Templates,
+		"templates/partials/*.html",
+	)
+	if err != nil {
+		return nil, fmt.Errorf("parse partial templates: %w", err)
+	}
+
 	return &renderer{
-		pages:  pages,
-		bundle: bundle,
+		pages:    pages,
+		partials: partials,
+		bundle:   bundle,
 	}, nil
 }
 
@@ -93,6 +110,29 @@ func (r *renderer) render(e *core.RequestEvent, status int, page string, data pa
 	var buf bytes.Buffer
 	if err := cloned.ExecuteTemplate(&buf, "layout", data); err != nil {
 		return fmt.Errorf("execute template %q: %w", page, err)
+	}
+
+	e.Response.Header().Set("Content-Type", "text/html; charset=utf-8")
+	e.Response.WriteHeader(status)
+	_, err = e.Response.Write(buf.Bytes())
+	return err
+}
+
+func (r *renderer) renderPartial(e *core.RequestEvent, status int, name string, data any) error {
+	lang := i18n.LangFromRequest(e.Request)
+	tr := r.bundle.Translator(lang)
+
+	cloned, err := r.partials.Clone()
+	if err != nil {
+		return fmt.Errorf("clone partials for %q: %w", name, err)
+	}
+	cloned.Funcs(template.FuncMap{
+		"T": tr.T,
+	})
+
+	var buf bytes.Buffer
+	if err := cloned.ExecuteTemplate(&buf, name, data); err != nil {
+		return fmt.Errorf("execute partial %q: %w", name, err)
 	}
 
 	e.Response.Header().Set("Content-Type", "text/html; charset=utf-8")

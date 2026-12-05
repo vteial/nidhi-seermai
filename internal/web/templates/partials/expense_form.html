@@ -1,0 +1,125 @@
+{{ define "expense_form" -}}
+<form method="post" action="/expenses" hx-post="/expenses" hx-target="#expense-form-wrap" hx-swap="innerHTML">
+  {{ if .HasErrors }}
+  <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
+  {{ end }}
+
+  <div class="grid">
+    <div>
+      <label for="amount">{{ T "form.amount" }}</label>
+      <div class="amount-input">
+        <span class="rupee-prefix" aria-hidden="true">₹</span>
+        <input
+          id="amount"
+          name="amount"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          autofocus
+          value="{{ .Values.Amount }}"{{ if .Errors.Amount }}
+          aria-invalid="true"
+          class="needs-attention"{{ end }}>
+      </div>
+      {{ if .Errors.Amount }}
+      <small class="field-error">{{ T .Errors.Amount }}</small>
+      {{ end }}
+    </div>
+
+    <div>
+      <label for="occurred_on">{{ T "form.date" }}</label>
+      <input
+        id="occurred_on"
+        name="occurred_on"
+        type="date"
+        value="{{ .Values.OccurredOn }}"{{ if .Errors.OccurredOn }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+      {{ if .Errors.OccurredOn }}
+      <small class="field-error">{{ T .Errors.OccurredOn }}</small>
+      {{ end }}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <label for="category_id">{{ T "form.category" }}</label>
+      <select
+        id="category_id"
+        name="category_id"{{ if .Errors.CategoryID }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+        <option value="">{{ T "form.category_placeholder" }}</option>
+        {{ range .Categories }}
+        <option value="{{ .ID }}"{{ if eq .ID $.Values.CategoryID }} selected{{ end }}>{{ .Name }}</option>
+        {{ end }}
+      </select>
+      {{ if .Errors.CategoryID }}
+      <small class="field-error">{{ T .Errors.CategoryID }}</small>
+      {{ end }}
+    </div>
+
+    <div>
+      <label for="payment_method">{{ T "form.payment_method" }}</label>
+      <select
+        id="payment_method"
+        name="payment_method"{{ if .Errors.PaymentMethod }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+        <option value="">{{ T "form.payment_method_blank" }}</option>
+        <option value="cash"{{ if eq .Values.PaymentMethod "cash" }} selected{{ end }}>{{ T "payment.cash" }}</option>
+        <option value="card"{{ if eq .Values.PaymentMethod "card" }} selected{{ end }}>{{ T "payment.card" }}</option>
+        <option value="upi"{{ if eq .Values.PaymentMethod "upi" }} selected{{ end }}>{{ T "payment.upi" }}</option>
+        <option value="other"{{ if eq .Values.PaymentMethod "other" }} selected{{ end }}>{{ T "payment.other" }}</option>
+      </select>
+      {{ if .Errors.PaymentMethod }}
+      <small class="field-error">{{ T .Errors.PaymentMethod }}</small>
+      {{ end }}
+    </div>
+  </div>
+
+  <div>
+    <label for="note">{{ T "form.note" }}</label>
+    <input
+      id="note"
+      name="note"
+      type="text"
+      maxlength="500"
+      placeholder="{{ T "form.note_placeholder" }}"
+      value="{{ .Values.Note }}"{{ if .Errors.Note }}
+      aria-invalid="true"
+      class="needs-attention"{{ end }}>
+    {{ if .Errors.Note }}
+    <small class="field-error">{{ T .Errors.Note }}</small>
+    {{ end }}
+  </div>
+
+  <div class="form-actions">
+    <button type="submit">{{ T "form.save" }}</button>
+    <a href="/add" role="button" class="secondary outline">{{ T "form.clear" }}</a>
+  </div>
+</form>
+{{- end }}
+
+{{ define "expense_create_response" -}}
+{{ template "expense_form" .Form }}
+<div id="add-status" hx-swap-oob="innerHTML" role="status" aria-live="polite">
+  <div class="status-banner">
+    <p>{{ T "add.saved_status" "amount" .Saved.AmountFormatted "category" .Saved.CategoryName "date" .Saved.DateShort }}</p>
+    <form method="post" action="/expenses/{{ .Saved.ID }}/delete?from=add" hx-delete="/expenses/{{ .Saved.ID }}?from=add" hx-target="#add-status" hx-swap="innerHTML">
+      <button type="submit" class="secondary outline btn-compact">{{ T "expense.undo" }}</button>
+    </form>
+  </div>
+</div>
+<div id="recent-list" hx-swap-oob="innerHTML">
+  {{ template "recent_list" .Recent }}
+</div>
+{{- end }}
+
+{{ define "add_undone_response" -}}
+<div class="status-banner">
+  <p>{{ T "add.undone_status" "amount" .Deleted.AmountFormatted "category" .Deleted.CategoryName }}</p>
+</div>
+<div id="recent-list" hx-swap-oob="innerHTML">
+  {{ template "recent_list" .Recent }}
+</div>
+{{- end }}
