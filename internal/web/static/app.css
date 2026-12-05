@@ -521,6 +521,7 @@ input[type="file"].needs-attention {
   margin: 0 0 1rem;
 }
 .count-badges li {
+  list-style: none;
   margin: 0;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--pico-muted-border-color);
@@ -538,8 +539,15 @@ input[type="file"].needs-attention {
 }
 .import-table {
   font-size: 0.9rem;
-  white-space: nowrap;
   margin-bottom: 0;
+}
+.import-table th,
+.import-table td {
+  padding: 0.4rem 0.5rem;
+}
+.import-table td:nth-child(-n+3),
+.import-table td:last-child {
+  white-space: nowrap;
 }
 .import-table td.amount {
   text-align: end;
