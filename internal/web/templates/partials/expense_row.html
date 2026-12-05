@@ -241,6 +241,7 @@
 
 {{ define "ledger_results" -}}
 <p id="ledger-total" class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</p>
+<p id="ledger-export" class="link-row"><a href="{{ .ExportURL }}">{{ T "ledger.export_csv" }}</a> <a href="/data">{{ T "ledger.import_export" }}</a></p>
 {{ if .Groups }}
   <div id="ledger-rows">
     {{ template "ledger_page_rows" . }}

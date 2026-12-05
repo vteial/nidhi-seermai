@@ -114,7 +114,22 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 39 | Narrow `/add`, `/ledger` and an open edit form to about 390px in light and dark | File input, hints and the "Receipt" link fit; no sideways scroll | FR-UI9, FR-UI10 |
 | 40 | Use the camera on a phone | Not testable in V1: the phone camera needs HTTPS and cannot be tried on `127.0.0.1`; check it when the app is deployed over HTTPS (V2/V3) | FR-A3 |
 
+### CSV import and export (M6a)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 41 | After `just try-seed`, open `/ledger`, pick a month and a category, click "Export CSV", then open the file in Excel, Numbers or Google Sheets | Opens without a prompt; Tamil text and the rupee amounts show correctly; columns are date, amount, category, payment_method, note; the row count matches the ledger; amounts have two decimals | FR-16 |
+| 42 | Change the month or category filter on `/ledger` and click "Export CSV" again | The file matches the new filter (the link follows the filter on screen) | FR-16, FR-10 |
+| 43 | Open More -> Import / Export and click "Export everything" | The file has every active expense of every month; trashed entries are not in it | FR-16, FR-S1 |
+| 44 | Run `just try-clean <branch>`, then `just try <branch>` again (a fresh database), create no entries, open Import / Export, choose the file from row 43 and click Preview | Preview shows all rows as New, no errors; the table lists the first 100 rows and scrolls inside its own box | FR-17 |
+| 45 | Click "Confirm import", then compare `/ledger` and `/summary` with the first database | Same rows in the same order and the same totals for every month | FR-17, FR-13 |
+| 46 | Import the same file a second time | Preview marks the rows as Duplicate; Confirm without the box ticked creates nothing ("Skipped duplicates" equals the row count); tick "Also import the rows marked as duplicates" only if you want copies | FR-17 |
+| 47 | Edit a copy of the file: change one category to a name you do not have, one date to `31/02/2026`, one amount to `0`, then import it | Preview lists each bad row with its line number and the reason (text, not colour alone); Confirm still imports the valid rows and reports the skipped rows | FR-17 |
+| 48 | Download the sample file from the Import / Export page and import it | Three rows are New and import | FR-17 |
+| 49 | Add an expense with the note `=1+1`, export it, open the file in a text editor, then import it into a fresh database | The file shows `'=1+1`; the spreadsheet shows text, not a calculation; after import the note reads `=1+1` again | FR-16, FR-17 |
+| 50 | Choose a file that is not a CSV, an empty file, and a file over 1 MB | Each shows a message above the form and creates nothing | FR-17 |
+| 51 | Narrow `/data`, the preview and the result page to about 390px in light and dark | Counts wrap, the preview table scrolls inside its own box, no sideways scroll on the page | FR-UI9, FR-UI10 |
+| 52 | Open the More menu | "Import / Export" sits between Settings and Trash and is marked current on its page | FR-16, FR-17 |
 ### Later milestones (rows are added by their PRs)
 
-- CSV export/import and backup zip (M6).
+- Backup zip (M6b).
 - Tamil UI (M7a).

@@ -1,0 +1,566 @@
+package ui_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/csv"
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"mime/multipart"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tests"
+
+	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/oorangadi/internal/web"
+)
+
+const csvBOM = "\xEF\xBB\xBF"
+const csvHeader = "date,amount,category,payment_method,note"
+
+func ist(t testing.TB) *time.Location {
+	t.Helper()
+	loc, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loc
+}
+
+func addEntry(t testing.TB, app core.App, acc, user string, in ledger.Input) {
+	t.Helper()
+	if _, err := ledger.New(app, ist(t)).Create(context.Background(), acc, user, in); err != nil {
+		t.Fatalf("create entry %+v: %v", in, err)
+	}
+}
+
+func entryCount(t testing.TB, app core.App) int {
+	t.Helper()
+	n, err := app.CountRecords("ledger_entries")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return int(n)
+}
+
+// uploadBody builds a multipart body with an optional CSV file part and extra text fields.
+func uploadBody(t testing.TB, fields map[string]string, fileField, fileName string, data []byte) (io.Reader, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	for k, v := range fields {
+		if err := w.WriteField(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if fileField != "" {
+		part, err := w.CreateFormFile(fileField, fileName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return &buf, w.FormDataContentType()
+}
+
+func TestDataRoutesRequireSignIn(t *testing.T) {
+	app, _, _ := newSeededApp(t)
+	for _, r := range []struct{ method, path string }{
+		{http.MethodGet, "/data"},
+		{http.MethodGet, "/export.csv"},
+		{http.MethodGet, "/export.csv?month=all"},
+		{http.MethodGet, "/import-sample.csv"},
+		{http.MethodPost, "/import"},
+		{http.MethodPost, "/import/confirm"},
+	} {
+		run(t, app, "unauth "+r.method+" "+r.path, call{
+			method: r.method, url: r.path, status: http.StatusSeeOther,
+			check: func(t testing.TB, _ *tests.TestApp, res *http.Response, _ string) {
+				if loc := res.Header.Get("Location"); !strings.HasPrefix(loc, "/login") {
+					t.Errorf("%s %s Location = %q, want /login prefix", r.method, r.path, loc)
+				}
+			},
+		})
+	}
+}
+
+func TestExportCSVHandler(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	food := getSeededCategoryID(t, app, acc, "Food & Dining")
+	transport := getSeededCategoryID(t, app, acc, "Transport")
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2020-12-04", PaymentMethod: "upi", Note: "dosai"})
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "40", CategoryID: transport, OccurredOn: "2020-12-05", Note: "bus, \"express\""})
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "99", CategoryID: food, OccurredOn: "2020-11-30", Note: "=SUM(A1)"})
+	today := time.Now().In(ist(t))
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "12", CategoryID: food, OccurredOn: today.Format("2006-01-02"), Note: "today row"})
+
+	parse := func(t testing.TB, body string) [][]string {
+		t.Helper()
+		if !strings.HasPrefix(body, csvBOM+csvHeader+"\r\n") {
+			t.Fatalf("body does not start with BOM+header: %q", body[:min(60, len(body))])
+		}
+		recs, err := csv.NewReader(strings.NewReader(strings.TrimPrefix(body, csvBOM))).ReadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return recs[1:]
+	}
+	checkHeaders := func(t testing.TB, res *http.Response, wantName *regexp.Regexp) {
+		t.Helper()
+		if got := res.Header.Get("Content-Type"); got != "text/csv; charset=utf-8" {
+			t.Errorf("Content-Type = %q", got)
+		}
+		if got := res.Header.Get("Content-Disposition"); !wantName.MatchString(got) {
+			t.Errorf("Content-Disposition = %q, want match %s", got, wantName)
+		}
+		if got := res.Header.Get("Cache-Control"); got != "no-store" {
+			t.Errorf("Cache-Control = %q", got)
+		}
+		if got := res.Header.Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Errorf("X-Content-Type-Options = %q", got)
+		}
+	}
+	datePart := `\d{4}-\d{2}-\d{2}`
+
+	run(t, app, "month and category", call{
+		method: http.MethodGet, tok: tok, status: http.StatusOK,
+		url: "/export.csv?month=2020-12&category=" + food,
+		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
+			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="oorangadi-2020-12-`+datePart+`\.csv"$`))
+			rows := parse(t, body)
+			if len(rows) != 1 || strings.Join(rows[0], "|") != "2020-12-04|250.00|Food & Dining|upi|dosai" {
+				t.Errorf("rows = %q", rows)
+			}
+		},
+	})
+	run(t, app, "month only with quoting", call{
+		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/export.csv?month=2020-12",
+		check: func(t testing.TB, _ *tests.TestApp, _ *http.Response, body string) {
+			rows := parse(t, body)
+			if len(rows) != 2 || rows[0][0] != "2020-12-05" || rows[0][4] != `bus, "express"` {
+				t.Errorf("rows = %q", rows)
+			}
+			if !strings.Contains(body, `"bus, ""express"""`) {
+				t.Errorf("note not CSV-quoted: %q", body)
+			}
+		},
+	})
+	run(t, app, "search", call{
+		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/export.csv?month=2020-12&q=DOS",
+		check: func(t testing.TB, _ *tests.TestApp, _ *http.Response, body string) {
+			if rows := parse(t, body); len(rows) != 1 || rows[0][4] != "dosai" {
+				t.Errorf("rows = %q", rows)
+			}
+		},
+	})
+	run(t, app, "month all", call{
+		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/export.csv?month=all",
+		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
+			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="oorangadi-all-`+datePart+`\.csv"$`))
+			rows := parse(t, body)
+			if len(rows) != 4 {
+				t.Fatalf("rows = %q, want 4", rows)
+			}
+			if !strings.Contains(body, "'=SUM(A1)") {
+				t.Errorf("formula note not prefixed: %q", body)
+			}
+		},
+	})
+	cur := today.Format("2006-01")
+	for _, u := range []string{"/export.csv?month=2026-13", "/export.csv?month=garbage", "/export.csv"} {
+		run(t, app, "fallback "+u, call{
+			method: http.MethodGet, tok: tok, status: http.StatusOK, url: u,
+			check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
+				checkHeaders(t, res, regexp.MustCompile(`filename="oorangadi-`+cur+`-`+datePart+`\.csv"`))
+				rows := parse(t, body)
+				if len(rows) != 1 || rows[0][4] != "today row" {
+					t.Errorf("rows = %q, want only the current month's row", rows)
+				}
+			},
+		})
+	}
+}
+
+func TestExportOnlyOwnAccount(t *testing.T) {
+	app, user, _ := newSeededApp(t)
+	acc := user.GetString("account")
+	food := getSeededCategoryID(t, app, acc, "Food & Dining")
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", Note: "mine"})
+	_, tokB := createSecondAccountUser(t, app)
+	run(t, app, "other account export", call{
+		method: http.MethodGet, tok: tokB, status: http.StatusOK, url: "/export.csv?month=all&category=" + food,
+		check: func(t testing.TB, _ *tests.TestApp, _ *http.Response, body string) {
+			if body != csvBOM+csvHeader+"\r\n" {
+				t.Errorf("another account's export = %q, want header only", body)
+			}
+		},
+	})
+}
+
+func TestImportSampleHandler(t *testing.T) {
+	app, _, tok := newSeededApp(t)
+	run(t, app, "sample", call{
+		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/import-sample.csv",
+		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
+			if got := res.Header.Get("Content-Type"); got != "text/csv; charset=utf-8" {
+				t.Errorf("Content-Type = %q", got)
+			}
+			if !strings.HasPrefix(body, csvBOM+csvHeader+"\r\n") || strings.Count(body, "\r\n") != 4 {
+				t.Errorf("sample = %q", body)
+			}
+		},
+	})
+}
+
+func TestDataPageAndNav(t *testing.T) {
+	app, _, tok := newSeededApp(t)
+	run(t, app, "data page", call{
+		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/data",
+		want: []string{
+			"<h1>Import / Export</h1>",
+			`href="/export.csv?month=all"`,
+			`href="/import-sample.csv"`,
+			`accept=".csv,text/csv"`,
+			`enctype="multipart/form-data"`,
+			`action="/import"`,
+			"date, amount, category, payment_method, note",
+			"never changes or deletes existing ones",
+			`href="/data" aria-current="page"`,
+		},
+		notWant: []string{"Confirm import"},
+	})
+	run(t, app, "more menu on the ledger", call{
+		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/ledger",
+		want: []string{`<a href="/data">Import / Export</a>`},
+	})
+}
+
+func TestImportPreviewWritesNothing(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	food := getSeededCategoryID(t, app, acc, "Food & Dining")
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: "exists"})
+	before := entryCount(t, app)
+
+	data := csvBOM + csvHeader + "\r\n" +
+		"2026-12-04,250.00,Food & Dining,upi,exists\r\n" + // duplicate
+		"2026-12-05,10,Nope Category,,\r\n" + // error
+		"2026-12-06,45.50,Transport,cash,<b>note</b>\r\n" // ok, with markup to check escaping
+	body, ct := uploadBody(t, nil, "file", "x.csv", []byte(data))
+	run(t, app, "preview", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct, status: http.StatusOK,
+		want: []string{
+			"New: 1", "Duplicates: 1", "Errors: 1",
+			">Duplicate<", ">Error<", ">New<",
+			"Rows with errors", "Line 3", "No active category has this name",
+			"₹45.50", "2026-12-06",
+			`name="include_duplicates"`, "Also import the rows marked as duplicates",
+			`action="/import/confirm"`, `name="csv_text"`, "Confirm import",
+			"Nothing has been saved yet",
+			"&lt;b&gt;note&lt;/b&gt;",
+		},
+		notWant: []string{"<b>note</b>", "import.row_error", "import.status", "import.count"},
+	})
+	if got := entryCount(t, app); got != before {
+		t.Fatalf("preview changed ledger_entries: %d -> %d", before, got)
+	}
+}
+
+func TestImportPreviewShowsFirst100Rows(t *testing.T) {
+	app, _, tok := newSeededApp(t)
+	var b strings.Builder
+	b.WriteString(csvHeader + "\n")
+	for i := 0; i < 150; i++ {
+		fmt.Fprintf(&b, "2026-12-04,%d,Other,,row%03d\n", i+1, i)
+	}
+	body, ct := uploadBody(t, nil, "file", "x.csv", []byte(b.String()))
+	run(t, app, "preview 150", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct, status: http.StatusOK,
+		want:    []string{"New: 150", "Showing the first 100 of 150 rows", "<td>row099</td>"},
+		notWant: []string{"<td>row100</td>"},
+	})
+}
+
+func TestImportFileLevelErrors(t *testing.T) {
+	app, _, tok := newSeededApp(t)
+	before := entryCount(t, app)
+
+	rows := func(n int) []byte {
+		var b strings.Builder
+		b.WriteString(csvHeader + "\n")
+		for i := 0; i < n; i++ {
+			fmt.Fprintf(&b, "2026-12-04,%d,Other,,\n", i+1)
+		}
+		return []byte(b.String())
+	}
+	over := []byte(csvHeader + "\n")
+	over = append(over, bytes.Repeat([]byte("a"), ledger.MaxCSVBytes+1-len(over))...)
+	cases := []struct {
+		name string
+		data []byte
+		file bool
+		want string
+	}{
+		{"1 MiB plus one byte", over, true, "That file is over 1 MB"},
+		{"far over the body cap", bytes.Repeat([]byte("a"), 2<<20), true, "That file is over 1 MB"},
+		{"2001 rows", rows(2001), true, "more than 2000 rows"},
+		{"missing column", []byte("date,category\n2026-12-04,Other\n"), true, "missing required columns: amount"},
+		{"empty file", nil, true, "empty or has no header row"},
+		{"not UTF-8", []byte("date,amount,category,note\n2026-12-04,10,Other,caf\xe9\n"), true, "not valid UTF-8"},
+		{"malformed CSV", []byte("date,amount,category\n2026-12-04,10,\"Oth\"er\n"), true, "problem near line 2"},
+		{"no file part", nil, false, "Choose a CSV file first."},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			field := ""
+			if tc.file {
+				field = "file"
+			}
+			body, ct := uploadBody(t, nil, field, "x.csv", tc.data)
+			run(t, app, tc.name, call{
+				method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct,
+				status:  http.StatusUnprocessableEntity,
+				want:    []string{tc.want, `role="alert"`, `action="/import"`},
+				notWant: []string{"import.file_error", "Confirm import"},
+			})
+		})
+	}
+	if got := entryCount(t, app); got != before {
+		t.Fatalf("file-level errors created rows: %d -> %d", before, got)
+	}
+}
+
+func TestImportConfirmCreatesRows(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	food := getSeededCategoryID(t, app, acc, "Food & Dining")
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: "exists"})
+	before := entryCount(t, app)
+
+	text := csvBOM + csvHeader + "\r\n" +
+		"2026-12-04,250.00,Food & Dining,upi,exists\r\n" +
+		"2026-11-05,10,Nope,,\r\n" +
+		"2026-11-06,45.50,Transport,cash,new one\r\n" +
+		"2026-12-07,5,Other,,later\r\n"
+
+	post := func(name string, fields map[string]string, want []string, notWant ...string) {
+		body, ct := uploadBody(t, fields, "", "", nil)
+		run(t, app, name, call{
+			method: http.MethodPost, url: "/import/confirm", tok: tok, body: body, ctype: ct,
+			status: http.StatusOK, want: want, notWant: notWant,
+		})
+	}
+	post("confirm without duplicates", map[string]string{"csv_text": text},
+		[]string{"Import finished", "Created: 2", "Skipped duplicates: 1", "Skipped rows with errors: 1",
+			`href="/ledger?month=2026-11"`, "View Nov 2026 in the Ledger", `href="/data"`, "skips rows that already exist"},
+		"import.result")
+	if got := entryCount(t, app); got != before+2 {
+		t.Fatalf("rows = %d, want %d", got, before+2)
+	}
+	// Second POST of the same form: duplicates are skipped again.
+	post("confirm again", map[string]string{"csv_text": text},
+		[]string{"Created: 0", "Skipped duplicates: 3"}, "View ")
+	if got := entryCount(t, app); got != before+2 {
+		t.Fatalf("second confirm created rows: %d", got)
+	}
+	// With the duplicates box ticked they are created.
+	post("confirm with duplicates", map[string]string{"csv_text": text, "include_duplicates": "1"},
+		[]string{"Created: 3", "Skipped duplicates: 0", "Skipped rows with errors: 1"})
+	if got := entryCount(t, app); got != before+5 {
+		t.Fatalf("rows = %d, want %d", got, before+5)
+	}
+	rec, err := app.FindFirstRecordByFilter("ledger_entries", "note = 'new one'")
+	if err != nil || rec.GetString("created_by") != user.Id || rec.GetString("account") != acc || rec.GetInt("amount_minor") != 4550 {
+		t.Fatalf("imported record = %v, err %v", rec, err)
+	}
+}
+
+func TestImportConfirmNothingToImport(t *testing.T) {
+	app, _, tok := newSeededApp(t)
+	data := csvHeader + "\n2026-12-04,10,Nope,,\n"
+	body, ct := uploadBody(t, nil, "file", "x.csv", []byte(data))
+	run(t, app, "all errors", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct, status: http.StatusOK,
+		want:    []string{"Nothing to import", "Errors: 1", "Choose another file"},
+		notWant: []string{"Confirm import", `name="csv_text"`},
+	})
+}
+
+func TestImportConfirmRevalidatesTamperedInput(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	_, _ = acc, user
+	accB, _ := createSecondAccountUser(t, app)
+	catCol, _ := app.FindCollectionByNameOrId("categories")
+	zeta := core.NewRecord(catCol)
+	zeta.Set("account", accB)
+	zeta.Set("name", "Zeta Only In B")
+	if err := app.Save(zeta); err != nil {
+		t.Fatal(err)
+	}
+	before := entryCount(t, app)
+
+	confirm := func(name, text string, status int, want ...string) {
+		body, ct := uploadBody(t, map[string]string{"csv_text": text, "include_duplicates": "1"}, "", "", nil)
+		run(t, app, name, call{method: http.MethodPost, url: "/import/confirm", tok: tok, body: body, ctype: ct, status: status, want: want})
+	}
+	confirm("unknown category", csvHeader+"\n2026-12-04,10,Hacked,,\n", http.StatusOK, "Created: 0", "Skipped rows with errors: 1")
+	confirm("another account's category", csvHeader+"\n2026-12-04,10,Zeta Only In B,,\n", http.StatusOK, "Created: 0", "Skipped rows with errors: 1")
+	confirm("bad amount and date", csvHeader+"\n31/02/2026,-5,Other,,\n2026-12-04,12.345,Other,,\n", http.StatusOK, "Created: 0", "Skipped rows with errors: 2")
+	confirm("oversized note", csvHeader+"\n2026-12-04,10,Other,,"+strings.Repeat("n", 501)+"\n", http.StatusOK, "Created: 0")
+	confirm("huge field", csvHeader+"\n2026-12-04,10,Other,,"+strings.Repeat("n", 2<<20)+"\n", http.StatusUnprocessableEntity, "That file is over 1 MB")
+	confirm("missing column", "date,category\n2026-12-04,Other\n", http.StatusUnprocessableEntity, "missing required columns: amount")
+	confirm("no csv_text", "", http.StatusUnprocessableEntity, "empty or has no header row")
+	if got := entryCount(t, app); got != before {
+		t.Fatalf("tampered confirms created rows: %d -> %d", before, got)
+	}
+}
+
+func TestImportDoesNotMatchOtherAccountCategories(t *testing.T) {
+	app, _, tok := newSeededApp(t)
+	accB, _ := createSecondAccountUser(t, app)
+	catCol, _ := app.FindCollectionByNameOrId("categories")
+	zeta := core.NewRecord(catCol)
+	zeta.Set("account", accB)
+	zeta.Set("name", "Zeta Only In B")
+	if err := app.Save(zeta); err != nil {
+		t.Fatal(err)
+	}
+	body, ct := uploadBody(t, nil, "file", "x.csv", []byte(csvHeader+"\n2026-12-04,10,Zeta Only In B,,\n"))
+	run(t, app, "preview", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct, status: http.StatusOK,
+		want: []string{"Errors: 1", "No active category has this name"},
+	})
+}
+
+func TestLedgerExportLinkCarriesFilter(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	food := getSeededCategoryID(t, app, acc, "Food & Dining")
+	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", Note: "dosai"})
+
+	wantLink := `href="/export.csv?category=` + food + `&amp;month=2026-12&amp;q=dos"`
+	q := url.Values{"month": {"2026-12"}, "category": {food}, "q": {"dos"}}.Encode()
+
+	run(t, app, "full page", call{
+		method: http.MethodGet, url: "/ledger?" + q, tok: tok, status: http.StatusOK,
+		want: []string{wantLink, "Export CSV"},
+	})
+	// htmx filter change swaps #ledger-results; the link inside must follow the new filter.
+	(&tests.ApiScenario{
+		Name: "htmx swap", Method: http.MethodGet, URL: "/ledger?" + q,
+		Headers: map[string]string{
+			"Cookie": cookieFor(tok), "HX-Request": "true", "HX-Target": "ledger-results",
+		},
+		ExpectedStatus:        http.StatusOK,
+		ExpectedContent:       []string{wantLink, "Export CSV", `id="ledger-total"`},
+		NotExpectedContent:    []string{"<html", "month=2026-11"},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+	}).Test(t)
+
+	// With no filter the link carries the current month only.
+	cur := time.Now().In(ist(t)).Format("2006-01")
+	run(t, app, "default filter", call{
+		method: http.MethodGet, url: "/ledger", tok: tok, status: http.StatusOK,
+		want: []string{`href="/export.csv?month=` + cur + `"`},
+	})
+}
+
+func cookieFor(tok string) string { return "oorangadi_session=" + tok }
+
+func TestNewTemplatesAreStaticAndKeysExist(t *testing.T) {
+	banned := regexp.MustCompile(`(?i)hx-on|\son[a-z]+\s*=|<script|style\s*=|javascript:`)
+	for _, name := range []string{
+		"templates/pages/data.html",
+		"templates/partials/import_preview.html",
+		"templates/partials/import_result.html",
+	} {
+		raw, err := fs.ReadFile(web.Templates, name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if m := banned.FindString(string(raw)); m != "" {
+			t.Errorf("%s contains %q (no inline scripts, styles or handlers allowed)", name, m)
+		}
+	}
+}
+
+// Keys written in data.go (reason and status mappings) must exist in en.json.
+func TestDataHandlerKeysExistInEn(t *testing.T) {
+	src, err := os.ReadFile("data.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile("../i18n/messages/en.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var en map[string]string
+	if err := json.Unmarshal(raw, &en); err != nil {
+		t.Fatal(err)
+	}
+	keys := regexp.MustCompile(`"((?:import|data|ledger)\.[a-z_.]*[a-z_])"`).FindAllStringSubmatch(string(src), -1)
+	if len(keys) < 15 {
+		t.Fatalf("found only %d keys in data.go", len(keys))
+	}
+	for _, k := range keys {
+		if _, ok := en[k[1]]; !ok {
+			t.Errorf("key %q used in data.go is missing from en.json", k[1])
+		}
+	}
+	// Dynamic keys built from a status or field name.
+	for _, k := range []string{"import.status.ok", "import.status.duplicate", "import.status.error",
+		"import.field.date", "import.field.amount", "import.field.category", "import.field.payment_method", "import.field.note"} {
+		if _, ok := en[k]; !ok {
+			t.Errorf("key %q missing from en.json", k)
+		}
+	}
+}
+
+func TestImportPreviewExplainsEveryRowReason(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	catCol, _ := app.FindCollectionByNameOrId("categories")
+	arch := core.NewRecord(catCol)
+	arch.Set("account", user.GetString("account"))
+	arch.Set("name", "Old Archived")
+	arch.Set("archived", true)
+	if err := app.Save(arch); err != nil {
+		t.Fatal(err)
+	}
+	data := csvHeader + "\n" +
+		",10,Other,,\n" + // date missing
+		"31/02/2026,10,Other,,\n" + // date invalid
+		"2026-12-04,abc,Other,,\n" + // amount invalid char
+		"2026-12-04,0,Other,,\n" + // amount zero
+		"2026-12-04,10,,,\n" + // category missing
+		"2026-12-04,10,Nope,,\n" + // category unknown
+		"2026-12-04,10,Old Archived,,\n" + // category archived
+		"2026-12-04,10,Other,paypal,\n" + // payment method
+		"2026-12-04,10,Other,," + strings.Repeat("n", 501) + "\n" // note
+	body, ct := uploadBody(t, nil, "file", "x.csv", []byte(data))
+	run(t, app, "reasons", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct, status: http.StatusOK,
+		want: []string{
+			"Errors: 9", "The date is missing.", "The date is not valid.", "Enter digits only",
+			"Amount must be greater than zero.", "The category is missing.", "No active category has this name.",
+			"This category is archived.", "The payment method must be blank", "The note is longer than 500 characters.",
+		},
+		notWant: []string{"import.row_error", "import.field", "error.amount"},
+	})
+}

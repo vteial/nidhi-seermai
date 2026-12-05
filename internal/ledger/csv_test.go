@@ -1,0 +1,709 @@
+package ledger_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/csv"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/core"
+
+	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/oorangadi/internal/money"
+)
+
+const bom = "\xEF\xBB\xBF"
+
+func csvFixedNow() time.Time {
+	return time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)
+}
+
+func mustCreate(t *testing.T, f fixture, account, user string, in ledger.Input) ledger.Entry {
+	t.Helper()
+	e, err := f.svc.Create(context.Background(), account, user, in)
+	if err != nil {
+		t.Fatalf("Create(%+v) failed: %v", in, err)
+	}
+	return e
+}
+
+func exportString(t *testing.T, f fixture, account string, flt ledger.ExportFilter) (string, int) {
+	t.Helper()
+	var buf bytes.Buffer
+	n, err := f.svc.ExportCSV(context.Background(), account, flt, &buf)
+	if err != nil {
+		t.Fatalf("ExportCSV failed: %v", err)
+	}
+	return buf.String(), n
+}
+
+// parseExport strips the BOM and parses the CSV, returning the data rows.
+func parseExport(t *testing.T, s string) [][]string {
+	t.Helper()
+	if !strings.HasPrefix(s, bom) {
+		t.Fatalf("export does not start with a BOM: %q", s[:min(10, len(s))])
+	}
+	recs, err := csv.NewReader(strings.NewReader(strings.TrimPrefix(s, bom))).ReadAll()
+	if err != nil {
+		t.Fatalf("parse export: %v", err)
+	}
+	if len(recs) == 0 || strings.Join(recs[0], ",") != "date,amount,category,payment_method,note" {
+		t.Fatalf("unexpected header: %v", recs)
+	}
+	return recs[1:]
+}
+
+func countEntries(t *testing.T, app core.App) int {
+	t.Helper()
+	n, err := app.CountRecords("ledger_entries")
+	if err != nil {
+		t.Fatalf("CountRecords: %v", err)
+	}
+	return int(n)
+}
+
+// newEmptyAccount creates a second personal account with the same active
+// category names as the seeded one, plus a user.
+func newEmptyAccount(t *testing.T, f fixture, names ...string) (accountID, userID string) {
+	t.Helper()
+	accCol, _ := f.app.FindCollectionByNameOrId("accounts")
+	acc := core.NewRecord(accCol)
+	acc.Set("name", "Round Trip Account")
+	acc.Set("type", "personal")
+	if err := f.app.Save(acc); err != nil {
+		t.Fatalf("save account: %v", err)
+	}
+	usrCol, _ := f.app.FindCollectionByNameOrId("users")
+	usr := core.NewRecord(usrCol)
+	usr.SetEmail("roundtrip@example.invalid")
+	usr.SetPassword("round-trip-pass")
+	usr.SetVerified(true)
+	usr.Set("account", acc.Id)
+	if err := f.app.Save(usr); err != nil {
+		t.Fatalf("save user: %v", err)
+	}
+	catCol, _ := f.app.FindCollectionByNameOrId("categories")
+	for _, n := range names {
+		c := core.NewRecord(catCol)
+		c.Set("account", acc.Id)
+		c.Set("name", n)
+		c.Set("archived", false)
+		if err := f.app.Save(c); err != nil {
+			t.Fatalf("save category %q: %v", n, err)
+		}
+	}
+	return acc.Id, usr.Id
+}
+
+func listAll(t *testing.T, f fixture, account string, flt ledger.ListFilter) ([]ledger.Entry, int64) {
+	t.Helper()
+	var all []ledger.Entry
+	cursor := ""
+	var total int64
+	for {
+		res, err := f.svc.List(context.Background(), account, flt, cursor, 100)
+		if err != nil {
+			t.Fatalf("List failed: %v", err)
+		}
+		total = res.TotalMinor
+		all = append(all, res.Entries...)
+		if res.NextCursor == "" {
+			return all, total
+		}
+		cursor = res.NextCursor
+	}
+}
+
+func seedMixed(t *testing.T, f fixture) {
+	t.Helper()
+	seedRows := []ledger.Input{
+		{Amount: "250", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: "dosai, coffee"},
+		{Amount: "1250.50", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "", Note: `he said "hi"`},
+		{Amount: "99", CategoryID: f.otherCatA, OccurredOn: "2026-12-04", PaymentMethod: "cash", Note: "line1\nline2"},
+		{Amount: "10", CategoryID: f.otherCatA, OccurredOn: "2026-12-05", PaymentMethod: "card", Note: "பால் 🥛"},
+		{Amount: "75", CategoryID: f.foodCatA, OccurredOn: "2026-11-30", PaymentMethod: "other", Note: "=1+1"},
+		{Amount: "76", CategoryID: f.foodCatA, OccurredOn: "2026-11-30", Note: "+91 98"},
+		{Amount: "77", CategoryID: f.foodCatA, OccurredOn: "2026-11-30", Note: "-x"},
+		{Amount: "78", CategoryID: f.foodCatA, OccurredOn: "2026-11-29", Note: "@home"},
+		{Amount: "79", CategoryID: f.foodCatA, OccurredOn: "2026-11-29", Note: "'quoted start"},
+		{Amount: "80", CategoryID: f.foodCatA, OccurredOn: "2026-11-29", Note: "'=sneaky"},
+		{Amount: "81", CategoryID: f.foodCatA, OccurredOn: "2026-11-29"},
+		{Amount: "81", CategoryID: f.foodCatA, OccurredOn: "2026-11-29"},
+	}
+	for _, in := range seedRows {
+		mustCreate(t, f, f.accountA, f.userA, in)
+	}
+}
+
+func TestExportMatchesListForSameFilter(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	seedMixed(t, f)
+	// Rows in another account and a soft-deleted row must never appear.
+	mustCreate(t, f, f.accountB, f.userB, ledger.Input{Amount: "5", CategoryID: f.catB, OccurredOn: "2026-12-04", Note: "B only"})
+	del := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "5", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "deleted"})
+	if _, err := f.svc.SoftDelete(context.Background(), f.accountA, del.ID); err != nil {
+		t.Fatalf("SoftDelete: %v", err)
+	}
+
+	cases := []struct {
+		name   string
+		list   ledger.ListFilter
+		export ledger.ExportFilter
+	}{
+		{"month", ledger.ListFilter{Month: "2026-12"}, ledger.ExportFilter{Month: "2026-12"}},
+		{"month and category", ledger.ListFilter{Month: "2026-12", CategoryID: f.otherCatA}, ledger.ExportFilter{Month: "2026-12", CategoryID: f.otherCatA}},
+		{"month and query", ledger.ListFilter{Month: "2026-11", Query: "QUOTED"}, ledger.ExportFilter{Month: "2026-11", Query: "QUOTED"}},
+		{"query with LIKE wildcard", ledger.ListFilter{Month: "2026-12", Query: "%"}, ledger.ExportFilter{Month: "2026-12", Query: "%"}},
+		{"empty month is all", ledger.ListFilter{Month: "2026-11"}, ledger.ExportFilter{Month: "2026-11"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entries, _ := listAll(t, f, f.accountA, tc.list)
+			out, n := exportString(t, f, f.accountA, tc.export)
+			rows := parseExport(t, out)
+			if n != len(entries) || len(rows) != len(entries) {
+				t.Fatalf("export count = %d (rows %d), list entries = %d", n, len(rows), len(entries))
+			}
+			for i, e := range entries {
+				want := []string{e.OccurredOn, money.FormValue(e.AmountMinor), e.CategoryName, e.PaymentMethod, e.Note}
+				got := rows[i]
+				// Undo the formula prefix for comparison.
+				if rest := strings.TrimLeft(got[4], "'"); strings.HasPrefix(got[4], "'") && rest != "" && strings.ContainsRune("=+-@", rune(rest[0])) {
+					got[4] = got[4][1:]
+				}
+				if strings.Join(got, "|") != strings.Join(want, "|") {
+					t.Errorf("row %d = %q, want %q", i, got, want)
+				}
+			}
+		})
+	}
+
+	// "all" and "" export every active row of the account, nothing from B.
+	all, nAll := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	blank, nBlank := exportString(t, f, f.accountA, ledger.ExportFilter{})
+	if all != blank || nAll != nBlank || nAll != 12 {
+		t.Fatalf("all export rows = %d / blank = %d, want 12 and identical", nAll, nBlank)
+	}
+	if strings.Contains(all, "B only") || strings.Contains(all, "deleted") {
+		t.Fatalf("export leaked another account or a soft-deleted row:\n%s", all)
+	}
+
+	// Ledger total and export rows agree for the filtered month.
+	entries, total := listAll(t, f, f.accountA, ledger.ListFilter{Month: "2026-11"})
+	var sum int64
+	for _, e := range entries {
+		sum += e.AmountMinor
+	}
+	if sum != total {
+		t.Fatalf("sum of listed entries %d != ledger total %d", sum, total)
+	}
+
+	if _, err := f.svc.ExportCSV(context.Background(), f.accountA, ledger.ExportFilter{Month: "2026-13"}, &bytes.Buffer{}); !errors.Is(err, ledger.ErrMonthInvalid) {
+		t.Fatalf("invalid month err = %v, want ErrMonthInvalid", err)
+	}
+}
+
+func TestExportEmptyHasBOMAndHeader(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	out, n := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	if n != 0 || out != bom+"date,amount,category,payment_method,note\r\n" {
+		t.Fatalf("empty export = %q (n=%d)", out, n)
+	}
+}
+
+func TestExportFormatQuotingAndText(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "1250", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: `a, "b"` + "\nc"})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "5", CategoryID: f.otherCatA, OccurredOn: "2026-12-03", Note: "பால் 🥛 ரூ"})
+	out, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+
+	want := bom + "date,amount,category,payment_method,note\r\n" +
+		"2026-12-04,1250.00,Food & Dining,upi,\"a, \"\"b\"\"\r\nc\"\r\n" +
+		"2026-12-03,5.00,Other,,பால் 🥛 ரூ\r\n"
+	if out != want {
+		t.Fatalf("export =\n%q\nwant\n%q", out, want)
+	}
+	if strings.Count(out, "\n") != strings.Count(out, "\r\n") {
+		t.Fatalf("bare LF in export: %q", out)
+	}
+}
+
+func TestExportFormulaPrefixAndImportReversal(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	notes := []string{"=1+1", "+91 98", "-x", "@home", "'hello", "'=x", "plain", "a=b"}
+	for _, n := range notes {
+		mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "10", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: n})
+	}
+	out, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	rows := parseExport(t, out)
+	got := map[string]string{} // original note -> exported cell
+	for _, r := range rows {
+		got[strings.TrimLeft(r[4], "'")] = r[4]
+		if r[1] != "10.00" {
+			t.Errorf("amount %q was altered", r[1])
+		}
+	}
+	wantCells := map[string]string{
+		"=1+1": "'=1+1", "+91 98": "'+91 98", "-x": "'-x", "@home": "'@home",
+		"hello": "'hello", "=x": "''=x", "plain": "plain", "a=b": "a=b",
+	}
+	for k, v := range wantCells {
+		if got[k] != v {
+			t.Errorf("exported cell for %q = %q, want %q", k, got[k], v)
+		}
+	}
+
+	// A category name that looks like a formula is prefixed on export too.
+	accB, userB := newEmptyAccount(t, f, "=Evil", "Food & Dining")
+	// Import into the empty account restores the exact notes.
+	res, err := f.svc.ImportCSV(context.Background(), accB, userB, strings.NewReader(out), true)
+	if err != nil || res.Created != len(notes) {
+		t.Fatalf("ImportCSV = %+v, %v", res, err)
+	}
+	entries, _ := listAll(t, f, accB, ledger.ListFilter{Month: "2026-12"})
+	have := map[string]bool{}
+	for _, e := range entries {
+		have[e.Note] = true
+	}
+	for _, n := range notes {
+		if !have[n] {
+			t.Errorf("note %q not restored; have %v", n, have)
+		}
+	}
+	// A category literally named =Evil exports prefixed and imports back.
+	cat, _ := f.app.FindFirstRecordByFilter("categories", "account = {:a} && name = '=Evil'", dbx.Params{"a": accB})
+	mustCreate(t, f, accB, userB, ledger.Input{Amount: "3", CategoryID: cat.Id, OccurredOn: "2026-12-06"})
+	out2, _ := exportString(t, f, accB, ledger.ExportFilter{Month: "2026-12"})
+	if !strings.Contains(out2, "'=Evil") {
+		t.Fatalf("category not prefixed: %q", out2)
+	}
+	pv, err := f.svc.PreviewCSV(context.Background(), accB, strings.NewReader(out2))
+	if err != nil {
+		t.Fatalf("preview: %v", err)
+	}
+	for _, r := range pv.Rows {
+		if r.Status == ledger.StatusError {
+			t.Fatalf("row %d error after prefix reversal: %+v", r.Line, r.Errors)
+		}
+	}
+}
+
+func TestRoundTripExportImportExport(t *testing.T) {
+	f := newFixture(t, nil) // real clock so created timestamps are distinct per row
+	seedMixed(t, f)
+	for i := 0; i < 40; i++ {
+		mustCreate(t, f, f.accountA, f.userA, ledger.Input{
+			Amount: fmt.Sprintf("%d.%02d", 100+i, i), CategoryID: f.foodCatA,
+			OccurredOn: fmt.Sprintf("2026-10-%02d", 1+i%5), PaymentMethod: []string{"", "cash", "upi"}[i%3],
+			Note: fmt.Sprintf("invented %d", i),
+		})
+	}
+	first, n1 := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+
+	accB, userB := newEmptyAccount(t, f, "Food & Dining", "Other")
+	res, err := f.svc.ImportCSV(context.Background(), accB, userB, strings.NewReader(first), true)
+	if err != nil {
+		t.Fatalf("ImportCSV: %v", err)
+	}
+	if res.Created != n1 || res.SkippedError != 0 || res.SkippedDuplicate != 0 {
+		t.Fatalf("ImportCSV result = %+v, want %d created", res, n1)
+	}
+	second, n2 := exportString(t, f, accB, ledger.ExportFilter{Month: "all"})
+	if n1 != n2 {
+		t.Fatalf("row counts differ: %d vs %d", n1, n2)
+	}
+	if first != second {
+		t.Fatalf("round trip differs.\nfirst:\n%s\nsecond:\n%s", first, second)
+	}
+	if res.EarliestMonth != "2026-10" {
+		t.Errorf("EarliestMonth = %q, want 2026-10", res.EarliestMonth)
+	}
+	// Imported rows are normal manual entries owned by the importing user.
+	rec, err := f.app.FindFirstRecordByFilter("ledger_entries", "account = {:a}", dbx.Params{"a": accB})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.GetString("source") != "manual" || rec.GetString("direction") != "out" || rec.GetString("currency") != "INR" ||
+		rec.GetString("created_by") != userB || rec.GetString("ai_source_text") != "" || rec.GetString("receipt") != "" {
+		t.Errorf("unexpected imported record fields: %v", rec.PublicExport())
+	}
+}
+
+func TestExportStreamsAcrossBatches(t *testing.T) {
+	f := newFixture(t, nil)
+	const total = 1200
+	col, _ := f.app.FindCollectionByNameOrId("ledger_entries")
+	err := f.app.RunInTransaction(func(tx core.App) error {
+		for i := 0; i < total; i++ {
+			rec := core.NewRecord(col)
+			rec.Set("account", f.accountA)
+			rec.Set("direction", "out")
+			rec.Set("amount_minor", 100+i)
+			rec.Set("currency", "INR")
+			rec.Set("category", f.foodCatA)
+			rec.Set("occurred_on", fmt.Sprintf("2026-%02d-%02d 00:00:00.000Z", 1+i%12, 1+i%28))
+			rec.Set("note", fmt.Sprintf("row %d", i))
+			rec.Set("source", "manual")
+			rec.Set("created_by", f.userA)
+			if err := tx.Save(rec); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("seed rows: %v", err)
+	}
+	out, n := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	rows := parseExport(t, out)
+	if n != total || len(rows) != total {
+		t.Fatalf("export n=%d rows=%d, want %d", n, len(rows), total)
+	}
+	seen := map[string]bool{}
+	for _, r := range rows {
+		if seen[r[4]] {
+			t.Fatalf("duplicate row across batches: %q", r[4])
+		}
+		seen[r[4]] = true
+	}
+	// Order is strictly the ledger order: date descending.
+	for i := 1; i < len(rows); i++ {
+		if rows[i][0] > rows[i-1][0] {
+			t.Fatalf("rows %d and %d out of order: %s then %s", i-1, i, rows[i-1][0], rows[i][0])
+		}
+	}
+}
+
+func previewOf(t *testing.T, f fixture, account, body string) ledger.ImportPreview {
+	t.Helper()
+	pv, err := f.svc.PreviewCSV(context.Background(), account, strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("PreviewCSV: %v", err)
+	}
+	return pv
+}
+
+func TestPreviewClassifiesRows(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "250", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: "exists"})
+	// Soft-deleted rows are not duplicates.
+	gone := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "260", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "was deleted"})
+	if _, err := f.svc.SoftDelete(context.Background(), f.accountA, gone.ID); err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", 501)
+	body := "date,amount,category,payment_method,note\n" +
+		"2026-12-04,250.00,Food & Dining,upi,exists\n" + // 2 duplicate of DB
+		"2026-12-05,10,food & dining,,fresh\n" + // 3 ok (case-insensitive category)
+		"2026-12-05,10,Food & Dining,,fresh\n" + // 4 duplicate in file
+		"\n" + // blank line skipped
+		"2026-12-06,10,Nope,,\n" + // 6 unknown category
+		"2026-12-06,10,Archived Cat,,\n" + // 7 archived category
+		"4/12/2026,10,Other,cash,day-first slash\n" + // 8 ok
+		"4-12-2026,10,Other,CARD,day-first dash\n" + // 9 ok
+		"4.12.2026,10,Other,upi,day-first dot\n" + // 10 ok
+		"04/12/26,10,Other,,two-digit year\n" + // 11 error
+		"2026-13-01,10,Other,,bad month\n" + // 12 error
+		"2026-02-30,10,Other,,impossible\n" + // 13 error
+		"31/2/2026,10,Other,,impossible day-first\n" + // 14 error
+		"12/31/2026,10,Other,,month-first\n" + // 15 error
+		",10,Other,,blank date\n" + // 16 error
+		"2026-12-07,0,Other,,\n" + // 17 zero
+		"2026-12-07,-5,Other,,\n" + // 18 negative
+		"2026-12-07,12.345,Other,,\n" + // 19 too precise
+		"2026-12-07,Rs 250,Other,,rs\n" + // 20 ok
+		"2026-12-07,1.2k,Other,,k\n" + // 21 ok
+		"2026-12-07,1,250,Other,,bad\n" + // 22 error? extra cell shifts columns
+		"2026-12-07,10,Other,paypal,\n" + // 23 bad payment
+		"2026-12-07,10,Other,," + long + "\n" + // 24 note too long
+		"2026-12-04,260.00,Food & Dining,,was deleted\n" // 25 ok (deleted row is not a duplicate)
+	pv := previewOf(t, f, f.accountA, body)
+
+	status := map[int]ledger.RowStatus{}
+	for _, r := range pv.Rows {
+		status[r.Line] = r.Status
+	}
+	want := map[int]ledger.RowStatus{
+		2: ledger.StatusDuplicate, 3: ledger.StatusOK, 4: ledger.StatusDuplicate,
+		6: ledger.StatusError, 7: ledger.StatusError,
+		8: ledger.StatusOK, 9: ledger.StatusOK, 10: ledger.StatusOK,
+		11: ledger.StatusError, 12: ledger.StatusError, 13: ledger.StatusError, 14: ledger.StatusError,
+		15: ledger.StatusError, 16: ledger.StatusError, 17: ledger.StatusError, 18: ledger.StatusError,
+		19: ledger.StatusError, 20: ledger.StatusOK, 21: ledger.StatusOK,
+		23: ledger.StatusError, 24: ledger.StatusError, 25: ledger.StatusOK,
+	}
+	for line, st := range want {
+		if status[line] != st {
+			t.Errorf("line %d status = %q, want %q", line, status[line], st)
+		}
+	}
+	if pv.OK+pv.Errors+pv.Duplicates != len(pv.Rows) || len(pv.Ready) != pv.OK {
+		t.Fatalf("counts inconsistent: %+v", pv)
+	}
+	// Specific reasons.
+	reason := func(line int, field string) (ledger.RowError, bool) {
+		for _, r := range pv.Rows {
+			if r.Line == line {
+				for _, e := range r.Errors {
+					if e.Field == field {
+						return e, true
+					}
+				}
+			}
+		}
+		return ledger.RowError{}, false
+	}
+	checks := []struct {
+		line   int
+		field  string
+		reason ledger.Reason
+		money  money.Reason
+	}{
+		{6, "category", ledger.ReasonCategoryInvalid, ""},
+		{7, "category", ledger.ReasonCategoryArchived, ""},
+		{11, "date", ledger.ReasonDateInvalid, ""},
+		{12, "date", ledger.ReasonDateInvalid, ""},
+		{16, "date", ledger.ReasonDateRequired, ""},
+		{17, "amount", ledger.ReasonInvalidAmount, money.ReasonZero},
+		{18, "amount", ledger.ReasonInvalidAmount, money.ReasonNegative},
+		{19, "amount", ledger.ReasonInvalidAmount, money.ReasonTooPrecise},
+		{23, "payment_method", ledger.ReasonPaymentMethodInvalid, ""},
+		{24, "note", ledger.ReasonNoteTooLong, ""},
+	}
+	for _, c := range checks {
+		e, ok := reason(c.line, c.field)
+		if !ok || e.Reason != c.reason || e.MoneyReason != c.money {
+			t.Errorf("line %d %s error = %+v (found %v), want %s/%s", c.line, c.field, e, ok, c.reason, c.money)
+		}
+	}
+	// Parsed values for accepted forms.
+	for _, r := range pv.Rows {
+		switch r.Line {
+		case 8, 9, 10:
+			if r.Date != "2026-12-04" || r.AmountMinor != 1000 || r.CategoryName != "Other" {
+				t.Errorf("line %d parsed wrong: %+v", r.Line, r)
+			}
+		case 20:
+			if r.AmountMinor != 25000 {
+				t.Errorf("Rs 250 = %d", r.AmountMinor)
+			}
+		case 21:
+			if r.AmountMinor != 120000 {
+				t.Errorf("1.2k = %d", r.AmountMinor)
+			}
+		}
+	}
+	for _, r := range pv.Rows {
+		if r.Line == 9 && r.PaymentMethod != "card" {
+			t.Errorf("CARD should normalise to card, got %q", r.PaymentMethod)
+		}
+	}
+}
+
+func TestPreviewHeaderVariants(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	t.Run("reordered mixed case extra columns and BOM", func(t *testing.T) {
+		body := bom + "Note,CATEGORY,Extra, Amount ,DATE\r\nhi,Other,zzz,10,2026-12-04\r\n"
+		pv := previewOf(t, f, f.accountA, body)
+		if pv.OK != 1 || pv.Rows[0].Note != "hi" || pv.Rows[0].CategoryName != "Other" || pv.Rows[0].AmountMinor != 1000 {
+			t.Fatalf("unexpected preview: %+v", pv)
+		}
+	})
+	t.Run("optional columns may be absent", func(t *testing.T) {
+		pv := previewOf(t, f, f.accountA, "date,amount,category\n2026-12-04,10,Other\n")
+		if pv.OK != 1 {
+			t.Fatalf("unexpected preview: %+v", pv)
+		}
+	})
+	t.Run("header only", func(t *testing.T) {
+		pv := previewOf(t, f, f.accountA, "date,amount,category\n")
+		if len(pv.Rows) != 0 {
+			t.Fatalf("unexpected rows: %+v", pv)
+		}
+	})
+	fileErrs := []struct {
+		name   string
+		body   string
+		reason ledger.Reason
+		detail string
+	}{
+		{"missing amount column", "date,category\n2026-12-04,Other\n", ledger.ReasonCSVMissingColumn, "amount"},
+		{"missing two columns", "note\nx\n", ledger.ReasonCSVMissingColumn, "date, amount, category"},
+		{"empty file", "", ledger.ReasonCSVEmpty, ""},
+		{"only blank lines", "\r\n\r\n,,\n", ledger.ReasonCSVEmpty, ""},
+		{"only BOM", bom, ledger.ReasonCSVEmpty, ""},
+		{"non UTF-8", "date,amount,category,note\n2026-12-04,10,Other,caf\xe9\n", ledger.ReasonCSVEncoding, ""},
+		{"malformed quote", "date,amount,category\n2026-12-04,10,\"Oth\"er\n", ledger.ReasonCSVMalformed, "2"},
+	}
+	for _, tc := range fileErrs {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := f.svc.PreviewCSV(context.Background(), f.accountA, strings.NewReader(tc.body))
+			var le *ledger.Error
+			if !errors.As(err, &le) || le.Reason != tc.reason || le.Detail != tc.detail {
+				t.Fatalf("err = %v, want reason %s detail %q", err, tc.reason, tc.detail)
+			}
+		})
+	}
+}
+
+func TestCSVLimits(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	head := "date,amount,category,payment_method,note\n"
+
+	t.Run("exactly 1 MiB is accepted, one byte more is not", func(t *testing.T) {
+		row := "2026-12-04,10,Other,,"
+		pad := ledger.MaxCSVBytes - len(head) - len(row) - 1
+		// Spread the padding over notes of 500 runes so rows stay valid (they are
+		// errors if too long, which is fine: only size matters here).
+		body := head + row + strings.Repeat("a", pad) + "\n"
+		if len(body) != ledger.MaxCSVBytes {
+			t.Fatalf("body length = %d", len(body))
+		}
+		if _, err := f.svc.PreviewCSV(context.Background(), f.accountA, strings.NewReader(body)); err != nil {
+			t.Fatalf("1 MiB file rejected: %v", err)
+		}
+		_, err := f.svc.PreviewCSV(context.Background(), f.accountA, strings.NewReader(body+"x"))
+		if !errors.Is(err, &ledger.Error{Reason: ledger.ReasonCSVTooLarge}) {
+			t.Fatalf("1 MiB + 1 err = %v, want too large", err)
+		}
+	})
+	t.Run("2000 rows ok, 2001 rejected", func(t *testing.T) {
+		build := func(n int) string {
+			var b strings.Builder
+			b.WriteString(head)
+			for i := 0; i < n; i++ {
+				fmt.Fprintf(&b, "2026-12-04,%d,Other,,n%d\n", i+1, i)
+			}
+			return b.String()
+		}
+		pv := previewOf(t, f, f.accountA, build(2000))
+		if pv.OK != 2000 {
+			t.Fatalf("OK = %d", pv.OK)
+		}
+		_, err := f.svc.PreviewCSV(context.Background(), f.accountA, strings.NewReader(build(2001)))
+		if !errors.Is(err, &ledger.Error{Reason: ledger.ReasonCSVTooManyRows}) {
+			t.Fatalf("2001 rows err = %v", err)
+		}
+		before := countEntries(t, f.app)
+		_, err = f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(build(2001)), false)
+		if !errors.Is(err, &ledger.Error{Reason: ledger.ReasonCSVTooManyRows}) || countEntries(t, f.app) != before {
+			t.Fatalf("import of 2001 rows: err=%v", err)
+		}
+	})
+}
+
+func TestPreviewWritesNothingAndImportScopedToAccount(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	body := "date,amount,category,payment_method,note\n" +
+		"2026-12-04,10,Food & Dining,,one\n" +
+		"2026-12-04,20,Account B Food,,belongs to B\n" + // another account's category
+		"2026-12-04,30,Archived Cat,,arch\n"
+	before := countEntries(t, f.app)
+	pv := previewOf(t, f, f.accountA, body)
+	if countEntries(t, f.app) != before {
+		t.Fatalf("preview wrote rows")
+	}
+	if pv.OK != 1 || pv.Errors != 2 {
+		t.Fatalf("preview = %+v, want 1 ok 2 errors (B's category must not match)", pv)
+	}
+	res, err := f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(body), false)
+	if err != nil || res.Created != 1 || res.SkippedError != 2 || res.SkippedDuplicate != 0 {
+		t.Fatalf("ImportCSV = %+v, %v", res, err)
+	}
+	if n, _ := f.svc.Months(context.Background(), f.accountB); len(n) != 1 { // only the current month
+		t.Fatalf("account B months = %v", n)
+	}
+	var cnt int
+	_ = f.app.DB().NewQuery("SELECT COUNT(*) FROM ledger_entries WHERE account = {:a}").Bind(dbx.Params{"a": f.accountB}).Row(&cnt)
+	if cnt != 0 {
+		t.Fatalf("account B has %d rows after importing into A", cnt)
+	}
+}
+
+func TestImportDuplicates(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "250", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: "exists"})
+	body := "date,amount,category,payment_method,note\n" +
+		"2026-12-04,250.00,Food & Dining,upi,exists\n" +
+		"2026-12-05,10,Other,,new\n" +
+		"2026-12-05,10,Other,,new\n"
+	pv := previewOf(t, f, f.accountA, body)
+	if pv.OK != 1 || pv.Duplicates != 2 || pv.Errors != 0 {
+		t.Fatalf("preview = %+v", pv)
+	}
+	res, err := f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(body), false)
+	if err != nil || res.Created != 1 || res.SkippedDuplicate != 2 {
+		t.Fatalf("exclude duplicates: %+v, %v", res, err)
+	}
+	// The same file again: everything is now a duplicate and is skipped.
+	res, err = f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(body), false)
+	if err != nil || res.Created != 0 || res.SkippedDuplicate != 3 || res.EarliestMonth != "" {
+		t.Fatalf("second import: %+v, %v", res, err)
+	}
+	before := countEntries(t, f.app)
+	res, err = f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(body), true)
+	if err != nil || res.Created != 3 || res.SkippedDuplicate != 0 || countEntries(t, f.app) != before+3 {
+		t.Fatalf("include duplicates: %+v, %v", res, err)
+	}
+}
+
+func TestImportIsAllOrNothing(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	calls := 0
+	f.app.OnRecordCreateExecute("ledger_entries").BindFunc(func(e *core.RecordEvent) error {
+		calls++
+		if calls == 3 {
+			return errors.New("forced failure")
+		}
+		return e.Next()
+	})
+	body := "date,amount,category\n2026-12-04,1,Other\n2026-12-04,2,Other\n2026-12-04,3,Other\n2026-12-04,4,Other\n"
+	before := countEntries(t, f.app)
+	res, err := f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(body), false)
+	if err == nil {
+		t.Fatalf("expected failure, got %+v", res)
+	}
+	if res != (ledger.ImportResult{}) {
+		t.Errorf("result on failure = %+v, want zero", res)
+	}
+	if after := countEntries(t, f.app); after != before {
+		t.Fatalf("rows after failed import = %d, want %d (rollback)", after, before)
+	}
+}
+
+func TestSampleCSVMatchesFormat(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	var buf bytes.Buffer
+	if err := ledger.WriteSampleCSV(&buf); err != nil {
+		t.Fatal(err)
+	}
+	s := buf.String()
+	if !strings.HasPrefix(s, bom+"date,amount,category,payment_method,note\r\n") {
+		t.Fatalf("sample = %q", s)
+	}
+	pv := previewOf(t, f, f.accountA, s)
+	if len(pv.Rows) != 3 || pv.OK != 3 {
+		t.Fatalf("sample preview = %+v, want 3 ok rows", pv)
+	}
+}
+
+func TestImportContextCancelled(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	body := "date,amount,category\n2026-12-04,1,Other\n"
+	if _, err := f.svc.PreviewCSV(ctx, f.accountA, strings.NewReader(body)); err == nil {
+		t.Error("PreviewCSV ignored cancelled context")
+	}
+	if _, err := f.svc.ImportCSV(ctx, f.accountA, f.userA, strings.NewReader(body), false); err == nil {
+		t.Error("ImportCSV ignored cancelled context")
+	}
+	if _, err := f.svc.ExportCSV(ctx, f.accountA, ledger.ExportFilter{}, &bytes.Buffer{}); err == nil {
+		t.Error("ExportCSV ignored cancelled context")
+	}
+}
