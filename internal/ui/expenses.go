@@ -29,6 +29,13 @@ type expenseFormData struct {
 	Errors     expenseFormErrors
 	HasErrors  bool
 	Categories []ledger.Category
+
+	// Focus names the one element with autofocus ("" for none); Check marks
+	// fields the quick-add parser was unsure about; AI is set only on forms
+	// produced by /parse (or re-rendered after a failed save of such a form).
+	Focus string
+	Check attentionView
+	AI    *aiMetaView
 }
 
 type expenseEditView struct {
@@ -77,9 +84,10 @@ type ledgerPageView struct {
 }
 
 type expenseCreateResponseView struct {
-	Form   expenseFormData
-	Saved  expenseRowView
-	Recent []expenseRowView
+	Form     expenseFormData
+	Saved    expenseRowView
+	Recent   []expenseRowView
+	QuickAdd quickAddView
 }
 
 type addUndoneResponseView struct {
@@ -115,16 +123,16 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 
+	form := emptyForm(svc, cats, h.defaultFormFocus())
+	qa := h.quickAddFor(cats, "", "", true)
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	return h.renderer.render(e, http.StatusOK, "add", pageData{
-		TitleKey:  "add.title",
-		ShowNav:   true,
-		ActiveNav: "add",
-		ExpenseForm: expenseFormData{
-			Values:     ledger.Input{OccurredOn: svc.Today()},
-			Categories: cats,
-		},
-		Recent: toRowViews(tr, recentEntries, true),
+		TitleKey:    "add.title",
+		ShowNav:     true,
+		ActiveNav:   "add",
+		ExpenseForm: form,
+		QuickAdd:    qa,
+		Recent:      toRowViews(tr, recentEntries, true),
 	})
 }
 
@@ -155,22 +163,14 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 				Errors:     mapValidationErrors(ve),
 				HasErrors:  true,
 				Categories: cats,
+				Focus:      focusAmount,
+				AI:         aiMetaFromInput(in),
 			}
 			if isHTMX(e.Request) {
 				return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_form", formData)
 			}
-			recentEntries, recErr := svc.Recent(ctx, sess.AccountID, ledger.DefaultRecentLimit)
-			if recErr != nil {
-				return h.internalError(e, recErr)
-			}
-			tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
-			return h.renderer.render(e, http.StatusUnprocessableEntity, "add", pageData{
-				TitleKey:    "add.title",
-				ShowNav:     true,
-				ActiveNav:   "add",
-				ExpenseForm: formData,
-				Recent:      toRowViews(tr, recentEntries, true),
-			})
+			// The form holds the page's single autofocus after a failed save.
+			return h.renderAddPage(e, http.StatusUnprocessableEntity, svc, sess.AccountID, formData, h.quickAddFor(cats, "", "", false))
 		}
 		return h.internalError(e, err)
 	}
@@ -189,13 +189,14 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	}
 
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	// After a save, focus returns to the quick-add box (UI-DESIGN 5.1) when it exists.
+	qa := h.quickAddFor(cats, "", "", true)
+	qa.OOB = true
 	return h.renderer.renderPartial(e, http.StatusOK, "expense_create_response", expenseCreateResponseView{
-		Form: expenseFormData{
-			Values:     ledger.Input{OccurredOn: svc.Today()},
-			Categories: cats,
-		},
-		Saved:  toRowView(tr, entry, true),
-		Recent: toRowViews(tr, recentEntries, true),
+		Form:     emptyForm(svc, cats, h.defaultFormFocus()),
+		Saved:    toRowView(tr, entry, true),
+		Recent:   toRowViews(tr, recentEntries, true),
+		QuickAdd: qa,
 	})
 }
 
@@ -578,6 +579,10 @@ func inputFromForm(r *http.Request) ledger.Input {
 		OccurredOn:    r.FormValue("occurred_on"),
 		PaymentMethod: r.FormValue("payment_method"),
 		Note:          r.FormValue("note"),
+
+		// Untrusted quick-add metadata (FR-AI8); only Create reads it.
+		AISourceText:    r.FormValue("ai_source_text"),
+		AIConfidencePct: aiConfidenceFromForm(r.FormValue("ai_confidence")),
 	}
 }
 

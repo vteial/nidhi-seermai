@@ -29,6 +29,7 @@ type pageData struct {
 
 	// M2b-2 expense CRUD view models
 	ExpenseForm expenseFormData
+	QuickAdd    quickAddView
 	Recent      []expenseRowView
 	Ledger      ledgerPageView
 	EditForm    expenseEditView

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/vteial/oorangadi/internal/config"
 	"github.com/vteial/oorangadi/internal/i18n"
 	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/oorangadi/internal/parser"
 )
 
 // Handler groups thin HTTP handlers for the V1 server-rendered UI.
@@ -22,6 +24,20 @@ type Handler struct {
 	bundle   *i18n.Bundle
 	logger   *slog.Logger
 	loc      *time.Location
+	now      func() time.Time
+
+	// parser is nil when quick-add is disabled (AI_MODE none, local or cloud).
+	parser parser.AIParser
+}
+
+// Options configures the UI handlers.
+type Options struct {
+	// Location is the APP_TZ location; nil resolves it from the environment.
+	Location *time.Location
+	// AIMode is the AI_MODE value; empty means "rules".
+	AIMode string
+	// Now is the clock used for "today" and parsing; nil means time.Now.
+	Now func() time.Time
 }
 
 // Register initializes templates, i18n, static assets, middleware, and routes on r.
@@ -31,11 +47,26 @@ func Register(r *router.Router[*core.RequestEvent], logger *slog.Logger) error {
 
 // RegisterWithLocation registers UI routes using an explicit APP_TZ location.
 func RegisterWithLocation(r *router.Router[*core.RequestEvent], loc *time.Location, logger *slog.Logger) error {
+	return RegisterWithOptions(r, Options{Location: loc, AIMode: "rules"}, logger)
+}
+
+// RegisterWithOptions registers UI routes using explicit options.
+func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, logger *slog.Logger) error {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	loc := opts.Location
 	if loc == nil {
 		loc = resolveLocationFromEnv()
+	}
+	now := opts.Now
+	if now == nil {
+		now = time.Now
+	}
+
+	quickAddParser, err := newQuickAddParser(opts.AIMode, logger)
+	if err != nil {
+		return err
 	}
 
 	bundle, err := i18n.New(logger)
@@ -59,6 +90,8 @@ func RegisterWithLocation(r *router.Router[*core.RequestEvent], loc *time.Locati
 		bundle:   bundle,
 		logger:   logger,
 		loc:      loc,
+		now:      now,
+		parser:   quickAddParser,
 	}
 
 	// App-only middleware (PocketBase /api/* and /_/* are explicitly bypassed).
@@ -76,6 +109,7 @@ func RegisterWithLocation(r *router.Router[*core.RequestEvent], loc *time.Locati
 	r.POST("/logout", h.handleLogoutPost)
 	r.GET("/add", h.handleAddGet)
 	r.POST("/expenses", h.handleExpenseCreate)
+	r.POST("/parse", h.handleParsePost)
 	r.GET("/ledger", h.handleLedgerGet)
 	r.GET("/expenses/{id}", h.handleExpenseRowGet)
 	r.GET("/expenses/{id}/edit", h.handleExpenseEditGet)
@@ -106,7 +140,29 @@ func resolveLocationFromEnv() *time.Location {
 }
 
 func (h *Handler) ledgerService(app core.App) *ledger.Service {
-	return ledger.New(app, h.loc)
+	return ledger.New(app, h.loc).WithNow(h.now)
+}
+
+// newQuickAddParser builds the quick-add parser once at registration. It returns
+// nil (quick-add disabled) for "none" and, with one startup warning, for the
+// modes that are not implemented yet ("local" and "cloud").
+func newQuickAddParser(mode string, logger *slog.Logger) (parser.AIParser, error) {
+	if mode == "" {
+		mode = "rules"
+	}
+	if mode == "none" {
+		return nil, nil
+	}
+	p, err := parser.New(mode)
+	switch {
+	case err == nil:
+		return p, nil
+	case errors.Is(err, parser.ErrModeNotImplemented):
+		logger.Warn("AI_MODE is not implemented yet; quick-add is disabled", "ai_mode", mode)
+		return nil, nil
+	default:
+		return nil, fmt.Errorf("init quick-add parser: %w", err)
+	}
 }
 
 func (h *Handler) handleRoot(e *core.RequestEvent) error {

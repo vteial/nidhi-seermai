@@ -48,6 +48,12 @@ type Input struct {
 	OccurredOn    string
 	PaymentMethod string
 	Note          string
+
+	// AISourceText and AIConfidencePct are optional quick-add metadata (FR-AI8).
+	// Only Create reads them, and only when AISourceText is non-empty after
+	// trimming. They are untrusted: invalid values are ignored, never an error.
+	AISourceText    string
+	AIConfidencePct int
 }
 
 // Entry represents an expense row belonging to an account.
@@ -246,11 +252,29 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 	rec.Set("source", "manual")
 	rec.Set("created_by", userID)
 
+	if text, ok := validAISourceText(in.AISourceText); ok {
+		rec.Set("ai_source_text", text)
+		if in.AIConfidencePct >= 0 && in.AIConfidencePct <= 100 {
+			// Percent to a 0..1 number with two decimals; this is metadata, not money.
+			rec.Set("ai_confidence", float64(in.AIConfidencePct)/100)
+		}
+	}
+
 	if err := s.app.Save(rec); err != nil {
 		return Entry{}, fmt.Errorf("save ledger entry: %w", err)
 	}
 
 	return recordToEntry(rec, v.categoryName), nil
+}
+
+// validAISourceText trims the quick-add text and reports whether it can be
+// retained: non-empty, valid UTF-8 and at most MaxNoteLength runes.
+func validAISourceText(raw string) (string, bool) {
+	text := strings.TrimSpace(raw)
+	if text == "" || !utf8.ValidString(text) || utf8.RuneCountInString(text) > MaxNoteLength {
+		return "", false
+	}
+	return text, true
 }
 
 // Get fetches a single active (non-deleted) expense scoped to accountID.

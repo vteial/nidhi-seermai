@@ -88,9 +88,21 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 23 | After `just try-seed`, open `/summary` for the current month | Several categories listed with non-zero amounts; totals match `/ledger` for that month | FR-13, FR-14 |
 | 24 | After `just try-seed`, open More → Trash | At least 3 rows shown with a retention note | FR-S2 |
 
+### Quick-add (M4b)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 25 | On `/add`, type each of `250 lunch #food ^yesterday @cash`, `paid 1.2k rent via upi` and `coffee` in the quick-add box and press Enter (clear the form between phrases) | First: amount 250.00, Food & Dining, yesterday's date, Cash, note `lunch`. Second: amount 1200.00, Rent, today, UPI, note `rent`. Third: amount and category left blank | FR-AI1, FR-AI2, FR-AI7, FR-AI9 |
+| 26 | Parse `coffee` in light and again in dark | Amount and category have a border and the text "Check this: not sure" (not colour alone); date and payment are not highlighted | FR-AI4, FR-UI2 |
+| 27 | Parse `250 lunch #food ^yesterday @cash`, then press Enter twice | The first Enter fills the form and puts focus on Save; the second Enter saves | FR-UI4, FR-AI3 |
+| 28 | After the Save in row 27 | Focus is back in the empty quick-add box; the "Saved" message with Undo shows; the new row is under Recent | FR-UI4 |
+| 29 | Type `lunch #fo` in the quick-add box, then use Down and Enter; then try Esc, click and Tab | A list of up to 6 categories appears with a visible highlight; Enter inserts `#food ` and closes the list; Esc closes it; a click or Tab also accepts; with the list closed, Enter submits | FR-AI9 |
+| 30 | Parse `taxi 80 last friday` | Amount 80.00 and the date of the last Friday before today; category left blank and highlighted | FR-AI7 |
+| 31 | Narrow `/add` to about 390px in light and dark, with the suggestion list open and with a parsed form | Quick-add, list and highlights fit; no sideways scroll | FR-UI9, FR-UI10 |
+| 32 | Set `AI_MODE` to `none`, `local` or `cloud` | The quick-add box is hidden and the plain form works. Covered by automated tests only; no manual check needed | FR-AI5, FR-UI3 |
+
 ### Later milestones (rows are added by their PRs)
 
-- Quick-add parsing (M4).
 - Receipts (M5).
 - CSV export/import and backup zip (M6).
 - Tamil UI (M7a).

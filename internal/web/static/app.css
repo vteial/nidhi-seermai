@@ -432,3 +432,57 @@
     grid-column: 2;
   }
 }
+
+/* M4b quick-add (additive). */
+.quick-add {
+  margin-bottom: 1.5rem;
+}
+
+.quick-add input[type="text"] {
+  margin-bottom: 0.25rem;
+}
+
+.quick-add .field-hint {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+}
+
+.quick-add .field-error {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+}
+
+.quick-add button {
+  width: auto;
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+}
+
+.quick-suggest {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+  border-radius: var(--pico-border-radius);
+  background: var(--pico-card-background-color);
+  overflow: hidden;
+}
+
+.quick-suggest li {
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.quick-suggest li:hover {
+  background: var(--pico-dropdown-hover-background-color);
+}
+
+.quick-suggest li[aria-selected="true"] {
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+  outline: 2px solid var(--pico-primary-focus);
+  outline-offset: -2px;
+}
