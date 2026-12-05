@@ -32,5 +32,17 @@
     </select>
     <p class="muted">{{ T "settings.language.hint" }}</p>
   </article>
+  <article>
+    <h2>{{ T "settings.backup.heading" }}</h2>
+    <p>{{ T "settings.backup.contents" }}</p>
+    <p>{{ T "settings.backup.restore" }}</p>
+    <ul class="count-badges" aria-label="{{ T "settings.backup.counts_label" }}">
+      <li class="count-badge">{{ T "settings.backup.count_entries" "n" .Backup.Counts.Entries }}</li>
+      <li class="count-badge">{{ T "settings.backup.count_trash" "n" .Backup.Counts.EntriesInTrash }}</li>
+      <li class="count-badge">{{ T "settings.backup.count_categories" "n" .Backup.Counts.Categories }}</li>
+      <li class="count-badge">{{ T "settings.backup.count_receipts" "n" .Backup.Counts.Receipts }}</li>
+    </ul>
+    <p class="link-row"><a href="/settings/backup.zip" role="button">{{ T "settings.backup.download" }}</a></p>
+  </article>
 </section>
 {{- end }}

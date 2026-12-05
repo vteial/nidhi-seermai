@@ -52,7 +52,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** export then import round-trips with no diff and the preview writes nothing (tested).
 - **Depends on:** M2b, M5.
 
-### [ ] M6b — Backup zip
+### [x] M6b — Backup zip
 - Settings -> Backup downloads `oorangadi-backup-<date>.zip` containing `ledger_entries.csv`, `categories.csv`, `receipts/` and a manifest with the schema version, reusing the M6a writer (FR-B1).
 - **Done when:** the zip downloads, opens, and its CSV files and receipts match the database (tested).
 - **Depends on:** M6a, M5.

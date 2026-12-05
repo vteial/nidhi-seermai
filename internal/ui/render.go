@@ -40,6 +40,9 @@ type pageData struct {
 
 	// M6a import / export view model
 	Data dataPageView
+
+	// M6b backup counts shown on Settings
+	Backup backupView
 }
 
 type renderer struct {

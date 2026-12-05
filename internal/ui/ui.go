@@ -126,7 +126,8 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.GET("/import-sample.csv", h.handleImportSampleGet)
 	r.POST("/import", h.handleImportPost)
 	r.POST("/import/confirm", h.handleImportConfirmPost)
-	r.GET("/settings", h.handleStub("settings", "settings.title"))
+	r.GET("/settings", h.handleSettingsGet)
+	r.GET("/settings/backup.zip", h.handleBackupGet)
 
 	return nil
 }
