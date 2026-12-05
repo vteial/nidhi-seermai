@@ -57,7 +57,7 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** the zip downloads, opens, and its CSV files and receipts match the database (tested).
 - **Depends on:** M6a, M5.
 
-### [ ] M7a — Tamil UI
+### [x] M7a — Tamil UI
 - Operator drafts `docs/product/TAMIL-APPROVAL.md` (key, English, proposed Tamil, status). The owner approves each row as written or edits it. Only approved rows enter `ta.json`, copied verbatim (checked by script).
 - Language setting (cookie `lang`), `<html lang>`, vendored Noto Sans Tamil subset used when `lang=ta`, layout check at phone width in Tamil.
 - **Done when:** `ta.json` has every `en.json` key and matches the approval register; the owner's local check in Tamil passes.

@@ -8,6 +8,9 @@ Both licenses below (MIT and 0BSD) are permissive and compatible with Oorangadi'
 | --- | --- | --- | --- | --- | --- | --- |
 | `pico.min.css` | Pico CSS (jade theme: `pico.jade.min.css`) | `v2.1.1` | MIT | [`PICO-LICENSE`](PICO-LICENSE) | `https://github.com/picocss/pico/blob/v2.1.1/css/pico.jade.min.css` | `dc3885c4785f04e3bd458469eec0d18bc071c2b1f1d2fd735e83d00dfe9571b3` |
 | `htmx.min.js` | htmx | `v2.0.11` | 0BSD (Zero-Clause BSD) | [`HTMX-LICENSE`](HTMX-LICENSE) | `https://github.com/bigskysoftware/htmx/blob/v2.0.11/dist/htmx.min.js` | `d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717` |
+| `fonts/NotoSansTamil-Variable.woff2` | Noto Sans Tamil, variable (wght 100 to 900), Tamil subset from Google Fonts `v31` (covers U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC; no Latin) | `v31` | SIL Open Font License 1.1 | [`fonts/NOTO-SANS-TAMIL-LICENSE`](fonts/NOTO-SANS-TAMIL-LICENSE) | `https://fonts.gstatic.com/s/notosanstamil/v31/ieVp2YdFI3GCY6SyQy1KfStzYKZgzN1z4LKDbeZce-048cFpwFNLIdyzxg.woff2` (found through `https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@100..900`; license text from `https://github.com/google/fonts/blob/main/ofl/notosanstamil/OFL.txt`) | `638b641579abe5d74506bbceeec8f92048baa2a62f0a1b0a19a2fcb7985b7c14` |
+
+The Tamil font is requested only by pages with `<html lang="ta">` (see the `:lang(ta)` rule in `app.css`). It is served from `/static/fonts/`, so the CSP (`default-src 'self'`) covers it.
 
 ## Upstream status
 

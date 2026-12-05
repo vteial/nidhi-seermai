@@ -605,3 +605,21 @@ input[type="file"].needs-attention {
 .import-preview form label {
   margin-bottom: 1rem;
 }
+
+/* Tamil UI (M7a). The font file is requested only by pages whose <html> has
+   lang="ta"; English pages never fetch it. Same-origin, so the CSP covers it. */
+@font-face {
+  font-family: "Noto Sans Tamil";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/static/fonts/NotoSansTamil-Variable.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+}
+
+html:lang(ta) {
+  --pico-font-family: "Noto Sans Tamil", var(--pico-font-family-sans-serif);
+  --pico-line-height: 1.65;
+  font-family: var(--pico-font-family);
+  line-height: var(--pico-line-height);
+}

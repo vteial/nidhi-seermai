@@ -152,6 +152,20 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 67 | While signed out, open `/static/brand/manifest.webmanifest` and `/static/brand/icon-192.png` directly | Both load without a redirect to sign-in | OOR-002 |
 | 68 | Install the app (Chrome: install icon in the address bar or menu "Install"; Safari: File, Add to Dock) | A standalone window opens on `/add` with the awning icon | OOR-002 |
 | 69 | Read this note | Installing on a phone needs HTTPS and cannot be tested on 127.0.0.1. Offline mode is intentionally not provided (decision 23). | OOR-002 |
+### Tamil UI (M7a)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 70 | Sign in, open Settings, under Language choose "Tamil" and click Save | You land on Settings and it is in Tamil. The Language box shows Tamil as chosen. | FR-UI8 |
+| 71 | Open sign-in (sign out first), Add, Ledger, Summary, Trash, Settings and Import / Export | Every page is in Tamil: headings, nav, buttons, labels, footer. Digits are 0 to 9 and amounts read like `₹250.00`. | FR-UI8 |
+| 72 | Reload the page, close the tab and open the app again, then sign out and look at the sign-in page | Still Tamil each time (the choice is stored on this device) | FR-UI8 |
+| 73 | At 390px wide, in light and dark, walk through all seven pages | The top nav stays on one row; Tamil labels wrap instead of running off the screen; nothing is cut off in buttons, badges, inputs, table cells or the nav; no sideways scroll | FR-UI9, FR-UI10 |
+| 74 | On Add, press Save with an invalid amount (for example `abc`) and with no category | Each field shows a Tamil message under it, and the summary above the form is in Tamil; the messages read correctly | FR-UI8 |
+| 75 | Delete an expense on the Ledger | The confirmation question is in Tamil; after confirming, the status line reads correctly with the amount and category | FR-UI8 |
+| 76 | In Import / Export choose a CSV with a bad category, a bad date and an amount of `0`, then Preview | The row errors are in Tamil with the line numbers; the preview table scrolls inside its own box | FR-17, FR-UI8 |
+| 77 | Look at the quick-add box on Add | The example placeholder is English (`250 lunch #food ^yesterday @cash`) on purpose: the quick-add parser understands English only in V1. The label and hint around it are Tamil. | FR-AI1 |
+| 78 | Open the Ledger and Summary and read the month and weekday names | Short Tamil month names in the month list, Tamil weekday and month in the day headings, and the day number as a Western digit | FR-UI8 |
+| 79 | In Settings choose "English" and click Save | Every page is English again, as before | FR-UI8 |
+| 80 | Open `/_/` (the PocketBase admin pages) while the app is in Tamil | The admin pages stay in English. Only the Oorangadi app is translated. | FR-UI8 |
 ### Later milestones (rows are added by their PRs)
 
-- Tamil UI (M7a).
+- M7 rows arrive with M7.
