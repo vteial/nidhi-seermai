@@ -17,12 +17,22 @@
 - **Pico CSS v2.1.x**, the regular (not classless) minified file in the **jade** color theme (Pico's precompiled `pico.jade.min.css`), vendored at `internal/web/static/pico.min.css`. Record the exact version and the MIT license text beside it (`internal/web/static/PICO-LICENSE`). No CDN, no runtime network.
 - **`internal/web/static/app.css`**: the only project stylesheet. It overrides Pico CSS variables (`--pico-*`) and adds the few app-specific rules below. No other CSS framework or utility library.
 - **htmx**: vendored single file `internal/web/static/htmx.min.js`, pinned version recorded beside it.
-- **Icons:** none in V1. Use text labels. An inline SVG may be added for the theme toggle only.
+- **Icons:** limited set, see section 2.1 (decision 29). Text labels stay everywhere.
 - App-specific rules (keep this list short):
   - `.amount`: right-aligned, `font-variant-numeric: tabular-nums`.
   - `.needs-attention`: highlight for uncertain pre-filled fields (FR-AI4, FR-UI2). Uses a border and a text hint, never color alone.
   - `.muted`: secondary text.
   - A max width of `48rem` on the main container (about 768px).
+
+### 2.1 Icons (OOR-004, decision 29)
+
+- **Scope:** nav and key actions only. Every icon sits beside its visible text label, in both languages. There are no icon-only controls, except the existing Edit and Delete row buttons, which keep their `aria-label` from the message table.
+- **Set (16 icons max):** nav Add, Ledger, Summary, More; actions Save, Clear, Edit, Delete, Undo, Restore, Export, Import, Download backup; Settings theme (Auto, Light, Dark may share one sun/moon icon).
+- **Source:** Lucide (ISC license), copied once as inline SVG into one Go template partial (`icon "<name>"`). The license text and exact version are recorded in `internal/web/static/VENDOR.md`. No icon font, no sprite file fetched at runtime, no CDN, no JS. The CSP does not change.
+- **Markup:** `<svg aria-hidden="true" focusable="false">` with `stroke="currentColor"`, so icons follow the jade accent and both themes. Size `1.1em`, aligned to the text baseline through one `.icon` rule in `app.css`.
+- **No new strings.** Icons use existing labels. Tamil needs no approval row.
+- **Phone (under 640px):** the nav may show the icon above a shortened label only if the Tamil label still fits without clipping; otherwise icons are hidden below 640px and the nav stays text-only. The Executor checks this in Tamil at 390px.
+- **Not in V1:** icons in table cells, empty states, error messages, category rows, or decoration.
 
 ## 3. Theme
 
