@@ -47,8 +47,12 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 | `just vet` | `go vet ./...` |
 | `just tidy` | `go mod tidy` |
 | `just gates` | `test -z "$(gofmt -l .)" && go vet ./... && go test ./... && go build ./cmd/server` |
-| `just validate` | Run `gates`, then check `git ls-files pb_data bin` and tracked `.env*` (except `.env.example`) are empty, run `go mod verify`, and verify emails in `.env.example` / tests / fixtures use `.invalid` |
+| `just validate` | Run `gates`, then check `git ls-files pb_data bin` and tracked `.env*` (except `.env.example` and `.env.smoke`) are empty, run `go mod verify`, and verify emails in `.env.example` / `.env.smoke` / tests / fixtures / `scripts/*.py` / `docs/process/smoke-test.md` use `.invalid` |
 | `just smoke` | Build `./bin/oorangadi`, start with `PORT=8099 BIND=127.0.0.1 PB_DATA_DIR=$(mktemp -d)` and fake `.invalid` creds, curl `/healthz` for HTTP 200, then stop process and remove temp dir |
+| `just try <ref> [port]` | Validate ref; `git fetch origin pull/<N>/head` (digits) or `git fetch origin <branch>`; `git worktree add --detach ../oorangadi-try-<slug> FETCH_HEAD`; `(cd <worktree> && go build -o bin/oorangadi ./cmd/server)`; read creds from `.env.smoke`; check port free; print banner; `exec env ... ./bin/oorangadi` |
+| `just try-seed [port]` | `python3 scripts/smoke-seed.py --base http://127.0.0.1:<port>` — authenticates as app user, creates ~30 invented ledger entries, soft-deletes 3 |
+| `just try-list` | `git worktree list --porcelain` filtered to basenames starting with `oorangadi-try-`; prints path, short SHA, and whether `pb_data` exists |
+| `just try-clean [ref]` | With ref: `git worktree remove --force ../oorangadi-try-<slug>` (refuses if server process is running from that path). Without ref: removes all registered `oorangadi-try-*` worktrees in the repo parent that are not currently running |
 | `just vuln` | `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` |
 | `just reset-data` | Confirm and run `rm -rf ./pb_data` from repo root |
 | `just clean` | `rm -rf bin` |
@@ -65,7 +69,7 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 
 ## Public repo hygiene
 
-This repo is public. Never commit: `pb_data/`, `.env*` (except `.env.example`), real receipts, real expense data, exported CSVs or backup zips, admin credentials, API keys. Test fixtures use invented data. Run a secrets check on any PR that adds config or fixtures.
+This repo is public. Never commit: `pb_data/`, `.env*` (except `.env.example`; `.env.smoke` holds fake local test values only), real receipts, real expense data, exported CSVs or backup zips, admin credentials, API keys. Test fixtures use invented data. Run a secrets check on any PR that adds config or fixtures.
 
 ## Branch protection
 

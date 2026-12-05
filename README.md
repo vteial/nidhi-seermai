@@ -54,3 +54,5 @@ Planning. V1 requirements drafted; locked decisions in the spec's §11, open bra
    ```sh
    just smoke
    ```
+
+7. To test a PR or branch in an isolated worktree, see [`docs/process/smoke-test.md`](docs/process/smoke-test.md) (`just try <PR|branch|main>`).
