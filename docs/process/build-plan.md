@@ -32,10 +32,15 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** totals cover the whole filter, not the visible page (tested).
 - **Depends on:** M2b.
 
-### [ ] M4 — Quick-add parser
-- `AIParser` interface with `rules` and `none`. Amount, date, category heuristics, payment keywords, tokens `#category ^date @payment`, `POST /parse` pre-fill with highlighted fields (FR-AI1..9, FR-UI1..4).
-- **Done when:** a table-driven suite passes, `AI_MODE=none` still gives a working form, and the parser has no DB access (checked by package boundary).
-- **Depends on:** M2b.
+### [x] M4a — Rules parser package
+- Pure-Go `internal/parser` package: `AIParser` interface, `rules` and `none` modes, `New(mode)` constructor. Amount (via `money.Parse`), date (relative/absolute/ISO), category keyword and token matching, payment keywords, explicit tokens `#category ^date @payment`, note cleaning, `ConfidencePct`, `Attention` slice (FR-AI1..AI9, NFR-9, NFR-10).
+- **Done when:** the table-driven suite (60+ cases + property + fuzz) passes, coverage ≥ 90%, and the package-boundary test confirms no DB, HTTP, clock, or forbidden import access.
+- **Depends on:** M2a (money.Parse).
+
+### [ ] M4b — Quick-add UI wiring
+- Quick-add box on `/add`, `POST /parse` returning the pre-filled form fragment with highlighted fields (`.needs-attention`), `AI_MODE` wiring where `local` and `cloud` fall back to `none` with a logged warning, saving `ai_source_text` and `ai_confidence` through the existing create path (FR-AI8), no DB write from `/parse`, smoke rows.
+- **Done when:** `AI_MODE=none` still gives a working empty form; `AI_MODE=rules` pre-fills; highlighted fields visible; the boundary check still passes.
+- **Depends on:** M4a, M2b.
 
 ### [ ] M5 — Receipts
 - File field, 5 MB and type limits, `capture` input, view, replace, remove (FR-A1..A3).
@@ -61,9 +66,10 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 ## Sequencing
 
 ```
-M0 -> M1 -> M2a -> M2b -> +-- M3 --+
-                          +-- M4 --+-> M6 -> M7a -> M7
-                          +-- M5 --+
+M0 -> M1 -> M2a -> M2b -> +-- M3 ----+
+                          +-- M4a --+
+                          +-- M4a -> M4b --+-> M6 -> M7a -> M7
+                          +-- M5 ----------+
 ```
 
 M3, M4 and M5 are independent and may run in parallel on separate branches. Merge in dependency order; later branches rebase, never force-push over another branch. Each parallel PR must touch only its own packages and templates, and shared files (router, layout) only by additive lines.
