@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) approved as written; T5 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings), T3 (40 summary, trash and date strings) and T4 (14 quick-add and receipt strings) and T5 (22 settings and backup strings) approved as written; T6 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -36,15 +36,16 @@
 12. Batch T2 (55 daily-screen strings: navigation, sign-in, Add, Ledger, form labels, payment methods) approved as written. The app name stays Oorangadi in Latin letters; no Tamil name yet.
 13. Batch T3 (40 strings: summary, trash, dates, short month and weekday names) approved as written.
 14. Batch T4 (14 strings: quick add and receipts) and the term G47 படிவம் (form) approved as written. Note: the quick-add parser understands English only in V1, so the example placeholder stays English.
+15. Batch T5 (22 strings: settings and backup, including the new `settings.language.ta` and the reworded `settings.language.hint`) and the terms G48 to G54 approved as written.
 
 ## Open questions for the owner
 
-1. **Batch T5** (22 rows, Tamil proposed, plus the new glossary terms G48 to G54): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
+1. **Batch T6** (45 rows, Tamil proposed, plus the new glossary terms G55 to G62): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
 2. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
 ## Glossary (decide first)
 
-G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 was added with batch T4 and approved with it. G48 to G54 are new terms that batch T5 needs; they are approved together with T5.
+G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 (with batch T4) and G48 to G54 (with batch T5) were added later and approved with those batches. G55 to G62 are new terms that batch T6 needs; they are approved together with T6. Note: வரிசை (row) and வரி (line of a file) look alike; the import page uses both.
 
 | ID | English | Proposed Tamil | Alternative | Status |
 |----|---------|----------------|-------------|--------|
@@ -95,13 +96,21 @@ G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 w
 | G45 | Field (a form field) | **புலம்** | — | **approved as proposed 2026-12-05** |
 | G46 | Quick add | **விரைவுச் சேர்ப்பு** | விரைவுப் பதிவு | **approved as proposed 2026-12-05** |
 | G47 | Form (the expense form) | **படிவம்** | — | **approved 2026-12-05** |
-| G48 | Download | பதிவிறக்கு | — | proposed (new term, needed by batch T5) |
-| G49 | App | செயலி | ஆப் | proposed (new term, needed by batch T5) |
-| G50 | Folder | கோப்புறை | — | proposed (new term, needed by batch T5) |
-| G51 | Version | பதிப்பு | — | proposed (new term, needed by batch T5) |
-| G52 | Device | சாதனம் | — | proposed (new term, needed by batch T5) |
-| G53 | Encrypted | குறியாக்கம் செய்யப்பட்ட | — | proposed (new term, needed by batch T5) |
-| G54 | Button | பொத்தான் | — | proposed (new term, needed by batch T5) |
+| G48 | Download | **பதிவிறக்கு** | — | **approved 2026-12-05** |
+| G49 | App | **செயலி** | ஆப் | **approved 2026-12-05** |
+| G50 | Folder | **கோப்புறை** | — | **approved 2026-12-05** |
+| G51 | Version | **பதிப்பு** | — | **approved 2026-12-05** |
+| G52 | Device | **சாதனம்** | — | **approved 2026-12-05** |
+| G53 | Encrypted | **குறியாக்கம் செய்யப்பட்ட** | — | **approved 2026-12-05** |
+| G54 | Button | **பொத்தான்** | — | **approved 2026-12-05** |
+| G55 | Row (of a table or file) | வரிசை | — | proposed (new term, needed by batch T6) |
+| G56 | Column | நெடுவரிசை | பத்தி | proposed (new term, needed by batch T6) |
+| G57 | Status | நிலை | — | proposed (new term, needed by batch T6) |
+| G58 | Error | பிழை | — | proposed (new term, needed by batch T6) |
+| G59 | Line (of a file) | வரி | — | proposed (new term, needed by batch T6) |
+| G60 | Sample | மாதிரி | — | proposed (new term, needed by batch T6) |
+| G61 | Confirm | உறுதிசெய் | — | proposed (new term, needed by batch T6) |
+| G62 | New (row status) | புதியது | — | proposed (new term, needed by batch T6) |
 
 ## Batches
 
@@ -281,80 +290,80 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `settings.title` | Settings — Oorangadi | அமைப்புகள் — Oorangadi | Browser tab title (G06). | proposed |
-| `settings.heading` | Settings | அமைப்புகள் | G06. | proposed |
-| `settings.theme.heading` | Theme | தோற்றம் | G37. | proposed |
-| `settings.theme.legend` | Color theme | வண்ணத் தோற்றம் | Label for the radio group (read by screen readers). | proposed |
-| `settings.theme.auto` | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | G39, as approved. | proposed |
-| `settings.theme.light` | Light | வெளிச்சம் | G38. | proposed |
-| `settings.theme.dark` | Dark | இருள் | G38. | proposed |
-| `settings.theme.hint` | Saved on this device. | இந்தச் சாதனத்தில் சேமிக்கப்படும். | Uses G52 (சாதனம், device). | proposed |
-| `settings.language.heading` | Language | மொழி | G40. | proposed |
-| `settings.language.label` | Display language | காட்டப்படும் மொழி |  | proposed |
-| `settings.language.en` | English | English | A language name is shown in its own script in the list, so this stays English in both languages. | proposed |
-| `settings.language.hint` | Your choice is saved on this device. | உங்கள் தேர்வு இந்தச் சாதனத்தில் சேமிக்கப்படும். | The ENGLISH text changes in M7a (now: "Tamil arrives in a later milestone."). G52. | proposed |
-| `settings.backup.heading` | Backup | காப்புப்பிரதி | G32. | proposed |
-| `settings.backup.contents` | The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums. | காப்புப்பிரதி ஒரு zip கோப்பு. அதில் உங்கள் செலவுகள் (குப்பைத்தொட்டியில் உள்ளவை உட்பட) மற்றும் வகைகள் CSV கோப்புகளாகவும், உங்கள் ரசீது கோப்புகளும், எண்ணிக்கைகளும் சரிபார்ப்புக் கூட்டுத்தொகைகளும் கொண்ட manifest.json கோப்பும் இருக்கும். | zip, CSV and manifest.json are file names and stay Latin. "Checksums" = சரிபார்ப்புக் கூட்டுத்தொகைகள். | proposed |
-| `settings.backup.restore` | Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe. | பதிப்பு 1-இல் மீட்டெடுக்கும் பொத்தான் இல்லை. மீட்டெடுக்க, செயலியை நிறுத்திவிட்டு, சேமித்து வைத்த pb_data கோப்புறையைத் திரும்ப நகலெடுக்கவும். zip கோப்பு குறியாக்கம் செய்யப்படவில்லை; அதில் தனிப்பட்ட ரசீதுகள் உள்ளன. எனவே அதைப் பாதுகாப்பான இடத்தில் வைக்கவும். | New terms: G49 செயலி (app), G50 கோப்புறை (folder), G51 பதிப்பு (version), G53 குறியாக்கம் (encryption), G54 பொத்தான் (button). pb_data is a folder name and stays Latin. | proposed |
-| `settings.backup.counts_label` | What the backup will contain | காப்புப்பிரதியில் என்ன இருக்கும் | Read by screen readers. | proposed |
-| `settings.backup.count_entries` | Expenses: {n} | செலவுகள்: {n} | G01. | proposed |
-| `settings.backup.count_trash` | In the Trash: {n} | குப்பைத்தொட்டியில்: {n} | G08. | proposed |
-| `settings.backup.count_categories` | Categories: {n} | வகைகள்: {n} | G18. | proposed |
-| `settings.backup.count_receipts` | Receipts: {n} | ரசீதுகள்: {n} | G25. | proposed |
-| `settings.backup.download` | Download backup | காப்புப்பிரதியைப் பதிவிறக்கு | Uses G48 (பதிவிறக்கு, download). | proposed |
-| `settings.language.ta` | Tamil | தமிழ் | NEW key added in M7a. The language name in its own script, as in the language list. | proposed |
+| `settings.title` | Settings — Oorangadi | அமைப்புகள் — Oorangadi | Browser tab title (G06). | approved 2026-12-05 |
+| `settings.heading` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
+| `settings.theme.heading` | Theme | தோற்றம் | G37. | approved 2026-12-05 |
+| `settings.theme.legend` | Color theme | வண்ணத் தோற்றம் | Label for the radio group (read by screen readers). | approved 2026-12-05 |
+| `settings.theme.auto` | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | G39, as approved. | approved 2026-12-05 |
+| `settings.theme.light` | Light | வெளிச்சம் | G38. | approved 2026-12-05 |
+| `settings.theme.dark` | Dark | இருள் | G38. | approved 2026-12-05 |
+| `settings.theme.hint` | Saved on this device. | இந்தச் சாதனத்தில் சேமிக்கப்படும். | Uses G52 (சாதனம், device). | approved 2026-12-05 |
+| `settings.language.heading` | Language | மொழி | G40. | approved 2026-12-05 |
+| `settings.language.label` | Display language | காட்டப்படும் மொழி |  | approved 2026-12-05 |
+| `settings.language.en` | English | English | A language name is shown in its own script in the list, so this stays English in both languages. | approved 2026-12-05 |
+| `settings.language.hint` | Your choice is saved on this device. | உங்கள் தேர்வு இந்தச் சாதனத்தில் சேமிக்கப்படும். | The ENGLISH text changes in M7a (now: "Tamil arrives in a later milestone."). G52. | approved 2026-12-05 |
+| `settings.backup.heading` | Backup | காப்புப்பிரதி | G32. | approved 2026-12-05 |
+| `settings.backup.contents` | The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums. | காப்புப்பிரதி ஒரு zip கோப்பு. அதில் உங்கள் செலவுகள் (குப்பைத்தொட்டியில் உள்ளவை உட்பட) மற்றும் வகைகள் CSV கோப்புகளாகவும், உங்கள் ரசீது கோப்புகளும், எண்ணிக்கைகளும் சரிபார்ப்புக் கூட்டுத்தொகைகளும் கொண்ட manifest.json கோப்பும் இருக்கும். | zip, CSV and manifest.json are file names and stay Latin. "Checksums" = சரிபார்ப்புக் கூட்டுத்தொகைகள். | approved 2026-12-05 |
+| `settings.backup.restore` | Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe. | பதிப்பு 1-இல் மீட்டெடுக்கும் பொத்தான் இல்லை. மீட்டெடுக்க, செயலியை நிறுத்திவிட்டு, சேமித்து வைத்த pb_data கோப்புறையைத் திரும்ப நகலெடுக்கவும். zip கோப்பு குறியாக்கம் செய்யப்படவில்லை; அதில் தனிப்பட்ட ரசீதுகள் உள்ளன. எனவே அதைப் பாதுகாப்பான இடத்தில் வைக்கவும். | New terms: G49 செயலி (app), G50 கோப்புறை (folder), G51 பதிப்பு (version), G53 குறியாக்கம் (encryption), G54 பொத்தான் (button). pb_data is a folder name and stays Latin. | approved 2026-12-05 |
+| `settings.backup.counts_label` | What the backup will contain | காப்புப்பிரதியில் என்ன இருக்கும் | Read by screen readers. | approved 2026-12-05 |
+| `settings.backup.count_entries` | Expenses: {n} | செலவுகள்: {n} | G01. | approved 2026-12-05 |
+| `settings.backup.count_trash` | In the Trash: {n} | குப்பைத்தொட்டியில்: {n} | G08. | approved 2026-12-05 |
+| `settings.backup.count_categories` | Categories: {n} | வகைகள்: {n} | G18. | approved 2026-12-05 |
+| `settings.backup.count_receipts` | Receipts: {n} | ரசீதுகள்: {n} | G25. | approved 2026-12-05 |
+| `settings.backup.download` | Download backup | காப்புப்பிரதியைப் பதிவிறக்கு | Uses G48 (பதிவிறக்கு, download). | approved 2026-12-05 |
+| `settings.language.ta` | Tamil | தமிழ் | NEW key added in M7a. The language name in its own script, as in the language list. | approved 2026-12-05 |
 
 ### T6 — Import / Export, part 1: page, preview, table headings and statuses
 
-45 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
+45 rows. Tamil proposed for every row below.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `data.title` | Import / Export — Oorangadi |  |  | not drafted |
-| `data.heading` | Import / Export |  |  | not drafted |
-| `data.export.heading` | Export |  |  | not drafted |
-| `data.export.hint` | Download your expenses as a CSV file that opens in Excel, Numbers and Google Sheets. To export one month or category, use Export CSV on the Ledger. |  |  | not drafted |
-| `data.export.all` | Export everything |  |  | not drafted |
-| `data.import.heading` | Import |  |  | not drafted |
-| `data.import.file_label` | CSV file |  |  | not drafted |
-| `data.import.hint_columns` | Columns: date, amount, category, payment_method, note. The first three are required. Other columns are ignored. |  |  | not drafted |
-| `data.import.hint_date` | Dates: YYYY-MM-DD, or day first as 31/12/2026, 31-12-2026 or 31.12.2026. |  |  | not drafted |
-| `data.import.hint_amount` | Amounts: for example 1250.00, 1,250 or 1.2k. Zero, negative amounts and more than 2 decimals are rejected. |  |  | not drafted |
-| `data.import.hint_category` | Category: the name of one of your active categories (capitals do not matter). An import never creates categories. Payment method: blank, cash, card, upi or other. |  |  | not drafted |
-| `data.import.hint_limits` | A file can have up to 2000 rows and 1 MB. |  |  | not drafted |
-| `data.import.sample_link` | Download a sample file |  |  | not drafted |
-| `data.import.preview_button` | Preview |  |  | not drafted |
-| `data.import.note_new_only` | An import only adds new entries. It never changes or deletes existing ones. |  |  | not drafted |
-| `import.preview.heading` | Preview |  |  | not drafted |
-| `import.preview.not_saved` | Nothing has been saved yet. Check the rows, then confirm. |  |  | not drafted |
-| `import.preview.counts_label` | Rows by status |  |  | not drafted |
-| `import.preview.table_label` | Rows found in the file |  |  | not drafted |
-| `import.preview.showing_first` | Showing the first {shown} of {total} rows. Every row with an error is listed below. |  |  | not drafted |
-| `import.preview.include_duplicates` | Also import the rows marked as duplicates |  |  | not drafted |
-| `import.preview.confirm` | Confirm import |  |  | not drafted |
-| `import.preview.nothing` | Nothing to import. No row in this file can be added. |  |  | not drafted |
-| `import.preview.nothing_new` | No new rows. Every valid row already exists in your ledger. |  |  | not drafted |
-| `import.preview.back` | Choose another file |  |  | not drafted |
-| `import.count.ok` | New: {n} |  |  | not drafted |
-| `import.count.duplicate` | Duplicates: {n} |  |  | not drafted |
-| `import.count.error` | Errors: {n} |  |  | not drafted |
-| `import.col.line` | Line |  |  | not drafted |
-| `import.col.date` | Date |  |  | not drafted |
-| `import.col.amount` | Amount |  |  | not drafted |
-| `import.col.category` | Category |  |  | not drafted |
-| `import.col.payment` | Payment |  |  | not drafted |
-| `import.col.note` | Note |  |  | not drafted |
-| `import.col.status` | Status |  |  | not drafted |
-| `import.status.ok` | New |  |  | not drafted |
-| `import.status.duplicate` | Duplicate |  |  | not drafted |
-| `import.status.error` | Error |  |  | not drafted |
-| `import.errors.heading` | Rows with errors |  |  | not drafted |
-| `import.errors.line` | Line {line} |  |  | not drafted |
-| `import.field.date` | Date |  |  | not drafted |
-| `import.field.amount` | Amount |  |  | not drafted |
-| `import.field.category` | Category |  |  | not drafted |
-| `import.field.payment_method` | Payment method |  |  | not drafted |
-| `import.field.note` | Note |  |  | not drafted |
+| `data.title` | Import / Export — Oorangadi | இறக்குமதி / ஏற்றுமதி — Oorangadi | Browser tab title (G33, G34). | proposed |
+| `data.heading` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | proposed |
+| `data.export.heading` | Export | ஏற்றுமதி | G34. | proposed |
+| `data.export.hint` | Download your expenses as a CSV file that opens in Excel, Numbers and Google Sheets. To export one month or category, use Export CSV on the Ledger. | உங்கள் செலவுகளை Excel, Numbers, Google Sheets ஆகியவற்றில் திறக்கக்கூடிய CSV கோப்பாகப் பதிவிறக்கவும். ஒரு மாதம் அல்லது வகையை மட்டும் ஏற்றுமதி செய்ய, பதிவுகள் பக்கத்தில் உள்ள “CSV ஏற்றுமதி” ஐப் பயன்படுத்தவும். | Program names stay Latin. "CSV ஏற்றுமதி" is the approved text of the Ledger button; பதிவுகள் is the Ledger (G02). | proposed |
+| `data.export.all` | Export everything | அனைத்தையும் ஏற்றுமதி செய் | Button. | proposed |
+| `data.import.heading` | Import | இறக்குமதி | G33. | proposed |
+| `data.import.file_label` | CSV file | CSV கோப்பு | G42. | proposed |
+| `data.import.hint_columns` | Columns: date, amount, category, payment_method, note. The first three are required. Other columns are ignored. | நெடுவரிசைகள்: date, amount, category, payment_method, note. முதல் மூன்று கட்டாயம். மற்ற நெடுவரிசைகள் புறக்கணிக்கப்படும். | The five column names are the file format and stay in English letters. G56 நெடுவரிசை (column). | proposed |
+| `data.import.hint_date` | Dates: YYYY-MM-DD, or day first as 31/12/2026, 31-12-2026 or 31.12.2026. | தேதிகள்: YYYY-MM-DD, அல்லது நாள் முதலில்: 31/12/2026, 31-12-2026 அல்லது 31.12.2026. | Formats stay as typed. | proposed |
+| `data.import.hint_amount` | Amounts: for example 1250.00, 1,250 or 1.2k. Zero, negative amounts and more than 2 decimals are rejected. | தொகைகள்: எ.கா. 1250.00, 1,250 அல்லது 1.2k. பூஜ்யம், எதிர்மறைத் தொகைகள் மற்றும் 2-க்கு மேற்பட்ட தசம இடங்கள் நிராகரிக்கப்படும். |  | proposed |
+| `data.import.hint_category` | Category: the name of one of your active categories (capitals do not matter). An import never creates categories. Payment method: blank, cash, card, upi or other. | வகை: உங்கள் செயலில் உள்ள வகைகளில் ஒன்றின் பெயர் (ஆங்கில எழுத்துகளில் பெரிய, சிறிய எழுத்து வேறுபாடு பொருட்டல்ல). இறக்குமதி புதிய வகைகளை உருவாக்காது. கட்டண முறை: காலியாக, அல்லது cash, card, upi, other. | The payment values in the file are English words and stay Latin. | proposed |
+| `data.import.hint_limits` | A file can have up to 2000 rows and 1 MB. | ஒரு கோப்பில் அதிகபட்சம் 2000 வரிசைகளும் 1 MB அளவும் இருக்கலாம். | G55 வரிசை (row). | proposed |
+| `data.import.sample_link` | Download a sample file | மாதிரிக் கோப்பைப் பதிவிறக்கு | G60, G48. | proposed |
+| `data.import.preview_button` | Preview | முன்னோட்டம் | G35. | proposed |
+| `data.import.note_new_only` | An import only adds new entries. It never changes or deletes existing ones. | இறக்குமதி புதிய செலவுகளை மட்டுமே சேர்க்கும். ஏற்கனவே உள்ளவற்றை மாற்றாது, நீக்காது. |  | proposed |
+| `import.preview.heading` | Preview | முன்னோட்டம் | G35. | proposed |
+| `import.preview.not_saved` | Nothing has been saved yet. Check the rows, then confirm. | இன்னும் எதுவும் சேமிக்கப்படவில்லை. வரிசைகளைச் சரிபார்த்து, பிறகு உறுதிசெய்யவும். | G61 உறுதிசெய் (confirm). | proposed |
+| `import.preview.counts_label` | Rows by status | நிலை வாரியாக வரிசைகள் | Read by screen readers. G57 நிலை (status). | proposed |
+| `import.preview.table_label` | Rows found in the file | கோப்பில் கண்ட வரிசைகள் | Read by screen readers. | proposed |
+| `import.preview.showing_first` | Showing the first {shown} of {total} rows. Every row with an error is listed below. | {total} வரிசைகளில் முதல் {shown} காட்டப்படுகின்றன. பிழை உள்ள ஒவ்வொரு வரிசையும் கீழே பட்டியலிடப்பட்டுள்ளது. | Keep {shown} and {total}; the order of the two numbers is swapped on purpose to read naturally in Tamil. | proposed |
+| `import.preview.include_duplicates` | Also import the rows marked as duplicates | நகல் எனக் குறிக்கப்பட்ட வரிசைகளையும் இறக்குமதி செய் | Checkbox label. G36. | proposed |
+| `import.preview.confirm` | Confirm import | இறக்குமதியை உறுதிசெய் | Button. G61. | proposed |
+| `import.preview.nothing` | Nothing to import. No row in this file can be added. | இறக்குமதி செய்ய எதுவும் இல்லை. இந்தக் கோப்பில் எந்த வரிசையையும் சேர்க்க முடியாது. |  | proposed |
+| `import.preview.nothing_new` | No new rows. Every valid row already exists in your ledger. | புதிய வரிசைகள் இல்லை. சரியான ஒவ்வொரு வரிசையும் ஏற்கனவே உங்கள் பதிவுகளில் உள்ளது. | பதிவுகள் = the Ledger (G02). | proposed |
+| `import.preview.back` | Choose another file | வேறு கோப்பைத் தேர்ந்தெடு | Button. | proposed |
+| `import.count.ok` | New: {n} | புதியவை: {n} | G62. | proposed |
+| `import.count.duplicate` | Duplicates: {n} | நகல்கள்: {n} | G36. | proposed |
+| `import.count.error` | Errors: {n} | பிழைகள்: {n} | G58. | proposed |
+| `import.col.line` | Line | வரி | G59. The line number in the file. | proposed |
+| `import.col.date` | Date | தேதி | G17. | proposed |
+| `import.col.amount` | Amount | தொகை | G16. | proposed |
+| `import.col.category` | Category | வகை | G18. | proposed |
+| `import.col.payment` | Payment | கட்டண முறை | Narrow column heading. Same words as the approved form label (decision 6). கட்டணம் alone could be read as "fee", so it is not used. | proposed |
+| `import.col.note` | Note | குறிப்பு | G24. | proposed |
+| `import.col.status` | Status | நிலை | G57. | proposed |
+| `import.status.ok` | New | புதியது | G62. | proposed |
+| `import.status.duplicate` | Duplicate | நகல் | G36. | proposed |
+| `import.status.error` | Error | பிழை | G58. | proposed |
+| `import.errors.heading` | Rows with errors | பிழைகள் உள்ள வரிசைகள் |  | proposed |
+| `import.errors.line` | Line {line} | வரி {line} | Keep {line}. | proposed |
+| `import.field.date` | Date | தேதி | G17. | proposed |
+| `import.field.amount` | Amount | தொகை | G16. | proposed |
+| `import.field.category` | Category | வகை | G18. | proposed |
+| `import.field.payment_method` | Payment method | கட்டண முறை | G19. | proposed |
+| `import.field.note` | Note | குறிப்பு | G24. | proposed |
 
 ### T7 — Import / Export, part 2: row errors, file errors and the result page
 
@@ -394,7 +403,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | T2 | 55 | 55 | 55 |
 | T3 | 40 | 40 | 40 |
 | T4 | 14 | 14 | 14 |
-| T5 | 22 | 22 | 0 |
-| T6 | 45 | 0 | 0 |
+| T5 | 22 | 22 | 22 |
+| T6 | 45 | 45 | 0 |
 | T7 | 23 | 0 | 0 |
-| **Total** | **230** | **162** | **140** |
+| **Total** | **230** | **207** | **162** |
