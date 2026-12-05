@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** All 46 glossary terms approved by the owner on 2026-12-05; batch T1 (31 messages) approved as written; T2 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** All 46 glossary terms approved by the owner on 2026-12-05; batches T1 (31 messages) and T2 (55 daily-screen strings) approved as written; T3 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -33,10 +33,11 @@
 9. Backup / Import / Export = காப்புப்பிரதி / இறக்குமதி / ஏற்றுமதி.
 10. Style of sentences = polite imperative ending in -வும் (for example தொகையை உள்ளிடவும்). Buttons stay bare imperatives (சேமி, நீக்கு, சேர்).
 11. Batch T1 (31 error, confirmation and status messages) approved as written.
+12. Batch T2 (55 daily-screen strings: navigation, sign-in, Add, Ledger, form labels, payment methods) approved as written. The app name stays Oorangadi in Latin letters; no Tamil name yet.
 
 ## Open questions for the owner
 
-1. **Batch T2** (55 rows, Tamil proposed): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
+1. **Batch T3** (40 rows, Tamil proposed): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
 2. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
 ## Glossary (decide first)
@@ -140,108 +141,108 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `app.name` | Oorangadi | Oorangadi | The name stays in Latin letters. A Tamil app name is your decision; none is proposed. | proposed |
-| `nav.add` | Add | சேர் | G04. | proposed |
-| `nav.ledger` | Ledger | பதிவுகள் | G02. | proposed |
-| `nav.summary` | Summary | சுருக்கம் | G03. | proposed |
-| `nav.more` | More | மேலும் | G05. | proposed |
-| `nav.settings` | Settings | அமைப்புகள் | G06. | proposed |
-| `nav.sign_out` | Sign out | வெளியேறு | G07. | proposed |
-| `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | proposed |
-| `footer.version` | Oorangadi {version} | Oorangadi {version} | Same as English: name plus version number. | proposed |
-| `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | proposed |
-| `login.title` | Sign in — Oorangadi | உள்நுழை — Oorangadi | Browser tab title. | proposed |
-| `login.heading` | Sign in | உள்நுழை | G07. | proposed |
-| `login.email` | Email | மின்னஞ்சல் | G41. | proposed |
-| `login.password` | Password | கடவுச்சொல் | G41. | proposed |
-| `login.submit` | Sign in | உள்நுழை | Button. | proposed |
-| `add.title` | Add — Oorangadi | சேர் — Oorangadi | Browser tab title. | proposed |
-| `add.heading` | Add an expense | செலவைச் சேர் | Heading uses the same bare imperative as the nav and buttons. | proposed |
-| `add.recent_heading` | Recent | சமீபத்தியவை |  | proposed |
-| `add.empty` | No expenses yet. Add your first expense above. | இன்னும் செலவுகள் இல்லை. உங்கள் முதல் செலவை மேலே சேர்க்கவும். |  | proposed |
-| `add.saved_status` | Saved: {amount} {category}, {date}. | சேமிக்கப்பட்டது: {amount} {category}, {date}. | Keep all three placeholders. | proposed |
-| `ledger.title` | Ledger — Oorangadi | பதிவுகள் — Oorangadi | Browser tab title. | proposed |
-| `ledger.heading` | Ledger | பதிவுகள் | G02. | proposed |
-| `ledger.filter_month` | Month | மாதம் | G28. | proposed |
-| `ledger.filter_category` | Category | வகை | G18. | proposed |
-| `ledger.filter_category_all` | All | அனைத்தும் |  | proposed |
-| `ledger.filter_search` | Search | தேடு | G26. | proposed |
-| `ledger.filter_search_placeholder` | Search notes... | குறிப்புகளில் தேடு... |  | proposed |
-| `ledger.filter_apply` | Filter | வடிகட்டு | G27. Button. | proposed |
-| `ledger.total_this_filter` | Total this filter: {amount} | இந்த வடிகட்டலின் மொத்தம்: {amount} | G29. | proposed |
-| `ledger.load_more` | Load more | மேலும் காட்டு | G30. | proposed |
-| `ledger.empty` | No matching expenses. | பொருந்தும் செலவுகள் இல்லை. |  | proposed |
-| `form.amount` | Amount | தொகை | G16. | proposed |
-| `form.date` | Date | தேதி | G17. | proposed |
-| `form.category` | Category | வகை | G18. | proposed |
-| `form.category_placeholder` | Choose category | வகையைத் தேர்ந்தெடுக்கவும் | Placeholder option; sentence style. | proposed |
-| `form.payment_method` | Payment method | கட்டண முறை | G19. | proposed |
-| `form.payment_method_blank` | Optional | விருப்பமானது | The empty option of the dropdown: "Optional". | proposed |
-| `form.note` | Note | குறிப்பு | G24. | proposed |
-| `form.note_placeholder` | Optional note | விருப்பமான குறிப்பு |  | proposed |
-| `form.save` | Save | சேமி | G13. | proposed |
-| `form.clear` | Clear | அழி | G15. | proposed |
-| `form.cancel` | Cancel | ரத்துசெய் | G14. | proposed |
-| `payment.cash` | Cash | ரொக்கம் | G20. | proposed |
-| `payment.card` | Card | அட்டை | G21. | proposed |
-| `payment.upi` | UPI | UPI | G22. Stays Latin. | proposed |
-| `payment.other` | Other | மற்றவை | G23. | proposed |
-| `expense.edit` | Edit | திருத்து | G12. | proposed |
-| `expense.edit_title` | Edit expense — Oorangadi | செலவைத் திருத்து — Oorangadi | Browser tab title. | proposed |
-| `expense.edit_heading` | Edit expense | செலவைத் திருத்து |  | proposed |
-| `expense.delete` | Delete | நீக்கு | G11. | proposed |
-| `expense.undo` | Undo | செயல்தவிர் | G10. | proposed |
-| `nav.trash` | Trash | குப்பைத்தொட்டி | G08. | proposed |
-| `nav.data` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | proposed |
-| `ledger.export_csv` | Export CSV | CSV ஏற்றுமதி | G34. CSV stays Latin. | proposed |
-| `ledger.import_export` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | proposed |
+| `app.name` | Oorangadi | Oorangadi | The name stays in Latin letters. A Tamil app name is your decision; none is proposed. | approved 2026-12-05 |
+| `nav.add` | Add | சேர் | G04. | approved 2026-12-05 |
+| `nav.ledger` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
+| `nav.summary` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
+| `nav.more` | More | மேலும் | G05. | approved 2026-12-05 |
+| `nav.settings` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
+| `nav.sign_out` | Sign out | வெளியேறு | G07. | approved 2026-12-05 |
+| `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | approved 2026-12-05 |
+| `footer.version` | Oorangadi {version} | Oorangadi {version} | Same as English: name plus version number. | approved 2026-12-05 |
+| `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | approved 2026-12-05 |
+| `login.title` | Sign in — Oorangadi | உள்நுழை — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `login.heading` | Sign in | உள்நுழை | G07. | approved 2026-12-05 |
+| `login.email` | Email | மின்னஞ்சல் | G41. | approved 2026-12-05 |
+| `login.password` | Password | கடவுச்சொல் | G41. | approved 2026-12-05 |
+| `login.submit` | Sign in | உள்நுழை | Button. | approved 2026-12-05 |
+| `add.title` | Add — Oorangadi | சேர் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `add.heading` | Add an expense | செலவைச் சேர் | Heading uses the same bare imperative as the nav and buttons. | approved 2026-12-05 |
+| `add.recent_heading` | Recent | சமீபத்தியவை |  | approved 2026-12-05 |
+| `add.empty` | No expenses yet. Add your first expense above. | இன்னும் செலவுகள் இல்லை. உங்கள் முதல் செலவை மேலே சேர்க்கவும். |  | approved 2026-12-05 |
+| `add.saved_status` | Saved: {amount} {category}, {date}. | சேமிக்கப்பட்டது: {amount} {category}, {date}. | Keep all three placeholders. | approved 2026-12-05 |
+| `ledger.title` | Ledger — Oorangadi | பதிவுகள் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `ledger.heading` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
+| `ledger.filter_month` | Month | மாதம் | G28. | approved 2026-12-05 |
+| `ledger.filter_category` | Category | வகை | G18. | approved 2026-12-05 |
+| `ledger.filter_category_all` | All | அனைத்தும் |  | approved 2026-12-05 |
+| `ledger.filter_search` | Search | தேடு | G26. | approved 2026-12-05 |
+| `ledger.filter_search_placeholder` | Search notes... | குறிப்புகளில் தேடு... |  | approved 2026-12-05 |
+| `ledger.filter_apply` | Filter | வடிகட்டு | G27. Button. | approved 2026-12-05 |
+| `ledger.total_this_filter` | Total this filter: {amount} | இந்த வடிகட்டலின் மொத்தம்: {amount} | G29. | approved 2026-12-05 |
+| `ledger.load_more` | Load more | மேலும் காட்டு | G30. | approved 2026-12-05 |
+| `ledger.empty` | No matching expenses. | பொருந்தும் செலவுகள் இல்லை. |  | approved 2026-12-05 |
+| `form.amount` | Amount | தொகை | G16. | approved 2026-12-05 |
+| `form.date` | Date | தேதி | G17. | approved 2026-12-05 |
+| `form.category` | Category | வகை | G18. | approved 2026-12-05 |
+| `form.category_placeholder` | Choose category | வகையைத் தேர்ந்தெடுக்கவும் | Placeholder option; sentence style. | approved 2026-12-05 |
+| `form.payment_method` | Payment method | கட்டண முறை | G19. | approved 2026-12-05 |
+| `form.payment_method_blank` | Optional | விருப்பமானது | The empty option of the dropdown: "Optional". | approved 2026-12-05 |
+| `form.note` | Note | குறிப்பு | G24. | approved 2026-12-05 |
+| `form.note_placeholder` | Optional note | விருப்பமான குறிப்பு |  | approved 2026-12-05 |
+| `form.save` | Save | சேமி | G13. | approved 2026-12-05 |
+| `form.clear` | Clear | அழி | G15. | approved 2026-12-05 |
+| `form.cancel` | Cancel | ரத்துசெய் | G14. | approved 2026-12-05 |
+| `payment.cash` | Cash | ரொக்கம் | G20. | approved 2026-12-05 |
+| `payment.card` | Card | அட்டை | G21. | approved 2026-12-05 |
+| `payment.upi` | UPI | UPI | G22. Stays Latin. | approved 2026-12-05 |
+| `payment.other` | Other | மற்றவை | G23. | approved 2026-12-05 |
+| `expense.edit` | Edit | திருத்து | G12. | approved 2026-12-05 |
+| `expense.edit_title` | Edit expense — Oorangadi | செலவைத் திருத்து — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `expense.edit_heading` | Edit expense | செலவைத் திருத்து |  | approved 2026-12-05 |
+| `expense.delete` | Delete | நீக்கு | G11. | approved 2026-12-05 |
+| `expense.undo` | Undo | செயல்தவிர் | G10. | approved 2026-12-05 |
+| `nav.trash` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
+| `nav.data` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
+| `ledger.export_csv` | Export CSV | CSV ஏற்றுமதி | G34. CSV stays Latin. | approved 2026-12-05 |
+| `ledger.import_export` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
 
 ### T3 — Summary, Trash and dates (month and weekday names are short forms)
 
-40 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
+40 rows. Tamil proposed for every row below.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.title` | Summary — Oorangadi |  |  | not drafted |
-| `summary.heading` | Summary |  |  | not drafted |
-| `month.short.01` | Jan |  |  | not drafted |
-| `month.short.02` | Feb |  |  | not drafted |
-| `month.short.03` | Mar |  |  | not drafted |
-| `month.short.04` | Apr |  |  | not drafted |
-| `month.short.05` | May |  |  | not drafted |
-| `month.short.06` | Jun |  |  | not drafted |
-| `month.short.07` | Jul |  |  | not drafted |
-| `month.short.08` | Aug |  |  | not drafted |
-| `month.short.09` | Sep |  |  | not drafted |
-| `month.short.10` | Oct |  |  | not drafted |
-| `month.short.11` | Nov |  |  | not drafted |
-| `month.short.12` | Dec |  |  | not drafted |
-| `weekday.short.0` | Sun |  |  | not drafted |
-| `weekday.short.1` | Mon |  |  | not drafted |
-| `weekday.short.2` | Tue |  |  | not drafted |
-| `weekday.short.3` | Wed |  |  | not drafted |
-| `weekday.short.4` | Thu |  |  | not drafted |
-| `weekday.short.5` | Fri |  |  | not drafted |
-| `weekday.short.6` | Sat |  |  | not drafted |
-| `date.heading` | {weekday} {day} {month} |  |  | not drafted |
-| `date.short` | {day} {month} |  |  | not drafted |
-| `date.month_year` | {month} {year} |  |  | not drafted |
-| `summary.month_label` | Month |  |  | not drafted |
-| `summary.prev_month` | Previous month |  |  | not drafted |
-| `summary.next_month` | Next month |  |  | not drafted |
-| `summary.total_spent` | Total spent |  |  | not drafted |
-| `summary.by_category` | By category |  |  | not drafted |
-| `summary.percent` | {percent}% |  |  | not drafted |
-| `summary.category_hint` | Select a category to view its expenses in the ledger. |  |  | not drafted |
-| `summary.empty` | No expenses in {month}. |  |  | not drafted |
-| `summary.empty_cta` | Add an expense |  |  | not drafted |
-| `trash.title` | Trash — Oorangadi |  |  | not drafted |
-| `trash.heading` | Trash |  |  | not drafted |
-| `trash.retention_note` | Items are kept until purged. |  |  | not drafted |
-| `trash.deleted_on` | Deleted {date} |  |  | not drafted |
-| `trash.restore` | Restore |  |  | not drafted |
-| `trash.load_more` | Load more |  |  | not drafted |
-| `trash.empty` | Trash is empty. |  |  | not drafted |
+| `summary.title` | Summary — Oorangadi | சுருக்கம் — Oorangadi | Browser tab title. | proposed |
+| `summary.heading` | Summary | சுருக்கம் | G03. | proposed |
+| `month.short.01` | Jan | ஜன | Short month names. Alternatives are the full names (ஜனவரி ...) if you prefer. | proposed |
+| `month.short.02` | Feb | பிப் |  | proposed |
+| `month.short.03` | Mar | மார் |  | proposed |
+| `month.short.04` | Apr | ஏப் |  | proposed |
+| `month.short.05` | May | மே |  | proposed |
+| `month.short.06` | Jun | ஜூன் |  | proposed |
+| `month.short.07` | Jul | ஜூலை |  | proposed |
+| `month.short.08` | Aug | ஆக |  | proposed |
+| `month.short.09` | Sep | செப் |  | proposed |
+| `month.short.10` | Oct | அக் |  | proposed |
+| `month.short.11` | Nov | நவ |  | proposed |
+| `month.short.12` | Dec | டிச |  | proposed |
+| `weekday.short.0` | Sun | ஞாயி | Sunday (ஞாயிறு). Short weekday names; single letters (ஞா தி செ பு வி வெ ச) are the alternative. | proposed |
+| `weekday.short.1` | Mon | திங் | Monday (திங்கள்). | proposed |
+| `weekday.short.2` | Tue | செவ் | Tuesday (செவ்வாய்). | proposed |
+| `weekday.short.3` | Wed | புத | Wednesday (புதன்). | proposed |
+| `weekday.short.4` | Thu | வியா | Thursday (வியாழன்). | proposed |
+| `weekday.short.5` | Fri | வெள் | Friday (வெள்ளி). | proposed |
+| `weekday.short.6` | Sat | சனி | Saturday (சனி). | proposed |
+| `date.heading` | {weekday} {day} {month} | {weekday} {day} {month} | Same order as English: weekday, day, month (digits stay Western). | proposed |
+| `date.short` | {day} {month} | {day} {month} | Same order as English. | proposed |
+| `date.month_year` | {month} {year} | {month} {year} | Same order as English. | proposed |
+| `summary.month_label` | Month | மாதம் | G28. | proposed |
+| `summary.prev_month` | Previous month | முந்தைய மாதம் | Screen-reader label of the < button. | proposed |
+| `summary.next_month` | Next month | அடுத்த மாதம் | Screen-reader label of the > button. | proposed |
+| `summary.total_spent` | Total spent | மொத்தச் செலவு | G29, G01. | proposed |
+| `summary.by_category` | By category | வகை வாரியாக |  | proposed |
+| `summary.percent` | {percent}% | {percent}% | Same as English. | proposed |
+| `summary.category_hint` | Select a category to view its expenses in the ledger. | பதிவுகளில் அந்த வகையின் செலவுகளைக் காண ஒரு வகையைத் தேர்ந்தெடுக்கவும். | Uses G02 (பதிவுகள்) for the Ledger page. | proposed |
+| `summary.empty` | No expenses in {month}. | {month}-இல் செலவுகள் இல்லை. | {month} is a short month and year such as டிச 2026; "-இல்" is "in". | proposed |
+| `summary.empty_cta` | Add an expense | செலவைச் சேர் | Button; same as the Add heading. | proposed |
+| `trash.title` | Trash — Oorangadi | குப்பைத்தொட்டி — Oorangadi | Browser tab title (G08). | proposed |
+| `trash.heading` | Trash | குப்பைத்தொட்டி | G08. | proposed |
+| `trash.retention_note` | Items are kept until purged. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | proposed |
+| `trash.deleted_on` | Deleted {date} | நீக்கப்பட்டது {date} | Keep {date}. | proposed |
+| `trash.restore` | Restore | மீட்டெடு | G09. | proposed |
+| `trash.load_more` | Load more | மேலும் காட்டு | G30. | proposed |
+| `trash.empty` | Trash is empty. | குப்பைத்தொட்டி காலியாக உள்ளது. |  | proposed |
 
 ### T4 — Quick add and receipts
 
@@ -379,10 +380,10 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | Batch | Rows | Drafted | Approved |
 |-------|------|---------|----------|
 | T1 | 31 | 31 | 31 |
-| T2 | 55 | 55 | 0 |
-| T3 | 40 | 0 | 0 |
+| T2 | 55 | 55 | 55 |
+| T3 | 40 | 40 | 0 |
 | T4 | 14 | 0 | 0 |
 | T5 | 21 | 0 | 0 |
 | T6 | 45 | 0 | 0 |
 | T7 | 23 | 0 | 0 |
-| **Total** | **229** | **86** | **31** |
+| **Total** | **229** | **126** | **86** |
