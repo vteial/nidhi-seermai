@@ -2,7 +2,7 @@
 
 # Oorangadi — Tamil UI Approval Register
 
-> Status: **draft.** All 46 glossary terms approved by the owner on 2026-12-05; batches T1 (31 messages) and T2 (55 daily-screen strings) approved as written; T3 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
+> Status: **draft.** Glossary terms G01 to G46 approved by the owner on 2026-12-05; batches T1 (31 messages), T2 (55 daily-screen strings) and T3 (40 summary, trash and date strings) approved as written; T4 proposed, waiting for review. Built for milestone M7a (Tamil UI, spec decision 18). Generated from `internal/i18n/messages/en.json` on 2026-12-05 (229 keys in use).
 
 ## How this works
 
@@ -34,15 +34,16 @@
 10. Style of sentences = polite imperative ending in -வும் (for example தொகையை உள்ளிடவும்). Buttons stay bare imperatives (சேமி, நீக்கு, சேர்).
 11. Batch T1 (31 error, confirmation and status messages) approved as written.
 12. Batch T2 (55 daily-screen strings: navigation, sign-in, Add, Ledger, form labels, payment methods) approved as written. The app name stays Oorangadi in Latin letters; no Tamil name yet.
+13. Batch T3 (40 strings: summary, trash, dates, short month and weekday names) approved as written.
 
 ## Open questions for the owner
 
-1. **Batch T3** (40 rows, Tamil proposed): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
+1. **Batch T4** (14 rows, Tamil proposed, plus the new glossary term G47): approve as written, or list keys to change. Tamil app name: none proposed (your decision).
 2. Should the tagline and the installed-app description get a Tamil version at all (English only is fine for V1)?
 
 ## Glossary (decide first)
 
-All 46 terms are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed.
+G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 were confirmed together as proposed. G47 is a new term that batch T4 needs; it is approved together with T4.
 
 | ID | English | Proposed Tamil | Alternative | Status |
 |----|---------|----------------|-------------|--------|
@@ -92,6 +93,7 @@ All 46 terms are approved (2026-12-05): 15 were decided one by one, the other 31
 | G44 | Camera | **கேமரா** | — | **approved as proposed 2026-12-05** |
 | G45 | Field (a form field) | **புலம்** | — | **approved as proposed 2026-12-05** |
 | G46 | Quick add | **விரைவுச் சேர்ப்பு** | விரைவுப் பதிவு | **approved as proposed 2026-12-05** |
+| G47 | Form (the expense form) | படிவம் | — | proposed (new term, needed by batch T4) |
 
 ## Batches
 
@@ -203,67 +205,67 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.title` | Summary — Oorangadi | சுருக்கம் — Oorangadi | Browser tab title. | proposed |
-| `summary.heading` | Summary | சுருக்கம் | G03. | proposed |
-| `month.short.01` | Jan | ஜன | Short month names. Alternatives are the full names (ஜனவரி ...) if you prefer. | proposed |
-| `month.short.02` | Feb | பிப் |  | proposed |
-| `month.short.03` | Mar | மார் |  | proposed |
-| `month.short.04` | Apr | ஏப் |  | proposed |
-| `month.short.05` | May | மே |  | proposed |
-| `month.short.06` | Jun | ஜூன் |  | proposed |
-| `month.short.07` | Jul | ஜூலை |  | proposed |
-| `month.short.08` | Aug | ஆக |  | proposed |
-| `month.short.09` | Sep | செப் |  | proposed |
-| `month.short.10` | Oct | அக் |  | proposed |
-| `month.short.11` | Nov | நவ |  | proposed |
-| `month.short.12` | Dec | டிச |  | proposed |
-| `weekday.short.0` | Sun | ஞாயி | Sunday (ஞாயிறு). Short weekday names; single letters (ஞா தி செ பு வி வெ ச) are the alternative. | proposed |
-| `weekday.short.1` | Mon | திங் | Monday (திங்கள்). | proposed |
-| `weekday.short.2` | Tue | செவ் | Tuesday (செவ்வாய்). | proposed |
-| `weekday.short.3` | Wed | புத | Wednesday (புதன்). | proposed |
-| `weekday.short.4` | Thu | வியா | Thursday (வியாழன்). | proposed |
-| `weekday.short.5` | Fri | வெள் | Friday (வெள்ளி). | proposed |
-| `weekday.short.6` | Sat | சனி | Saturday (சனி). | proposed |
-| `date.heading` | {weekday} {day} {month} | {weekday} {day} {month} | Same order as English: weekday, day, month (digits stay Western). | proposed |
-| `date.short` | {day} {month} | {day} {month} | Same order as English. | proposed |
-| `date.month_year` | {month} {year} | {month} {year} | Same order as English. | proposed |
-| `summary.month_label` | Month | மாதம் | G28. | proposed |
-| `summary.prev_month` | Previous month | முந்தைய மாதம் | Screen-reader label of the < button. | proposed |
-| `summary.next_month` | Next month | அடுத்த மாதம் | Screen-reader label of the > button. | proposed |
-| `summary.total_spent` | Total spent | மொத்தச் செலவு | G29, G01. | proposed |
-| `summary.by_category` | By category | வகை வாரியாக |  | proposed |
-| `summary.percent` | {percent}% | {percent}% | Same as English. | proposed |
-| `summary.category_hint` | Select a category to view its expenses in the ledger. | பதிவுகளில் அந்த வகையின் செலவுகளைக் காண ஒரு வகையைத் தேர்ந்தெடுக்கவும். | Uses G02 (பதிவுகள்) for the Ledger page. | proposed |
-| `summary.empty` | No expenses in {month}. | {month}-இல் செலவுகள் இல்லை. | {month} is a short month and year such as டிச 2026; "-இல்" is "in". | proposed |
-| `summary.empty_cta` | Add an expense | செலவைச் சேர் | Button; same as the Add heading. | proposed |
-| `trash.title` | Trash — Oorangadi | குப்பைத்தொட்டி — Oorangadi | Browser tab title (G08). | proposed |
-| `trash.heading` | Trash | குப்பைத்தொட்டி | G08. | proposed |
-| `trash.retention_note` | Items are kept until purged. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | proposed |
-| `trash.deleted_on` | Deleted {date} | நீக்கப்பட்டது {date} | Keep {date}. | proposed |
-| `trash.restore` | Restore | மீட்டெடு | G09. | proposed |
-| `trash.load_more` | Load more | மேலும் காட்டு | G30. | proposed |
-| `trash.empty` | Trash is empty. | குப்பைத்தொட்டி காலியாக உள்ளது. |  | proposed |
+| `summary.title` | Summary — Oorangadi | சுருக்கம் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `summary.heading` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
+| `month.short.01` | Jan | ஜன | Short month names. Alternatives are the full names (ஜனவரி ...) if you prefer. | approved 2026-12-05 |
+| `month.short.02` | Feb | பிப் |  | approved 2026-12-05 |
+| `month.short.03` | Mar | மார் |  | approved 2026-12-05 |
+| `month.short.04` | Apr | ஏப் |  | approved 2026-12-05 |
+| `month.short.05` | May | மே |  | approved 2026-12-05 |
+| `month.short.06` | Jun | ஜூன் |  | approved 2026-12-05 |
+| `month.short.07` | Jul | ஜூலை |  | approved 2026-12-05 |
+| `month.short.08` | Aug | ஆக |  | approved 2026-12-05 |
+| `month.short.09` | Sep | செப் |  | approved 2026-12-05 |
+| `month.short.10` | Oct | அக் |  | approved 2026-12-05 |
+| `month.short.11` | Nov | நவ |  | approved 2026-12-05 |
+| `month.short.12` | Dec | டிச |  | approved 2026-12-05 |
+| `weekday.short.0` | Sun | ஞாயி | Sunday (ஞாயிறு). Short weekday names; single letters (ஞா தி செ பு வி வெ ச) are the alternative. | approved 2026-12-05 |
+| `weekday.short.1` | Mon | திங் | Monday (திங்கள்). | approved 2026-12-05 |
+| `weekday.short.2` | Tue | செவ் | Tuesday (செவ்வாய்). | approved 2026-12-05 |
+| `weekday.short.3` | Wed | புத | Wednesday (புதன்). | approved 2026-12-05 |
+| `weekday.short.4` | Thu | வியா | Thursday (வியாழன்). | approved 2026-12-05 |
+| `weekday.short.5` | Fri | வெள் | Friday (வெள்ளி). | approved 2026-12-05 |
+| `weekday.short.6` | Sat | சனி | Saturday (சனி). | approved 2026-12-05 |
+| `date.heading` | {weekday} {day} {month} | {weekday} {day} {month} | Same order as English: weekday, day, month (digits stay Western). | approved 2026-12-05 |
+| `date.short` | {day} {month} | {day} {month} | Same order as English. | approved 2026-12-05 |
+| `date.month_year` | {month} {year} | {month} {year} | Same order as English. | approved 2026-12-05 |
+| `summary.month_label` | Month | மாதம் | G28. | approved 2026-12-05 |
+| `summary.prev_month` | Previous month | முந்தைய மாதம் | Screen-reader label of the < button. | approved 2026-12-05 |
+| `summary.next_month` | Next month | அடுத்த மாதம் | Screen-reader label of the > button. | approved 2026-12-05 |
+| `summary.total_spent` | Total spent | மொத்தச் செலவு | G29, G01. | approved 2026-12-05 |
+| `summary.by_category` | By category | வகை வாரியாக |  | approved 2026-12-05 |
+| `summary.percent` | {percent}% | {percent}% | Same as English. | approved 2026-12-05 |
+| `summary.category_hint` | Select a category to view its expenses in the ledger. | பதிவுகளில் அந்த வகையின் செலவுகளைக் காண ஒரு வகையைத் தேர்ந்தெடுக்கவும். | Uses G02 (பதிவுகள்) for the Ledger page. | approved 2026-12-05 |
+| `summary.empty` | No expenses in {month}. | {month}-இல் செலவுகள் இல்லை. | {month} is a short month and year such as டிச 2026; "-இல்" is "in". | approved 2026-12-05 |
+| `summary.empty_cta` | Add an expense | செலவைச் சேர் | Button; same as the Add heading. | approved 2026-12-05 |
+| `trash.title` | Trash — Oorangadi | குப்பைத்தொட்டி — Oorangadi | Browser tab title (G08). | approved 2026-12-05 |
+| `trash.heading` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
+| `trash.retention_note` | Items are kept until purged. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | approved 2026-12-05 |
+| `trash.deleted_on` | Deleted {date} | நீக்கப்பட்டது {date} | Keep {date}. | approved 2026-12-05 |
+| `trash.restore` | Restore | மீட்டெடு | G09. | approved 2026-12-05 |
+| `trash.load_more` | Load more | மேலும் காட்டு | G30. | approved 2026-12-05 |
+| `trash.empty` | Trash is empty. | குப்பைத்தொட்டி காலியாக உள்ளது. |  | approved 2026-12-05 |
 
 ### T4 — Quick add and receipts
 
-14 rows. English inventory only; Tamil will be proposed after the earlier batches are approved.
+14 rows. Tamil proposed for every row below.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `quickadd.label` | Quick add |  |  | not drafted |
-| `quickadd.placeholder` | 250 lunch #food ^yesterday @cash |  |  | not drafted |
-| `quickadd.submit` | Fill the form |  |  | not drafted |
-| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment |  |  | not drafted |
-| `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. |  |  | not drafted |
-| `quickadd.suggestions_label` | Category suggestions |  |  | not drafted |
-| `form.check_this` | Check this: not sure |  |  | not drafted |
-| `form.receipt` | Receipt (optional) |  |  | not drafted |
-| `form.receipt_hint` | Photo or PDF, up to 5 MB. |  |  | not drafted |
-| `form.receipt_camera` | On a phone, this can open the camera. |  |  | not drafted |
-| `form.receipt_attach_after` | Attach the file after filling the form. |  |  | not drafted |
-| `form.receipt_remove` | Remove the receipt |  |  | not drafted |
-| `expense.receipt_view` | View receipt |  |  | not drafted |
-| `expense.receipt_link` | Receipt |  |  | not drafted |
+| `quickadd.label` | Quick add | விரைவுச் சேர்ப்பு | G46. | proposed |
+| `quickadd.placeholder` | 250 lunch #food ^yesterday @cash | 250 lunch #food ^yesterday @cash | Same as English ON PURPOSE: in V1 the quick-add parser only understands English words, English dates and your category names, so a Tamil example would mislead. | proposed |
+| `quickadd.submit` | Fill the form | படிவத்தை நிரப்பு | Button. Uses G47 (படிவம், form). | proposed |
+| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | proposed |
+| `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. | # க்குப் பிறகு, வகையைத் தேர்ந்தெடுக்க மேல், கீழ் அம்புக்குறி விசைகளையும், ஏற்க Enter அல்லது Tab விசையையும், மூட Esc விசையையும் பயன்படுத்தவும். | Key names (Enter, Tab, Esc) stay Latin as on the keyboard. | proposed |
+| `quickadd.suggestions_label` | Category suggestions | வகை பரிந்துரைகள் | Read aloud by screen readers. | proposed |
+| `form.check_this` | Check this: not sure | இதைச் சரிபார்க்கவும்: உறுதியாகத் தெரியவில்லை | Shown next to a field the quick-add parser was unsure about. | proposed |
+| `form.receipt` | Receipt (optional) | ரசீது (விருப்பமானது) | G25; "optional" as in the approved form.payment_method_blank. | proposed |
+| `form.receipt_hint` | Photo or PDF, up to 5 MB. | புகைப்படம் அல்லது PDF, 5 MB வரை. | G43. | proposed |
+| `form.receipt_camera` | On a phone, this can open the camera. | கைபேசியில் இது கேமராவைத் திறக்கக்கூடும். | G44. "கைபேசி" = mobile phone. | proposed |
+| `form.receipt_attach_after` | Attach the file after filling the form. | படிவத்தை நிரப்பிய பிறகு கோப்பை இணைக்கவும். | Uses G47. | proposed |
+| `form.receipt_remove` | Remove the receipt | ரசீதை நீக்கு | Checkbox label; G11. | proposed |
+| `expense.receipt_view` | View receipt | ரசீதைப் பார் | Link next to a saved receipt. | proposed |
+| `expense.receipt_link` | Receipt | ரசீது | G25. Small link on a row. | proposed |
 
 ### T5 — Settings and backup
 
@@ -381,9 +383,9 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 |-------|------|---------|----------|
 | T1 | 31 | 31 | 31 |
 | T2 | 55 | 55 | 55 |
-| T3 | 40 | 40 | 0 |
-| T4 | 14 | 0 | 0 |
+| T3 | 40 | 40 | 40 |
+| T4 | 14 | 14 | 0 |
 | T5 | 21 | 0 | 0 |
 | T6 | 45 | 0 | 0 |
 | T7 | 23 | 0 | 0 |
-| **Total** | **229** | **126** | **86** |
+| **Total** | **229** | **140** | **126** |
