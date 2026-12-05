@@ -7,17 +7,38 @@
 
 ## How to run
 
-```
-git fetch origin
-git worktree add ../oorangadi-smoke origin/main     # or origin/<branch> to test a PR
-cd ../oorangadi-smoke
-just setup        # first time only; creates .env from .env.example
-just run          # http://127.0.0.1:8090/
+From the **main checkout** (no cd into a worktree needed):
+
+```sh
+just try <PR number|branch|main>   # fetches, creates a sibling worktree, builds, starts server
 ```
 
-Sign in with `USER_EMAIL` / `USER_PASSWORD` from the worktree's `.env`. Admin UI: `/_/` with `ADMIN_*`. When finished: stop the server (Ctrl+C), then `git worktree remove --force ../oorangadi-smoke`.
+In a second terminal (optional — fills ~30 invented expenses so the Ledger, Load more, and Trash views have rows):
+
+```sh
+just try-seed                      # uses port 8091 by default; pass port=NNNN to match a custom port
+```
+
+When done:
+
+```sh
+just try-clean <ref>               # removes that worktree and its test database
+```
+
+The server prints a banner with the URL, credentials, worktree path, and cleanup command before starting. Ctrl+C stops it. `just try-clean` deletes the test database (`pb_data`) along with the worktree.
 
 Report back with "all fine" or the failing row numbers (a screenshot helps for visual rows).
+
+## Test accounts
+
+These credentials are **fake, invented, and committed intentionally** in `.env.smoke`. They work only on `127.0.0.1` (port 8091 by default) and must never be used for real data.
+
+| Account | Email | Password | Port |
+|---------|-------|----------|------|
+| App user | `user@example.invalid` | `smoke-user-pass-1` | 8091 |
+| Admin (PocketBase `/_/`) | `admin@example.invalid` | `smoke-admin-pass-1` | 8091 |
+
+`just try-seed` fills about 30 invented expenses spread over three months (current + previous two), including entries that exercise Load more (>25 in one month), lakh-sized amounts, unicode notes, and notes containing `%` and `_`. Three entries are soft-deleted so the Trash view has rows.
 
 ## Rules for this file
 
