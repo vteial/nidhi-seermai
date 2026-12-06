@@ -70,13 +70,20 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 					if !iconThenLabel(body, `<summary`, `</summary>`, tr.T("nav.more")) {
 						t.Errorf("More: icon then %q not found", tr.T("nav.more"))
 					}
-					// Dropdown items stay text-only.
-					for _, c := range []struct{ href, key string }{
-						{"/settings", "nav.settings"}, {"/data", "nav.data"}, {"/trash", "nav.trash"},
+					// More items: icon then label, each icon distinct.
+					for _, c := range []struct{ open, closing, key, icon string }{
+						{`<a href="/settings"`, `</a>`, "nav.settings", "icon-settings"},
+						{`<a href="/data"`, `</a>`, "nav.data", "icon-data"},
+						{`<a href="/trash"`, `</a>`, "nav.trash", "icon-delete"},
+						{`<button type="submit" class="nav-logout-btn"`, `</button>`, "nav.sign_out", "icon-signout"},
 					} {
-						if !regexp.MustCompile(`<a href="` + c.href + `"[^>]*>` + regexp.QuoteMeta(tr.T(c.key)) + `</a>`).MatchString(body) {
-							t.Errorf("More item %s must stay a text-only link", c.href)
+						if !iconThenLabel(body, c.open, c.closing, tr.T(c.key)) {
+							t.Errorf("More item %s: icon then %q not found", c.open, tr.T(c.key))
 						}
+					}
+					navHTML := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
+					if n := len(svgRE.FindAllString(navHTML, -1)); n != 8 {
+						t.Errorf("nav should hold 8 icons (4 top row, 4 More items), got %d", n)
 					}
 					assertIconsDecorative(t, body)
 				},

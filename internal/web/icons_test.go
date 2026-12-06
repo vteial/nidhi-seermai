@@ -18,7 +18,7 @@ var (
 )
 
 // maxIcons is the cap from decision 29 (UI-DESIGN.md section 2.1).
-const maxIcons = 16
+const maxIcons = 20
 
 func iconSet(t *testing.T) map[string]bool {
 	t.Helper()
