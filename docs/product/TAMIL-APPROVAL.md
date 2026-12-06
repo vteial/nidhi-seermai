@@ -48,6 +48,8 @@
 
 23. Batch T14 (1 string, `ledger.filter_category_archived`, the archived mark in the Ledger category filter, OOR-008) approved as written on 2026-12-06. The register now has 325 rows. The row reads "owner-approved, build pending" until a build adds the key.
 
+24. Batch T15 (4 strings, row button labels on the Bills page) approved as written on 2026-12-06. The register now has 329 rows.
+
 ## Open questions for the owner
 
 1. ~~**Tamil app name**~~ Decided on 2026-12-06: ஊரங்காடி (decision 21, OOR-006).
@@ -502,7 +504,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
 | `nav.dashboard` | Dashboard | முகப்பு | Nav item, G74. | owner-approved, build pending |
-| `nav.bills` | Bills | பில்கள் | More-menu item, G73. | owner-approved, build pending |
+| `nav.bills` | Bills | பில்கள் | More-menu item, G73. | approved 2026-12-06 |
 | `dashboard.title` | Dashboard — Oorangadi | முகப்பு — ஊரங்காடி | Page title, same pattern as the other titles. | owner-approved, build pending |
 | `dashboard.heading` | Dashboard | முகப்பு |  | owner-approved, build pending |
 | `dashboard.due_heading` | Due soon | விரைவில் செலுத்த வேண்டியவை | Card heading: overdue bills and bills due in the next 7 days. | owner-approved, build pending |
@@ -523,45 +525,45 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `bills.title` | Bills — Oorangadi | பில்கள் — ஊரங்காடி | Page title. | owner-approved, build pending |
-| `bills.heading` | Bills | பில்கள் |  | owner-approved, build pending |
-| `bills.hint` | Bills that repeat, such as rent or a subscription. Marking one paid adds an expense and moves its due date. | வாடகை அல்லது சந்தா போன்று மீண்டும் மீண்டும் வரும் பில்கள். செலுத்தியதாகக் குறித்தால் ஒரு செலவு சேர்க்கப்பட்டு, செலுத்த வேண்டிய தேதி நகரும். | Page hint. | owner-approved, build pending |
-| `bills.add_heading` | New bill | புதிய பில் |  | owner-approved, build pending |
-| `bills.name_label` | Bill name | பில்லின் பெயர் | Label of the name field. | owner-approved, build pending |
-| `bills.cycle_label` | Cycle | சுழற்சி | Label of the select, G77. | owner-approved, build pending |
-| `bills.cycle.monthly` | Monthly | மாதந்தோறும் | Select option. | owner-approved, build pending |
-| `bills.cycle.quarterly` | Every 3 months | 3 மாதங்களுக்கு ஒருமுறை | Select option; avoids the formal word for a quarter. | owner-approved, build pending |
-| `bills.cycle.yearly` | Yearly | ஆண்டுதோறும் | Select option. | owner-approved, build pending |
-| `bills.cycle.once` | One time | ஒருமுறை | Select option; the bill is settled when paid. | owner-approved, build pending |
-| `bills.due_date_label` | Next due date | அடுத்து செலுத்த வேண்டிய தேதி | Label of the date field, G75. | owner-approved, build pending |
-| `bills.status_overdue` | Overdue | தாமதமானது | Badge and section heading, G76. Shown as text plus colour. | owner-approved, build pending |
-| `bills.status_due_soon` | Due soon | விரைவில் செலுத்த வேண்டும் | Badge and section heading. | owner-approved, build pending |
-| `bills.status_upcoming` | Upcoming | வரவிருக்கிறது | Badge and section heading. | owner-approved, build pending |
-| `bills.status_paused` | Paused | இடைநிறுத்தப்பட்டது | Badge and section heading, G80. | owner-approved, build pending |
-| `bills.status_settled` | Settled | முடிந்தது | Badge on a paid one-time bill. | owner-approved, build pending |
-| `bills.due_on` | Due {date} | செலுத்த வேண்டிய தேதி: {date} | Row detail; `{date}` is formatted by the app. | owner-approved, build pending |
-| `bills.overdue_since` | Overdue since {date} | {date} முதல் தாமதம் | Row detail on an overdue bill. | owner-approved, build pending |
-| `bills.empty` | No bills yet. Add one above. | இன்னும் பில்கள் இல்லை. மேலே ஒன்றைச் சேர்க்கவும். | Page empty state. | owner-approved, build pending |
-| `bills.edit` | Edit | திருத்து | Button, G12. | owner-approved, build pending |
-| `bills.pause` | Pause | இடைநிறுத்து | Button, G80. | owner-approved, build pending |
-| `bills.resume` | Resume | மீண்டும் தொடங்கு | Button on a paused bill. | owner-approved, build pending |
-| `bills.delete` | Delete | நீக்கு | Button, decision 8. | owner-approved, build pending |
-| `bills.delete_confirm` | Delete {name}? You can undo this. Past expenses stay. | {name} பில்லை நீக்கவா? செயல்தவிர் மூலம் மீட்கலாம். முந்தைய செலவுகள் அப்படியே இருக்கும். | Question form, like `expense.delete_confirm`. | owner-approved, build pending |
-| `bills.added_status` | Added bill: {name}. | பில் சேர்க்கப்பட்டது: {name}. |  | owner-approved, build pending |
-| `bills.updated_status` | Updated bill: {name}. | பில் புதுப்பிக்கப்பட்டது: {name}. |  | owner-approved, build pending |
-| `bills.paused_status` | Paused: {name}. | இடைநிறுத்தப்பட்டது: {name}. |  | owner-approved, build pending |
-| `bills.resumed_status` | Resumed: {name}. | மீண்டும் தொடங்கப்பட்டது: {name}. |  | owner-approved, build pending |
-| `bills.deleted_status` | Deleted bill: {name}. | பில் நீக்கப்பட்டது: {name}. | Shown with the Undo button (`undo`, G10). | owner-approved, build pending |
-| `bills.restored_status` | Restored bill: {name}. | பில் மீட்டெடுக்கப்பட்டது: {name}. | After Undo. | owner-approved, build pending |
-| `bills.cashflow_30` | Due in the next 30 days | அடுத்த 30 நாட்களில் செலுத்த வேண்டியது | Figure label (RB-13); the amount is shown beside it. | owner-approved, build pending |
-| `bills.cashflow_monthly` | Monthly total of active bills | செயலில் உள்ள பில்களின் மாதாந்திர மொத்தம் | Figure label (RB-13); quarterly and yearly bills are averaged per month. | owner-approved, build pending |
-| `bills.history_heading` | Payment history | செலுத்தியவற்றின் வரலாறு | Heading on the bill detail page. | owner-approved, build pending |
-| `bills.history_empty` | No payments recorded yet. | இதுவரை எந்தப் பணம் செலுத்தலும் பதிவாகவில்லை. | Empty state on the bill detail page. | owner-approved, build pending |
-| `error.bill_name.required` | Enter a bill name. | பில்லின் பெயரை உள்ளிடவும். |  | owner-approved, build pending |
-| `error.bill_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | Same text as the category one; limit set in the B2 brief. | owner-approved, build pending |
-| `error.bill_cycle.invalid` | Choose how often this bill repeats. | இந்த பில் எத்தனை முறை வருகிறது என்பதைத் தேர்ந்தெடுக்கவும். |  | owner-approved, build pending |
-| `error.bill_due_date.invalid` | Enter a valid due date. | சரியான செலுத்த வேண்டிய தேதியை உள்ளிடவும். |  | owner-approved, build pending |
-| `error.bill.not_found` | That bill was not found. | அந்த பில் கிடைக்கவில்லை. |  | owner-approved, build pending |
+| `bills.title` | Bills — Oorangadi | பில்கள் — ஊரங்காடி | Page title. | approved 2026-12-06 |
+| `bills.heading` | Bills | பில்கள் |  | approved 2026-12-06 |
+| `bills.hint` | Bills that repeat, such as rent or a subscription. Marking one paid adds an expense and moves its due date. | வாடகை அல்லது சந்தா போன்று மீண்டும் மீண்டும் வரும் பில்கள். செலுத்தியதாகக் குறித்தால் ஒரு செலவு சேர்க்கப்பட்டு, செலுத்த வேண்டிய தேதி நகரும். | Page hint. | approved 2026-12-06 |
+| `bills.add_heading` | New bill | புதிய பில் |  | approved 2026-12-06 |
+| `bills.name_label` | Bill name | பில்லின் பெயர் | Label of the name field. | approved 2026-12-06 |
+| `bills.cycle_label` | Cycle | சுழற்சி | Label of the select, G77. | approved 2026-12-06 |
+| `bills.cycle.monthly` | Monthly | மாதந்தோறும் | Select option. | approved 2026-12-06 |
+| `bills.cycle.quarterly` | Every 3 months | 3 மாதங்களுக்கு ஒருமுறை | Select option; avoids the formal word for a quarter. | approved 2026-12-06 |
+| `bills.cycle.yearly` | Yearly | ஆண்டுதோறும் | Select option. | approved 2026-12-06 |
+| `bills.cycle.once` | One time | ஒருமுறை | Select option; the bill is settled when paid. | approved 2026-12-06 |
+| `bills.due_date_label` | Next due date | அடுத்து செலுத்த வேண்டிய தேதி | Label of the date field, G75. | approved 2026-12-06 |
+| `bills.status_overdue` | Overdue | தாமதமானது | Badge and section heading, G76. Shown as text plus colour. | approved 2026-12-06 |
+| `bills.status_due_soon` | Due soon | விரைவில் செலுத்த வேண்டும் | Badge and section heading. | approved 2026-12-06 |
+| `bills.status_upcoming` | Upcoming | வரவிருக்கிறது | Badge and section heading. | approved 2026-12-06 |
+| `bills.status_paused` | Paused | இடைநிறுத்தப்பட்டது | Badge and section heading, G80. | approved 2026-12-06 |
+| `bills.status_settled` | Settled | முடிந்தது | Badge on a paid one-time bill. | approved 2026-12-06 |
+| `bills.due_on` | Due {date} | செலுத்த வேண்டிய தேதி: {date} | Row detail; `{date}` is formatted by the app. | approved 2026-12-06 |
+| `bills.overdue_since` | Overdue since {date} | {date} முதல் தாமதம் | Row detail on an overdue bill. | approved 2026-12-06 |
+| `bills.empty` | No bills yet. Add one above. | இன்னும் பில்கள் இல்லை. மேலே ஒன்றைச் சேர்க்கவும். | Page empty state. | approved 2026-12-06 |
+| `bills.edit` | Edit | திருத்து | Button, G12. | approved 2026-12-06 |
+| `bills.pause` | Pause | இடைநிறுத்து | Button, G80. | approved 2026-12-06 |
+| `bills.resume` | Resume | மீண்டும் தொடங்கு | Button on a paused bill. | approved 2026-12-06 |
+| `bills.delete` | Delete | நீக்கு | Button, decision 8. | approved 2026-12-06 |
+| `bills.delete_confirm` | Delete {name}? You can undo this. Past expenses stay. | {name} பில்லை நீக்கவா? செயல்தவிர் மூலம் மீட்கலாம். முந்தைய செலவுகள் அப்படியே இருக்கும். | Question form, like `expense.delete_confirm`. | approved 2026-12-06 |
+| `bills.added_status` | Added bill: {name}. | பில் சேர்க்கப்பட்டது: {name}. |  | approved 2026-12-06 |
+| `bills.updated_status` | Updated bill: {name}. | பில் புதுப்பிக்கப்பட்டது: {name}. |  | approved 2026-12-06 |
+| `bills.paused_status` | Paused: {name}. | இடைநிறுத்தப்பட்டது: {name}. |  | approved 2026-12-06 |
+| `bills.resumed_status` | Resumed: {name}. | மீண்டும் தொடங்கப்பட்டது: {name}. |  | approved 2026-12-06 |
+| `bills.deleted_status` | Deleted bill: {name}. | பில் நீக்கப்பட்டது: {name}. | Shown with the Undo button (`undo`, G10). | approved 2026-12-06 |
+| `bills.restored_status` | Restored bill: {name}. | பில் மீட்டெடுக்கப்பட்டது: {name}. | After Undo. | approved 2026-12-06 |
+| `bills.cashflow_30` | Due in the next 30 days | அடுத்த 30 நாட்களில் செலுத்த வேண்டியது | Figure label (RB-13); the amount is shown beside it. | approved 2026-12-06 |
+| `bills.cashflow_monthly` | Monthly total of active bills | செயலில் உள்ள பில்களின் மாதாந்திர மொத்தம் | Figure label (RB-13); quarterly and yearly bills are averaged per month. | approved 2026-12-06 |
+| `bills.history_heading` | Payment history | செலுத்தியவற்றின் வரலாறு | Heading on the bill detail page. | approved 2026-12-06 |
+| `bills.history_empty` | No payments recorded yet. | இதுவரை எந்தப் பணம் செலுத்தலும் பதிவாகவில்லை. | Empty state on the bill detail page. | approved 2026-12-06 |
+| `error.bill_name.required` | Enter a bill name. | பில்லின் பெயரை உள்ளிடவும். |  | approved 2026-12-06 |
+| `error.bill_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | Same text as the category one; limit set in the B2 brief. | approved 2026-12-06 |
+| `error.bill_cycle.invalid` | Choose how often this bill repeats. | இந்த பில் எத்தனை முறை வருகிறது என்பதைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-06 |
+| `error.bill_due_date.invalid` | Enter a valid due date. | சரியான செலுத்த வேண்டிய தேதியை உள்ளிடவும். |  | approved 2026-12-06 |
+| `error.bill.not_found` | That bill was not found. | அந்த பில் கிடைக்கவில்லை. |  | approved 2026-12-06 |
 
 ### T13 — Mark paid and Skip (B3)
 
@@ -588,6 +590,15 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 |-----|---------|-------|------|--------|
 | `ledger.filter_category_archived` | {name} (archived) | {name} (காப்பகத்தில்) | One option in the Ledger category filter; `{name}` is the stored category name. | approved 2026-12-06 |
 
+### T15 — Row button labels on the Bills page (B2)
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `bills.edit_aria` | Edit {name} | {name} பில்லைத் திருத்து | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+| `bills.pause_aria` | Pause {name} | {name} பில்லை இடைநிறுத்து | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+| `bills.resume_aria` | Resume {name} | {name} பில்லை மீண்டும் தொடங்கு | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+| `bills.delete_aria` | Delete {name} | {name} பில்லை நீக்கு | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -606,4 +617,5 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | T12 | 39 | 39 | 39 |
 | T13 | 10 | 10 | 10 |
 | T14 | 1 | 1 | 1 |
-| **Total** | **325** | **325** | **325** |
+| T15 | 4 | 4 | 4 |
+| **Total** | **329** | **329** | **329** |

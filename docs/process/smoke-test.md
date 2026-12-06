@@ -210,6 +210,19 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 |---|---|---|---|
 | 107 | Archive a category that holds entries (More -> Categories). Open `/ledger` for the month with those entries, open the Category filter, choose the archived one. Check English, Tamil and bilingual mode, at 1280px and 390px, in Light and Dark | The archived category is listed after the active ones, as "Name (archived)" (Tamil: "Name (காப்பகத்தில்)"). Choosing it shows only its entries, "Total this filter" matches those rows, it stays selected after filtering, and Export CSV follows it. Add and Edit still list active categories only. No clipping or sideways scroll. | OOR-008, FR-10, FR-14 |
 
+### Recurring bills (B2)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 109 | Open More on desktop and at ~390px in English and in Tamil; click Bills | "Bills" (receipt-rupee icon) appears in the More menu; `/bills` opens with the New bill form (due date = today, cycle = Monthly) and the empty state | RB-1, FR-UI10 |
+| 110 | Submit New bill with a blank name, a 41-character name, and an amount of `0` | Highlighted fields with error text next to each; entered values kept; nothing added | RB-4, FR-UI6, accessibility |
+| 111 | Add bills across overdue (yesterday), due soon (today and today+6), upcoming (today+7), and different cycles (monthly, quarterly, yearly, one-time) | Sections appear in order **Overdue**, **Due soon**, **Upcoming** (empty sections hidden); each row shows a text+colour badge, amount, category, cycle label and due/overdue date | RB-1, RB-2, RB-11 |
+| 112 | Check the two cash-flow boxes above the sections | "Due in the next 30 days" matches active bills due today through today+29; "Monthly total of active bills" sums monthly + quarterly/3 + yearly/12 (integer truncated, excludes one-time and paused) | RB-13 |
+| 113 | Click Edit on a bill, change its amount and due date to another section, Save; click Edit then Cancel on another | Row moves to the matching section with updated amount, cash-flow figures update, status line confirms; Cancel restores the row with no change | RB-3 |
+| 114 | Click Pause on an active bill, then Resume on the paused bill | Pause moves the row to **Paused** and lowers cash-flow figures; Resume returns it to its active section and restores cash-flow figures | RB-3 |
+| 115 | Click Delete on a bill and confirm; click Undo in the replaced row | Row turns into a "Deleted bill" banner with Undo and cash-flow updates; Undo restores the bill into its section | RB-3 |
+| 116 | Switch to Tamil in Settings and narrow `/bills` to ~390px in light and dark | All headings, badges, cycle options, buttons, errors and cash-flow boxes show Tamil without English fallback or clipping; no sideways scroll | FR-UI8, FR-UI9, FR-UI10 |
+
 ### Later milestones (rows are added by their PRs)
 
 - M7 rows arrive with M7.

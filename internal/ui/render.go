@@ -48,6 +48,9 @@ type pageData struct {
 
 	// M7c category management view model
 	Categories categoriesView
+
+	// B2 recurring bills view model
+	Bills billsView
 }
 
 type renderer struct {
@@ -67,6 +70,7 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 		"settings":   "templates/pages/settings.html",
 		"data":       "templates/pages/data.html",
 		"categories": "templates/pages/categories.html",
+		"bills":      "templates/pages/bills.html",
 	}
 
 	placeholderFuncs := template.FuncMap{
