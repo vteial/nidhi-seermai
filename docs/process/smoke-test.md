@@ -192,6 +192,12 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 101 | Use only the keyboard on Categories: Tab to the name field, type, press Enter; Tab to Rename, press Enter, Tab to Save | A visible focus ring shows on every control. After Add, focus is in the name field; after Save, focus is on that row's Rename button. | accessibility |
 | 102 | Open More at 1280px and at 390px in English and in Tamil | "Categories" (tag icon) is listed directly after Settings, with its icon to the left of the text. | OOR-005, decision 29 |
 
+### Tamil app name (OOR-006)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 103 | Switch to Tamil in Settings. Look at the brand name beside the logo, the browser tab title on Add, Ledger, Summary, Settings, Trash, Import / Export, Categories and Sign in, and the footer | The brand name, every tab title and the footer show ஊரங்காடி (with the page name before it, for example "சேர் — ஊரங்காடி"), in the Tamil font. No page shows the Latin "Oorangadi" in Tamil mode. | OOR-006, decision 21 |
+| 104 | Switch back to English and look at the same places | The brand name, tab titles and footer read "Oorangadi" as before. The logo is unchanged. | OOR-006 |
+
 ### Later milestones (rows are added by their PRs)
 
 - M7 rows arrive with M7.

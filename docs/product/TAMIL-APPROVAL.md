@@ -9,7 +9,7 @@
 - **Tamil text is never invented by an agent.** The Operator (Kiro Crew) *proposes* Tamil here; **Agni Eialarasu approves each row**, edits it, or rejects it. These proposals are machine-drafted and have **not** been checked by a native speaker, so read every row critically.
 - Status values: `not drafted`, `proposed`, `approved` (as written), `edited` (the approved text is the Tamil column as the owner changed it), `rejected`.
 - Only `approved` and `edited` rows go into `internal/i18n/messages/ta.json`, copied **verbatim** by the Executor. A script then checks `ta.json` against this register (same keys, same text, same placeholders). Nobody edits an approved row; a change is a new proposal.
-- Rules for every row: keep `{placeholders}` exactly as in English; Western digits (0 to 9), `₹` and brackets as in English; `CSV`, `PDF`, `UPI`, `MB`, file-type names, `#category ^date @payment` and the app name **Oorangadi** stay in Latin letters; polite imperative style (-வும்) for sentences and bare imperatives for buttons (approved).
+- Rules for every row: keep `{placeholders}` exactly as in English; Western digits (0 to 9), `₹` and brackets as in English; `CSV`, `PDF`, `UPI`, `MB`, file-type names, `#category ^date @payment` and the app name **Oorangadi** (English UI only; the Tamil UI uses ஊரங்காடி, decision 21) stay in Latin letters; polite imperative style (-வும்) for sentences and bare imperatives for buttons (approved).
 - Batches follow your usual order: highest risk first. Approve a whole batch as written, or list row keys to change.
 - **Data, not UI text, so not translated here:** the ten seeded category names (Food & Dining, Groceries, ...) are rows in your database that you can rename yourself; CSV column names (`date, amount, category, payment_method, note`) are file format and stay English.
 
@@ -42,10 +42,11 @@
 18. Batch T8 (the tagline and the Add page hint, both from OOR-002) approved as written. The register is complete: 232 rows. These two keys exist only once the OOR-002 PR is merged.
 19. Batch T9 (27 strings: the Categories page, M7c) and the terms G67 to G71 approved as written on 2026-12-06. The register now has 259 rows. The T9 rows read "owner-approved, build pending" until the M7c build adds the keys to `en.json` and `ta.json`; that PR then changes only the status of each row to `approved 2026-12-06` (the guard test accepts an approved row only when its key is in `ta.json`). The Tamil text is not edited.
 20. Batch T10 (1 string, the sign-in lockout message `login.error_rate_limited`) approved as written on 2026-12-06. The register now has 260 rows. Like T9, the row reads "owner-approved, build pending" until the M7c build adds the key to `en.json` and `ta.json` and flips the status.
+21. Tamil app name (OOR-006): the owner gave ஊரங்காடி on 2026-12-06 and approved the 11 rows that carry the name (`app.name`, `footer.version` and the nine page titles) as written. This replaces decision 12 for the Tamil UI only: the English UI, the logo, the installed-app manifest, the README and the spec keep the Latin name Oorangadi.
 
 ## Open questions for the owner
 
-1. **Tamil app name:** none proposed. The app name stays Oorangadi in Latin letters unless the owner gives a Tamil name (it would be a new row to approve).
+1. ~~**Tamil app name**~~ Decided on 2026-12-06: ஊரங்காடி (decision 21, OOR-006).
 2. The installed-app manifest (name, description) stays English in V1.
 
 ## Glossary (decide first)
@@ -120,6 +121,7 @@ G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 w
 | G64 | Header row (first row of a CSV) | **தலைப்பு வரிசை** | — | **approved 2026-12-05** |
 | G65 | Checkbox (tick-box) | **தேர்வுப்பெட்டி** | — | **approved 2026-12-05** |
 | G66 | Text (plain text in a file) | **உரை** | — | **approved 2026-12-05** |
+| G72 | App name | **ஊரங்காடி** | — | **approved 2026-12-06** (owner-given) |
 | G67 | Archive (verb) | **காப்பகப்படுத்து** | — | **approved 2026-12-06** |
 | G68 | Rename | **மறுபெயரிடு** | பெயரை மாற்று | **approved 2026-12-06** |
 | G69 | Name | **பெயர்** | — | **approved 2026-12-06** |
@@ -174,7 +176,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `app.name` | Oorangadi | Oorangadi | The name stays in Latin letters. A Tamil app name is your decision; none is proposed. | approved 2026-12-05 |
+| `app.name` | Oorangadi | ஊரங்காடி | The Tamil app name, given by the owner on 2026-12-06 (OOR-006). The English name stays Oorangadi. | approved 2026-12-05 (edited: Tamil app name) |
 | `nav.add` | Add | சேர் | G04. | approved 2026-12-05 |
 | `nav.ledger` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
 | `nav.summary` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
@@ -182,19 +184,19 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `nav.settings` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
 | `nav.sign_out` | Sign out | வெளியேறு | G07. | approved 2026-12-05 |
 | `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | approved 2026-12-05 |
-| `footer.version` | Oorangadi {version} | Oorangadi {version} | Same as English: name plus version number. | approved 2026-12-05 |
+| `footer.version` | Oorangadi {version} | ஊரங்காடி {version} | Tamil app name plus version number. | approved 2026-12-05 (edited: Tamil app name) |
 | `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | approved 2026-12-05 |
-| `login.title` | Sign in — Oorangadi | உள்நுழை — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `login.title` | Sign in — Oorangadi | உள்நுழை — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
 | `login.heading` | Sign in | உள்நுழை | G07. | approved 2026-12-05 |
 | `login.email` | Email | மின்னஞ்சல் | G41. | approved 2026-12-05 |
 | `login.password` | Password | கடவுச்சொல் | G41. | approved 2026-12-05 |
 | `login.submit` | Sign in | உள்நுழை | Button. | approved 2026-12-05 |
-| `add.title` | Add — Oorangadi | சேர் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `add.title` | Add — Oorangadi | சேர் — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
 | `add.heading` | Add an expense | செலவைச் சேர் | Heading uses the same bare imperative as the nav and buttons. | approved 2026-12-05 |
 | `add.recent_heading` | Recent | சமீபத்தியவை |  | approved 2026-12-05 |
 | `add.empty` | No expenses yet. Add your first expense above. | இன்னும் செலவுகள் இல்லை. உங்கள் முதல் செலவை மேலே சேர்க்கவும். |  | approved 2026-12-05 |
 | `add.saved_status` | Saved: {amount} {category}, {date}. | சேமிக்கப்பட்டது: {amount} {category}, {date}. | Keep all three placeholders. | approved 2026-12-05 |
-| `ledger.title` | Ledger — Oorangadi | பதிவுகள் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `ledger.title` | Ledger — Oorangadi | பதிவுகள் — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
 | `ledger.heading` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
 | `ledger.filter_month` | Month | மாதம் | G28. | approved 2026-12-05 |
 | `ledger.filter_category` | Category | வகை | G18. | approved 2026-12-05 |
@@ -221,7 +223,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `payment.upi` | UPI | UPI | G22. Stays Latin. | approved 2026-12-05 |
 | `payment.other` | Other | மற்றவை | G23. | approved 2026-12-05 |
 | `expense.edit` | Edit | திருத்து | G12. | approved 2026-12-05 |
-| `expense.edit_title` | Edit expense — Oorangadi | செலவைத் திருத்து — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `expense.edit_title` | Edit expense — Oorangadi | செலவைத் திருத்து — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
 | `expense.edit_heading` | Edit expense | செலவைத் திருத்து |  | approved 2026-12-05 |
 | `expense.delete` | Delete | நீக்கு | G11. | approved 2026-12-05 |
 | `expense.undo` | Undo | செயல்தவிர் | G10. | approved 2026-12-05 |
@@ -236,7 +238,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.title` | Summary — Oorangadi | சுருக்கம் — Oorangadi | Browser tab title. | approved 2026-12-05 |
+| `summary.title` | Summary — Oorangadi | சுருக்கம் — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
 | `summary.heading` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
 | `month.short.01` | Jan | ஜன | Short month names. Alternatives are the full names (ஜனவரி ...) if you prefer. | approved 2026-12-05 |
 | `month.short.02` | Feb | பிப் |  | approved 2026-12-05 |
@@ -269,7 +271,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `summary.category_hint` | Select a category to view its expenses in the ledger. | பதிவுகளில் அந்த வகையின் செலவுகளைக் காண ஒரு வகையைத் தேர்ந்தெடுக்கவும். | Uses G02 (பதிவுகள்) for the Ledger page. | approved 2026-12-05 |
 | `summary.empty` | No expenses in {month}. | {month}-இல் செலவுகள் இல்லை. | {month} is a short month and year such as டிச 2026; "-இல்" is "in". | approved 2026-12-05 |
 | `summary.empty_cta` | Add an expense | செலவைச் சேர் | Button; same as the Add heading. | approved 2026-12-05 |
-| `trash.title` | Trash — Oorangadi | குப்பைத்தொட்டி — Oorangadi | Browser tab title (G08). | approved 2026-12-05 |
+| `trash.title` | Trash — Oorangadi | குப்பைத்தொட்டி — ஊரங்காடி | Browser tab title (G08). | approved 2026-12-05 (edited: Tamil app name) |
 | `trash.heading` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
 | `trash.retention_note` | Items are kept until purged. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | approved 2026-12-05 |
 | `trash.deleted_on` | Deleted {date} | நீக்கப்பட்டது {date} | Keep {date}. | approved 2026-12-05 |
@@ -304,7 +306,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `settings.title` | Settings — Oorangadi | அமைப்புகள் — Oorangadi | Browser tab title (G06). | approved 2026-12-05 |
+| `settings.title` | Settings — Oorangadi | அமைப்புகள் — ஊரங்காடி | Browser tab title (G06). | approved 2026-12-05 (edited: Tamil app name) |
 | `settings.heading` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
 | `settings.theme.heading` | Theme | தோற்றம் | G37. | approved 2026-12-05 |
 | `settings.theme.legend` | Color theme | வண்ணத் தோற்றம் | Label for the radio group (read by screen readers). | approved 2026-12-05 |
@@ -333,7 +335,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `data.title` | Import / Export — Oorangadi | இறக்குமதி / ஏற்றுமதி — Oorangadi | Browser tab title (G33, G34). | approved 2026-12-05 |
+| `data.title` | Import / Export — Oorangadi | இறக்குமதி / ஏற்றுமதி — ஊரங்காடி | Browser tab title (G33, G34). | approved 2026-12-05 (edited: Tamil app name) |
 | `data.heading` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
 | `data.export.heading` | Export | ஏற்றுமதி | G34. | approved 2026-12-05 |
 | `data.export.hint` | Download your expenses as a CSV file that opens in Excel, Numbers and Google Sheets. To export one month or category, use Export CSV on the Ledger. | உங்கள் செலவுகளை Excel, Numbers, Google Sheets ஆகியவற்றில் திறக்கக்கூடிய CSV கோப்பாகப் பதிவிறக்கவும். ஒரு மாதம் அல்லது வகையை மட்டும் ஏற்றுமதி செய்ய, பதிவுகள் பக்கத்தில் உள்ள “CSV ஏற்றுமதி” ஐப் பயன்படுத்தவும். | Program names stay Latin. "CSV ஏற்றுமதி" is the approved text of the Ledger button; பதிவுகள் is the Ledger (G02). | approved 2026-12-05 |
@@ -435,7 +437,7 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
 | `nav.categories` | Categories | வகைகள் | More-menu item. Plural of G18. | approved 2026-12-06 |
-| `categories.title` | Categories — Oorangadi | வகைகள் — Oorangadi | Page title, same pattern as the other titles. | approved 2026-12-06 |
+| `categories.title` | Categories — Oorangadi | வகைகள் — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-06 (edited: Tamil app name) |
 | `categories.heading` | Categories | வகைகள் |  | approved 2026-12-06 |
 | `categories.hint` | Categories group your expenses. Archive a category you no longer use; its past expenses keep it. | வகைகள் உங்கள் செலவுகளைத் தொகுக்கின்றன. இனி பயன்படுத்தாத வகையைக் காப்பகப்படுத்தவும்; அதன் பழைய செலவுகளில் அது அப்படியே இருக்கும். |  | approved 2026-12-06 |
 | `categories.add_heading` | New category | புதிய வகை |  | approved 2026-12-06 |
