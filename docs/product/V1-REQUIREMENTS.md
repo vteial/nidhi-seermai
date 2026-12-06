@@ -12,7 +12,8 @@
 A **local, single-user personal expense tracker** that is the **first module of a shop-management platform**. It is architected so V2 adds shop capabilities (items/stock, sales, cash) and V3 adds multi-user/staff + deployment — each additive, **no backend rewrite**.
 
 ### 1.1 Roadmap
-- **V1 — Expenses** (this doc): personal, single-user, local. Proving ground + money-ledger foundation.
+- **V1 — Expenses** (this doc): personal, single-user, local. Proving ground + money-ledger foundation. Released as `v1.0.0`.
+- **V1.x — Recurring bills and Dashboard** (`V1X-RECURRING-BILLS.md`, decision 32): first release `v1.1.0`; then tags, saved filters and other small items. Monthly budget per category is V2+.
 - **V2 — Shop** (single shop, single operator): items/stock (≤100 items), sales, cash drawer/reconciliation, expenses. Deployable.
 - **V3 — Multi-user Shop** (the sellable product): staff accounts, roles/permissions, multi-org, deployed at low cost.
 
@@ -27,7 +28,7 @@ A **local, single-user personal expense tracker** that is the **first module of 
 - No multi-user, no staff/roles, no public deployment, no signups (V3 + deploy).
 - No double-entry accounting, no multi-currency, no bank/API import.
 - No mobile app (frontend decided at V2/V3; Flutter is the likely till-app choice).
-- No budgets / recurring expenses / charts (later backlog).
+- No budgets / recurring expenses / charts in V1 (later backlog). Recurring bills move to V1.x (decision 32); monthly budget per category is V2+.
 
 ---
 
@@ -249,7 +250,8 @@ Local run and deployed run are the **same binary** with different env.
 
 Server-rendered HTML pages + htmx fragment endpoints (illustrative, not final):
 
-- `GET  /`                     → dashboard (current month summary + recent expenses)
+- `GET  /`                     → V1: redirects to Add. **V1.x: the Dashboard** (Due soon, This month, Recent; decision 32)
+- `GET  /bills`, `/bills/{id}`, `/bills/{id}/pay` → **V1.x**: recurring bills list, detail and Mark paid (pre-filled Add form); see `V1X-RECURRING-BILLS.md`
 - `POST /parse`                → parse quick-add text → returns pre-filled expense **form fragment** (htmx swap; no DB write) — FR-AI2
 - `GET  /expenses`             → list (with month/category filter params)
 - `POST /expenses`             → create (htmx fragment: appends row)
@@ -300,7 +302,7 @@ Category management, CSV import/export, trash/restore, receipt viewing, and sett
 - **FR-UI7 (MUST)** Amounts display with lakh/crore grouping (`₹1,25,000.50`) through a single formatter. Lists drop `.00` for whole rupees; the form keeps it.
 - **FR-UI8 (MUST)** Every user-visible string comes from the message table (`internal/i18n`) through one template function; none are hard-coded in templates or handlers. V1 ships with English and, as the last V1 step, Tamil. See `UI-DESIGN.md` section 6.
 - **FR-UI9 (MUST)** Styling uses vendored Pico CSS plus one `app.css`. The theme follows the OS (light/dark) with a manual Auto/Light/Dark override. See `UI-DESIGN.md` sections 2 and 3.
-- **FR-UI10 (MUST)** Layout is mobile-first with one centered column and a top nav of Add, Ledger, Summary and More, per the wireframes in `UI-DESIGN.md` sections 4 and 5.
+- **FR-UI10 (MUST)** Layout is mobile-first with one centered column and a top nav of Add, Ledger, Summary and More, per the wireframes in `UI-DESIGN.md` sections 4 and 5. **From V1.x (decision 32)** the top nav is Dashboard, Add, Ledger and More, with Summary and Bills in the More menu.
 
 ---
 
@@ -385,6 +387,7 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 29. **Icons (OOR-004, extended by OOR-005 to the More menu items)** = a small inline-SVG set (Lucide, ISC, 20 icons at most) for the nav, the More menu items and key actions only, always beside the visible text label. This replaces the earlier "no icons in V1" line in `UI-DESIGN.md`. No icon font, CDN, JS or CSP change; no new i18n strings. Details in `UI-DESIGN.md` section 2.1. ✅
 30. **Category management (M7c)** = page `/categories` under More (route `GET /categories`, `POST /categories` to add, plus rename, archive and restore actions). Add, rename, archive, and **restore** an archived category (restore added because import rejects archived names and an archived category could otherwise never return). Names are trimmed, 1 to 40 characters, and unique per account ignoring capitals, archived categories included. "Other" can be neither renamed nor archived (decision 22); its buttons are not offered and a forced request is refused. Archiving never changes existing entries, which keep the category; archived categories are not offered on the Add form or by the parser or CSV import (as today). Archive asks for confirmation. All text comes from the approved Tamil register batch T9 (27 strings, approved 2026-12-06). ✅
 31. **Hardening (M7b)** = login attempts are limited in memory per direct peer address (5 failures in 15 minutes, then HTTP 429 with `Retry-After`; proxy headers are ignored; a successful login clears the count), because PocketBase's own rate limiter does not cover the app's `/login` route. Sign-out rotates the user's PocketBase token key, so an old session cookie stops working on every device (accepted for a single-user app), and signed-in pages are sent with `Cache-Control: no-store`. State-changing routes are protected by the cross-origin check (`Sec-Fetch-Site` and `Origin`); the session and language cookies are HttpOnly, SameSite=Lax and Secure on HTTPS. `docs/process/launchd.md` documents running the app at login; the NFR-1 to NFR-10 checklist was recorded in PR #35. ✅
+32. **V1.x series: recurring bills and Dashboard (owner decision 2026-12-06, approved as proposed)** = recurring bills is the first V1.x item and the first release is `v1.1.0`; monthly budget per category moves to V2+. Requirements are in `V1X-RECURRING-BILLS.md`. Bills have cycles monthly, quarterly, yearly and one-time. Mark paid opens the Add form pre-filled and the owner's Save writes a normal ledger entry and advances the due date in one transaction; Skip this cycle advances the date with no entry; overdue is a badge only and nothing is posted automatically; the due-soon window is 7 days. The home page becomes a **Dashboard** at `/` with exactly three cards in this order (Due soon, This month, Recent). Nav option A: Dashboard, Add, Ledger and More, with Summary and Bills under More. `/bills/calendar` is reserved, not built. New collection `recurring_bills` and an optional `bill` link on `ledger_entries`. Tamil strings go through the approval register as in V1. Milestones B0 to B6 are in the requirements doc. ✅
 
 ---
 
