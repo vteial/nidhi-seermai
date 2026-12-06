@@ -27,7 +27,7 @@
 ### 2.1 Icons (OOR-004, decision 29)
 
 - **Scope:** nav and key actions only. Every icon sits beside its visible text label, in both languages. There are no icon-only controls, except the existing Edit and Delete row buttons, which keep their `aria-label` from the message table.
-- **Set (16 icons max):** nav Add, Ledger, Summary, More; actions Save, Clear, Edit, Delete, Undo, Restore, Export, Import, Download backup; Settings theme (Auto, Light, Dark may share one sun/moon icon).
+- **Set (20 icons max):** nav Add, Ledger, Summary, More; actions Save, Clear, Edit, Delete, Undo, Restore, Export, Import, Download backup; Settings theme (Auto, Light, Dark may share one sun/moon icon). OOR-005 adds the More menu items: Settings, Import / Export (`arrow-left-right`, distinct from the Export and Import action icons), Trash (reuses the Delete icon) and Sign out (`log-out`). The dropdown is `dir="rtl"`, so the icon must sit on the same side of the label as in the nav in both languages.
 - **Source:** Lucide (ISC license), copied once as inline SVG into one Go template partial (`icon "<name>"`). The license text and exact version are recorded in `internal/web/static/VENDOR.md`. No icon font, no sprite file fetched at runtime, no CDN, no JS. The CSP does not change.
 - **Markup:** `<svg aria-hidden="true" focusable="false">` with `stroke="currentColor"`, so icons follow the jade accent and both themes. Size `1.1em`, aligned to the text baseline through one `.icon` rule in `app.css`.
 - **No new strings.** Icons use existing labels. Tamil needs no approval row.
