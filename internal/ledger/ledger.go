@@ -61,6 +61,11 @@ type Input struct {
 	// current receipt on Update; a Receipt given together with it wins.
 	Receipt       *filesystem.File
 	RemoveReceipt bool
+
+	// BillID optionally links a created expense to an active, non-deleted
+	// recurring bill belonging to the same account. Update preserves any
+	// existing link.
+	BillID string
 }
 
 // Entry represents an expense row belonging to an account.
@@ -76,6 +81,7 @@ type Entry struct {
 	PaymentMethod string
 	Note          string
 	ReceiptName   string // stored filename; empty when the entry has no receipt
+	BillID        string // linked recurring bill id, empty when unlinked
 	Created       string
 	DeletedAt     string
 }
@@ -155,6 +161,7 @@ type validatedInput struct {
 	payment      string
 	note         string
 	receipt      *filesystem.File // validated, renamed copy; nil when none given
+	billID       string
 }
 
 func (s *Service) validateInput(accountID string, in Input) (validatedInput, error) {
@@ -236,6 +243,20 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 		}
 	}
 
+	// 7. Bill (optional; must belong to same account and not be deleted).
+	if billID := strings.TrimSpace(in.BillID); billID != "" {
+		bill, err := s.app.FindFirstRecordByFilter(
+			"recurring_bills",
+			"id = {:id} && account = {:account} && deleted_at = ''",
+			dbx.Params{"id": billID, "account": accountID},
+		)
+		if err != nil || bill == nil {
+			errs = append(errs, FieldError{Field: "bill", Reason: ReasonNotFound})
+		} else {
+			out.billID = bill.Id
+		}
+	}
+
 	if len(errs) > 0 {
 		return validatedInput{}, &ValidationError{Fields: errs}
 	}
@@ -270,6 +291,9 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 	rec.Set("note", v.note)
 	rec.Set("source", "manual")
 	rec.Set("created_by", userID)
+	if v.billID != "" {
+		rec.Set("bill", v.billID)
+	}
 
 	if v.receipt != nil {
 		rec.Set("receipt", v.receipt)
@@ -313,7 +337,7 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (Entry, error) 
 	err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.id = {:id}
@@ -345,7 +369,10 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 		return Entry{}, err
 	}
 
-	v, err := s.validateInput(accountID, in)
+	v, err := s.validateInput(accountID, func() Input {
+		in.BillID = ""
+		return in
+	}())
 	if err != nil {
 		return Entry{}, err
 	}
@@ -503,7 +530,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE ` + pageWhere + `
@@ -550,7 +577,7 @@ func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]En
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.account = {:account}
@@ -678,6 +705,7 @@ type entryRow struct {
 	PaymentMethod string `db:"payment_method"`
 	Note          string `db:"note"`
 	Receipt       string `db:"receipt"`
+	BillID        string `db:"bill"`
 	Created       string `db:"created"`
 	DeletedAt     string `db:"deleted_at"`
 }
@@ -699,6 +727,7 @@ func (r entryRow) toEntry() Entry {
 		PaymentMethod: r.PaymentMethod,
 		Note:          r.Note,
 		ReceiptName:   r.Receipt,
+		BillID:        r.BillID,
 		Created:       r.Created,
 		DeletedAt:     r.DeletedAt,
 	}
@@ -721,6 +750,7 @@ func recordToEntry(rec *core.Record, categoryName string) Entry {
 		PaymentMethod: rec.GetString("payment_method"),
 		Note:          rec.GetString("note"),
 		ReceiptName:   rec.GetString("receipt"),
+		BillID:        rec.GetString("bill"),
 		Created:       rec.GetString("created"),
 		DeletedAt:     rec.GetString("deleted_at"),
 	}

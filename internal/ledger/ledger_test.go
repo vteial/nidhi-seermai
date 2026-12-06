@@ -790,3 +790,110 @@ func TestMonthsCapCurrentMonthAndEdgeErrors(t *testing.T) {
 		t.Errorf("cancelled Categories err = %v, want context.Canceled", err)
 	}
 }
+
+func TestCreateWithBillIDAccountIsolation(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, nil)
+
+	billsCol, err := f.app.FindCollectionByNameOrId("recurring_bills")
+	if err != nil {
+		t.Fatalf("find recurring_bills: %v", err)
+	}
+	makeBill := func(acc, cat, name, deletedAt string) string {
+		rec := core.NewRecord(billsCol)
+		rec.Set("account", acc)
+		rec.Set("name", name)
+		rec.Set("amount_minor", 50000)
+		rec.Set("category", cat)
+		rec.Set("cycle", "monthly")
+		rec.Set("due_date", "2026-12-10 00:00:00.000Z")
+		rec.Set("anchor_day", 10)
+		rec.Set("active", true)
+		if deletedAt != "" {
+			rec.Set("deleted_at", deletedAt)
+		}
+		if err := f.app.Save(rec); err != nil {
+			t.Fatalf("save bill %s: %v", name, err)
+		}
+		return rec.Id
+	}
+
+	billA := makeBill(f.accountA, f.foodCatA, "Own Bill", "")
+	deletedBillA := makeBill(f.accountA, f.foodCatA, "Deleted Bill", "2026-12-09 10:00:00.000Z")
+	billB := makeBill(f.accountB, f.catB, "Account B Bill", "")
+
+	// Valid own bill persists through Create, Get, List, Recent, and survives Update.
+	created, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:        "500",
+		CategoryID:    f.foodCatA,
+		OccurredOn:    "2026-12-10",
+		PaymentMethod: "upi",
+		Note:          "Rent",
+		BillID:        billA,
+	})
+	if err != nil {
+		t.Fatalf("Create with valid BillID: %v", err)
+	}
+	if created.BillID != billA {
+		t.Errorf("created.BillID = %q, want %q", created.BillID, billA)
+	}
+
+	got, err := f.svc.Get(ctx, f.accountA, created.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if got.BillID != billA {
+		t.Errorf("Get BillID = %q, want %q", got.BillID, billA)
+	}
+
+	listed, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{Month: "2026-12"}, "", 25)
+	if err != nil || len(listed.Entries) != 1 || listed.Entries[0].BillID != billA {
+		t.Errorf("List = (%+v, %v), want BillID %q", listed, err, billA)
+	}
+
+	recent, err := f.svc.Recent(ctx, f.accountA, 5)
+	if err != nil || len(recent) != 1 || recent[0].BillID != billA {
+		t.Errorf("Recent = (%+v, %v), want BillID %q", recent, err, billA)
+	}
+
+	// Update does not clear or overwrite the existing bill link even if another BillID is passed.
+	updated, err := f.svc.Update(ctx, f.accountA, created.ID, ledger.Input{
+		Amount:     "550",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-12-10",
+		BillID:     billB,
+	})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if updated.BillID != billA {
+		t.Errorf("after Update, BillID = %q, want preserved %q", updated.BillID, billA)
+	}
+
+	// Unknown, soft-deleted, and second-account BillIDs are rejected cleanly.
+	for _, tc := range []struct {
+		name   string
+		billID string
+	}{
+		{name: "unknown bill", billID: "missing999"},
+		{name: "deleted bill", billID: deletedBillA},
+		{name: "other account bill", billID: billB},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+				Amount:     "100",
+				CategoryID: f.foodCatA,
+				OccurredOn: "2026-12-10",
+				BillID:     tc.billID,
+			})
+			var ve *ledger.ValidationError
+			if !errors.As(err, &ve) {
+				t.Fatalf("err = %v, want *ValidationError", err)
+			}
+			fe, ok := ve.HasField("bill")
+			if !ok || fe.Reason != ledger.ReasonNotFound {
+				t.Errorf("ValidationError field bill = (%+v, %v), want ReasonNotFound", fe, ok)
+			}
+		})
+	}
+}

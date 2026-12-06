@@ -750,6 +750,14 @@ html:lang(ta) {
   background: var(--pico-card-background-color);
   border-radius: var(--pico-border-radius);
 }
+#bills-status p.alert-error {
+  border-left-color: var(--pico-del-color);
+  color: var(--pico-del-color);
+}
+.bill-pay-heading {
+  margin-bottom: 0.25rem;
+  font-size: 1.05rem;
+}
 .bill-form {
   margin-bottom: 1.5rem;
 }
@@ -843,6 +851,10 @@ html:lang(ta) {
 .bill-badge-paused {
   border-color: var(--pico-muted-color);
   color: var(--pico-muted-color);
+}
+.bill-badge-settled {
+  border-color: var(--pico-primary);
+  color: var(--pico-primary);
 }
 .bill-meta {
   font-size: 0.9rem;

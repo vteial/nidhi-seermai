@@ -21,6 +21,7 @@ const (
 
 	billFocusEdit   = "edit"
 	billFocusResume = "resume"
+	billFocusPay    = "pay"
 )
 
 type billFormErrors struct {
@@ -40,6 +41,18 @@ type billFormView struct {
 	Focus     bool
 }
 
+type billPayFormView struct {
+	BillID     string
+	BillName   string
+	DueDate    string
+	Values     ledger.Input
+	Errors     expenseFormErrors
+	HasErrors  bool
+	Categories []ledger.Category
+	Inline     bool
+	Focus      bool
+}
+
 type billRowView struct {
 	ID              string
 	Name            string
@@ -47,14 +60,20 @@ type billRowView struct {
 	CategoryName    string
 	PaymentKey      string
 	CycleKey        string
+	DueDate         string
 	DueText         string
 	Note            string
 	Active          bool
+	Settled         bool
+	CanSkip         bool
+	SkipConfirm     string
 	BadgeKind       string
 	BadgeKey        string
 
 	Editing    bool
 	EditForm   billFormView
+	Paying     bool
+	PayForm    *billPayFormView
 	Categories []ledger.Category
 	Focus      string
 }
@@ -67,15 +86,17 @@ type billSectionView struct {
 
 type billsView struct {
 	AddForm          billFormView
+	PayForm          *billPayFormView
 	Categories       []ledger.Category
 	Sections         []billSectionView
 	HasBills         bool
 	Due30Formatted   string
 	MonthlyFormatted string
 
-	Status     string
-	Fragment   bool
-	IncludeAdd bool
+	Status      string
+	StatusError bool
+	Fragment    bool
+	IncludeAdd  bool
 }
 
 type billDeletedResponseView struct {
@@ -133,12 +154,18 @@ func billCycleKey(c bills.Cycle) string {
 	}
 }
 
-func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []ledger.Category) billRowView {
+func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []ledger.Category, settled bool) billRowView {
 	dateShort := formatDateShort(tr, b.DueDateString())
-	var badgeKind, badgeKey, dueText string
+	var badgeKind, badgeKey, dueText, skipConfirm string
+	var canSkip bool
 	if !b.Active {
-		badgeKind = "paused"
-		badgeKey = "bills.status_paused"
+		if settled {
+			badgeKind = "settled"
+			badgeKey = "bills.status_settled"
+		} else {
+			badgeKind = "paused"
+			badgeKey = "bills.status_paused"
+		}
 		dueText = tr.T("bills.due_on", "date", dateShort)
 	} else {
 		switch bills.Status(b.DueDate, today) {
@@ -155,6 +182,15 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 			badgeKey = "bills.status_upcoming"
 			dueText = tr.T("bills.due_on", "date", dateShort)
 		}
+		if b.Cycle != bills.CycleOnce {
+			if nextDue, ok := bills.NextDue(b.DueDate, b.Cycle, b.AnchorDay); ok {
+				canSkip = true
+				skipConfirm = tr.T("bills.skip_confirm",
+					"name", b.Name,
+					"date", formatDateShort(tr, nextDue.Format(bills.DateLayout)),
+				)
+			}
+		}
 	}
 
 	return billRowView{
@@ -164,9 +200,13 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 		CategoryName:    b.CategoryName,
 		PaymentKey:      paymentMethodKey(b.PaymentMethod),
 		CycleKey:        billCycleKey(b.Cycle),
+		DueDate:         b.DueDateString(),
 		DueText:         dueText,
 		Note:            b.Note,
 		Active:          b.Active,
+		Settled:         settled,
+		CanSkip:         canSkip,
+		SkipConfirm:     skipConfirm,
 		BadgeKind:       badgeKind,
 		BadgeKey:        badgeKey,
 		Categories:      cats,
@@ -190,11 +230,16 @@ func (h *Handler) loadBillsView(e *core.RequestEvent, accountID string) (billsVi
 	if err != nil {
 		return billsView{}, time.Time{}, err
 	}
+	paidIDs, err := bsvc.PaidBillIDs(ctx, accountID)
+	if err != nil {
+		return billsView{}, time.Time{}, err
+	}
 
 	tr := h.billTranslator(e)
 	var overdueRows, dueSoonRows, upcomingRows, pausedRows []billRowView
 	for _, b := range allBills {
-		rv := toBillRowView(tr, b, today, cats)
+		settled := !b.Active && b.Cycle == bills.CycleOnce && paidIDs[b.ID]
+		rv := toBillRowView(tr, b, today, cats, settled)
 		switch rv.BadgeKind {
 		case "overdue":
 			overdueRows = append(overdueRows, rv)
@@ -202,7 +247,7 @@ func (h *Handler) loadBillsView(e *core.RequestEvent, accountID string) (billsVi
 			dueSoonRows = append(dueSoonRows, rv)
 		case "upcoming":
 			upcomingRows = append(upcomingRows, rv)
-		case "paused":
+		case "paused", "settled":
 			pausedRows = append(pausedRows, rv)
 		}
 	}
@@ -683,5 +728,302 @@ func (h *Handler) handleBillRestore(e *core.RequestEvent) error {
 		row.Focus = billFocusEdit
 	}
 	view.Status = tr.T("bills.restored_status", "name", restored.Name)
+	return h.renderBills(e, http.StatusOK, view, false)
+}
+
+func isCategoryArchived(app core.App, accountID, catID string) bool {
+	catID = strings.TrimSpace(catID)
+	if catID == "" {
+		return false
+	}
+	cat, err := app.FindFirstRecordByFilter(
+		"categories",
+		"id = {:id} && account = {:account}",
+		dbx.Params{"id": catID, "account": accountID},
+	)
+	return err == nil && cat != nil && cat.GetBool("archived")
+}
+
+func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, inline bool) *billPayFormView {
+	selectedCat := ""
+	for _, c := range cats {
+		if c.ID == b.CategoryID {
+			selectedCat = b.CategoryID
+			break
+		}
+	}
+	return &billPayFormView{
+		BillID:   b.ID,
+		BillName: b.Name,
+		DueDate:  b.DueDateString(),
+		Values: ledger.Input{
+			Amount:        money.FormValue(b.AmountMinor),
+			CategoryID:    selectedCat,
+			OccurredOn:    today.Format(bills.DateLayout),
+			PaymentMethod: b.PaymentMethod,
+			Note:          b.Note,
+		},
+		Categories: cats,
+		Inline:     inline,
+		Focus:      true,
+	}
+}
+
+func billInputFromPayForm(e *core.RequestEvent) ledger.Input {
+	return ledger.Input{
+		Amount:        e.Request.FormValue("amount"),
+		CategoryID:    e.Request.FormValue("category_id"),
+		OccurredOn:    e.Request.FormValue("occurred_on"),
+		PaymentMethod: e.Request.FormValue("payment_method"),
+		Note:          e.Request.FormValue("note"),
+	}
+}
+
+func (h *Handler) handleBillPayGet(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	id := e.Request.PathValue("id")
+	ctx := e.Request.Context()
+	tr := h.billTranslator(e)
+	bsvc := h.billsService(e.App)
+
+	b, err := bsvc.Get(ctx, sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, bills.ErrNotFound) {
+			return h.billNotFound(e)
+		}
+		return h.internalError(e, err)
+	}
+
+	view, today, err := h.loadBillsView(e, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	if !b.Active {
+		view.Status = tr.T("error.bill.inactive_pay")
+		view.StatusError = true
+		return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
+	}
+
+	inline := isHTMX(e.Request)
+	form := billPayFormForBill(b, today, view.Categories, inline)
+	if inline {
+		row := findBillRow(view.Sections, id)
+		if row == nil {
+			return h.billNotFound(e)
+		}
+		row.Paying = true
+		row.PayForm = form
+		return h.renderer.renderPartial(e, http.StatusOK, "bill_row", *row)
+	}
+
+	view.PayForm = form
+	return h.renderBills(e, http.StatusOK, view, false)
+}
+
+func (h *Handler) handleBillPayPost(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+	if err := e.Request.ParseForm(); err != nil {
+		return h.internalError(e, err)
+	}
+
+	id := e.Request.PathValue("id")
+	ctx := e.Request.Context()
+	tr := h.billTranslator(e)
+	submittedIn := billInputFromPayForm(e)
+	submittedDue := e.Request.FormValue("due")
+
+	var (
+		bill     bills.Bill
+		entry    ledger.Entry
+		advanced bills.Bill
+	)
+
+	err := e.App.RunInTransaction(func(txApp core.App) error {
+		txBills := h.billsService(txApp)
+		txLedger := h.ledgerService(txApp)
+
+		b, err := txBills.Get(ctx, sess.AccountID, id)
+		if err != nil {
+			return err
+		}
+		bill = b
+		if !b.Active {
+			return bills.ErrInactive
+		}
+		if expected := strings.TrimSpace(submittedDue); expected == "" || expected != b.DueDateString() {
+			return bills.ErrStale
+		}
+
+		// Attach bill relation strictly server-side from the account-scoped bill;
+		// preserve archived-category validation if the owner leaves the blank selection unchanged.
+		createIn := submittedIn
+		createIn.BillID = b.ID
+		if strings.TrimSpace(createIn.CategoryID) == "" && isCategoryArchived(txApp, sess.AccountID, b.CategoryID) {
+			createIn.CategoryID = b.CategoryID
+		}
+
+		created, err := txLedger.Create(ctx, sess.AccountID, sess.User.Id, createIn)
+		if err != nil {
+			return err
+		}
+		entry = created
+
+		adv, err := txBills.ApplyAdvance(ctx, sess.AccountID, b.ID, submittedDue, true)
+		if err != nil {
+			return err
+		}
+		advanced = adv
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, bills.ErrNotFound) {
+			return h.billNotFound(e)
+		}
+		if errors.Is(err, bills.ErrInactive) {
+			view, _, loadErr := h.loadBillsView(e, sess.AccountID)
+			if loadErr != nil {
+				return h.internalError(e, loadErr)
+			}
+			view.Status = tr.T("error.bill.inactive_pay")
+			view.StatusError = true
+			return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
+		}
+		if errors.Is(err, bills.ErrStale) {
+			view, _, loadErr := h.loadBillsView(e, sess.AccountID)
+			if loadErr != nil {
+				return h.internalError(e, loadErr)
+			}
+			view.Status = tr.T("bills.stale")
+			view.StatusError = true
+			return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
+		}
+		var ve *ledger.ValidationError
+		if errors.As(err, &ve) {
+			view, _, loadErr := h.loadBillsView(e, sess.AccountID)
+			if loadErr != nil {
+				return h.internalError(e, loadErr)
+			}
+			inline := isHTMX(e.Request)
+			payForm := &billPayFormView{
+				BillID:     bill.ID,
+				BillName:   bill.Name,
+				DueDate:    bill.DueDateString(),
+				Values:     submittedIn,
+				Errors:     mapValidationErrors(ve),
+				HasErrors:  true,
+				Categories: view.Categories,
+				Inline:     inline,
+				Focus:      true,
+			}
+			if inline {
+				row := findBillRow(view.Sections, id)
+				if row == nil {
+					return h.billNotFound(e)
+				}
+				row.Paying = true
+				row.PayForm = payForm
+			} else {
+				view.PayForm = payForm
+			}
+			return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
+		}
+		return h.internalError(e, err)
+	}
+
+	if !isHTMX(e.Request) {
+		return e.Redirect(http.StatusSeeOther, "/bills")
+	}
+
+	view, today, err := h.loadBillsView(e, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	savedAmt := money.Format(entry.AmountMinor, money.List)
+	nextShort := formatDateShort(tr, advanced.DueDateString())
+	switch {
+	case advanced.Cycle == bills.CycleOnce:
+		view.Status = tr.T("bills.paid_once_status", "name", advanced.Name, "amount", savedAmt)
+	case bills.Status(advanced.DueDate, today) == bills.StatusOverdue:
+		view.Status = tr.T("bills.paid_still_overdue_status", "name", advanced.Name, "amount", savedAmt, "date", nextShort)
+	default:
+		view.Status = tr.T("bills.paid_status", "name", advanced.Name, "amount", savedAmt, "date", nextShort)
+	}
+	if row := findBillRow(view.Sections, id); row != nil {
+		if advanced.Active {
+			row.Focus = billFocusPay
+		} else {
+			row.Focus = billFocusEdit
+		}
+	}
+	return h.renderBills(e, http.StatusOK, view, false)
+}
+
+func (h *Handler) handleBillSkip(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+	if err := e.Request.ParseForm(); err != nil {
+		return h.internalError(e, err)
+	}
+
+	id := e.Request.PathValue("id")
+	ctx := e.Request.Context()
+	tr := h.billTranslator(e)
+	submittedDue := e.Request.FormValue("due")
+
+	var advanced bills.Bill
+	err := e.App.RunInTransaction(func(txApp core.App) error {
+		adv, err := h.billsService(txApp).ApplyAdvance(ctx, sess.AccountID, id, submittedDue, false)
+		if err != nil {
+			return err
+		}
+		advanced = adv
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, bills.ErrNotFound) {
+			return h.billNotFound(e)
+		}
+		if errors.Is(err, bills.ErrInactive) {
+			view, _, loadErr := h.loadBillsView(e, sess.AccountID)
+			if loadErr != nil {
+				return h.internalError(e, loadErr)
+			}
+			view.Status = tr.T("error.bill.inactive_pay")
+			view.StatusError = true
+			return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
+		}
+		if errors.Is(err, bills.ErrStale) {
+			view, _, loadErr := h.loadBillsView(e, sess.AccountID)
+			if loadErr != nil {
+				return h.internalError(e, loadErr)
+			}
+			view.Status = tr.T("bills.stale")
+			view.StatusError = true
+			return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
+		}
+		return h.internalError(e, err)
+	}
+
+	if !isHTMX(e.Request) {
+		return e.Redirect(http.StatusSeeOther, "/bills")
+	}
+
+	view, _, err := h.loadBillsView(e, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	if row := findBillRow(view.Sections, id); row != nil {
+		row.Focus = billFocusPay
+	}
+	view.Status = tr.T("bills.skipped_status", "name", advanced.Name, "date", formatDateShort(tr, advanced.DueDateString()))
 	return h.renderBills(e, http.StatusOK, view, false)
 }

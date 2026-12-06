@@ -146,6 +146,9 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.POST("/bills/{id}/resume", h.handleBillResume)
 	r.POST("/bills/{id}/delete", h.handleBillDelete)
 	r.POST("/bills/{id}/restore", h.handleBillRestore)
+	r.GET("/bills/{id}/pay", h.handleBillPayGet)
+	r.POST("/bills/{id}/pay", h.handleBillPayPost)
+	r.POST("/bills/{id}/skip", h.handleBillSkip)
 
 	return nil
 }

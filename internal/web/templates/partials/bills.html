@@ -1,5 +1,5 @@
 {{ define "bills_status" -}}
-<div id="bills-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Status }}<p>{{ .Status }}</p>{{ end }}</div>
+<div id="bills-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Status }}<p{{ if .StatusError }} class="alert-error" role="alert"{{ end }}>{{ .Status }}</p>{{ end }}</div>
 {{- end }}
 
 {{ define "bill_add_form" -}}
@@ -350,6 +350,12 @@
     </div>
   </form>
 </article>
+{{- else if .Paying -}}
+<article id="bill-row-{{ .ID }}" class="bill-row bill-row-paying">
+  <h3 class="bill-pay-heading">{{ T "bills.pay_heading" "name" .PayForm.BillName }}</h3>
+  <p class="muted">{{ T "bills.pay_hint" }}</p>
+  {{ template "bill_pay_form" .PayForm }}
+</article>
 {{- else -}}
 <article id="bill-row-{{ .ID }}" class="bill-row">
   <div class="bill-row-top">
@@ -366,6 +372,29 @@
       {{- if .Note }} · {{ .Note }}{{ end -}}
     </span>
     <span class="bill-actions">
+      {{- if .Active }}
+      <a
+        href="/bills/{{ .ID }}/pay"
+        role="button"
+        class="btn-compact"
+        aria-label="{{ T "bills.mark_paid_aria" "name" .Name }}"
+        hx-get="/bills/{{ .ID }}/pay"
+        hx-target="#bill-row-{{ .ID }}"
+        hx-swap="outerHTML"{{ if eq .Focus "pay" }}
+        autofocus{{ end }}>{{ T "bills.mark_paid" }}</a>
+      {{- if .CanSkip }}
+      <form
+        method="post"
+        action="/bills/{{ .ID }}/skip"
+        hx-post="/bills/{{ .ID }}/skip"
+        hx-confirm="{{ .SkipConfirm }}"
+        hx-target="#bills-body"
+        hx-swap="outerHTML">
+        <input type="hidden" name="due" value="{{ .DueDate }}">
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.skip_aria" "name" .Name }}">{{ T "bills.skip" }}</button>
+      </form>
+      {{- end }}
+      {{- end }}
       <a
         href="/bills/{{ .ID }}/edit"
         role="button"
@@ -384,7 +413,7 @@
         hx-swap="outerHTML">
         <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.pause_aria" "name" .Name }}">{{ T "bills.pause" }}</button>
       </form>
-      {{- else }}
+      {{- else if not .Settled }}
       <form
         method="post"
         action="/bills/{{ .ID }}/resume"
@@ -407,6 +436,126 @@
   </div>
 </article>
 {{- end }}
+{{- end }}
+
+{{ define "bill_pay_form" -}}
+<form
+  method="post"
+  action="/bills/{{ .BillID }}/pay"{{ if .Inline }}
+  hx-post="/bills/{{ .BillID }}/pay"
+  hx-target="#bills-body"
+  hx-swap="outerHTML"{{ end }}>
+  <input type="hidden" name="due" value="{{ .DueDate }}">
+  {{ if .HasErrors }}
+  <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
+  {{ end }}
+
+  <div class="grid">
+    <div>
+      <label for="bill-pay-amount-{{ .BillID }}">{{ T "form.amount" }}</label>
+      <div class="amount-input">
+        <span class="rupee-prefix" aria-hidden="true">₹</span>
+        <input
+          id="bill-pay-amount-{{ .BillID }}"
+          name="amount"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"{{ if .Focus }}
+          autofocus{{ end }}
+          value="{{ .Values.Amount }}"{{ if .Errors.Amount }}
+          aria-invalid="true"
+          aria-describedby="bill-pay-amount-error-{{ .BillID }}"
+          class="needs-attention"{{ end }}>
+      </div>
+      {{ if .Errors.Amount }}
+      <small id="bill-pay-amount-error-{{ .BillID }}" class="field-error">{{ T .Errors.Amount }}</small>
+      {{ end }}
+    </div>
+
+    <div>
+      <label for="bill-pay-date-{{ .BillID }}">{{ T "form.date" }}</label>
+      <input
+        id="bill-pay-date-{{ .BillID }}"
+        name="occurred_on"
+        type="date"
+        value="{{ .Values.OccurredOn }}"{{ if .Errors.OccurredOn }}
+        aria-invalid="true"
+        aria-describedby="bill-pay-date-error-{{ .BillID }}"
+        class="needs-attention"{{ end }}>
+      {{ if .Errors.OccurredOn }}
+      <small id="bill-pay-date-error-{{ .BillID }}" class="field-error">{{ T .Errors.OccurredOn }}</small>
+      {{ end }}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <label for="bill-pay-category-{{ .BillID }}">{{ T "form.category" }}</label>
+      <select
+        id="bill-pay-category-{{ .BillID }}"
+        name="category_id"{{ if .Errors.CategoryID }}
+        aria-invalid="true"
+        aria-describedby="bill-pay-category-error-{{ .BillID }}"
+        class="needs-attention"{{ end }}>
+        <option value="">{{ T "form.category_placeholder" }}</option>
+        {{ range .Categories }}
+        <option value="{{ .ID }}"{{ if eq .ID $.Values.CategoryID }} selected{{ end }}>{{ .Name }}</option>
+        {{ end }}
+      </select>
+      {{ if .Errors.CategoryID }}
+      <small id="bill-pay-category-error-{{ .BillID }}" class="field-error">{{ T .Errors.CategoryID }}</small>
+      {{ end }}
+    </div>
+
+    <div>
+      <label for="bill-pay-payment-{{ .BillID }}">{{ T "form.payment_method" }}</label>
+      <select
+        id="bill-pay-payment-{{ .BillID }}"
+        name="payment_method"{{ if .Errors.PaymentMethod }}
+        aria-invalid="true"
+        aria-describedby="bill-pay-payment-error-{{ .BillID }}"
+        class="needs-attention"{{ end }}>
+        <option value="">{{ T "form.payment_method_blank" }}</option>
+        <option value="cash"{{ if eq .Values.PaymentMethod "cash" }} selected{{ end }}>{{ T "payment.cash" }}</option>
+        <option value="card"{{ if eq .Values.PaymentMethod "card" }} selected{{ end }}>{{ T "payment.card" }}</option>
+        <option value="upi"{{ if eq .Values.PaymentMethod "upi" }} selected{{ end }}>{{ T "payment.upi" }}</option>
+        <option value="other"{{ if eq .Values.PaymentMethod "other" }} selected{{ end }}>{{ T "payment.other" }}</option>
+      </select>
+      {{ if .Errors.PaymentMethod }}
+      <small id="bill-pay-payment-error-{{ .BillID }}" class="field-error">{{ T .Errors.PaymentMethod }}</small>
+      {{ end }}
+    </div>
+  </div>
+
+  <div>
+    <label for="bill-pay-note-{{ .BillID }}">{{ T "form.note" }}</label>
+    <input
+      id="bill-pay-note-{{ .BillID }}"
+      name="note"
+      type="text"
+      maxlength="500"
+      placeholder="{{ T "form.note_placeholder" }}"
+      value="{{ .Values.Note }}"{{ if .Errors.Note }}
+      aria-invalid="true"
+      aria-describedby="bill-pay-note-error-{{ .BillID }}"
+      class="needs-attention"{{ end }}>
+    {{ if .Errors.Note }}
+    <small id="bill-pay-note-error-{{ .BillID }}" class="field-error">{{ T .Errors.Note }}</small>
+    {{ end }}
+  </div>
+
+  <div class="form-actions">
+    <button type="submit"{{ if .Inline }} class="btn-compact"{{ end }}>{{ template "icon-save" }}{{ T "form.save" }}</button>
+    <a
+      href="/bills"
+      role="button"
+      class="secondary outline{{ if .Inline }} btn-compact{{ end }}"{{ if .Inline }}
+      hx-get="/bills"
+      hx-select="#bills-body"
+      hx-target="#bills-body"
+      hx-swap="outerHTML"{{ end }}>{{ T "form.cancel" }}</a>
+  </div>
+</form>
 {{- end }}
 
 {{ define "bills_response" -}}

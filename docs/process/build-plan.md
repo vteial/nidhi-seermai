@@ -77,7 +77,7 @@ Source of truth: `docs/product/V1X-RECURRING-BILLS.md` (decision 32).
 | [x] | B0 | This document approved; spec route list, FR-UI10 and §11 updated | owner |
 | [x] | B1 | `recurring_bills` collection, money and date logic (cycles, month-end), unit tests; no UI | B0 |
 | [x] | B2 | Bills page: list, add, edit, pause, delete with Undo | B1 |
-| [ ] | B3 | Mark paid and Skip (pre-filled Add, transactional date advance, `bill` link) | B2 |
+| [x] | B3 | Mark paid and Skip (pre-filled Add, transactional date advance, `bill` link) | B2 |
 | [ ] | B4 | Dashboard (three cards), nav change, Summary and Bills under More | B3 |
 | [ ] | B5 | Tamil strings approved and applied; backup includes `recurring_bills.csv`; smoke rows | B4 |
 | [ ] | B6 | `v1.1.0` release (the release steps in `docs/process/release.md`) | B5 |
