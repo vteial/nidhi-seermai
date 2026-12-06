@@ -681,7 +681,11 @@ def main() -> None:
             print(
                 f"ERROR: account already has {existing_count} ledger entry/entries. "
                 "Pass --force to seed anyway"
-                + (" (or --bills-only to add only bill data)." if bill_count == 0 else "."),
+                + (
+                    " (or run `just try-seed <port> --bills-only` to add only bill data)."
+                    if bill_count == 0
+                    else " (`just try-seed <port> --force`)."
+                ),
                 file=sys.stderr,
             )
             refused = True
@@ -690,7 +694,7 @@ def main() -> None:
     if bill_count > 0 and not args.force:
         print(
             f"ERROR: account already has {bill_count} recurring bill(s), deleted ones included. "
-            "Pass --force to add the bill data anyway.",
+            "Pass --force to add the bill data anyway (`just try-seed <port> --bills-only --force`).",
             file=sys.stderr,
         )
         refused = True

@@ -379,10 +379,10 @@ try ref port="8091":
 
 # Seed the running try-server with invented data: ~30 expenses (3 in Trash), 11 bills
 # plus a settled one, paid history linked to bills, and an archived category.
-# Extra flags (--bills-only, --force): python3 scripts/smoke-seed.py --base http://127.0.0.1:<port> --bills-only
-# Usage: just try-seed [port=8091]
-try-seed port="8091":
-    python3 scripts/smoke-seed.py --base http://127.0.0.1:{{port}}
+# Extra flags (--bills-only, --force) require an explicit port: `just try-seed --bills-only` fails (the flag lands in port).
+# Usage: just try-seed [port=8091] [flags...]  (e.g. just try-seed 8091 --bills-only, just try-seed 8099 --bills-only --force)
+try-seed port="8091" *flags="":
+    python3 scripts/smoke-seed.py --base http://127.0.0.1:{{port}} {{flags}}
 
 # List all try worktrees (basename starts with oorangadi-try-).
 try-list:
