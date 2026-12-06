@@ -9,7 +9,7 @@ Last updated: 2026-12-06.
 
 ## Where we are
 
-**V1 is built.** Every milestone (M0 to M7, including M7a Tamil UI, M7b hardening and M7c category management) and the side items OOR-001 to OOR-007 are merged to `main`, each through a PR that the owner (Agni Eialarasu) merged after a review and, for UI work, a local smoke pass. What remains is the release: the owner tags `v1.0.0` (steps in `docs/process/release.md`; release notes in `docs/releases/v1.0.0.md`).
+**V1 is built and released as `v1.0.0`.** Every milestone (M0 to M7, including M7a Tamil UI, M7b hardening and M7c category management) and the side items OOR-001 to OOR-007 are merged to `main`, each through a PR that the owner (Agni Eialarasu) merged after a review and, for UI work, a local smoke pass. The release process is in `docs/process/release.md` and the notes are in `docs/releases/v1.0.0.md`.
 
 | Milestone | What | State |
 |---|---|---|
@@ -18,7 +18,7 @@ Last updated: 2026-12-06.
 | M7b | Hardening: login rate limit, sign-out revokes the session, CSRF and cookie review, `launchd` doc, backup runbook check, NFR-1..10 checklist (in PR #35) | done |
 | M7c | Category management page (add, rename, archive, restore; "Other" protected) and the sign-in lockout message | done |
 | OOR-001 to OOR-007 | Dev tooling; branding; icons (nav, actions, More menu); Tamil app name ஊரங்காடி; Sign out alignment | done |
-| **Release** | `release/v1.0.0-prep` PR, then `just release-check v1.0.0`, the owner tags, `just release-verify v1.0.0` | **in progress** |
+| **Release** | `v1.0.0` tagged by the owner on 2026-12-06 at `7b4e671`; `just release-check` and `just release-verify` both passed | **done** |
 
 The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 31). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (260 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
 
@@ -69,9 +69,9 @@ Tags, Smart Lists, in-app restore, client-side receipt downscale and EXIF stripp
 
 ## Next steps
 
-1. Merge the release PR, run `just release-check v1.0.0` on `main`, and the owner runs the two printed tag commands. Then `just release-verify v1.0.0`. While the tag is pending nothing else merges.
-2. After the tag: tidy `RESUME.md` if needed, enable the `main` ruleset's `gates` required check if it is not on, and dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted).
-3. Start the recurring-bills requirements doc (`docs/process/backlog.md`, "Ideas from Nidhi Seermai"), then V1.1 (tags, saved filters). V2 Shop earns its own requirements doc.
+1. Housekeeping: dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted). Optionally create the GitHub Release from the tag with `docs/releases/v1.0.0.md`.
+2. Start the recurring-bills requirements doc (`docs/process/backlog.md`, "Ideas from Nidhi Seermai"), then V1.1 (tags, saved filters, the archived-category Ledger filter). V2 Shop earns its own requirements doc.
+3. Next release: follow `docs/process/release.md` (release PR, `just release-check`, owner tags, `just release-verify`).
 
 ## Notes for whoever resumes
 
