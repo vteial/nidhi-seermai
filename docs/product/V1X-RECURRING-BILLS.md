@@ -2,7 +2,7 @@
 
 # Oorangadi V1.x — Recurring Bills and Dashboard (requirements, draft)
 
-> Status: **draft for owner approval.** Owner decisions of 2026-12-06 (recorded in `docs/process/backlog.md`): recurring bills is the first V1.x item; monthly budget per category is V2+; nav option A; the Dashboard is the home page with three cards. Items marked **PROPOSED** were not decided by the owner and need a yes or an edit. Origin of the idea: the shelved Nidhi Seermai project (see backlog). The V1 spec `V1-REQUIREMENTS.md` stays authoritative for everything not changed here. Decisions in this doc move into spec §11 only when the owner approves them in a docs PR.
+> Status: **approved by the owner on 2026-12-06 as proposed** (spec decision 32). Owner decisions (also in `docs/process/backlog.md`): recurring bills is the first V1.x item; monthly budget per category is V2+; nav option A; the Dashboard is the home page with three cards. Items marked **PROPOSED** below were proposed by the Operator and approved as written. Origin of the idea: the shelved Nidhi Seermai project (see backlog). The V1 spec `V1-REQUIREMENTS.md` stays authoritative for everything not changed here. Decisions in this doc move into spec §11 only when the owner approves them in a docs PR.
 
 ## 1. Goal
 
@@ -111,11 +111,6 @@ Nav option A (owner decision): phone width fits four items, so the primary nav i
 
 Tags, saved filters and the archived-category Ledger filter follow as later V1.x items.
 
-## 8. Open questions for the owner
+## 8. Decisions (owner, 2026-12-06)
 
-1. RB-2: are quarterly, yearly and one-time cycles right, or monthly only for the first release?
-2. RB-6: is Mark paid pre-filled for review (proposed), or should it save at once?
-3. RB-10: is Skip this cycle wanted?
-4. RB-12: is the badge-only overdue behaviour right?
-5. Due-soon window: 7 days (proposed). Change it?
-6. Version label: the owner says "V1.x"; the spec says "V1.1". Release as `v1.1.0` (proposed), with the spec labels updated to match.
+All proposals approved as written: cycles monthly, quarterly, yearly and one-time (RB-2); Mark paid pre-filled for review (RB-6); Skip this cycle (RB-10); badge-only overdue (RB-12); 7-day due-soon window; first release `v1.1.0`. Recorded as spec decision 32. B0 is complete when this PR merges.
