@@ -578,6 +578,14 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | `bills.skipped_status` | Skipped: {name}. Next due {date}. | தவிர்க்கப்பட்டது: {name}. அடுத்த தேதி: {date}. |  | owner-approved, build pending |
 | `error.bill.inactive_pay` | Resume this bill before marking it paid. | செலுத்தியதாகக் குறிக்கும் முன் இந்த பில்லை மீண்டும் தொடங்கவும். | Shown if a paused or settled bill is forced to pay. | owner-approved, build pending |
 
+### T14 — Archived mark in the Ledger category filter (OOR-008)
+
+1 row, **proposed, not yet approved**. This key is not in `en.json` yet. OOR-008 first ships with the existing approved word G31 in brackets, which reads `Food (காப்பகப்படுத்தப்பட்ட)` and is long inside a dropdown at 390px. If you approve this row, a one-line follow-up swaps the template to use this key and flips the status. The shorter word காப்பகத்தில் ("in the archive") was already noted as an alternative in T9 (`categories.status_archived`); it is used here only inside this one option, so the Categories page keeps G31.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `ledger.filter_category_archived` | {name} (archived) | {name} (காப்பகத்தில்) | One option in the Ledger category filter; `{name}` is the stored category name. | proposed |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -595,4 +603,5 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | T11 | 15 | 15 | 15 |
 | T12 | 39 | 39 | 39 |
 | T13 | 10 | 10 | 10 |
-| **Total** | **324** | **324** | **324** |
+| T14 | 1 | 1 | 0 |
+| **Total** | **325** | **325** | **324** |
