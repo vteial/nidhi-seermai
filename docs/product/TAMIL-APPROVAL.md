@@ -48,6 +48,8 @@
 
 23. Batch T14 (1 string, `ledger.filter_category_archived`, the archived mark in the Ledger category filter, OOR-008) approved as written on 2026-12-06. The register now has 325 rows. The row reads "owner-approved, build pending" until a build adds the key.
 
+24. Batch T15 (4 strings, row button labels on the Bills page) approved as written on 2026-12-06. The register now has 329 rows.
+
 ## Open questions for the owner
 
 1. ~~**Tamil app name**~~ Decided on 2026-12-06: ஊரங்காடி (decision 21, OOR-006).
@@ -588,6 +590,15 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 |-----|---------|-------|------|--------|
 | `ledger.filter_category_archived` | {name} (archived) | {name} (காப்பகத்தில்) | One option in the Ledger category filter; `{name}` is the stored category name. | approved 2026-12-06 |
 
+### T15 — Row button labels on the Bills page (B2)
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `bills.edit_aria` | Edit {name} | {name} பில்லைத் திருத்து | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+| `bills.pause_aria` | Pause {name} | {name} பில்லை இடைநிறுத்து | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+| `bills.resume_aria` | Resume {name} | {name} பில்லை மீண்டும் தொடங்கு | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+| `bills.delete_aria` | Delete {name} | {name} பில்லை நீக்கு | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -606,4 +617,5 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | T12 | 39 | 39 | 39 |
 | T13 | 10 | 10 | 10 |
 | T14 | 1 | 1 | 1 |
-| **Total** | **325** | **325** | **325** |
+| T15 | 4 | 4 | 4 |
+| **Total** | **329** | **329** | **329** |

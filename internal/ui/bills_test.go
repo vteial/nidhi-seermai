@@ -874,3 +874,160 @@ func TestTamilBillsPageHasNoEnglishFallback(t *testing.T) {
 		t.Errorf("warnings or errors logged during Tamil bill renders:\n%s", out)
 	}
 }
+
+func TestBillRowButtonAriaLabels(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+
+	active := b.createBill(bills.Input{
+		Name:    "House Rent",
+		Amount:  "12000",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+	paused := b.createBill(bills.Input{
+		Name:    "Gym Plan",
+		Amount:  "1500",
+		Cycle:   bills.CycleQuarterly,
+		DueDate: "2026-12-20",
+	})
+	if _, err := b.svc.SetActive(t.Context(), b.acc, paused.ID, false); err != nil {
+		t.Fatal(err)
+	}
+
+	tamilVisibleWords := map[string]string{
+		"bills.edit":   "திருத்து",
+		"bills.pause":  "இடைநிறுத்து",
+		"bills.resume": "மீண்டும் தொடங்கு",
+		"bills.delete": "நீக்கு",
+	}
+
+	extractLink := func(t testing.TB, rowHTML, path string) string {
+		t.Helper()
+		re := regexp.MustCompile(`(?s)<a\b[^>]*href="` + regexp.QuoteMeta(path) + `"[^>]*>.*?</a>`)
+		m := re.FindString(rowHTML)
+		if m == "" {
+			t.Fatalf("link %s not found in row:\n%s", path, rowHTML)
+		}
+		return m
+	}
+
+	extractFormButton := func(t testing.TB, rowHTML, action string) string {
+		t.Helper()
+		re := regexp.MustCompile(`(?s)<form\b[^>]*action="` + regexp.QuoteMeta(action) + `"[^>]*>.*?<button\b[^>]*>.*?</button>.*?</form>`)
+		m := re.FindString(rowHTML)
+		if m == "" {
+			t.Fatalf("form button %s not found in row:\n%s", action, rowHTML)
+		}
+		btnRe := regexp.MustCompile(`(?s)<button\b[^>]*>.*?</button>`)
+		btn := btnRe.FindString(m)
+		if btn == "" {
+			t.Fatalf("button inside form %s not found", action)
+		}
+		return btn
+	}
+
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		b.call(lang, http.MethodGet, "/bills", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			activeRow := billRowHTML(t, body, active.ID)
+			pausedRow := billRowHTML(t, body, paused.ID)
+
+			type btnCase struct {
+				snippet    string
+				openTag    string
+				closeTag   string
+				hasIcon    bool
+				billName   string
+				ariaKey    string
+				visibleKey string
+			}
+
+			cases := []btnCase{
+				{
+					snippet:    extractLink(t, activeRow, "/bills/"+active.ID+"/edit"),
+					openTag:    "<a",
+					closeTag:   "</a>",
+					hasIcon:    true,
+					billName:   active.Name,
+					ariaKey:    "bills.edit_aria",
+					visibleKey: "bills.edit",
+				},
+				{
+					snippet:    extractFormButton(t, activeRow, "/bills/"+active.ID+"/pause"),
+					openTag:    "<button",
+					closeTag:   "</button>",
+					hasIcon:    false,
+					billName:   active.Name,
+					ariaKey:    "bills.pause_aria",
+					visibleKey: "bills.pause",
+				},
+				{
+					snippet:    extractFormButton(t, activeRow, "/bills/"+active.ID+"/delete"),
+					openTag:    "<button",
+					closeTag:   "</button>",
+					hasIcon:    true,
+					billName:   active.Name,
+					ariaKey:    "bills.delete_aria",
+					visibleKey: "bills.delete",
+				},
+				{
+					snippet:    extractLink(t, pausedRow, "/bills/"+paused.ID+"/edit"),
+					openTag:    "<a",
+					closeTag:   "</a>",
+					hasIcon:    true,
+					billName:   paused.Name,
+					ariaKey:    "bills.edit_aria",
+					visibleKey: "bills.edit",
+				},
+				{
+					snippet:    extractFormButton(t, pausedRow, "/bills/"+paused.ID+"/resume"),
+					openTag:    "<button",
+					closeTag:   "</button>",
+					hasIcon:    true,
+					billName:   paused.Name,
+					ariaKey:    "bills.resume_aria",
+					visibleKey: "bills.resume",
+				},
+				{
+					snippet:    extractFormButton(t, pausedRow, "/bills/"+paused.ID+"/delete"),
+					openTag:    "<button",
+					closeTag:   "</button>",
+					hasIcon:    true,
+					billName:   paused.Name,
+					ariaKey:    "bills.delete_aria",
+					visibleKey: "bills.delete",
+				},
+			}
+
+			for _, tc := range cases {
+				wantAria := tr.T(tc.ariaKey, "name", tc.billName)
+				wantVisible := tr.T(tc.visibleKey)
+
+				mustContain(t, tc.snippet, `aria-label="`+esc(wantAria)+`"`)
+				if !strings.Contains(wantAria, tc.billName) {
+					t.Errorf("%s (%s): aria-label %q missing bill name %q", lang, tc.ariaKey, wantAria, tc.billName)
+				}
+				if !strings.Contains(wantAria, wantVisible) {
+					t.Errorf("%s (%s): aria-label %q missing visible label %q", lang, tc.ariaKey, wantAria, wantVisible)
+				}
+				if lang == "ta" {
+					word := tamilVisibleWords[tc.visibleKey]
+					if !strings.Contains(wantAria, word) {
+						t.Errorf("ta (%s): aria-label %q missing Tamil word %q", tc.ariaKey, wantAria, word)
+					}
+				}
+				if tc.hasIcon {
+					if !iconThenLabel(tc.snippet, tc.openTag, tc.closeTag, wantVisible) {
+						t.Errorf("%s (%s): expected icon then visible label %q in:\n%s", lang, tc.visibleKey, wantVisible, tc.snippet)
+					}
+				} else {
+					mustContain(t, tc.snippet, ">"+esc(wantVisible)+"</button>")
+				}
+			}
+		})
+	}
+
+	if out := b.logs.String(); strings.Contains(out, "missing i18n key") || strings.Contains(out, "odd number") || strings.Contains(out, `"level":"WARN"`) || strings.Contains(out, `"level":"ERROR"`) {
+		t.Errorf("warnings or errors logged during aria-label bill renders:\n%s", out)
+	}
+}

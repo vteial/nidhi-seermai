@@ -370,6 +370,7 @@
         href="/bills/{{ .ID }}/edit"
         role="button"
         class="secondary outline btn-compact"
+        aria-label="{{ T "bills.edit_aria" "name" .Name }}"
         hx-get="/bills/{{ .ID }}/edit"
         hx-target="#bill-row-{{ .ID }}"
         hx-swap="outerHTML"{{ if eq .Focus "edit" }}
@@ -381,7 +382,7 @@
         hx-post="/bills/{{ .ID }}/pause"
         hx-target="#bills-body"
         hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact">{{ T "bills.pause" }}</button>
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.pause_aria" "name" .Name }}">{{ T "bills.pause" }}</button>
       </form>
       {{- else }}
       <form
@@ -390,7 +391,7 @@
         hx-post="/bills/{{ .ID }}/resume"
         hx-target="#bills-body"
         hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact"{{ if eq .Focus "resume" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "bills.resume" }}</button>
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.resume_aria" "name" .Name }}"{{ if eq .Focus "resume" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "bills.resume" }}</button>
       </form>
       {{- end }}
       <form
@@ -400,7 +401,7 @@
         hx-confirm="{{ T "bills.delete_confirm" "name" .Name }}"
         hx-target="#bill-row-{{ .ID }}"
         hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact">{{ template "icon-delete" }}{{ T "bills.delete" }}</button>
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.delete_aria" "name" .Name }}">{{ template "icon-delete" }}{{ T "bills.delete" }}</button>
       </form>
     </span>
   </div>

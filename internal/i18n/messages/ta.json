@@ -299,5 +299,9 @@
   "error.bill_name.too_long": "{max} எழுத்துகளுக்குள் உள்ளிடவும்.",
   "error.bill_cycle.invalid": "இந்த பில் எத்தனை முறை வருகிறது என்பதைத் தேர்ந்தெடுக்கவும்.",
   "error.bill_due_date.invalid": "சரியான செலுத்த வேண்டிய தேதியை உள்ளிடவும்.",
-  "error.bill.not_found": "அந்த பில் கிடைக்கவில்லை."
+  "error.bill.not_found": "அந்த பில் கிடைக்கவில்லை.",
+  "bills.edit_aria": "{name} பில்லைத் திருத்து",
+  "bills.pause_aria": "{name} பில்லை இடைநிறுத்து",
+  "bills.resume_aria": "{name} பில்லை மீண்டும் தொடங்கு",
+  "bills.delete_aria": "{name} பில்லை நீக்கு"
 }
