@@ -109,7 +109,7 @@ func TestBrandHeadAndMarkup(t *testing.T) {
 			ExpectedStatus: http.StatusOK,
 			ExpectedContent: []string{
 				`Type it. Check it. Save it.`,
-				`<a href="/add" class="brand-link"><img src="/static/brand/logo.svg" alt="" width="28" height="28"><strong>Oorangadi</strong></a>`,
+				`<a href="/" class="brand-link"><img src="/static/brand/logo.svg" alt="" width="28" height="28"><strong>Oorangadi</strong></a>`,
 			},
 			TestAppFactory: func(t testing.TB) *tests.TestApp { return app },
 			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {

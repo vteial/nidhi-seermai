@@ -389,8 +389,8 @@ func TestLoginRateLimitHTTP(t *testing.T) {
 		// Another IP is unaffected and signs in normally.
 		recOther := postLoginReq(mux, "198.51.100.20:4444", cfg.UserEmail, cfg.UserPassword, "", "")
 		resOther := recOther.Result()
-		if resOther.StatusCode != http.StatusSeeOther || resOther.Header.Get("Location") != "/add" {
-			t.Fatalf("other IP login = (%d, %q), want (303, /add)", resOther.StatusCode, resOther.Header.Get("Location"))
+		if resOther.StatusCode != http.StatusSeeOther || resOther.Header.Get("Location") != "/" {
+			t.Fatalf("other IP login = (%d, %q), want (303, /)", resOther.StatusCode, resOther.Header.Get("Location"))
 		}
 		if !hasSessionCookie(resOther) {
 			t.Error("expected other IP login to set session cookie")
@@ -400,8 +400,8 @@ func TestLoginRateLimitHTTP(t *testing.T) {
 		now = now.Add(15*time.Minute + time.Second)
 		recAfter := postLoginReq(mux, "203.0.113.10:50008", cfg.UserEmail, cfg.UserPassword, "", "")
 		resAfter := recAfter.Result()
-		if resAfter.StatusCode != http.StatusSeeOther || resAfter.Header.Get("Location") != "/add" {
-			t.Fatalf("after expiry login = (%d, %q), want (303, /add)", resAfter.StatusCode, resAfter.Header.Get("Location"))
+		if resAfter.StatusCode != http.StatusSeeOther || resAfter.Header.Get("Location") != "/" {
+			t.Fatalf("after expiry login = (%d, %q), want (303, /)", resAfter.StatusCode, resAfter.Header.Get("Location"))
 		}
 		if !hasSessionCookie(resAfter) {
 			t.Error("expected post-expiry login to set session cookie")

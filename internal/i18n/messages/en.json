@@ -316,5 +316,19 @@
   "error.bill.inactive_pay": "Resume this bill before marking it paid.",
   "bills.stale": "This bill changed since you opened it. Open it again.",
   "bills.mark_paid_aria": "Mark paid: {name}",
-  "bills.skip_aria": "Skip this cycle: {name}"
+  "bills.skip_aria": "Skip this cycle: {name}",
+  "nav.dashboard": "Dashboard",
+  "dashboard.title": "Dashboard — Oorangadi",
+  "dashboard.heading": "Dashboard",
+  "dashboard.due_heading": "Due soon",
+  "dashboard.due_empty": "Nothing due in the next 7 days.",
+  "dashboard.due_empty_no_bills": "You have no bills yet.",
+  "dashboard.add_bill_cta": "Add a bill",
+  "dashboard.view_all_bills": "View all bills",
+  "dashboard.month_heading": "This month",
+  "dashboard.month_empty": "No expenses this month yet.",
+  "dashboard.month_top": "Top categories",
+  "dashboard.view_summary": "View the full month",
+  "dashboard.recent_empty": "No entries yet.",
+  "dashboard.view_ledger": "View the ledger"
 }

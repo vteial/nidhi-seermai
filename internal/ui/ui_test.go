@@ -65,19 +65,19 @@ func TestSafeNextPath(t *testing.T) {
 		raw  string
 		want string
 	}{
-		{"", "/add"},
+		{"", "/"},
 		{"/ledger", "/ledger"},
 		{"/ledger?month=2026-12", "/ledger?month=2026-12"},
 		{"/settings", "/settings"},
-		{"https://evil.example/phish", "/add"},
-		{"http://evil.example/phish", "/add"},
-		{"//evil.example", "/add"},
-		{"//evil.example/ledger", "/add"},
-		{"/\\evil.example", "/add"},
-		{"javascript:alert(1)", "/add"},
-		{"/login", "/add"},
-		{"/logout", "/add"},
-		{"/ledger\r\nX-Injected: 1", "/add"},
+		{"https://evil.example/phish", "/"},
+		{"http://evil.example/phish", "/"},
+		{"//evil.example", "/"},
+		{"//evil.example/ledger", "/"},
+		{"/\\evil.example", "/"},
+		{"javascript:alert(1)", "/"},
+		{"/login", "/"},
+		{"/logout", "/"},
+		{"/ledger\r\nX-Injected: 1", "/"},
 	}
 
 	for _, tc := range tests {
@@ -238,7 +238,7 @@ func TestLoginLogoutAndSecurityHeaders(t *testing.T) {
 		}).Test(t)
 	})
 
-	t.Run("POST /login rejects unsafe next URLs and falls back to /add", func(t *testing.T) {
+	t.Run("POST /login rejects unsafe next URLs and falls back to /", func(t *testing.T) {
 		for _, badNext := range []string{"https://evil.example/x", "//evil.example"} {
 			app, _, _ := newSeededApp(t)
 			cfg := testConfig()
@@ -258,8 +258,8 @@ func TestLoginLogoutAndSecurityHeaders(t *testing.T) {
 				ExpectedStatus: http.StatusSeeOther,
 				TestAppFactory: func(t testing.TB) *tests.TestApp { return app },
 				AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
-					if loc := res.Header.Get("Location"); loc != "/add" {
-						t.Errorf("Location = %q, want /add for unsafe next %q", loc, badNext)
+					if loc := res.Header.Get("Location"); loc != "/" {
+						t.Errorf("Location = %q, want / for unsafe next %q", loc, badNext)
 					}
 				},
 			}).Test(t)
@@ -338,17 +338,13 @@ func TestLoginLogoutAndSecurityHeaders(t *testing.T) {
 
 		appRoot, _, tokRoot := newSeededApp(t)
 		(&tests.ApiScenario{
-			Name:           "authenticated GET / redirects 303 to /add",
-			Method:         http.MethodGet,
-			URL:            "/",
-			Headers:        map[string]string{"Cookie": ui.SessionCookieName + "=" + tokRoot},
-			ExpectedStatus: http.StatusSeeOther,
-			TestAppFactory: func(t testing.TB) *tests.TestApp { return appRoot },
-			AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
-				if loc := res.Header.Get("Location"); loc != "/add" {
-					t.Errorf("Location = %q, want /add", loc)
-				}
-			},
+			Name:            "authenticated GET / renders the Dashboard",
+			Method:          http.MethodGet,
+			URL:             "/",
+			Headers:         map[string]string{"Cookie": ui.SessionCookieName + "=" + tokRoot},
+			ExpectedStatus:  http.StatusOK,
+			ExpectedContent: []string{`<title>Dashboard — Oorangadi</title>`},
+			TestAppFactory:  func(t testing.TB) *tests.TestApp { return appRoot },
 		}).Test(t)
 	})
 

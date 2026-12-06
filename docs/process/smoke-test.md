@@ -57,7 +57,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 |---|---|---|---|
 | 1 | Open `/` signed out | Redirects to the login page | FR-21 |
 | 2 | Sign in with a wrong password | Stays on login, clear message, no sign-in | FR-21 |
-| 3 | Sign in with the app user | Lands on Add; nav shows Add, Ledger, Summary, More | FR-21, FR-UI10 |
+| 3 | Sign in with the app user | Lands on the Dashboard; nav shows Dashboard, Add, Ledger, More | FR-21, FR-UI10 |
 | 4 | More menu | Settings and Sign out are readable and work | FR-UI10 |
 | 5 | Settings: switch theme Auto, Light, Dark; reload | Applies at once and persists | FR-UI9 |
 | 6 | Narrow to about 390px | One column, nav on one row, no sideways scroll | FR-UI10 |
@@ -171,7 +171,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Icons (OOR-004)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 81 | Open `/add` at 1280px and at 390px, in Light and Dark, in English and in Tamil | Add, Ledger, Summary and More each show a small icon before the text, in the jade/text colour of the theme. At 390px the top-row nav is text only (icons are hidden below 640px); the action buttons and the More menu items keep their icons. | OOR-004, FR-UI9 |
+| 81 | Open `/add` at 1280px and at 390px, in Light and Dark, in English and in Tamil | Dashboard, Add, Ledger and More each show a small icon before the text, in the jade/text colour of the theme. At 390px the top-row nav is text only (icons are hidden below 640px); the action buttons and the More menu items keep their icons. | OOR-004, FR-UI9 |
 | 82 | Look for Save and Clear on `/add`; Edit, Delete and Export CSV on `/ledger`; Undo after a delete; Restore on Trash; Export everything and Preview on Import / Export; Confirm import on the preview; Save and Download backup on Settings | Each shows an icon next to its text label, never an icon alone. The text label is always there. | OOR-004 |
 | 83 | Check the Settings Theme heading, then table cells, empty states, error messages and the logo | Only the Theme heading has an icon here. The cells, empty states, errors and logo have none. | OOR-004 |
 | 84 | Switch to Tamil and narrow to 390px in light and dark; open Add, Ledger and Settings | Nothing is clipped, the nav is readable, and no page scrolls sideways. | OOR-004, FR-UI10 |
@@ -234,7 +234,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 89 | On `/login`, submit the wrong password 5 times, then submit a 6th time (wrong or right password) | Attempts 1–5 show "Invalid email or password."; attempt 6 is blocked (HTTP 429, no sign-in) and reads "Too many failed sign-in attempts. Try again in 15 min." (in Tamil mode, the Tamil text with the same number). | Hardening (M7b) |
-| 90 | Wait 15 minutes (or restart the server to clear the in-memory limiter), then sign in with the right password | Sign-in succeeds, lands on `/add`, and clears the failed-attempt counter. | Hardening (M7b), FR-21 |
+| 90 | Wait 15 minutes (or restart the server to clear the in-memory limiter), then sign in with the right password | Sign-in succeeds, lands on `/` (the Dashboard), and clears the failed-attempt counter. | Hardening (M7b), FR-21 |
 | 91 | Sign in, copy the `oorangadi_session` cookie (from DevTools), click More → Sign out, press browser Back, and replay the copied cookie on `/ledger` | Back does not show cached signed-in pages (`Cache-Control: no-store`); replaying the old cookie redirects to `/login` because sign-out rotates the user's token key. | Hardening (M7b), FR-21 |
 | 92 | Open `/healthz` while signed out | Returns HTTP 200 with `{"status":"ok"}`. | NFR-8 |
 
@@ -256,3 +256,16 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 123 | Open `/bills/{id}/pay` (or submit Pay/Skip) in two tabs or resubmit a stale form after the bill has been paid/skipped in another tab | Second submission is refused (HTTP 422) with "This bill changed since you opened it. Open it again.", and writes no duplicate entry or second date advance | RB-6, RB-9 |
 | 124 | Open `/bills/{id}/pay` directly in the browser on an active bill whose category has since been archived, then click Cancel on another active bill's pay form | Standalone pay form opens; archived category shows no selection and Save shows the archived-category error so another category can be picked; Cancel returns to `/bills` with nothing written | RB-6, RB-9 |
 | 125 | Switch to Tamil in Settings and test `/bills`, `/bills/{id}/pay`, Skip confirm, stale error, and status messages at ~390px in light and dark | All buttons (`Mark paid`, `Skip this cycle`), `aria-label`s, pay form headings/hints/labels, skip confirmation, and status/error lines render in Tamil without English fallback, clipping, or sideways scroll | FR-UI8, FR-UI9, FR-UI10 |
+
+### Dashboard (B4)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 126 | Open `/` at 1280px and at 390px, in English and in Tamil. Open More | The top nav reads Dashboard, Add, Ledger, More (Tamil: முகப்பு, சேர், பதிவுகள், மேலும்), with the Dashboard link marked current. More lists, in order: Summary, Bills, Settings, Categories, Import / Export, Trash, Sign out. At 390px the four items fit on one row, icons are hidden in the top row, and nothing is clipped | FR-UI10, DB-2 |
+| 127 | On a fresh database open `/` in English and in Tamil | Three cards in order: Due soon ("You have no bills yet." and an Add a bill button to `/bills`), This month ("No expenses this month yet." and an Add an expense button to `/add`), Recent ("No entries yet."). No form, no quick-add box | DB-2 |
+| 128 | Add four active bills: one due yesterday, one due today, one due today+6 days and one due today+7 days. Open `/` | Due soon lists the first three, overdue first and then soonest, each with its amount, due text and a badge (Overdue or Due soon). The today+7 bill is not shown. A Paused bill, a Settled one-time bill and a deleted bill never appear. "View all bills" opens `/bills` | RB-11, DB-1 |
+| 129 | With only the today+7 bill active, open `/` | Due soon reads "Nothing due in the next 7 days." with the View all bills link | DB-2 |
+| 130 | On the Dashboard click Mark paid on a Due soon bill | The pre-filled pay form opens; nothing was saved by opening it. Save it, return to `/`: the bill moved to its next due date (or left the card if that is 7+ days away) | RB-6, DB-1 |
+| 131 | Add expenses this month in four categories. Open `/` and then `/summary` | This month shows the same total as Summary and the three biggest categories with the same amounts. Clicking a category opens `/ledger` filtered to this month and that category. "View the full month" opens `/summary` | DB-3 |
+| 132 | Add seven expenses on different dates. Open `/` | Recent shows the five newest, newest first, in the same layout as Add's Recent list but with no Edit or Delete buttons. "View the ledger" opens `/ledger` | DB-1 |
+| 133 | Open `/` at 390px in Tamil and in bilingual mode, in light and dark, with 5 due bills and long bill names | Badges, amounts, buttons and links wrap and nothing is clipped; no sideways scroll; badge text and colour are both readable | DB-2, FR-UI9 |
+| 134 | Sign out, then sign in with the right password | Sign-in lands on the Dashboard. Signed out, opening `/` shows the sign-in page. Click the brand name in the header: it opens `/` | FR-21, FR-UI10 |

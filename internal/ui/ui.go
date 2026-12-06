@@ -193,10 +193,6 @@ func newQuickAddParser(mode string, logger *slog.Logger) (parser.AIParser, error
 	}
 }
 
-func (h *Handler) handleRoot(e *core.RequestEvent) error {
-	return e.Redirect(http.StatusSeeOther, DefaultPostLoginPath)
-}
-
 func (h *Handler) handleLoginGet(e *core.RequestEvent) error {
 	rawNext := e.Request.URL.Query().Get("next")
 	if _, ok := resolveSession(e.App, e.Request); ok {

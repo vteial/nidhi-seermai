@@ -875,3 +875,18 @@ html:lang(ta) {
     grid-template-columns: 1fr;
   }
 }
+
+/* Dashboard (B4). Cards reuse the bill, expense and summary row styles. */
+.dashboard-card {
+  margin-bottom: 2rem;
+}
+.dashboard-subheading {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+.dashboard-card .summary-total {
+  margin-bottom: 1rem;
+}
+.dashboard-card .summary-category-row {
+  grid-template-columns: 1fr auto;
+}

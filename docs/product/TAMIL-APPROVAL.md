@@ -505,21 +505,21 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `nav.dashboard` | Dashboard | முகப்பு | Nav item, G74. | owner-approved, build pending |
+| `nav.dashboard` | Dashboard | முகப்பு | Nav item, G74. | approved 2026-12-06 |
 | `nav.bills` | Bills | பில்கள் | More-menu item, G73. | approved 2026-12-06 |
-| `dashboard.title` | Dashboard — Oorangadi | முகப்பு — ஊரங்காடி | Page title, same pattern as the other titles. | owner-approved, build pending |
-| `dashboard.heading` | Dashboard | முகப்பு |  | owner-approved, build pending |
-| `dashboard.due_heading` | Due soon | விரைவில் செலுத்த வேண்டியவை | Card heading: overdue bills and bills due in the next 7 days. | owner-approved, build pending |
-| `dashboard.due_empty` | Nothing due in the next 7 days. | அடுத்த 7 நாட்களில் செலுத்த வேண்டியவை எதுவுமில்லை. | Card empty state. | owner-approved, build pending |
-| `dashboard.due_empty_no_bills` | You have no bills yet. | உங்களிடம் இன்னும் பில்கள் இல்லை. | Card empty state when no bill exists. | owner-approved, build pending |
-| `dashboard.add_bill_cta` | Add a bill | பில் சேர் | Link beside the empty state. Button style, decision 8. | owner-approved, build pending |
-| `dashboard.view_all_bills` | View all bills | அனைத்து பில்களையும் பார் | Link to `/bills`. | owner-approved, build pending |
-| `dashboard.month_heading` | This month | இந்த மாதம் | Card heading. | owner-approved, build pending |
-| `dashboard.month_empty` | No expenses this month yet. | இந்த மாதம் இன்னும் செலவுகள் இல்லை. | Card empty state; the Add button reuses `summary.empty_cta`. | owner-approved, build pending |
-| `dashboard.month_top` | Top categories | முக்கிய வகைகள் | Sub-heading above the top 3 categories. | owner-approved, build pending |
-| `dashboard.view_summary` | View the full month | முழு மாதத்தையும் பார் | Link to `/summary`. | owner-approved, build pending |
-| `dashboard.recent_empty` | No entries yet. | இன்னும் பதிவுகள் இல்லை. | Card empty state; the card heading reuses `add.recent_heading`. | owner-approved, build pending |
-| `dashboard.view_ledger` | View the ledger | பதிவுகளைப் பார் | Link to `/ledger`. | owner-approved, build pending |
+| `dashboard.title` | Dashboard — Oorangadi | முகப்பு — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-06 |
+| `dashboard.heading` | Dashboard | முகப்பு |  | approved 2026-12-06 |
+| `dashboard.due_heading` | Due soon | விரைவில் செலுத்த வேண்டியவை | Card heading: overdue bills and bills due in the next 7 days. | approved 2026-12-06 |
+| `dashboard.due_empty` | Nothing due in the next 7 days. | அடுத்த 7 நாட்களில் செலுத்த வேண்டியவை எதுவுமில்லை. | Card empty state. | approved 2026-12-06 |
+| `dashboard.due_empty_no_bills` | You have no bills yet. | உங்களிடம் இன்னும் பில்கள் இல்லை. | Card empty state when no bill exists. | approved 2026-12-06 |
+| `dashboard.add_bill_cta` | Add a bill | பில் சேர் | Link beside the empty state. Button style, decision 8. | approved 2026-12-06 |
+| `dashboard.view_all_bills` | View all bills | அனைத்து பில்களையும் பார் | Link to `/bills`. | approved 2026-12-06 |
+| `dashboard.month_heading` | This month | இந்த மாதம் | Card heading. | approved 2026-12-06 |
+| `dashboard.month_empty` | No expenses this month yet. | இந்த மாதம் இன்னும் செலவுகள் இல்லை. | Card empty state; the Add button reuses `summary.empty_cta`. | approved 2026-12-06 |
+| `dashboard.month_top` | Top categories | முக்கிய வகைகள் | Sub-heading above the top 3 categories. | approved 2026-12-06 |
+| `dashboard.view_summary` | View the full month | முழு மாதத்தையும் பார் | Link to `/summary`. | approved 2026-12-06 |
+| `dashboard.recent_empty` | No entries yet. | இன்னும் பதிவுகள் இல்லை. | Card empty state; the card heading reuses `add.recent_heading`. | approved 2026-12-06 |
+| `dashboard.view_ledger` | View the ledger | பதிவுகளைப் பார் | Link to `/ledger`. | approved 2026-12-06 |
 
 ### T12 — Bills page: form, statuses, actions, messages, errors (B2)
 
