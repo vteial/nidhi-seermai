@@ -293,7 +293,9 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 		monthOpts = append([]monthOptionView{{Value: res.Month, Label: formatMonthLabel(tr, res.Month)}}, monthOpts...)
 	}
 
-	cats, err := svc.Categories(ctx, sess.AccountID)
+	// The filter lists archived categories too (active first), so entries in
+	// an archived category can still be filtered. Forms keep active only.
+	cats, err := svc.ListAllCategories(ctx, sess.AccountID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
