@@ -144,7 +144,7 @@ Each row links to the Ledger filtered to that category and month.
 
 ### 5.4 Secondary pages (sketched; same shell)
 
-- **Categories:** a table of name, archived flag, with Add, Rename, Archive. "Other" cannot be archived.
+- **Categories:** a table of name and status, with Add, Rename, Archive and Restore (decision 30). "Other" can be neither renamed nor archived.
 - **Trash:** the ledger row layout with Restore. A note: "Items are kept until purged."
 - **Import / Export:** Export CSV button (honors the current filter). Import: a file field, a dry-run preview table, then Confirm.
 - **Backup:** a single Download backup (.zip) button, plus two lines of text about restoring from a `pb_data` copy.

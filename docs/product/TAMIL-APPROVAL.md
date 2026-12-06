@@ -40,6 +40,7 @@
 16. Batch T6 (45 strings: the Import / Export page and preview) and the terms G55 to G62 approved as written. The narrow import column "Payment" uses கட்டண முறை.
 17. Batch T7 (23 strings: import row errors, file errors and the result page) and the terms G63 to G66 approved as written. With this, batches T1 to T7 are complete: 230 rows approved.
 18. Batch T8 (the tagline and the Add page hint, both from OOR-002) approved as written. The register is complete: 232 rows. These two keys exist only once the OOR-002 PR is merged.
+19. Batch T9 (27 strings: the Categories page, M7c) and the terms G67 to G71 approved as written on 2026-12-06. The register now has 259 rows. The T9 rows read "owner-approved, build pending" until the M7c build adds the keys to `en.json` and `ta.json`; that PR then changes only the status of each row to `approved 2026-12-06` (the guard test accepts an approved row only when its key is in `ta.json`). The Tamil text is not edited.
 
 ## Open questions for the owner
 
@@ -118,6 +119,11 @@ G01 to G46 are approved (2026-12-05): 15 were decided one by one, the other 31 w
 | G64 | Header row (first row of a CSV) | **தலைப்பு வரிசை** | — | **approved 2026-12-05** |
 | G65 | Checkbox (tick-box) | **தேர்வுப்பெட்டி** | — | **approved 2026-12-05** |
 | G66 | Text (plain text in a file) | **உரை** | — | **approved 2026-12-05** |
+| G67 | Archive (verb) | **காப்பகப்படுத்து** | — | **approved 2026-12-06** |
+| G68 | Rename | **மறுபெயரிடு** | பெயரை மாற்று | **approved 2026-12-06** |
+| G69 | Name | **பெயர்** | — | **approved 2026-12-06** |
+| G70 | Active (not archived) | **செயலில்** | பயன்பாட்டில் | **approved 2026-12-06** |
+| G71 | Default (the "Other" category) | **இயல்புநிலை** | — | **approved 2026-12-06** |
 
 ## Batches
 
@@ -411,6 +417,50 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `app.tagline` | Every rupee, in its place. | ஒவ்வொரு ரூபாயும், அதற்குரிய இடத்தில். | OPTIONAL. Shown on the sign-in page. English only is also fine for V1; if you skip this row the English text is shown. The installed-app manifest stays English either way. | approved 2026-12-05 |
 | `add.flow_hint` | Type it. Check it. Save it. | உள்ளிடு. சரிபார். சேமி. | OPTIONAL. A three-word reminder under the Add heading (type, check, save). Bare imperatives like the buttons. | approved 2026-12-05 |
 
+### T9 — Category management (M7c, FR-7): new strings for the Categories page
+
+27 rows. Tamil proposed for every row below. **These keys are not in `en.json` yet.** The English column is the proposed English; the M7c Executor adds it to `en.json` exactly as written here, and adds a key to `ta.json` only after its row is approved. Rows that reuse an existing word (Save, Cancel) are not repeated: the page uses `form.save` and `form.cancel`.
+
+Terms used by this batch. Approved with the batch on 2026-12-06 and added to the glossary as G67 to G71:
+
+| ID | English | Proposed Tamil | Alternative | Status |
+|----|---------|----------------|-------------|--------|
+| P1 | Archive (verb) | **காப்பகப்படுத்து** | — | approved 2026-12-06 (now G67) |
+| P2 | Rename | **மறுபெயரிடு** | பெயரை மாற்று | approved 2026-12-06 (now G68) |
+| P3 | Name | **பெயர்** | — | approved 2026-12-06 (now G69) |
+| P4 | Active (not archived) | **செயலில்** | பயன்பாட்டில் | approved 2026-12-06 (now G70) |
+| P5 | Default (the "Other" category) | **இயல்புநிலை** | — | approved 2026-12-06 (now G71) |
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `nav.categories` | Categories | வகைகள் | More-menu item. Plural of G18. | owner-approved 2026-12-06, build pending |
+| `categories.title` | Categories — Oorangadi | வகைகள் — Oorangadi | Page title, same pattern as the other titles. | owner-approved 2026-12-06, build pending |
+| `categories.heading` | Categories | வகைகள் |  | owner-approved 2026-12-06, build pending |
+| `categories.hint` | Categories group your expenses. Archive a category you no longer use; its past expenses keep it. | வகைகள் உங்கள் செலவுகளைத் தொகுக்கின்றன. இனி பயன்படுத்தாத வகையைக் காப்பகப்படுத்தவும்; அதன் பழைய செலவுகளில் அது அப்படியே இருக்கும். |  | owner-approved 2026-12-06, build pending |
+| `categories.add_heading` | New category | புதிய வகை |  | owner-approved 2026-12-06, build pending |
+| `categories.name_label` | Category name | வகையின் பெயர் | Label of the add field. | owner-approved 2026-12-06, build pending |
+| `categories.add_button` | Add | சேர் | Button, decision 8. | owner-approved 2026-12-06, build pending |
+| `categories.list_heading` | Your categories | உங்கள் வகைகள் |  | owner-approved 2026-12-06, build pending |
+| `categories.col_name` | Name | பெயர் | Table column. | owner-approved 2026-12-06, build pending |
+| `categories.col_status` | Status | நிலை | Table column, G57. | owner-approved 2026-12-06, build pending |
+| `categories.status_active` | Active | செயலில் |  | owner-approved 2026-12-06, build pending |
+| `categories.status_archived` | Archived | காப்பகப்படுத்தப்பட்ட | G31 as decided. A shorter alternative for a status cell is காப்பகத்தில். | owner-approved 2026-12-06, build pending |
+| `categories.rename` | Rename | மறுபெயரிடு | Button. | owner-approved 2026-12-06, build pending |
+| `categories.archive` | Archive | காப்பகப்படுத்து | Button. | owner-approved 2026-12-06, build pending |
+| `categories.unarchive` | Restore | மீட்டெடு | Button on an archived row. Same word as the Trash Restore (G09), on a different page. | owner-approved 2026-12-06, build pending |
+| `categories.protected_note` | {name} is the default category. It cannot be renamed or archived. | {name} என்பது இயல்புநிலை வகை. இதை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown on the "Other" row. `{name}` is the stored category name, which stays as the data says. | owner-approved 2026-12-06, build pending |
+| `categories.rename_label` | New name for {name} | {name} வகையின் புதிய பெயர் | Label of the inline rename field. | owner-approved 2026-12-06, build pending |
+| `categories.archive_confirm` | Archive {name}? You can restore it later. Past expenses keep this category. | {name} வகையைக் காப்பகப்படுத்தவா? பின்னர் மீட்டெடுக்கலாம். பழைய செலவுகள் இதே வகையில் இருக்கும். | Question form, like `expense.delete_confirm`. | owner-approved 2026-12-06, build pending |
+| `categories.added_status` | Added category: {name}. | வகை சேர்க்கப்பட்டது: {name}. |  | owner-approved 2026-12-06, build pending |
+| `categories.renamed_status` | Renamed {old} to {new}. | {old} என்பது {new} என மறுபெயரிடப்பட்டது. |  | owner-approved 2026-12-06, build pending |
+| `categories.archived_status` | Archived: {name}. | காப்பகப்படுத்தப்பட்டது: {name}. |  | owner-approved 2026-12-06, build pending |
+| `categories.unarchived_status` | Restored: {name}. | மீட்டெடுக்கப்பட்டது: {name}. |  | owner-approved 2026-12-06, build pending |
+| `error.category_name.required` | Enter a category name. | வகையின் பெயரை உள்ளிடவும். |  | owner-approved 2026-12-06, build pending |
+| `error.category_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | The limit (proposed 40) is set in the M7c brief. | owner-approved 2026-12-06, build pending |
+| `error.category_name.duplicate` | A category with this name already exists. It may be archived. | இந்தப் பெயரில் ஏற்கெனவே ஒரு வகை உள்ளது. அது காப்பகத்தில் இருக்கலாம். | The check ignores capitals and includes archived categories. | owner-approved 2026-12-06, build pending |
+| `error.category.protected` | {name} cannot be renamed or archived. | {name} வகையை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown if the request is forced; the buttons are not offered for this row. | owner-approved 2026-12-06, build pending |
+| `error.category.not_found` | That category was not found. | அந்த வகை கிடைக்கவில்லை. |  | owner-approved 2026-12-06, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -423,4 +473,5 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | T6 | 45 | 45 | 45 |
 | T7 | 23 | 23 | 23 |
 | T8 | 2 | 2 | 2 |
-| **Total** | **232** | **232** | **232** |
+| T9 | 27 | 27 | 27 |
+| **Total** | **259** | **259** | **259** |

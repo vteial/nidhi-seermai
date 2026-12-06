@@ -65,7 +65,7 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 
 ### 3.2 Categories
 - **FR-6 (MUST)** A managed set of categories. First run seeds 10 editable defaults: Food & Dining, Groceries, Transport, Bills & Utilities, Rent, Shopping, Health, Entertainment, Education, Other. "Other" is the parser fallback and can be neither renamed nor archived.
-- **FR-7 (MUST)** User can add / rename / archive categories (full category management in V1).
+- **FR-7 (MUST)** User can add / rename / archive categories (full category management in V1), and restore an archived one. See decision 30.
 - **FR-8 (MUST)** Every expense references exactly one category.
 
 ### 3.3 Listing & Filtering
@@ -383,6 +383,7 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 27. **Backup zip (M6b)** = Settings -> Backup downloads `oorangadi-backup-<date>.zip`: `ledger_entries.csv` (all entries including the Trash, with ids and `deleted_at`), `categories.csv` (archived included), `receipts/<entry id>/<file>`, `README.txt` and `manifest.json` (format version, counts, latest migration as schema version, size and sha256 of every file, missing receipts). It holds no users, passwords or e-mail addresses and is not encrypted (deferred to V1.1). It is streamed, holds no database lock, and the route refuses requests browsers mark as cross-site. V1 has no in-app restore: the disaster-recovery path is copying `pb_data` back with the app stopped (`docs/process/backup-restore.md`). ✅
 28. **Pico CSS is archived upstream (2026-12-05)** = keep the vendored v2.1.1 for V1; nothing depends on npm or a CDN. Revisit if a browser change breaks the UI (patch the vendored copy and `app.css` first) or when the V2 frontend is chosen. See `docs/process/backlog.md`, Dependency watch. ✅
 29. **Icons (OOR-004, extended by OOR-005 to the More menu items)** = a small inline-SVG set (Lucide, ISC, 20 icons at most) for the nav, the More menu items and key actions only, always beside the visible text label. This replaces the earlier "no icons in V1" line in `UI-DESIGN.md`. No icon font, CDN, JS or CSP change; no new i18n strings. Details in `UI-DESIGN.md` section 2.1. ✅
+30. **Category management (M7c)** = page `/categories` under More (route `GET /categories`, `POST /categories` to add, plus rename, archive and restore actions). Add, rename, archive, and **restore** an archived category (restore added because import rejects archived names and an archived category could otherwise never return). Names are trimmed, 1 to 40 characters, and unique per account ignoring capitals, archived categories included. "Other" can be neither renamed nor archived (decision 22); its buttons are not offered and a forced request is refused. Archiving never changes existing entries, which keep the category; archived categories are not offered on the Add form or by the parser or CSV import (as today). Archive asks for confirmation. All text comes from the approved Tamil register batch T9 (27 strings, approved 2026-12-06). ✅
 
 ---
 
