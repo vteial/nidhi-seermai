@@ -67,6 +67,7 @@ Compare each hash and size with the `files` list in `manifest.json`. `counts.ent
 ## What the zip can and cannot restore in V1
 
 - It cannot be uploaded back. There is no in-app restore or zip import in V1.
-- It is the full record of expenses, categories and receipts for reading, spreadsheets and archiving. The CSV files can be rebuilt into a database by a script, using `id` and `category_id` to keep links.
+- It is the full record of expenses, categories and receipts for reading, spreadsheets and archiving. The zip also includes `recurring_bills.csv` (every recurring bill, deleted ones included) and a `bill_id` column in `ledger_entries.csv` that links each paid entry to its bill. The CSV files can be rebuilt into a database by a script, using `id`, `category_id` and `bill_id` to keep links.
+- Zips made before this change are `format_version` 1 and have no bills.
 - The M6a import (Import / Export) accepts the first five columns (`date,amount,category,payment_method,note`) of `ledger_entries.csv`, but it creates new entries, brings Trash rows back as normal entries (remove them from the file first if you do not want that), and ignores receipts and ids. It is not a restore.
 

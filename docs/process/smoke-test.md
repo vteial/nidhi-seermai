@@ -235,3 +235,9 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 90 | Wait 15 minutes (or restart the server to clear the in-memory limiter), then sign in with the right password | Sign-in succeeds, lands on `/add`, and clears the failed-attempt counter. | Hardening (M7b), FR-21 |
 | 91 | Sign in, copy the `oorangadi_session` cookie (from DevTools), click More → Sign out, press browser Back, and replay the copied cookie on `/ledger` | Back does not show cached signed-in pages (`Cache-Control: no-store`); replaying the old cookie redirects to `/login` because sign-out rotates the user's token key. | Hardening (M7b), FR-21 |
 | 92 | Open `/healthz` while signed out | Returns HTTP 200 with `{"status":"ok"}`. | NFR-8 |
+
+### Backup and bills (B5a)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 117 | Add a bill and a paid entry for it (or run `just try-seed` and add a bill), delete a second bill, then on Settings download the backup zip and unzip it | `recurring_bills.csv` opens in a spreadsheet with the ₹ amounts as plain numbers (for example `1234.56`), and the deleted bill is present with `deleted_at` filled. `ledger_entries.csv` has a last column `bill_id` that holds the bill's id on the paid entry. `manifest.json` shows `format_version` 2 and a `bills` count that matches the rows in `recurring_bills.csv`. The Settings page itself is unchanged. | B5a, RB-8 |

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -37,6 +38,7 @@ type testManifest struct {
 		EntriesInTrash int `json:"entries_in_trash"`
 		Categories     int `json:"categories"`
 		Receipts       int `json:"receipts"`
+		Bills          int `json:"bills"`
 	} `json:"counts"`
 	Files []struct {
 		Path   string `json:"path"`
@@ -156,12 +158,12 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 
 	// File list and order.
-	wantFirst := []string{"ledger_entries.csv", "categories.csv"}
-	if len(res.order) < 4 || res.order[0] != wantFirst[0] || res.order[1] != wantFirst[1] ||
+	wantFirst := []string{"ledger_entries.csv", "categories.csv", "recurring_bills.csv"}
+	if len(res.order) < 5 || res.order[0] != wantFirst[0] || res.order[1] != wantFirst[1] || res.order[2] != wantFirst[2] ||
 		res.order[len(res.order)-2] != "README.txt" || res.order[len(res.order)-1] != "manifest.json" {
 		t.Fatalf("order = %v", res.order)
 	}
-	middle := res.order[2 : len(res.order)-2]
+	middle := res.order[3 : len(res.order)-2]
 	if len(middle) != len(receipts) {
 		t.Fatalf("receipt entries = %v, want %d", middle, len(receipts))
 	}
@@ -245,7 +247,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 			rec.GetString("occurred_on")[:10], money.FormValue(int64(rec.GetInt("amount_minor"))), catName,
 			rec.GetString("payment_method"), wantNote, rec.Id, rec.GetString("category"), wantReceipt,
 			rfc(rec.GetString("deleted_at")), rfc(rec.GetString("created")), rfc(rec.GetString("updated")),
-			rec.GetString("source"), rec.GetString("ai_source_text"), wantAI,
+			rec.GetString("source"), rec.GetString("ai_source_text"), wantAI, rec.GetString("bill"),
 		}
 		if strings.Join(r, "\x1f") != strings.Join(want, "\x1f") {
 			t.Errorf("row %d =\n%q\nwant\n%q", i, r, want)
@@ -264,7 +266,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("entries count = %d / %d, want %d", res.manifest.Counts.Entries, res.sum.Entries, len(dbRecs))
 	}
 	// The AI row keeps its two-decimal confidence and the formula guard on AI text.
-	if !strings.Contains(string(res.files["ledger_entries.csv"]), ",0.80\r\n") {
+	if !strings.Contains(string(res.files["ledger_entries.csv"]), ",0.80,\r\n") {
 		t.Errorf("ai_confidence not exported with two decimals")
 	}
 	for _, n := range []string{"'=1+1", "'+91 98", "'-x", "'@home"} {
@@ -336,7 +338,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := res.manifest
-	if m.FormatVersion != 1 || m.App != "oorangadi" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
+	if m.FormatVersion != 2 || m.App != "oorangadi" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
 		m.CreatedAt != "2026-12-05T13:30:16Z" || m.SchemaVersion != latest.File || m.SchemaVersion == "" || m.SchemaVersion == "unknown" {
 		t.Errorf("manifest = %+v (latest migration %q)", m, latest.File)
 	}
@@ -344,12 +346,12 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("missing receipts = %v", m.MissingReceipts)
 	}
 	raw := string(res.files["manifest.json"])
-	if !strings.HasPrefix(raw, "{\n  \"format_version\": 1,\n  \"app\": \"oorangadi\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
+	if !strings.HasPrefix(raw, "{\n  \"format_version\": 2,\n  \"app\": \"oorangadi\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
 		t.Errorf("manifest key order or indentation unexpected:\n%s", raw[:min(200, len(raw))])
 	}
 	if !strings.Contains(string(res.files["README.txt"]), "NOT encrypted") ||
 		!strings.Contains(string(res.files["README.txt"]), "pb_data") ||
-		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 1") {
+		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 2") {
 		t.Errorf("README missing required statements:\n%s", res.files["README.txt"])
 	}
 
@@ -425,7 +427,7 @@ func TestBackupEmptyAccount(t *testing.T) {
 	f := newFixture(t, csvFixedNow)
 	acc, _ := newEmptyAccount(t, f)
 	res := runBackup(t, f, acc)
-	if len(res.order) != 4 {
+	if len(res.order) != 5 {
 		t.Fatalf("order = %v", res.order)
 	}
 	if got := string(res.files["ledger_entries.csv"]); got != bom+strings.Join(ledger.BackupEntriesHeader, ",")+"\r\n" {
@@ -434,7 +436,10 @@ func TestBackupEmptyAccount(t *testing.T) {
 	if got := string(res.files["categories.csv"]); got != bom+"id,name,archived,created\r\n" {
 		t.Errorf("categories csv = %q", got)
 	}
-	if res.manifest.Counts != (testManifest{}).Counts || len(res.manifest.Files) != 3 {
+	if got := string(res.files["recurring_bills.csv"]); got != bom+strings.Join(ledger.BackupBillsHeader, ",")+"\r\n" {
+		t.Errorf("recurring_bills csv = %q", got)
+	}
+	if res.manifest.Counts != (testManifest{}).Counts || len(res.manifest.Files) != 4 {
 		t.Errorf("manifest = %+v", res.manifest)
 	}
 }
@@ -534,12 +539,254 @@ func TestCountBackup(t *testing.T) {
 	}
 	res := runBackup(t, f, f.accountA)
 	if got.Entries != res.manifest.Counts.Entries || got.EntriesInTrash != res.manifest.Counts.EntriesInTrash ||
-		got.Categories != res.manifest.Counts.Categories || got.Receipts != res.manifest.Counts.Receipts {
+		got.Categories != res.manifest.Counts.Categories || got.Receipts != res.manifest.Counts.Receipts ||
+		got.Bills != res.manifest.Counts.Bills {
 		t.Errorf("CountBackup = %+v, manifest = %+v", got, res.manifest.Counts)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := f.svc.CountBackup(ctx, f.accountA); err == nil {
 		t.Errorf("CountBackup ignored cancelled context")
+	}
+}
+
+// --- B5a: recurring bills in the backup ----------------------------------------
+
+var ist = time.FixedZone("IST", 5*3600+1800)
+
+func mustBill(t *testing.T, f fixture, account, category, name string, minor int, cycle string, due time.Time, active bool, note string) *core.Record {
+	t.Helper()
+	col, err := f.app.FindCollectionByNameOrId("recurring_bills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := core.NewRecord(col)
+	rec.Set("account", account)
+	rec.Set("name", name)
+	rec.Set("amount_minor", minor)
+	rec.Set("category", category)
+	rec.Set("payment_method", "upi")
+	rec.Set("cycle", cycle)
+	rec.Set("due_date", due)
+	rec.Set("anchor_day", due.Day())
+	rec.Set("active", active)
+	rec.Set("note", note)
+	if err := f.app.Save(rec); err != nil {
+		t.Fatalf("save bill: %v", err)
+	}
+	return rec
+}
+
+func seedBills(t *testing.T, f fixture) (rent, quarterly, deleted *core.Record) {
+	t.Helper()
+	rent = mustBill(t, f, f.accountA, f.foodCatA, "Rent =cmd", 123456, "monthly", time.Date(2026, 12, 10, 0, 0, 0, 0, ist), true, "+note")
+	quarterly = mustBill(t, f, f.accountA, f.archCatA, "-Insurance", 250000, "quarterly", time.Date(2027, 1, 1, 0, 0, 0, 0, ist), false, "@x")
+	deleted = mustBill(t, f, f.accountA, f.otherCatA, "Old plan", 99, "once", time.Date(2026, 3, 31, 0, 0, 0, 0, ist), true, "")
+	deleted.Set("deleted_at", time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC))
+	if err := f.app.Save(deleted); err != nil {
+		t.Fatal(err)
+	}
+	// Another account's bill must never appear.
+	mustBill(t, f, f.accountB, f.catB, "SECRET-B-BILL", 500, "monthly", time.Date(2026, 12, 2, 0, 0, 0, 0, ist), true, "")
+	return rent, quarterly, deleted
+}
+
+func TestBackupBillsCSV(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	rent, quarterly, deleted := seedBills(t, f)
+	// A category name that starts with a formula character (archived as well).
+	cat, _ := f.app.FindRecordById("categories", f.archCatA)
+	cat.Set("name", "=Archived Cat")
+	if err := f.app.Save(cat); err != nil {
+		t.Fatal(err)
+	}
+	res := runBackup(t, f, f.accountA)
+
+	recs := parseCSVFile(t, res.files["recurring_bills.csv"])
+	if strings.Join(recs[0], ",") != "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated" {
+		t.Fatalf("header = %v", recs[0])
+	}
+	if strings.Join(recs[0], ",") != strings.Join(ledger.BackupBillsHeader, ",") {
+		t.Fatalf("header differs from BackupBillsHeader")
+	}
+	rows := recs[1:]
+	if len(rows) != 3 {
+		t.Fatalf("rows = %d, want 3 (deleted one included)", len(rows))
+	}
+	byID := map[string][]string{}
+	for _, r := range rows {
+		if len(r) != 14 {
+			t.Fatalf("row width = %d", len(r))
+		}
+		byID[r[0]] = r
+	}
+	r := byID[rent.Id]
+	if r[1] != "Rent =cmd" {
+		t.Errorf("name = %q", r[1])
+	}
+	if r[2] != "1234.56" || r[3] != "Food & Dining" || r[4] != f.foodCatA || r[5] != "upi" || r[6] != "monthly" ||
+		r[7] != "2026-12-10" || r[8] != "10" || r[9] != "true" || r[11] != "" {
+		t.Errorf("rent row = %q", r)
+	}
+	if !strings.HasPrefix(r[10], "'") {
+		t.Errorf("note %q is not formula-safe", r[10])
+	}
+	q := byID[quarterly.Id]
+	if q[2] != "2500.00" || q[6] != "quarterly" || q[7] != "2027-01-01" || q[9] != "false" {
+		t.Errorf("quarterly row = %q", q)
+	}
+	// Archived category still exports with its name; leading - is formula-safe.
+	if q[3] != "'=Archived Cat" || q[4] != f.archCatA {
+		t.Errorf("archived category cells = %q %q", q[3], q[4])
+	}
+	if !strings.HasPrefix(q[1], "'") || !strings.HasPrefix(q[10], "'") {
+		t.Errorf("quarterly name/note not formula-safe: %q %q", q[1], q[10])
+	}
+	d := byID[deleted.Id]
+	if d[2] != "0.99" || d[11] != "2026-04-01T09:00:00Z" || d[7] != "2026-03-31" {
+		t.Errorf("deleted row = %q", d)
+	}
+	// Order: created then id.
+	for i := 1; i < len(rows); i++ {
+		if rows[i-1][12] > rows[i][12] {
+			t.Errorf("rows not ordered by created: %v", rows)
+		}
+	}
+	if strings.Contains(string(res.files["recurring_bills.csv"]), "SECRET-B-BILL") {
+		t.Errorf("another account's bill is in the zip")
+	}
+	// Manifest.
+	if res.manifest.Counts.Bills != 3 || res.sum.Bills != 3 || res.manifest.FormatVersion != 2 {
+		t.Errorf("manifest = %+v", res.manifest)
+	}
+	found := false
+	for _, mf := range res.manifest.Files {
+		if mf.Path == "recurring_bills.csv" {
+			found = true
+			sum := sha256.Sum256(res.files[mf.Path])
+			if mf.Bytes != int64(len(res.files[mf.Path])) || mf.SHA256 != hex.EncodeToString(sum[:]) {
+				t.Errorf("manifest entry = %+v", mf)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("recurring_bills.csv not in the manifest")
+	}
+	if !strings.Contains(string(res.files["README.txt"]), "recurring_bills.csv") || !strings.Contains(string(res.files["README.txt"]), "bill_id") {
+		t.Errorf("README does not mention the bills")
+	}
+	got, err := f.svc.CountBackup(context.Background(), f.accountA)
+	if err != nil || got.Bills != 3 {
+		t.Errorf("CountBackup = %+v, %v", got, err)
+	}
+	if other, _ := f.svc.CountBackup(context.Background(), f.accountB); other.Bills != 1 {
+		t.Errorf("account B CountBackup bills = %d", other.Bills)
+	}
+}
+
+func TestBackupEntriesBillIDColumn(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	rent, _, _ := seedBills(t, f)
+	paid := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "1234.56", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "paid"})
+	free := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "10", CategoryID: f.foodCatA, OccurredOn: "2026-12-03", Note: "free"})
+	rec, _ := f.app.FindRecordById("ledger_entries", paid.ID)
+	rec.Set("bill", rent.Id)
+	if err := f.app.Save(rec); err != nil {
+		t.Fatal(err)
+	}
+	res := runBackup(t, f, f.accountA)
+	recs := parseCSVFile(t, res.files["ledger_entries.csv"])
+	hdr := recs[0]
+	if hdr[len(hdr)-1] != "bill_id" || strings.Join(hdr[:5], ",") != "date,amount,category,payment_method,note" {
+		t.Fatalf("header = %v", hdr)
+	}
+	idCol := -1
+	for i, h := range hdr {
+		if h == "id" {
+			idCol = i
+		}
+	}
+	seen := 0
+	for _, r := range recs[1:] {
+		if len(r) != len(hdr) {
+			t.Fatalf("row width = %d", len(r))
+		}
+		switch r[idCol] {
+		case paid.ID:
+			seen++
+			if r[len(r)-1] != rent.Id {
+				t.Errorf("paid bill_id = %q, want %q", r[len(r)-1], rent.Id)
+			}
+		case free.ID:
+			seen++
+			if r[len(r)-1] != "" {
+				t.Errorf("unlinked bill_id = %q", r[len(r)-1])
+			}
+		}
+	}
+	if seen != 2 {
+		t.Fatalf("saw %d of the 2 entries", seen)
+	}
+	// The plain export keeps its own header.
+	plain, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	if strings.Contains(strings.SplitN(plain, "\r\n", 2)[0], "bill") {
+		t.Errorf("plain export header changed: %q", plain[:80])
+	}
+}
+
+func TestBackupEntriesCSVStillImports(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	rent, _, _ := seedBills(t, f)
+	e := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "1234.56", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: "paid"})
+	rec, _ := f.app.FindRecordById("ledger_entries", e.ID)
+	rec.Set("bill", rent.Id)
+	if err := f.app.Save(rec); err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "75", CategoryID: f.otherCatA, OccurredOn: "2026-11-30", PaymentMethod: "cash", Note: "plain"})
+	res := runBackup(t, f, f.accountA)
+	full := string(res.files["ledger_entries.csv"])
+
+	// The same rows with only the five import columns (what the file looked like before).
+	recs := parseCSVFile(t, res.files["ledger_entries.csv"])
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+	w.UseCRLF = true
+	for _, r := range recs {
+		_ = w.Write(r[:5])
+	}
+	w.Flush()
+	five := bom + buf.String()
+
+	acc, user := newEmptyAccount(t, f, "Food & Dining", "Other")
+	pvFive := previewOf(t, f, acc, five)
+	rFive, err := f.svc.ImportCSV(context.Background(), acc, user, strings.NewReader(five), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Empty the account again so the full file meets the same starting state.
+	if _, err := f.app.DB().NewQuery("DELETE FROM ledger_entries WHERE account = {:a}").Bind(dbx.Params{"a": acc}).Execute(); err != nil {
+		t.Fatal(err)
+	}
+	pvFull := previewOf(t, f, acc, full)
+	if pvFull.OK == 0 || !reflect.DeepEqual(pvFull, pvFive) {
+		t.Fatalf("preview differs: full %+v, five %+v", pvFull, pvFive)
+	}
+	rFull, err := f.svc.ImportCSV(context.Background(), acc, user, strings.NewReader(full), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rFull != rFive || rFull.Created == 0 {
+		t.Errorf("import result differs: full %+v, five %+v", rFull, rFive)
+	}
+}
+
+func TestBackupBillsCancellation(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	seedBills(t, f)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := f.svc.BackupZip(ctx, f.accountA, ledger.BackupMeta{}, io.Discard); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v", err)
 	}
 }
