@@ -43,6 +43,9 @@ type pageData struct {
 
 	// M6b backup counts shown on Settings
 	Backup backupView
+
+	// M7c category management view model
+	Categories categoriesView
 }
 
 type renderer struct {
@@ -53,14 +56,15 @@ type renderer struct {
 
 func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 	pageFiles := map[string]string{
-		"login":    "templates/pages/login.html",
-		"add":      "templates/pages/add.html",
-		"ledger":   "templates/pages/ledger.html",
-		"edit":     "templates/pages/edit.html",
-		"summary":  "templates/pages/summary.html",
-		"trash":    "templates/pages/trash.html",
-		"settings": "templates/pages/settings.html",
-		"data":     "templates/pages/data.html",
+		"login":      "templates/pages/login.html",
+		"add":        "templates/pages/add.html",
+		"ledger":     "templates/pages/ledger.html",
+		"edit":       "templates/pages/edit.html",
+		"summary":    "templates/pages/summary.html",
+		"trash":      "templates/pages/trash.html",
+		"settings":   "templates/pages/settings.html",
+		"data":       "templates/pages/data.html",
+		"categories": "templates/pages/categories.html",
 	}
 
 	placeholderFuncs := template.FuncMap{

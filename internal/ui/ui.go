@@ -132,6 +132,12 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.GET("/settings", h.handleSettingsGet)
 	r.POST("/settings/language", h.handleLanguagePost)
 	r.GET("/settings/backup.zip", h.handleBackupGet)
+	r.GET("/categories", h.handleCategoriesGet)
+	r.POST("/categories", h.handleCategoryCreate)
+	r.GET("/categories/{id}/rename", h.handleCategoryRenameGet)
+	r.POST("/categories/{id}", h.handleCategoryRename)
+	r.POST("/categories/{id}/archive", h.handleCategoryArchive)
+	r.POST("/categories/{id}/restore", h.handleCategoryRestore)
 
 	return nil
 }

@@ -13,6 +13,7 @@
           <summary role="button" class="secondary outline">{{ template "icon-more" }}{{ T "nav.more" }}</summary>
           <ul dir="rtl">
             <li><a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }}>{{ template "icon-settings" }}{{ T "nav.settings" }}</a></li>
+            <li><a href="/categories"{{ if eq .ActiveNav "categories" }} aria-current="page"{{ end }}>{{ template "icon-categories" }}{{ T "nav.categories" }}</a></li>
             <li><a href="/data"{{ if eq .ActiveNav "data" }} aria-current="page"{{ end }}>{{ template "icon-data" }}{{ T "nav.data" }}</a></li>
             <li><a href="/trash"{{ if eq .ActiveNav "trash" }} aria-current="page"{{ end }}>{{ template "icon-delete" }}{{ T "nav.trash" }}</a></li>
             <li>

@@ -178,6 +178,20 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 87 | Open the browser console and the Network tab on `/add` in English | No console or CSP errors, and no request other than the page, its CSS, JS and brand files. | OOR-004, NFR-4 |
 | 88 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil | Settings (gear), Import / Export (two arrows), Trash (bin) and Sign out (arrow leaving a box) each show an icon to the left of the text, as in the top nav. Sign out looks like the links. The icons stay visible at 390px. | OOR-005, FR-UI9 |
 
+### Categories (M7c)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 93 | Open More → Categories. Type a new name (for example "Pets") in "Category name" and click Add | "Pets" appears in the list as Active with Rename and Archive buttons. A status line reads "Added category: Pets." and the cursor is back in the empty name field. | FR-7, decision 30 |
+| 94 | Add "PETS" (other capitals), then add a name of 41 characters, then an empty name | Each shows a red message beside the field (already exists / 40 characters or fewer / enter a name), the field is marked invalid, and nothing is added. | FR-7, decision 30 |
+| 95 | Click Rename on "Pets", change it to "Pet care", click Save. Then click Rename again and Cancel | The row shows "Pet care" and the status line says "Renamed Pets to Pet care." Cancel closes the form with no change. | FR-7 |
+| 96 | Look at the "Other" row | It has no Rename and no Archive button, only a note saying it is the default category and cannot be renamed or archived. | FR-6, decision 22 |
+| 97 | Click Archive on "Pet care" and confirm the question. Open Add, open the Category list, then type `50 snack #pet` in quick-add | The row moves to the bottom as Archived with a Restore button. "Pet care" is not in the Add category list and quick-add does not pick it. | FR-7, decision 30 |
+| 98 | Back on Categories, click Restore on "Pet care", then open Add | The row is Active again and "Pet care" is in the Add category list. | FR-7, decision 30 |
+| 99 | Save an expense in "Pet care", archive "Pet care", then open the Ledger for that month | The expense is still listed with the category "Pet care". | decision 30 |
+| 100 | Switch to Tamil, narrow to 390px and open Categories, in light and dark; try an add error and open Rename | All text is Tamil except category names. Nothing is clipped and the page does not scroll sideways. Buttons wrap onto a new line when needed. | FR-UI8, FR-UI10 |
+| 101 | Use only the keyboard on Categories: Tab to the name field, type, press Enter; Tab to Rename, press Enter, Tab to Save | A visible focus ring shows on every control. After Add, focus is in the name field; after Save, focus is on that row's Rename button. | accessibility |
+| 102 | Open More at 1280px and at 390px in English and in Tamil | "Categories" (tag icon) is listed directly after Settings, with its icon to the left of the text. | OOR-005, decision 29 |
+
 ### Later milestones (rows are added by their PRs)
 
 - M7 rows arrive with M7.
