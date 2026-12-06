@@ -316,5 +316,19 @@
   "error.bill.inactive_pay": "செலுத்தியதாகக் குறிக்கும் முன் இந்த பில்லை மீண்டும் தொடங்கவும்.",
   "bills.stale": "நீங்கள் திறந்த பிறகு இந்த பில் மாற்றப்பட்டுள்ளது. மீண்டும் திறக்கவும்.",
   "bills.mark_paid_aria": "செலுத்தியதாகக் குறி: {name}",
-  "bills.skip_aria": "இந்தச் சுழற்சியைத் தவிர்: {name}"
+  "bills.skip_aria": "இந்தச் சுழற்சியைத் தவிர்: {name}",
+  "nav.dashboard": "முகப்பு",
+  "dashboard.title": "முகப்பு — ஊரங்காடி",
+  "dashboard.heading": "முகப்பு",
+  "dashboard.due_heading": "விரைவில் செலுத்த வேண்டியவை",
+  "dashboard.due_empty": "அடுத்த 7 நாட்களில் செலுத்த வேண்டியவை எதுவுமில்லை.",
+  "dashboard.due_empty_no_bills": "உங்களிடம் இன்னும் பில்கள் இல்லை.",
+  "dashboard.add_bill_cta": "பில் சேர்",
+  "dashboard.view_all_bills": "அனைத்து பில்களையும் பார்",
+  "dashboard.month_heading": "இந்த மாதம்",
+  "dashboard.month_empty": "இந்த மாதம் இன்னும் செலவுகள் இல்லை.",
+  "dashboard.month_top": "முக்கிய வகைகள்",
+  "dashboard.view_summary": "முழு மாதத்தையும் பார்",
+  "dashboard.recent_empty": "இன்னும் பதிவுகள் இல்லை.",
+  "dashboard.view_ledger": "பதிவுகளைப் பார்"
 }

@@ -16,7 +16,7 @@ const (
 	SessionCookieName = "oorangadi_session"
 
 	// DefaultPostLoginPath is where users land after sign-in when no valid next path is given.
-	DefaultPostLoginPath = "/add"
+	DefaultPostLoginPath = "/"
 
 	defaultSessionMaxAge = 86400 * 7
 )
@@ -41,7 +41,7 @@ func SessionFromContext(ctx context.Context) (Session, bool) {
 }
 
 // SafeNextPath validates a post-login redirect target, allowing only same-origin
-// relative paths and falling back to DefaultPostLoginPath ("/add").
+// relative paths and falling back to DefaultPostLoginPath ("/").
 func SafeNextPath(raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {

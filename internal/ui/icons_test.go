@@ -61,7 +61,7 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 				method: http.MethodGet, url: "/ledger?month=2026-12", status: http.StatusOK, cookie: cookie,
 				check: func(t testing.TB, _ *http.Response, body string) {
 					for _, c := range []struct{ href, key string }{
-						{"/add", "nav.add"}, {"/ledger", "nav.ledger"}, {"/summary", "nav.summary"},
+						{"/", "nav.dashboard"}, {"/add", "nav.add"}, {"/ledger", "nav.ledger"},
 					} {
 						if !iconThenLabel(body, `<a href="`+c.href+`"`, `</a>`, tr.T(c.key)) {
 							t.Errorf("nav link %s: icon then %q not found", c.href, tr.T(c.key))
@@ -72,6 +72,7 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 					}
 					// More items: icon then label, each icon distinct.
 					for _, c := range []struct{ open, closing, key, icon string }{
+						{`<a href="/summary"`, `</a>`, "nav.summary", "icon-summary"},
 						{`<a href="/bills"`, `</a>`, "nav.bills", "icon-bills"},
 						{`<a href="/settings"`, `</a>`, "nav.settings", "icon-settings"},
 						{`<a href="/categories"`, `</a>`, "nav.categories", "icon-categories"},
@@ -84,8 +85,8 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						}
 					}
 					navHTML := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
-					if n := len(svgRE.FindAllString(navHTML, -1)); n != 10 {
-						t.Errorf("nav should hold 10 icons (4 top row, 6 More items), got %d", n)
+					if n := len(svgRE.FindAllString(navHTML, -1)); n != 11 {
+						t.Errorf("nav should hold 11 icons (4 top row, 7 More items), got %d", n)
 					}
 					assertIconsDecorative(t, body)
 				},

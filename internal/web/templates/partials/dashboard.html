@@ -1,0 +1,88 @@
+{{ define "dashboard_due" -}}
+<section class="dashboard-card" aria-labelledby="dashboard-due-heading">
+  <h2 id="dashboard-due-heading">{{ T "dashboard.due_heading" }}</h2>
+  {{ if .DueRows }}
+  {{ range .DueRows }}
+  <article class="bill-row">
+    <div class="bill-row-top">
+      <div class="bill-title">
+        <span class="bill-name">{{ .Name }}</span>
+        <span class="bill-badge bill-badge-{{ .BadgeKind }}">{{ T .BadgeKey }}</span>
+      </div>
+      <span class="amount">{{ .AmountFormatted }}</span>
+    </div>
+    <div class="bill-row-bottom">
+      <span class="bill-meta muted">{{ .DueText }}</span>
+      <span class="bill-actions">
+        <a
+          href="/bills/{{ .ID }}/pay"
+          role="button"
+          class="btn-compact"
+          aria-label="{{ T "bills.mark_paid_aria" "name" .Name }}">{{ T "bills.mark_paid" }}</a>
+      </span>
+    </div>
+  </article>
+  {{ end }}
+  <p class="link-row"><a href="/bills">{{ T "dashboard.view_all_bills" }}</a></p>
+  {{ else if .HasBills }}
+  <p class="muted">{{ T "dashboard.due_empty" }}</p>
+  <p class="link-row"><a href="/bills">{{ T "dashboard.view_all_bills" }}</a></p>
+  {{ else }}
+  <p class="muted">{{ T "dashboard.due_empty_no_bills" }}</p>
+  <p><a href="/bills" role="button" class="secondary outline">{{ T "dashboard.add_bill_cta" }}</a></p>
+  {{ end }}
+</section>
+{{- end }}
+
+{{ define "dashboard_month" -}}
+<section class="dashboard-card" aria-labelledby="dashboard-month-heading">
+  <h2 id="dashboard-month-heading">{{ T "dashboard.month_heading" }}</h2>
+  {{ if .HasMonthData }}
+  <p class="summary-total">
+    <span>{{ T "summary.total_spent" }}</span>
+    <span class="amount summary-total-amount">{{ .MonthTotal }}</span>
+  </p>
+  <h3 class="dashboard-subheading">{{ T "dashboard.month_top" }}</h3>
+  <ul class="summary-categories">
+    {{ range .TopCategory }}
+    <li>
+      <a class="summary-category-row" href="/ledger?month={{ $.Month }}&amp;category={{ .CategoryID }}">
+        <span class="summary-category-name">{{ .CategoryName }}</span>
+        <span class="amount">{{ .AmountFormatted }}</span>
+      </a>
+    </li>
+    {{ end }}
+  </ul>
+  <p class="link-row"><a href="/summary">{{ T "dashboard.view_summary" }}</a></p>
+  {{ else }}
+  <p class="muted">{{ T "dashboard.month_empty" }}</p>
+  <p><a href="/add" role="button" class="secondary outline">{{ T "summary.empty_cta" }}</a></p>
+  {{ end }}
+</section>
+{{- end }}
+
+{{ define "dashboard_recent" -}}
+<section class="dashboard-card" aria-labelledby="dashboard-recent-heading">
+  <h2 id="dashboard-recent-heading">{{ T "add.recent_heading" }}</h2>
+  {{ if .Recent }}
+  {{ range .Recent }}
+  <article class="expense-row">
+    <div class="expense-row-top">
+      <span class="expense-category">{{ .CategoryName }}</span>
+      <span class="amount">{{ .AmountFormatted }}</span>
+    </div>
+    <div class="expense-row-bottom">
+      <span class="expense-meta muted">
+        {{- .DateShort -}}
+        {{- if .Note }} · {{ .Note }}{{ end -}}
+        {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end -}}
+      </span>
+    </div>
+  </article>
+  {{ end }}
+  <p class="link-row"><a href="/ledger">{{ T "dashboard.view_ledger" }}</a></p>
+  {{ else }}
+  <p class="muted">{{ T "dashboard.recent_empty" }}</p>
+  {{ end }}
+</section>
+{{- end }}

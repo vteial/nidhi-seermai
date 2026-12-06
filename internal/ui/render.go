@@ -51,6 +51,8 @@ type pageData struct {
 
 	// B2 recurring bills view model
 	Bills billsView
+	// B4 dashboard view model
+	Dashboard dashboardView
 }
 
 type renderer struct {
@@ -71,6 +73,7 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 		"data":       "templates/pages/data.html",
 		"categories": "templates/pages/categories.html",
 		"bills":      "templates/pages/bills.html",
+		"dashboard":  "templates/pages/dashboard.html",
 	}
 
 	placeholderFuncs := template.FuncMap{

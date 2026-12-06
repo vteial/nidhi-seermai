@@ -1,0 +1,6 @@
+{{ define "content" -}}
+<h1>{{ T "dashboard.heading" }}</h1>
+{{ template "dashboard_due" .Dashboard }}
+{{ template "dashboard_month" .Dashboard }}
+{{ template "dashboard_recent" .Dashboard }}
+{{- end }}
