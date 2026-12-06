@@ -13,11 +13,13 @@ From the **main checkout** (no cd into a worktree needed):
 just try <PR number|branch|main>   # fetches, creates a sibling worktree, builds, starts server
 ```
 
-In a second terminal (optional — fills ~30 invented expenses so the Ledger, Load more, and Trash views have rows):
+In a second terminal (optional — fills ~30 invented expenses so the Ledger, Load more, and Trash views have rows, plus 11 invented bills (overdue, due soon, upcoming, one-time, paused, one soft-deleted), paid history linked to a bill, a settled one-time bill and an archived category with two entries, so the Dashboard, Bills page, Mark paid, Skip, the archived Ledger filter and the backup zip have data):
 
 ```sh
 just try-seed                      # uses port 8091 by default; pass port=NNNN to match a custom port
 ```
+
+Already seeded expenses earlier? Add only the bill data with `python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only`. The script refuses to run twice (`--force` overrides) and refuses `--bills-only` if the account already has bills.
 
 When done:
 

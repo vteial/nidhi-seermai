@@ -377,7 +377,9 @@ try ref port="8091":
         AI_MODE="rules" \
         "${wt_path}/bin/oorangadi"
 
-# Seed the running try-server with ~30 invented expense entries.
+# Seed the running try-server with invented data: ~30 expenses (3 in Trash), 11 bills
+# plus a settled one, paid history linked to bills, and an archived category.
+# Extra flags (--bills-only, --force): python3 scripts/smoke-seed.py --base http://127.0.0.1:<port> --bills-only
 # Usage: just try-seed [port=8091]
 try-seed port="8091":
     python3 scripts/smoke-seed.py --base http://127.0.0.1:{{port}}

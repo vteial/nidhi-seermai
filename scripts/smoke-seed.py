@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# smoke-seed.py — seed ~30 invented expense entries for local branch testing.
+# smoke-seed.py — seed invented expenses, bills, paid history and an archived
+# category for local branch testing.
 # Uses only the Python 3.9+ standard library. No pip installs.
 # Targets the app's own REST API; no direct database access.
 # All credentials and amounts are FAKE and invented.
@@ -7,10 +8,16 @@
 Usage:
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --force
+    python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only
+
+Creates ~30 expenses (3 soft-deleted), 11 bills (+ one settled bill), paid history
+linked to bills, and an archived category with two entries.
 
 Options:
-    --base    Base URL of the running server (must be 127.0.0.1 or localhost).
-    --force   Re-seed even if ledger entries already exist for this user.
+    --base        Base URL of the running server (must be 127.0.0.1 or localhost).
+    --force       Seed even if ledger entries or bills already exist for this user.
+    --bills-only  Skip the expenses; seed only the bill data. Refuses if the account
+                  already has any recurring bills (deleted ones included) unless --force.
 """
 
 import argparse
@@ -64,125 +71,14 @@ def patch(url: str, body: dict, token: str) -> dict:
     return _request("PATCH", url, body=body, token=token)
 
 
+
 # ---------------------------------------------------------------------------
-# Entry point
+# Expenses (original ~30 entries over three months, 3 soft-deleted)
 # ---------------------------------------------------------------------------
 
-def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--base", required=True, help="Base URL, e.g. http://127.0.0.1:8091")
-    parser.add_argument("--user-email", default=None, help="App user email (overrides env)")
-    parser.add_argument("--user-password", default=None, help="App user password (overrides env)")
-    parser.add_argument("--force", action="store_true", help="Seed even if entries already exist")
-    args = parser.parse_args()
-
-    base = args.base.rstrip("/")
-
-    # Safety: only allow localhost targets.
-    parsed = urllib.parse.urlparse(base)
-    if parsed.hostname not in ("127.0.0.1", "localhost"):
-        print(
-            f"ERROR: --base hostname must be 127.0.0.1 or localhost, got '{parsed.hostname}'.\n"
-            "This script seeds invented data and must only run against a local test server.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    # Credentials: prefer CLI args, then .env.smoke, then .env.
-    user_email = args.user_email
-    user_password = args.user_password
-    if not user_email or not user_password:
-        for env_file in (".env.smoke", ".env"):
-            try:
-                with open(env_file) as fh:
-                    for line in fh:
-                        line = line.strip()
-                        if line.startswith("#") or "=" not in line:
-                            continue
-                        k, _, v = line.partition("=")
-                        k = k.strip()
-                        v = v.strip()
-                        if k == "USER_EMAIL" and not user_email:
-                            user_email = v
-                        if k == "USER_PASSWORD" and not user_password:
-                            user_password = v
-                if user_email and user_password:
-                    break
-            except FileNotFoundError:
-                continue
-
-    if not user_email or not user_password:
-        print(
-            "ERROR: USER_EMAIL and USER_PASSWORD must be set in .env.smoke, .env, "
-            "or via --user-email / --user-password.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    # Authenticate as the app user (never the superuser).
-    print("Authenticating as app user…")
-    auth_resp = post(
-        f"{base}/api/collections/users/auth-with-password",
-        {"identity": user_email, "password": user_password},
-        token="",
-    )
-    token: str = auth_resp["token"]
-    user_id: str = auth_resp["record"]["id"]
-    account_id: str = auth_resp["record"].get("account", "")
-    if not account_id:
-        print(
-            "ERROR: authenticated user has no 'account' field. "
-            "Is this a fresh database with a seeded user?",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    # Do NOT print the token.
-    print(f"Authenticated. user_id={user_id}  account_id={account_id}")
-
-    # Check whether the account already has entries.
-    existing_resp = get(
-        f"{base}/api/collections/ledger_entries/records"
-        f"?filter=account%3D%27{account_id}%27&perPage=1",
-        token,
-    )
-    existing_count: int = existing_resp.get("totalItems", 0)
-    if existing_count > 0 and not args.force:
-        print(
-            f"ERROR: account already has {existing_count} ledger entry/entries. "
-            "Pass --force to seed anyway.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if existing_count > 0 and args.force:
-        print(f"Note: account already has {existing_count} entries; --force given, continuing.")
-
-    # Fetch categories for this account.
-    cats_resp = get(
-        f"{base}/api/collections/categories/records"
-        f"?perPage=200&filter=account%3D%27{account_id}%27",
-        token,
-    )
-    cat_map: dict[str, str] = {r["name"]: r["id"] for r in cats_resp.get("items", [])}
-    print(f"Found categories: {list(cat_map.keys())}")
-
-    if not cat_map:
-        print(
-            "ERROR: no categories found for this account. "
-            "category is required; ensure the server seeded default categories.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    def cat(name: str) -> str:
-        """Return the category id for name, falling back to 'Other', then the first available."""
-        return cat_map.get(name, cat_map.get("Other", next(iter(cat_map.values()))))
-
+def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, today: date):
+    """Create the invented expense entries; return (created_ids, per_month, trash_ids)."""
     # Build ~32 invented expenses spread over three months (Asia/Kolkata).
-    # today is evaluated in the local system time zone, then we format as a date string.
-    today = date.today()
 
     def month_start(months_back: int) -> date:
         y, m = today.year, today.month - months_back
@@ -534,13 +430,328 @@ def main() -> None:
             token,
         )
 
+    return created_ids, per_month, trash_ids
+
+
+# ---------------------------------------------------------------------------
+# Bills (V1.x): recurring bills, paid history, a settled bill, archived category
+# ---------------------------------------------------------------------------
+
+UTC_FMT = "%Y-%m-%d %H:%M:%S.000Z"
+
+
+def today_ist() -> date:
+    """Today's calendar date in Asia/Kolkata (not the machine's local date)."""
+    return datetime.now(TZ).date()
+
+
+def bill_due_stamp(d: date) -> str:
+    """Store a bill due date exactly as the app does (internal/bills toPBDateTime).
+
+    Midnight Asia/Kolkata converted to UTC, e.g. 2026-12-10 -> "2026-12-09 18:30:00.000Z".
+    """
+    midnight = datetime(d.year, d.month, d.day, tzinfo=TZ)
+    return midnight.astimezone(timezone.utc).strftime(UTC_FMT)
+
+
+def month_end_31(today: date) -> date:
+    """The 31st of the nearest FUTURE month that has 31 days."""
+    y, m = today.year, today.month
+    for _ in range(14):
+        if m in (1, 3, 5, 7, 8, 10, 12):
+            cand = date(y, m, 31)
+            if cand > today:
+                return cand
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+    raise RuntimeError("no future 31-day month found")  # unreachable
+
+
+def months_back_date(d: date, months: int) -> date:
+    """Same day-of-month `months` earlier, day capped at 28 so it always exists."""
+    y, m = d.year, d.month - months
+    while m <= 0:
+        m += 12
+        y -= 1
+    return date(y, m, min(d.day, 28))
+
+
+def count_bills(base: str, token: str, account_id: str) -> int:
+    """All recurring bills of the account, soft-deleted ones included."""
+    resp = get(
+        f"{base}/api/collections/recurring_bills/records"
+        f"?filter=account%3D%27{account_id}%27&perPage=1",
+        token,
+    )
+    return resp.get("totalItems", 0)
+
+
+def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_map: dict, today: date) -> dict:
+    """Create the 11 bills, paid history, the settled bill and the archived category."""
+    d = timedelta
+
+    def create_bill(name, amount_minor, category, cycle, due, note="", payment_method="",
+                    active=True, deleted_at=""):
+        payload = {
+            "account": account_id,
+            "name": name,
+            "amount_minor": amount_minor,
+            "category": cat(category),
+            "cycle": cycle,
+            "due_date": bill_due_stamp(due),
+            "anchor_day": due.day,
+            "note": note,
+            "active": active,
+        }
+        if payment_method:
+            payload["payment_method"] = payment_method
+        if deleted_at:
+            payload["deleted_at"] = deleted_at
+        resp = post(f"{base}/api/collections/recurring_bills/records", payload, token)
+        return resp["id"]
+
+    def create_entry(amount_minor, category, occurred, note, bill_id, payment_method=""):
+        payload = {
+            "direction": "out",
+            "currency": "INR",
+            "source": "manual",
+            "created_by": user_id,
+            "account": account_id,
+            "occurred_on": occurred.strftime("%Y-%m-%d 00:00:00.000Z"),
+            "amount_minor": amount_minor,
+            "category": cat(category),
+            "note": note,
+            "bill": bill_id,
+        }
+        if payment_method:
+            payload["payment_method"] = payment_method
+        post(f"{base}/api/collections/ledger_entries/records", payload, token)
+
+    now_utc = datetime.now(tz=timezone.utc).strftime(UTC_FMT)
+    rent_due = today - d(days=5)
+    loan_due = month_end_31(today)
+
+    # Amounts are integer paise literals. Names are 40 characters or fewer.
+    rent_id = create_bill("Rent", 1800000, "Bills & Utilities", "monthly", rent_due,
+                          note="Flat rent, pay to landlord", payment_method="upi")
+    create_bill("Old broadband", 79900, "Bills & Utilities", "monthly", today - d(days=95),
+                note="Still overdue after one payment", payment_method="card")
+    create_bill("Internet", 104900, "Bills & Utilities", "monthly", today,
+                note="Fibre plan", payment_method="upi")
+    create_bill("Home insurance", 12500050, "Health", "quarterly", today + d(days=6),
+                note="Quarterly premium", payment_method="card")
+    create_bill("Gym", 150000, "Health", "monthly", today + d(days=7),
+                note="Boundary: 7 days out is Upcoming", payment_method="upi")
+    create_bill("Domain renewal", 119900, "Shopping", "yearly", today + d(days=120),
+                note="Invented domain", payment_method="card")
+    create_bill("Month-end loan", 1234567, "Transport", "monthly", loan_due,
+                note="Vehicle loan EMI, anchored to the 31st", payment_method="other")
+    create_bill("Water tax", 240000, "Bills & Utilities", "once", today + d(days=20),
+                note="One-time municipal charge", payment_method="cash")
+    create_bill("Magazine", 25000, "Entertainment", "monthly", today + d(days=15),
+                note="Paused subscription", active=False)
+    create_bill("Mom's phone & DTH", 65000, "Entertainment", "monthly", today + d(days=12),
+                note="Recharge for mom's phone & the DTH box", payment_method="upi")
+    create_bill("Old gym (cancelled)", 120000, "Health", "monthly", today + d(days=3),
+                note="Cancelled, soft-deleted", payment_method="upi", deleted_at=now_utc)
+
+    # Paid history: two Rent payments in the previous two months.
+    for back in (1, 2):
+        create_entry(1800000, "Bills & Utilities", months_back_date(rent_due, back),
+                     "Rent paid", rent_id, "upi")
+
+    # Settled one-time bill: inactive, due 10 days ago, with one linked entry.
+    passport_day = today - d(days=10)
+    passport_id = create_bill("Passport fee", 150000, "Bills & Utilities", "once", passport_day,
+                              note="Paid at the passport office", payment_method="cash", active=False)
+    create_entry(150000, "Bills & Utilities", passport_day, "Passport fee paid", passport_id, "cash")
+
+    # Archived category with two entries (this month and last month).
+    hobby_id = cat_map.get("Old hobby", "")
+    if not hobby_id:
+        hobby_id = post(f"{base}/api/collections/categories/records",
+                        {"account": account_id, "name": "Old hobby"}, token)["id"]
+    for back, amount, note in ((0, 85000, "Model kit"), (1, 42000, "Paints and brushes")):
+        occurred = months_back_date(today, back)
+        if occurred > today:
+            occurred = today
+        post(f"{base}/api/collections/ledger_entries/records", {
+            "direction": "out", "currency": "INR", "source": "manual",
+            "created_by": user_id, "account": account_id,
+            "occurred_on": occurred.strftime("%Y-%m-%d 00:00:00.000Z"),
+            "amount_minor": amount, "category": hobby_id, "note": note,
+        }, token)
+    patch(f"{base}/api/collections/categories/records/{hobby_id}", {"archived": True}, token)
+
+    return {"rent_due": rent_due, "loan_due": loan_due}
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--base", required=True, help="Base URL, e.g. http://127.0.0.1:8091")
+    parser.add_argument("--user-email", default=None, help="App user email (overrides env)")
+    parser.add_argument("--user-password", default=None, help="App user password (overrides env)")
+    parser.add_argument("--force", action="store_true", help="Seed even if entries or bills already exist")
+    parser.add_argument("--bills-only", action="store_true",
+                        help="Skip the expenses; seed only bills, paid history and the archived category")
+    args = parser.parse_args()
+
+    base = args.base.rstrip("/")
+
+    # Safety: only allow localhost targets.
+    parsed = urllib.parse.urlparse(base)
+    if parsed.hostname not in ("127.0.0.1", "localhost"):
+        print(
+            f"ERROR: --base hostname must be 127.0.0.1 or localhost, got '{parsed.hostname}'.\n"
+            "This script seeds invented data and must only run against a local test server.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    # Credentials: prefer CLI args, then .env.smoke, then .env.
+    user_email = args.user_email
+    user_password = args.user_password
+    if not user_email or not user_password:
+        for env_file in (".env.smoke", ".env"):
+            try:
+                with open(env_file) as fh:
+                    for line in fh:
+                        line = line.strip()
+                        if line.startswith("#") or "=" not in line:
+                            continue
+                        k, _, v = line.partition("=")
+                        k = k.strip()
+                        v = v.strip()
+                        if k == "USER_EMAIL" and not user_email:
+                            user_email = v
+                        if k == "USER_PASSWORD" and not user_password:
+                            user_password = v
+                if user_email and user_password:
+                    break
+            except FileNotFoundError:
+                continue
+
+    if not user_email or not user_password:
+        print(
+            "ERROR: USER_EMAIL and USER_PASSWORD must be set in .env.smoke, .env, "
+            "or via --user-email / --user-password.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    # Authenticate as the app user (never the superuser).
+    print("Authenticating as app user…")
+    auth_resp = post(
+        f"{base}/api/collections/users/auth-with-password",
+        {"identity": user_email, "password": user_password},
+        token="",
+    )
+    token: str = auth_resp["token"]
+    user_id: str = auth_resp["record"]["id"]
+    account_id: str = auth_resp["record"].get("account", "")
+    if not account_id:
+        print(
+            "ERROR: authenticated user has no 'account' field. "
+            "Is this a fresh database with a seeded user?",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    # Do NOT print the token.
+    print(f"Authenticated. user_id={user_id}  account_id={account_id}")
+
+    # Refuse before writing anything if the account already holds seed-like data.
+    refused = False
+    bill_count = count_bills(base, token, account_id)
+    if not args.bills_only:
+        existing_resp = get(
+            f"{base}/api/collections/ledger_entries/records"
+            f"?filter=account%3D%27{account_id}%27&perPage=1",
+            token,
+        )
+        existing_count: int = existing_resp.get("totalItems", 0)
+        if existing_count > 0 and not args.force:
+            print(
+                f"ERROR: account already has {existing_count} ledger entry/entries. "
+                "Pass --force to seed anyway"
+                + (" (or --bills-only to add only bill data)." if bill_count == 0 else "."),
+                file=sys.stderr,
+            )
+            refused = True
+        elif existing_count > 0:
+            print(f"Note: account already has {existing_count} entries; --force given, continuing.")
+    if bill_count > 0 and not args.force:
+        print(
+            f"ERROR: account already has {bill_count} recurring bill(s), deleted ones included. "
+            "Pass --force to add the bill data anyway.",
+            file=sys.stderr,
+        )
+        refused = True
+    elif bill_count > 0:
+        print(f"Note: account already has {bill_count} bills; --force given, continuing.")
+    if refused:
+        sys.exit(1)
+
+    # Fetch categories for this account.
+    cats_resp = get(
+        f"{base}/api/collections/categories/records"
+        f"?perPage=200&filter=account%3D%27{account_id}%27",
+        token,
+    )
+    cat_map: dict[str, str] = {r["name"]: r["id"] for r in cats_resp.get("items", [])}
+    print(f"Found categories: {list(cat_map.keys())}")
+
+    if not cat_map:
+        print(
+            "ERROR: no categories found for this account. "
+            "category is required; ensure the server seeded default categories.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    def cat(name: str) -> str:
+        """Return the category id for name, falling back to 'Other', then the first available."""
+        return cat_map.get(name, cat_map.get("Other", next(iter(cat_map.values()))))
+
+    today = today_ist()
+
+    trash_count = 0
+    if not args.bills_only:
+        created_ids, per_month, trash_ids = seed_expenses(base, token, user_id, account_id, cat, today)
+        trash_count = len(trash_ids)
+
+    info = seed_bills(base, token, user_id, account_id, cat, cat_map, today)
+
     # Summary.
     print()
     print("=== Seed summary ===")
     print("All data is INVENTED for local testing only.")
-    for ym in sorted(per_month.keys()):
-        print(f"  {ym}: {per_month[ym]} entries created")
-    print(f"  Soft-deleted (trash): {len(trash_ids)}")
+    if not args.bills_only:
+        for ym in sorted(per_month.keys()):
+            print(f"  {ym}: {per_month[ym]} entries created")
+        print(f"  Soft-deleted (trash): {trash_count}")
+    print("Bills (11 created, plus Passport fee):")
+    print(f"  Overdue 2: Rent (due {info['rent_due']}), Old broadband (95 days)")
+    print("  Due today 1: Internet. Due in 6 days 1: Home insurance (₹1,25,000.50)")
+    print("  Boundary: Gym (7 days, Upcoming, not on the Dashboard)")
+    print(f"  Upcoming: Domain renewal, Month-end loan ({info['loan_due']}), Mom's phone & DTH")
+    print("  One-time: Water tax. Paused: Magazine. Soft-deleted: Old gym (cancelled)")
+    print("  Settled: Passport fee (1 linked entry). Rent: 2 linked paid entries")
+    print("  Archived category: Old hobby (2 entries)")
+    print("Try this:")
+    print("  Dashboard: Due soon lists overdue first, no Gym")
+    print("  Bills page: Overdue / Due soon / Upcoming / Paused; no deleted bill")
+    print("  Mark paid on Rent: date moves one cycle; on Month-end loan: lands on the 31st rule")
+    print("  Skip on Old broadband: date advances, no entry; still overdue")
+    print("  Ledger: filter by the archived category Old hobby")
+    print("  Backup zip: recurring_bills.csv has 12 rows, bill_id on 3 entries")
     print()
 
 
