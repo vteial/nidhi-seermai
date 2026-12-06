@@ -56,9 +56,21 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 | `just try-clean [ref]` | With ref: `git worktree remove --force ../oorangadi-try-<slug>` (refuses if server process is running from that path). Without ref: removes all registered `oorangadi-try-*` worktrees in the repo parent that are not currently running |
 | `just release-check <vX.Y.Z>` | Fail unless on a clean `main` equal to `origin/main`, the tag is unused, `AppVersion` in `internal/ui/render.go` matches, `validate` and `smoke` pass and the binary is under 40 MB. Then print, never run, the `git tag -a` and `git push origin <tag>` commands |
 | `just release-verify <vX.Y.Z>` | After the owner tags: the tag is on origin and in `main`'s history, `AppVersion` at the tag matches, CI `gates` passed for that commit, and a clean build from the tag works. Read-only |
+| `just deploy <staging\|private> [ref] [--dry-run]` | `bash scripts/deploy.sh deploy <target> [ref] [--dry-run]` (machine guard first; full steps in `docs/process/deploy.md`) |
+| `just deploy-check` | `bash scripts/deploy.sh check` |
+| `just deploy-status` | `bash scripts/deploy.sh status` |
+| `just deploy-stop` | `bash scripts/deploy.sh stop` |
+| `just deploy-logs` | `bash scripts/deploy.sh logs` |
+| `just deploy-backup` | `bash scripts/deploy.sh backup` |
 | `just vuln` | `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` |
 | `just reset-data` | Confirm and run `rm -rf ./pb_data` from repo root |
 | `just clean` | `rm -rf bin` |
+
+## Deploy machines
+
+- MacBook = staging (`just deploy staging`). iMac = private prod (`just deploy private`). The role comes from `~/prod-home/_shared/machine-role` or the Mac model; the script refuses the wrong target. See `docs/process/deploy.md`.
+- Agents never run `deploy private`, `launchctl` or `tailscale`, and never touch `~/prod-home` or `~/Library/LaunchAgents`. They test deploy changes only with `OORANGADI_PROD_HOME` set to a temp folder and `--dry-run` or `scripts/deploy-selftest.sh`.
+- `scripts/deploy-selftest.sh` is run by hand; it is not part of `just gates`, CI or `just validate`.
 
 ## Tooling (Node)
 

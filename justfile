@@ -662,3 +662,22 @@ reset-data:
 # Remove build artifacts in bin/.
 clean:
     rm -rf bin
+# Deploy to this machine's own environment (OOR-011). The machine guard refuses the wrong target.
+# Usage: just deploy staging | just deploy private v1.1.0 | just deploy staging pull/62/head --dry-run
+deploy target ref="" *flags="":
+    bash scripts/deploy.sh deploy "{{target}}" "{{ref}}" {{flags}}
+# Show this machine, its deploy role, how it was decided and whether the app runs.
+deploy-check:
+    bash scripts/deploy.sh check
+# Show the role, the deployed ref and sha, /healthz and whether the listener is our binary.
+deploy-status:
+    bash scripts/deploy.sh status
+# Stop the deployed app (private: launchctl bootout; staging: the recorded background process).
+deploy-stop:
+    bash scripts/deploy.sh stop
+# Tail the deployed app's logs (private only; staging logs to its terminal).
+deploy-logs:
+    bash scripts/deploy.sh logs
+# Stop-safe verified copy of the deployed data to _shared/backups/oorangadi.
+deploy-backup:
+    bash scripts/deploy.sh backup

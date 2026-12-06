@@ -36,6 +36,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | [process/release.md](process/release.md) | How a version is cut: release PR, `just release-check`, the owner tags, `just release-verify`. |
 | [releases/v1.0.0.md](releases/v1.0.0.md) | Release notes for v1.0.0: what is in it, how to run it, known limits. |
 | [releases/v1.1.0.md](releases/v1.1.0.md) | Release notes for v1.1.0: recurring bills, the Dashboard, backup format 2, known limits. |
+| [process/deploy.md](process/deploy.md) | Run Oorangadi on your own Macs: staging on the MacBook, private prod on the iMac, the machine guard, backups, rollback, Tailscale steps and known limits. |
 | [process/build-plan.md](process/build-plan.md) | The V1 milestone plan (M0 to M7) with Definitions of Done and sequencing. Ticked inside each milestone's PR. |
 | [AGENTS.md](../AGENTS.md) | Roles, process, gates and invariants for agents and humans (repo root). |
 | [RESUME.md](../RESUME.md) | Cross-machine session/decision state — the "resume here" pointer (repo root). |

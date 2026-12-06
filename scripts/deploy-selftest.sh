@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# Self-test for scripts/deploy.sh (OOR-011). Run by hand: bash scripts/deploy-selftest.sh
+# Not part of `just gates`, CI or `just validate`.
+#
+# Safety: everything happens under one temp folder. Prod home is a temp folder (OORANGADI_PROD_HOME),
+# the repo is cloned into the temp folder (with a local bare "origin"), launchctl is never called
+# (OORANGADI_SKIP_LAUNCHD=1), tailscale is never called, and ~/prod-home is never touched.
+# Needs ports 8190 free (the staging port). Test emails use .invalid or the reserved .test TLD.
+set -uo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+T="$(mktemp -d "${TMPDIR:-/tmp}/oorangadi-deploy-selftest.XXXXXX")"
+case "$T" in */oorangadi-deploy-selftest.*) ;; *) echo "unexpected temp dir $T" >&2; exit 1 ;; esac
+PASS=0
+FAIL=0
+BGPIDS=""
+
+cleanup() {
+    local p
+    for p in $BGPIDS; do kill -TERM "$p" 2>/dev/null || true; done
+    rm -rf "$T"
+    echo "selftest: removed temp folder $T"
+}
+trap cleanup EXIT
+
+ok() { PASS=$((PASS + 1)); printf 'PASS  %s\n' "$1"; }
+bad() { FAIL=$((FAIL + 1)); printf 'FAIL  %s\n' "$1"; [ -n "${2:-}" ] && printf '      %s\n' "$2"; return 0; }
+expect() { # description, condition-exit-code (0 = pass), detail
+    if [ "$2" -eq 0 ]; then ok "$1"; else bad "$1" "${3:-}"; fi
+}
+
+if [ -n "$(lsof -nP -iTCP:8190 -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then
+    echo "port 8190 is busy (a staging app is running?). Stop it and run again." >&2
+    exit 1
+fi
+
+echo "selftest: temp folder $T"
+git clone -q --bare "$REPO" "$T/origin.git" || exit 1
+OM="$(git -C "$REPO" rev-parse refs/remotes/origin/main 2>/dev/null || git -C "$REPO" rev-parse main)"
+git -C "$T/origin.git" update-ref refs/heads/main "$OM"
+git clone -q "$T/origin.git" "$T/work" || exit 1
+cp "$REPO/scripts/deploy.sh" "$T/work/scripts/deploy.sh"
+DEPLOY="$T/work/scripts/deploy.sh"
+HEAD_SHA="$(git -C "$REPO" rev-parse HEAD)"
+WT_BEFORE="$(git -C "$T/work" worktree list | wc -l | tr -d ' ')"
+
+# D <prod-home> <hw-model> args...  (runs the deploy script in test mode)
+D() {
+    local home="$1" model="$2"
+    shift 2
+    env OORANGADI_PROD_HOME="$home" OORANGADI_FAKE_HW_MODEL="$model" OORANGADI_FAKE_HOSTNAME=selftest-host \
+        OORANGADI_SKIP_LAUNCHD=1 OORANGADI_TEST_NO_EXEC=1 bash "$DEPLOY" "$@"
+}
+MAC="MacBookPro17,1"
+IMAC="iMac20,1"
+is_empty() { [ -z "$(find "$1" -mindepth 1 -print -quit 2>/dev/null)" ]; }
+
+echo "--- guard"
+H="$T/h1"; mkdir -p "$H"
+out="$(D "$H" "$MAC" deploy staging --dry-run 2>&1)"; rc=$?
+expect "staging allowed with model $MAC" "$rc" "rc=$rc"
+out="$(D "$H" "$MAC" deploy private --dry-run 2>&1)"; rc=$?
+expect "private refused with model $MAC (exit 2)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+case "$out" in *"role 'staging'"*"hw.model"*"runs only on the private-prod machine"*"by hand"*) r=0 ;; *) r=1 ;; esac
+expect "refusal names the role, how it was decided, and the by-hand rule" "$r" "$out"
+is_empty "$H"; expect "home still empty after a refusal (guard runs before any folder is created)" "$?"
+out="$(D "$H" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
+expect "private allowed with model $IMAC" "$rc" "rc=$rc"
+out="$(D "$H" "$IMAC" deploy staging --dry-run 2>&1)"; rc=$?
+expect "staging refused with model $IMAC (exit 2)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+is_empty "$H"; expect "home still empty after the second refusal" "$?"
+out="$(D "$H" "Macmini9,1" deploy staging 2>&1)"; rc=$?
+expect "unknown model refused (exit 2)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+case "$out" in *"machine-role"*) r=0 ;; *) r=1 ;; esac
+expect "unknown-model message says how to create the role file" "$r"
+is_empty "$H"; expect "home still empty after the unknown-model refusal" "$?"
+
+mkdir -p "$H/_shared"
+echo staging > "$H/_shared/machine-role"
+D "$H" "Macmini9,1" deploy staging --dry-run >/dev/null 2>&1; rc=$?
+expect "role file 'staging' lets an unknown model deploy staging" "$rc"
+echo private > "$H/_shared/machine-role"
+D "$H" "$MAC" deploy private --dry-run >/dev/null 2>&1; rc=$?
+expect "role file 'private' overrides a MacBook model (private allowed)" "$rc"
+D "$H" "$MAC" deploy staging --dry-run >/dev/null 2>&1; rc=$?
+expect "role file 'private' overrides a MacBook model (staging refused)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+echo "banana" > "$H/_shared/machine-role"
+D "$H" "$MAC" deploy staging --dry-run >/dev/null 2>&1; rc=$?
+expect "invalid role file refused (staging, exit 2)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+D "$H" "$IMAC" deploy private --dry-run >/dev/null 2>&1; rc=$?
+expect "invalid role file refused (private, exit 2)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+D "$H" "$MAC" status >/dev/null 2>&1; rc=$?
+expect "status also refuses with an invalid role file" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+
+echo "--- dry run"
+H="$T/h2"; mkdir -p "$H"
+out="$(D "$H" "$MAC" deploy staging --dry-run 2>&1)"; rc=$?
+expect "dry run exits 0" "$rc" "$out"
+case "$out" in *"would"*"[8/9]"*) r=0 ;; *) r=1 ;; esac
+expect "dry run prints the steps" "$r"
+is_empty "$H"; expect "dry run writes nothing" "$?"
+[ "$(git -C "$T/work" worktree list | wc -l | tr -d ' ')" = "$WT_BEFORE" ]; expect "dry run adds no worktree" "$?"
+
+echo "--- real staging deploy (builds the current HEAD $HEAD_SHA)"
+H="$T/hs"; mkdir -p "$H"
+out="$(PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" D "$H" "$MAC" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
+expect "staging deploy exits 0" "$rc" "$out"
+case "$out" in *"healthz: ok"*) r=0 ;; *) r=1 ;; esac
+expect "staging deploy reached /healthz" "$r"
+R="$H/oorangadi"
+for d in app data env run; do [ -d "$R/$d" ]; expect "layout: $d/ exists" "$?"; done
+for d in launchd backups/oorangadi logs; do [ -d "$H/_shared/$d" ]; expect "layout: _shared/$d exists" "$?"; done
+[ "$(stat -f %Lp "$R/env/.env" 2>/dev/null || stat -c %a "$R/env/.env")" = "600" ]; expect "env/.env is mode 600" "$?"
+grep -q "^BIND=127.0.0.1" "$R/env/.env"; expect "env/.env has BIND=127.0.0.1" "$?"
+grep -q "^PB_DATA_DIR=$R/data$" "$R/env/.env"; expect "env/.env points PB_DATA_DIR at data/" "$?"
+grep -q "^target=staging" "$R/run/DEPLOYED" && grep -q "^sha=${HEAD_SHA:0:7}" "$R/run/DEPLOYED"; expect "run/DEPLOYED records target and sha" "$?"
+[ -x "$R/run/oorangadi" ] && [ -x "$R/run/start.sh" ]; expect "run/oorangadi and run/start.sh exist" "$?"
+[ ! -e "$T/leak-data" ]; expect "the caller's PB_DATA_DIR was not used (no leak-data folder)" "$?"
+is_empty "$R/data"; [ $? -ne 0 ]; expect "the app wrote its data under data/" "$?"
+
+# Prove the clean environment: run start.sh itself with leaky variables in the caller's environment.
+env PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" GOFLAGS="-p=7" "$R/run/start.sh" >"$T/start.log" 2>&1 &
+pid=$!; BGPIDS="$BGPIDS $pid"
+up=1
+for _ in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:8190/healthz >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
+expect "start.sh brings the app up" "$up" "$(tail -n 5 "$T/start.log")"
+penv="$(ps eww -p "$pid" 2>/dev/null)"
+case "$penv" in *leakpw-selftest-123*|*leak-data*|*GOFLAGS*) r=1 ;; *) r=0 ;; esac
+expect "the app does NOT see the caller's PB_DATA_DIR, USER_PASSWORD or GOFLAGS" "$r" "$penv"
+case "$penv" in *"PB_DATA_DIR=$R/data"*"BIND=127.0.0.1"*|*"BIND=127.0.0.1"*"PB_DATA_DIR=$R/data"*) r=0 ;; *) r=1 ;; esac
+expect "the app sees PB_DATA_DIR and BIND from env/.env wrapper" "$r" "$penv"
+kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+
+echo "--- second staging deploy makes a backup"
+before_count="$(find "$R/data" -type f | wc -l | tr -d ' ')"
+out="$(D "$H" "$MAC" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
+expect "second deploy exits 0" "$rc" "$out"
+nb="$(find "$H/_shared/backups/oorangadi" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | wc -l | tr -d ' ')"
+[ "$nb" = "1" ]; expect "one backup folder was made" "$?" "found $nb"
+bdir="$(find "$H/_shared/backups/oorangadi" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | head -n 1)"
+[ "$(find "$bdir" -type f | wc -l | tr -d ' ')" = "$before_count" ]; expect "backup file count matches data ($before_count)" "$?"
+[ -x "$R/run/oorangadi.prev" ]; expect "previous binary kept as oorangadi.prev" "$?"
+D "$H" "$MAC" backup >/dev/null 2>&1; rc=$?
+expect "manual backup works while the app is stopped" "$rc"
+out="$(D "$H" "$MAC" status 2>&1)"
+[[ "$out" == *"role:     staging"* && "$out" == *"deployed: ref="* ]]; expect "status reports the role and the deployed ref" "$?" "$out"
+
+echo "--- private refusals"
+HP="$T/hp"; mkdir -p "$HP"
+out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
+expect "private default ref is the latest annotated tag on origin/main (v1.1.0)" "$([ "$rc" -eq 0 ] && [[ "$out" == *"ref: v1.1.0"* ]] && echo 0 || echo 1)" "$out"
+out="$(D "$HP" "$IMAC" deploy private feat/some-branch 2>&1)"; rc=$?
+expect "private refuses a branch name" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
+out="$(D "$HP" "$IMAC" deploy private "$OM" 2>&1)"; rc=$?
+expect "private refuses an untagged commit" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
+[ ! -e "$HP/oorangadi/app" ]; expect "refusals created no worktree" "$?"
+(
+    cd "$T/work" && git checkout -q --detach origin/main &&
+    git -c user.name=selftest -c user.email=selftest@example.invalid commit -q --allow-empty -m "selftest tag target" &&
+    git -c user.name=selftest -c user.email=selftest@example.invalid tag -a v9.9.9 -m "selftest" &&
+    git push -q origin HEAD:refs/heads/main refs/tags/v9.9.9
+) >/dev/null 2>&1
+out="$(D "$HP" "$IMAC" deploy private v9.9.9 2>&1)"; rc=$?
+expect "private refuses a tag whose AppVersion differs" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
+case "$out" in *AppVersion*) r=0 ;; *) r=1 ;; esac
+expect "the refusal names AppVersion" "$r" "$out"
+D "$HP" "$IMAC" deploy private main --dry-run >/dev/null 2>&1; rc=$?
+expect "private accepts 'main' when it equals origin/main (dry run)" "$rc"
+
+echo "--- private placeholders and managed files"
+if [ -n "$(lsof -nP -iTCP:9090 -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then
+    echo "SKIP  port 9090 is busy; skipping the private placeholder and plist tests"
+else
+    out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
+    expect "private refuses placeholder credentials on first run" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
+    case "$out" in *"placeholder"*) r=0 ;; *) r=1 ;; esac
+    expect "the refusal says to edit env/.env" "$r"
+    [ "$(stat -f %Lp "$HP/oorangadi/env/.env" 2>/dev/null || stat -c %a "$HP/oorangadi/env/.env")" = "600" ]; expect "private env/.env is mode 600" "$?"
+    [ ! -e "$HP/oorangadi/run/oorangadi" ] && [ ! -e "$HP/oorangadi/run/oorangadi.new" ]; expect "nothing was swapped in and no temp binary is left" "$?"
+    sed -i.bak -e 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=selftest-admin@selftest.test/' \
+        -e 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=selftest-admin-secret/' \
+        -e 's/^USER_EMAIL=.*/USER_EMAIL=selftest-user@selftest.test/' \
+        -e 's/^USER_PASSWORD=.*/USER_PASSWORD=selftest-user-secret/' "$HP/oorangadi/env/.env"
+    rm -f "$HP/oorangadi/env/.env.bak"
+    out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
+    expect "private deploy of v1.1.0 completes once credentials are real" "$rc" "$out"
+    P="$HP/_shared/launchd/local.oorangadi.plist"
+    [ -f "$P" ] && plutil -lint "$P" >/dev/null 2>&1; expect "plist rendered and passes plutil -lint" "$?"
+    if grep -qi "password\|EnvironmentVariables" "$P"; then r=1; else r=0; fi
+    expect "plist holds no credentials and no environment" "$r"
+    grep -q "<key>KeepAlive</key>" "$P" && grep -q "<key>RunAtLoad</key>" "$P" && grep -q "$HP/oorangadi/run/start.sh" "$P"; expect "plist runs start.sh with RunAtLoad and KeepAlive" "$?"
+    grep -q "^target=private" "$HP/oorangadi/run/DEPLOYED" && grep -q "^ref=v1.1.0" "$HP/oorangadi/run/DEPLOYED"; expect "private DEPLOYED records ref v1.1.0" "$?"
+    out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
+    expect "private default ref now picks v9.9.9 and is refused (AppVersion mismatch)" "$([ "$rc" -ne 0 ] && [[ "$out" == *v9.9.9* ]] && echo 0 || echo 1)" "$out"
+fi
+
+echo
+echo "selftest: $PASS passed, $FAIL failed"
+[ "$FAIL" -eq 0 ]

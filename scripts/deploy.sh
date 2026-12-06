@@ -1,0 +1,790 @@
+#!/usr/bin/env bash
+# Oorangadi deploy tool (OOR-011). Run through `just`, or directly:
+#   bash scripts/deploy.sh deploy <staging|private> [ref] [--dry-run]
+#   bash scripts/deploy.sh check | status | stop | logs | backup
+# Docs: docs/process/deploy.md. Works with macOS /bin/bash 3.2.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+
+LABEL="local.oorangadi"
+STAGING_PORT=8190
+PRIVATE_PORT=9090
+MAX_BINARY_BYTES=40000000
+MIN_FREE_KB_MARGIN=204800 # 200 MB beyond the data copy, for the build and logs
+APP_KEYS="PORT AUTH_MODE APP_TZ AI_MODE ADMIN_EMAIL ADMIN_PASSWORD USER_EMAIL USER_PASSWORD"
+
+say() { printf '%s\n' "$*"; }
+warn() { printf 'WARN: %s\n' "$*" >&2; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+step() { printf '\n[%s] %s\n' "$1" "$2"; }
+
+# ---------------------------------------------------------------- paths / test mode
+
+REAL_PROD_HOME="${HOME}/prod-home"
+PH="${OORANGADI_PROD_HOME:-$REAL_PROD_HOME}"
+PH="${PH%/}"
+case "$PH" in /*) ;; *) die "the prod home must be an absolute path (got '$PH')" ;; esac
+
+TEST_MODE=0
+if [ -n "${OORANGADI_PROD_HOME:-}" ] && [ "$PH" != "$REAL_PROD_HOME" ]; then
+    TEST_MODE=1
+fi
+if [ "$TEST_MODE" -eq 0 ]; then
+    for v in OORANGADI_FAKE_HW_MODEL OORANGADI_FAKE_HOSTNAME OORANGADI_SKIP_LAUNCHD OORANGADI_TEST_NO_EXEC; do
+        if [ -n "${!v:-}" ]; then
+            warn "$v is set but ignored: test hooks work only when OORANGADI_PROD_HOME points away from ${REAL_PROD_HOME}"
+            unset "$v"
+        fi
+    done
+fi
+
+ROOT="$PH/oorangadi"
+APP="$ROOT/app"
+DATA="$ROOT/data"
+ENVDIR="$ROOT/env"
+ENVF="$ENVDIR/.env"
+RUN="$ROOT/run"
+SHARED="$PH/_shared"
+BKP="$SHARED/backups/oorangadi"
+LOGS="$SHARED/logs/oorangadi"
+PLIST_DIR="$SHARED/launchd"
+PLIST="$PLIST_DIR/$LABEL.plist"
+ROLE_FILE="$SHARED/machine-role"
+
+# ---------------------------------------------------------------- machine guard
+
+hw_model() {
+    if [ "$TEST_MODE" -eq 1 ] && [ -n "${OORANGADI_FAKE_HW_MODEL:-}" ]; then
+        printf '%s' "$OORANGADI_FAKE_HW_MODEL"
+    else
+        sysctl -n hw.model 2>/dev/null || printf 'unknown'
+    fi
+}
+host_name() {
+    if [ "$TEST_MODE" -eq 1 ] && [ -n "${OORANGADI_FAKE_HOSTNAME:-}" ]; then
+        printf '%s' "$OORANGADI_FAKE_HOSTNAME"
+    else
+        scutil --get LocalHostName 2>/dev/null || hostname -s 2>/dev/null || printf 'unknown'
+    fi
+}
+
+ROLE=""
+ROLE_HOW=""
+ROLE_ERR=""
+# Sets ROLE and ROLE_HOW, or ROLE_ERR (no role). Never creates anything.
+resolve_role() {
+    ROLE=""; ROLE_HOW=""; ROLE_ERR=""
+    local model word
+    model="$(hw_model)"
+    if [ -e "$ROLE_FILE" ]; then
+        word="$(tr -d '[:space:]' < "$ROLE_FILE" 2>/dev/null || true)"
+        case "$word" in
+            staging|private) ROLE="$word"; ROLE_HOW="role file $ROLE_FILE" ;;
+            *) ROLE_ERR="The role file $ROLE_FILE must hold the single word 'staging' or 'private' (found '$word'). Fix it by hand." ;;
+        esac
+        return 0
+    fi
+    case "$model" in
+        iMac*) ROLE="private"; ROLE_HOW="hw.model '$model' (starts with iMac); no role file at $ROLE_FILE" ;;
+        MacBook*) ROLE="staging"; ROLE_HOW="hw.model '$model' (starts with MacBook); no role file at $ROLE_FILE" ;;
+        *) ROLE_ERR="No role for this machine: hw.model '$model' is neither iMac* nor MacBook*, and there is no role file. Create one by hand: mkdir -p '$SHARED' && echo staging > '$ROLE_FILE'  (or 'private')." ;;
+    esac
+}
+
+guard_fail() {
+    printf 'REFUSED: %s\n' "$1" >&2
+    exit 2
+}
+
+# Resolves the role or refuses (exit 2). Used by every command except `check`.
+guard_role() {
+    resolve_role
+    if [ -n "$ROLE_ERR" ]; then
+        guard_fail "This machine ($(host_name), $(hw_model)): $ROLE_ERR"
+    fi
+}
+
+guard_target() {
+    local target="$1" where
+    guard_role
+    if [ "$target" != "$ROLE" ]; then
+        if [ "$target" = "private" ]; then where="the private-prod machine"; else where="the staging machine"; fi
+        guard_fail "This machine ($(host_name), $(hw_model)) is role '$ROLE' (decided by $ROLE_HOW). 'deploy $target' runs only on $where. Run 'just deploy $ROLE' here instead. To change this machine's role, edit $ROLE_FILE by hand (one word: staging or private); no flag overrides the guard."
+    fi
+}
+
+# ---------------------------------------------------------------- helpers
+
+ver_ge() {
+    awk -v a="$1" -v b="$2" 'BEGIN {
+        na = split(a, av, "."); nb = split(b, bv, ".");
+        n = (na > nb ? na : nb);
+        for (i = 1; i <= n; i++) {
+            ai = (i <= na ? av[i] + 0 : 0);
+            bi = (i <= nb ? bv[i] + 0 : 0);
+            if (ai > bi) exit 0;
+            if (ai < bi) exit 1;
+        }
+        exit 0;
+    }'
+}
+
+check_go() {
+    local gomod="$1" req got
+    command -v go >/dev/null 2>&1 || die "go is not installed (brew install go)"
+    req="$(awk '/^go[[:space:]]+[0-9]/{print $2; exit}' "$gomod")"
+    got="$(go version | awk '{print $3}' | sed 's/^go//')"
+    ver_ge "$got" "$req" || die "go $got found, but go.mod requires at least $req"
+    say "  go $got (go.mod requires >= $req)"
+}
+
+validate_ref() {
+    local ref="$1"
+    printf '%s' "$ref" | grep -qE '^[A-Za-z0-9._/-]+$' || die "ref '$ref' has characters that are not allowed (letters, digits, . _ / - only)"
+    case "$ref" in
+        *..*) die "ref '$ref' contains '..'" ;;
+        -*) die "ref '$ref' starts with '-'" ;;
+        /*) die "ref '$ref' starts with '/'" ;;
+    esac
+}
+
+env_get() { # key -> value from env/.env (last wins), empty if absent
+    [ -f "$ENVF" ] || return 0
+    awk -F= -v k="$1" '$1 == k { sub(/^[^=]*=/, ""); v = $0 } END { print v }' "$ENVF" | tr -d '\r'
+}
+
+env_has_placeholders() {
+    [ -f "$ENVF" ] || return 1
+    grep -v '^[[:space:]]*#' "$ENVF" | grep -qE '\.invalid|change-me'
+}
+
+listener_pid() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true; }
+pid_is_ours() {
+    local cmd
+    cmd="$(ps -o command= -p "$1" 2>/dev/null || true)"
+    case "$cmd" in "$RUN/oorangadi"*) return 0 ;; esac
+    return 1
+}
+ours_pid() { # echo pid if our binary listens on port $1
+    local pid
+    pid="$(listener_pid "$1")"
+    if [ -n "$pid" ] && pid_is_ours "$pid"; then printf '%s' "$pid"; fi
+}
+
+role_port() { if [ "$1" = "private" ]; then printf '%s' "$PRIVATE_PORT"; else printf '%s' "$STAGING_PORT"; fi; }
+effective_port() { # target
+    local p
+    p="$(env_get PORT)"
+    printf '%s' "${p:-$(role_port "$1")}"
+}
+
+lctl() {
+    if [ "$TEST_MODE" -eq 1 ]; then
+        if [ "${OORANGADI_SKIP_LAUNCHD:-}" != "1" ]; then
+            die "test mode (OORANGADI_PROD_HOME is set) never calls launchctl unless OORANGADI_SKIP_LAUNCHD=1 is set, which skips it"
+        fi
+        say "  (test mode: skipped launchctl $*)"
+        return 0
+    fi
+    launchctl "$@"
+}
+launchd_skipped() { [ "$TEST_MODE" -eq 1 ]; }
+gui_domain() { printf 'gui/%s' "$(id -u)"; }
+agent_loaded() {
+    launchd_skipped && return 1
+    launchctl print "$(gui_domain)/$LABEL" >/dev/null 2>&1
+}
+
+wait_gone() { # port, seconds
+    local i
+    for i in $(seq 1 "$2"); do
+        [ -z "$(ours_pid "$1")" ] && return 0
+        sleep 1
+    done
+    return 1
+}
+
+# Stops the app for target $1 on port $2. Never uses SIGKILL.
+stop_app() {
+    local target="$1" port="$2" pid
+    if [ "$target" = "private" ]; then
+        lctl bootout "$(gui_domain)/$LABEL" >/dev/null 2>&1 || true
+    fi
+    pid="$(ours_pid "$port")"
+    if [ -n "$pid" ]; then
+        say "  stopping our binary (pid $pid) on port $port"
+        kill -TERM "$pid" 2>/dev/null || true
+        wait_gone "$port" 15 || die "pid $pid did not exit within 15 s; stop it by hand, then run again"
+    fi
+}
+
+dir_bytes() {
+    if [ "$(uname)" = "Darwin" ]; then
+        find "$1" -type f -exec stat -f %z {} + 2>/dev/null | awk '{s += $1} END {print s + 0}'
+    else
+        find "$1" -type f -exec stat -c %s {} + 2>/dev/null | awk '{s += $1} END {print s + 0}'
+    fi
+}
+file_count() { find "$1" -type f | wc -l | tr -d ' '; }
+dir_has_content() { [ -d "$1" ] && [ -n "$(find "$1" -mindepth 1 -print -quit 2>/dev/null)" ]; }
+utc_stamp() { date -u +%Y%m%dT%H%M%SZ; }
+slugify() { printf '%s' "$1" | tr -c 'A-Za-z0-9._\n-' '-' | sed 's/^-*//; s/-*$//' | cut -c1-40; }
+
+# copy_data_verified <suffix>: copies data/ to the backups folder; sets BACKUP_DIR.
+BACKUP_DIR=""
+copy_data_verified() {
+    local suffix="$1" dest sc dc ss ds
+    dest="$BKP/pb_data-$(utc_stamp)-$suffix"
+    [ -e "$dest" ] && die "backup target $dest already exists"
+    mkdir -p "$BKP"
+    if ! cp -Rp "$DATA" "$dest"; then
+        mv "$dest" "$dest.INCOMPLETE" 2>/dev/null || true
+        die "backup copy failed. The app is STOPPED and was not restarted. Nothing was deleted. Decide by hand (check disk space, then rerun)."
+    fi
+    sc="$(file_count "$DATA")"; dc="$(file_count "$dest")"
+    ss="$(dir_bytes "$DATA")"; ds="$(dir_bytes "$dest")"
+    if [ "$sc" != "$dc" ] || [ "$ss" != "$ds" ]; then
+        mv "$dest" "$dest.INCOMPLETE" 2>/dev/null || true
+        die "backup verification failed (files $sc vs $dc, bytes $ss vs $ds). Copy kept as $dest.INCOMPLETE. The app is STOPPED and was not restarted."
+    fi
+    BACKUP_DIR="$dest"
+    say "  backup: $dest ($dc files, $ds bytes, verified)"
+    local n
+    n="$(find "$BKP" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | wc -l | tr -d ' ')"
+    if [ "$n" -gt 20 ]; then
+        warn "$n backups in $BKP; nothing is deleted automatically, prune by hand when ready"
+    fi
+}
+
+health_poll() { # port, seconds -> 0 when /healthz answers 200
+    local port="$1" secs="$2" i body
+    for i in $(seq 1 "$secs"); do
+        if body="$(curl -fsS -m 2 "http://127.0.0.1:${port}/healthz" 2>/dev/null)"; then
+            say "  healthz: ok (http://127.0.0.1:${port}/healthz -> $body)"
+            return 0
+        fi
+        sleep 1
+    done
+    return 1
+}
+
+xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
+write_start_sh() {
+    local tmp="$RUN/start.sh.new"
+    {
+        echo '#!/bin/bash'
+        echo '# Generated by scripts/deploy.sh. Do not edit; deploy rewrites it.'
+        echo '# Starts Oorangadi with a CLEAN environment: only HOME, PATH and the allowed keys'
+        echo '# from the env file reach the app. No caller variable, repo .env or GOFLAGS leaks in.'
+        echo 'set -eu'
+        printf 'ENV_FILE=%q\n' "$ENVF"
+        printf 'DATA_DIR=%q\n' "$DATA"
+        printf 'RUN_DIR=%q\n' "$RUN"
+        printf 'ALLOWED=" %s "\n' "$APP_KEYS"
+        cat <<'BODY'
+args=()
+if [ -f "$ENV_FILE" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        case "$line" in ''|'#'*) continue ;; esac
+        key="${line%%=*}"
+        val="${line#*=}"
+        case "$ALLOWED" in *" $key "*) ;; *) continue ;; esac
+        case "$val" in
+            \"*\") val="${val#\"}"; val="${val%\"}" ;;
+            \'*\') val="${val#\'}"; val="${val%\'}" ;;
+        esac
+        args+=("$key=$val")
+    done < "$ENV_FILE"
+fi
+args+=("BIND=127.0.0.1" "PB_DATA_DIR=$DATA_DIR")
+echo "$$" > "$RUN_DIR/oorangadi.pid"
+exec env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" "${args[@]}" "$RUN_DIR/oorangadi"
+BODY
+    } > "$tmp"
+    chmod 755 "$tmp"
+    mv "$tmp" "$RUN/start.sh"
+}
+
+write_plist() {
+    mkdir -p "$PLIST_DIR" "$LOGS"
+    cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$(xml_escape "$RUN/start.sh")</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>$(xml_escape "$RUN")</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>$(xml_escape "$LOGS/stdout.log")</string>
+  <key>StandardErrorPath</key>
+  <string>$(xml_escape "$LOGS/stderr.log")</string>
+</dict>
+</plist>
+EOF
+}
+
+# ---------------------------------------------------------------- ref resolution
+
+TAG_RE='^v[0-9]+\.[0-9]+\.[0-9]+$'
+RESOLVED_SHA=""
+RESOLVED_DESC=""
+FETCH_NOTE=""
+
+fetch_all() {
+    say "  git fetch --tags origin"
+    git -C "$REPO" fetch -q --tags origin || die "git fetch failed"
+}
+
+tag_ok_for_private() { # tag -> prints reason on failure, returns 1
+    local tag="$1" sha
+    git -C "$REPO" rev-parse -q --verify "refs/tags/$tag" >/dev/null 2>&1 || { echo "tag $tag does not exist locally"; return 1; }
+    [ "$(git -C "$REPO" cat-file -t "refs/tags/$tag")" = "tag" ] || { echo "tag $tag is lightweight; private needs an annotated tag"; return 1; }
+    sha="$(git -C "$REPO" rev-parse "refs/tags/$tag^{commit}")"
+    git -C "$REPO" rev-parse -q --verify refs/remotes/origin/main >/dev/null 2>&1 || { echo "origin/main is not known here"; return 1; }
+    git -C "$REPO" merge-base --is-ancestor "$sha" refs/remotes/origin/main || { echo "tag $tag is not in the history of origin/main"; return 1; }
+    git -C "$REPO" show "${sha}:internal/ui/render.go" 2>/dev/null | grep -q "const AppVersion = \"${tag}\"" || { echo "AppVersion at $tag is not $tag (release-verify would fail too)"; return 1; }
+    return 0
+}
+
+resolve_private() { # ref (may be empty)
+    local ref="$1" tag why t
+    if [ -z "$ref" ]; then
+        tag=""
+        for t in $(git -C "$REPO" tag --merged refs/remotes/origin/main -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname 2>/dev/null); do
+            printf '%s' "$t" | grep -qE "$TAG_RE" || continue
+            [ "$(git -C "$REPO" cat-file -t "refs/tags/$t")" = "tag" ] || continue
+            tag="$t"; break
+        done
+        [ -n "$tag" ] || die "no annotated vX.Y.Z tag reachable from origin/main was found"
+        ref="$tag"
+    fi
+    if [ "$ref" = "main" ]; then
+        git -C "$REPO" rev-parse -q --verify refs/remotes/origin/main >/dev/null 2>&1 || die "origin/main is not known here"
+        local om lm
+        om="$(git -C "$REPO" rev-parse refs/remotes/origin/main)"
+        if lm="$(git -C "$REPO" rev-parse -q --verify refs/heads/main 2>/dev/null)" && [ "$lm" != "$om" ]; then
+            die "private accepts 'main' only when it equals origin/main (local main $lm, origin/main $om)"
+        fi
+        RESOLVED_SHA="$om"; RESOLVED_DESC="main"
+        warn "deploying 'main' to private: this may be an unreleased commit. A tagged release is the normal choice."
+        return 0
+    fi
+    printf '%s' "$ref" | grep -qE "$TAG_RE" || die "private deploys only an annotated vX.Y.Z tag in origin/main, or 'main' when it equals origin/main (got '$ref')"
+    if ! why="$(tag_ok_for_private "$ref")"; then die "$why"; fi
+    RESOLVED_SHA="$(git -C "$REPO" rev-parse "refs/tags/$ref^{commit}")"
+    RESOLVED_DESC="$ref"
+}
+
+resolve_staging() { # ref (may be empty), dry
+    local ref="$1" dry="$2"
+    if [ -z "$ref" ]; then ref="origin/main"; fi
+    if printf '%s' "$ref" | grep -qE '^pull/[0-9]+/head$'; then
+        if [ "$dry" -eq 1 ]; then
+            RESOLVED_SHA=""; RESOLVED_DESC="$ref"; FETCH_NOTE="would fetch $ref from origin"
+            return 0
+        fi
+        git -C "$REPO" fetch -q origin "$ref" || die "could not fetch $ref from origin"
+        RESOLVED_SHA="$(git -C "$REPO" rev-parse "FETCH_HEAD^{commit}")"
+        RESOLVED_DESC="$ref"
+        return 0
+    fi
+    local cand
+    for cand in "refs/remotes/origin/$ref" "refs/remotes/$ref" "refs/tags/$ref"; do
+        if git -C "$REPO" rev-parse -q --verify "$cand^{commit}" >/dev/null 2>&1; then
+            RESOLVED_SHA="$(git -C "$REPO" rev-parse "$cand^{commit}")"
+            RESOLVED_DESC="$ref"
+            return 0
+        fi
+    done
+    if RESOLVED_SHA="$(git -C "$REPO" rev-parse -q --verify "$ref^{commit}" 2>/dev/null)"; then
+        RESOLVED_DESC="$ref"
+        return 0
+    fi
+    die "cannot resolve ref '$ref' (branch, tag, commit or pull/<N>/head)"
+}
+
+# ---------------------------------------------------------------- deploy
+
+cmd_deploy() {
+    local target="" ref="" dry=0 a
+    for a in "$@"; do
+        case "$a" in
+            --dry-run) dry=1 ;;
+            --*) die "unknown flag '$a' (only --dry-run exists)" ;;
+            "") ;;
+            *) if [ -z "$target" ]; then target="$a"; elif [ -z "$ref" ]; then ref="$a"; else die "too many arguments"; fi ;;
+        esac
+    done
+    case "$target" in staging|private) ;; *) die "usage: just deploy <staging|private> [ref] [--dry-run]" ;; esac
+
+    step "1/9" "Guard"
+    guard_target "$target"
+    say "  this machine: $(host_name), $(hw_model); role '$ROLE' via $ROLE_HOW"
+    say "  prod home: $PH"
+    [ "$dry" -eq 1 ] && say "  DRY RUN: nothing is created, fetched, built, stopped or started"
+    [ -n "$ref" ] && validate_ref "$ref"
+
+    local port
+    port="$(effective_port "$target")"
+    step "2/9" "Preconditions"
+    command -v bash >/dev/null && say "  bash $BASH_VERSION"
+    command -v git >/dev/null 2>&1 || die "git is not installed"
+    command -v curl >/dev/null 2>&1 || die "curl is not installed"
+    command -v lsof >/dev/null 2>&1 || die "lsof is not installed"
+    check_go "$REPO/go.mod"
+    if [ "$target" = "private" ] && [ "$port" != "$PRIVATE_PORT" ]; then
+        die "env/.env sets PORT=$port; the private target uses $PRIVATE_PORT. Fix $ENVF by hand."
+    fi
+    local lp
+    lp="$(listener_pid "$port")"
+    if [ -n "$lp" ]; then
+        if pid_is_ours "$lp"; then
+            say "  port $port is held by our own binary (pid $lp); it will be replaced"
+        else
+            die "port $port is held by another process (pid $lp: $(ps -o command= -p "$lp" 2>/dev/null | cut -c1-80)). Stop it first."
+        fi
+    else
+        say "  port $port is free"
+    fi
+    local probe="$PH" data_kb=0 need_kb avail_kb
+    while [ ! -d "$probe" ]; do probe="$(dirname "$probe")"; done
+    [ -d "$DATA" ] && data_kb="$(du -sk "$DATA" 2>/dev/null | awk '{print $1}')"
+    need_kb=$((data_kb + MIN_FREE_KB_MARGIN))
+    avail_kb="$(df -Pk "$probe" | awk 'NR==2 {print $4}')"
+    [ "$avail_kb" -ge "$need_kb" ] || die "not enough disk on $probe: ${avail_kb} KB free, need about ${need_kb} KB (data ${data_kb} KB plus margin)"
+    say "  disk: ${avail_kb} KB free, need about ${need_kb} KB"
+
+    step "3/9" "Fetch and check out the ref"
+    if [ "$dry" -eq 1 ]; then
+        say "  would run: git fetch --tags origin (skipped in dry run; using local refs)"
+    else
+        fetch_all
+    fi
+    if [ "$target" = "private" ]; then resolve_private "$ref"; else resolve_staging "$ref" "$dry"; fi
+    if [ -n "$RESOLVED_SHA" ]; then
+        say "  ref: $RESOLVED_DESC -> $RESOLVED_SHA"
+    else
+        say "  ref: $RESOLVED_DESC ($FETCH_NOTE)"
+    fi
+    if [ "$dry" -eq 1 ]; then
+        say "  would: create the layout under $ROOT and $SHARED if missing"
+        say "  would: git worktree add --detach $APP <sha> (or git -C $APP checkout --detach <sha>)"
+    else
+        mkdir -p "$APP" "$DATA" "$ENVDIR" "$RUN" "$BKP" "$LOGS" "$PLIST_DIR"
+        rmdir "$APP" 2>/dev/null || true
+        chmod 700 "$ENVDIR"
+        if [ -e "$APP" ]; then
+            local c1 c2
+            c1="$(git -C "$APP" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+            c2="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)"
+            [ -n "$c1" ] && [ "$c1" = "$c2" ] || die "$APP exists but is not a worktree of $REPO. Move it away by hand."
+            git -C "$APP" checkout -q --detach "$RESOLVED_SHA"
+        else
+            git -C "$REPO" worktree add -q --detach "$APP" "$RESOLVED_SHA"
+        fi
+        say "  worktree $APP at $(git -C "$APP" rev-parse --short HEAD)"
+        check_go "$APP/go.mod"
+    fi
+
+    step "4/9" "Build"
+    local short="${RESOLVED_SHA:0:7}"
+    if [ "$dry" -eq 1 ]; then
+        say "  would: (cd $APP && go build -o $RUN/oorangadi.new ./cmd/server), then require size < $MAX_BINARY_BYTES bytes"
+    else
+        trap 'rm -f "$RUN/oorangadi.new" "$RUN/start.sh.new"' EXIT
+        (cd "$APP" && go build -o "$RUN/oorangadi.new" ./cmd/server) || die "go build failed; the running app was not touched"
+        local size
+        size="$(wc -c < "$RUN/oorangadi.new" | tr -d ' ')"
+        [ "$size" -lt "$MAX_BINARY_BYTES" ] || die "binary is $size bytes (limit $MAX_BINARY_BYTES)"
+        say "  built $RUN/oorangadi.new ($size bytes)"
+    fi
+
+    step "5/9" "Environment file"
+    if [ "$dry" -eq 1 ]; then
+        if [ -f "$ENVF" ]; then
+            say "  $ENVF exists"
+            if env_has_placeholders; then
+                if [ "$target" = "private" ]; then say "  private would REFUSE: placeholders (.invalid / change-me) remain in it"; else say "  staging would warn about placeholder credentials"; fi
+            fi
+        else
+            say "  would create $ENVF from .env.example (mode 600; PORT=$port, BIND=127.0.0.1, PB_DATA_DIR=$DATA)"
+            [ "$target" = "private" ] && say "  private would then REFUSE until you edit the placeholder credentials"
+        fi
+    else
+        if [ ! -f "$ENVF" ]; then
+            [ -f "$APP/.env.example" ] || die "$APP/.env.example is missing"
+            (
+                umask 077
+                PORT_V="$port" PBDIR_V="$DATA" awk '
+                    /^PORT=/ { print "PORT=" ENVIRON["PORT_V"]; next }
+                    /^BIND=/ { print "BIND=127.0.0.1"; next }
+                    /^PB_DATA_DIR=/ { print "PB_DATA_DIR=" ENVIRON["PBDIR_V"]; next }
+                    { print }
+                ' "$APP/.env.example" > "$ENVF"
+            )
+            chmod 600 "$ENVF"
+            say "  created $ENVF (mode 600) from .env.example"
+        fi
+        chmod 600 "$ENVF"
+        if [ "$target" = "staging" ] && [ "$port" != "$STAGING_PORT" ]; then warn "env/.env sets PORT=$port (staging default is $STAGING_PORT)"; fi
+        [ "$(env_get BIND)" = "127.0.0.1" ] || [ -z "$(env_get BIND)" ] || warn "BIND in $ENVF is not 127.0.0.1; start.sh forces 127.0.0.1 anyway"
+        if env_has_placeholders; then
+            if [ "$target" = "private" ]; then
+                die "$ENVF still has placeholder values (.invalid or change-me). Edit it by hand (admin and user email and password), then run 'just deploy private ${RESOLVED_DESC}' again. The running app was not touched."
+            fi
+            warn "placeholder credentials in $ENVF (fine for staging, never for private)"
+        fi
+    fi
+
+    step "6/9" "Stop the app and back up the data"
+    local suffix
+    suffix="$(slugify "${RESOLVED_DESC:-ref}")"
+    if [ "$dry" -eq 1 ]; then
+        if [ "$target" = "private" ]; then say "  would: launchctl bootout $(gui_domain)/$LABEL (ignore 'not loaded')"; fi
+        say "  would: stop our binary if it listens on port $port"
+        if dir_has_content "$DATA"; then
+            say "  would: cp -Rp $DATA $BKP/pb_data-<UTC>-$suffix and verify file count and bytes"
+        else
+            say "  data/ is empty or absent: no backup needed"
+        fi
+    else
+        stop_app "$target" "$port"
+        if dir_has_content "$DATA"; then
+            copy_data_verified "$suffix"
+        else
+            say "  data/ is empty: no backup needed"
+        fi
+    fi
+
+    step "7/9" "Swap the binary"
+    if [ "$dry" -eq 1 ]; then
+        say "  would: mv run/oorangadi run/oorangadi.prev; mv run/oorangadi.new run/oorangadi; write run/DEPLOYED"
+    else
+        [ -f "$RUN/oorangadi" ] && mv -f "$RUN/oorangadi" "$RUN/oorangadi.prev"
+        mv -f "$RUN/oorangadi.new" "$RUN/oorangadi"
+        {
+            echo "ref=$RESOLVED_DESC"
+            echo "sha=$short"
+            echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "target=$target"
+        } > "$RUN/DEPLOYED"
+        write_start_sh
+        say "  run/oorangadi in place; run/DEPLOYED and run/start.sh written"
+    fi
+
+    step "8/9" "Start"
+    if [ "$target" = "private" ]; then
+        if [ "$dry" -eq 1 ]; then
+            say "  would: render $PLIST and run launchctl bootstrap $(gui_domain) <plist>"
+            say "  would: poll http://127.0.0.1:$port/healthz for up to 30 s"
+        else
+            write_plist
+            if command -v plutil >/dev/null 2>&1; then plutil -lint "$PLIST" >/dev/null || die "the rendered plist is invalid: $PLIST"; fi
+            say "  plist: $PLIST"
+            if launchd_skipped; then
+                say "  (test mode: launchd skipped, no start and no health check)"
+            else
+                lctl bootstrap "$(gui_domain)" "$PLIST" || die "launchctl bootstrap failed. Check: launchctl print $(gui_domain)/$LABEL"
+                if ! health_poll "$port" 30; then
+                    warn "no healthy /healthz within 30 s. Last stderr lines:"
+                    tail -n 15 "$LOGS/stderr.log" 2>/dev/null >&2 || true
+                    print_next_steps "$target" "$port"
+                    die "the app did not become healthy"
+                fi
+                if [ ! -e "$HOME/Library/LaunchAgents/$LABEL.plist" ]; then
+                    warn "$HOME/Library/LaunchAgents/$LABEL.plist does not exist: the agent will NOT start at your next login. Symlink it by hand (see below)."
+                fi
+            fi
+        fi
+        print_next_steps "$target" "$port"
+    else
+        if [ "$dry" -eq 1 ]; then
+            say "  would: exec $RUN/start.sh in the foreground (Ctrl+C stops it)"
+            print_next_steps "$target" "$port"
+        else
+            print_next_steps "$target" "$port"
+            if [ "${OORANGADI_TEST_NO_EXEC:-}" = "1" ] && [ "$TEST_MODE" -eq 1 ]; then
+                "$RUN/start.sh" >"$RUN/test-app.log" 2>&1 &
+                local bg=$!
+                if health_poll "$port" 30; then
+                    kill -TERM "$bg" 2>/dev/null || true
+                    wait "$bg" 2>/dev/null || true
+                    say "  (test mode: stopped the app again)"
+                    exit 0
+                fi
+                kill -TERM "$bg" 2>/dev/null || true
+                tail -n 15 "$RUN/test-app.log" >&2 || true
+                die "test mode: /healthz did not answer"
+            fi
+            say ""
+            say "Starting in the foreground on http://127.0.0.1:$port/ (Ctrl+C stops it)"
+            trap - EXIT
+            exec "$RUN/start.sh"
+        fi
+    fi
+}
+
+print_next_steps() {
+    local target="$1" port="$2"
+    step "9/9" "Next steps"
+    if [ "$target" = "private" ]; then
+        local tsport="${TS_HTTPS_PORT:-10000}"
+        cat <<EOF
+Run the Tailscale steps by hand (this script never runs tailscale):
+  tailscale serve --bg --https=${tsport} ${port}
+  tailscale serve status
+  Tailnet-only. NEVER run 'tailscale funnel' (it publishes the app to the internet).
+  Keep BIND=127.0.0.1. The HTTPS port is ${tsport} (TS_HTTPS_PORT) because 443 and 8443 belong to arivagam-lab.
+  If ${tsport} is refused, stop and choose another approach; do not guess.
+To start the agent at login, symlink the plist once:
+  ln -s "$PLIST" "\$HOME/Library/LaunchAgents/$LABEL.plist"
+Logs: just deploy-logs   Status: just deploy-status   Stop: just deploy-stop
+
+Rollback (by hand; migrations only move forward):
+  1. just deploy-stop
+  2. Restore the data copy made at this deploy: ${BACKUP_DIR:-(none; data/ was empty)}
+     e.g. mv "$DATA" "$DATA.bad" && cp -Rp "${BACKUP_DIR:-<backup>}" "$DATA"
+  3. Put the previous binary back: cp "$RUN/oorangadi.prev" "$RUN/oorangadi"
+     (or run 'just deploy private <previous tag>')
+  4. launchctl bootstrap $(gui_domain) "$PLIST"
+  If the new version did not migrate (the copy equals the live data), a plain
+  'just deploy private <previous tag>' is enough.
+EOF
+    else
+        cat <<EOF
+Staging runs in the foreground on http://127.0.0.1:${port}/ (logs go to this terminal).
+Stop: Ctrl+C, or 'just deploy-stop' from another terminal.
+EOF
+    fi
+}
+
+# ---------------------------------------------------------------- other commands
+
+cmd_check() {
+    resolve_role
+    say "host:       $(host_name)"
+    say "hw.model:   $(hw_model)"
+    if [ -n "$ROLE_ERR" ]; then
+        say "role:       NONE"
+        say "             $ROLE_ERR"
+    else
+        say "role:       $ROLE"
+        say "decided by: $ROLE_HOW"
+    fi
+    say "prod home:  $PH$([ "$TEST_MODE" -eq 1 ] && echo '  (TEST MODE)')"
+    local t
+    for t in staging private; do
+        if [ -n "$ROLE" ] && [ "$ROLE" = "$t" ]; then say "deploy $t: allowed here"; else say "deploy $t: REFUSED here"; fi
+    done
+    if [ -n "$ROLE" ]; then
+        local port pid
+        port="$(effective_port "$ROLE")"
+        pid="$(listener_pid "$port")"
+        if [ -z "$pid" ]; then say "app:        not running (nothing on port $port)"
+        elif pid_is_ours "$pid"; then say "app:        running (our binary, pid $pid, port $port)"
+        else say "app:        port $port is held by another process (pid $pid)"; fi
+        if [ "$ROLE" = "private" ]; then
+            if launchd_skipped; then say "launchd:    not queried in test mode"
+            elif agent_loaded; then say "launchd:    $LABEL is loaded"
+            else say "launchd:    $LABEL is not loaded"; fi
+        fi
+    fi
+}
+
+cmd_status() {
+    guard_role
+    say "role:     $ROLE (via $ROLE_HOW)"
+    if [ -f "$RUN/DEPLOYED" ]; then
+        say "deployed: $(tr '\n' ' ' < "$RUN/DEPLOYED")"
+    else
+        say "deployed: nothing recorded ($RUN/DEPLOYED is absent)"
+    fi
+    local port pid body
+    port="$(effective_port "$ROLE")"
+    if body="$(curl -fsS -m 3 "http://127.0.0.1:${port}/healthz" 2>/dev/null)"; then
+        say "healthz:  ok on port $port -> $body"
+    else
+        say "healthz:  no answer on port $port"
+    fi
+    pid="$(listener_pid "$port")"
+    if [ -z "$pid" ]; then say "listener: nothing on port $port"
+    elif pid_is_ours "$pid"; then say "listener: our binary (pid $pid)"
+    else say "listener: NOT our binary (pid $pid: $(ps -o command= -p "$pid" 2>/dev/null | cut -c1-80))"; fi
+}
+
+cmd_stop() {
+    guard_role
+    local port pid
+    port="$(effective_port "$ROLE")"
+    if [ "$ROLE" = "private" ]; then
+        lctl bootout "$(gui_domain)/$LABEL" 2>&1 || say "  (agent was not loaded)"
+        if [ -n "$(ours_pid "$port")" ]; then wait_gone "$port" 15 || die "the app still listens on $port"; fi
+        say "private: stopped (launchd agent unloaded). Start again with 'just deploy private'."
+        return 0
+    fi
+    pid=""
+    [ -f "$RUN/oorangadi.pid" ] && pid="$(tr -d '[:space:]' < "$RUN/oorangadi.pid")"
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && pid_is_ours "$pid"; then
+        kill -TERM "$pid"
+        wait_gone "$port" 15 || die "pid $pid did not exit within 15 s"
+        say "staging: stopped pid $pid"
+    else
+        say "staging: no recorded background process; staging runs in the foreground, stop it with Ctrl+C in its terminal."
+    fi
+}
+
+cmd_logs() {
+    guard_role
+    if [ "$ROLE" = "private" ]; then
+        [ -e "$LOGS/stdout.log" ] || [ -e "$LOGS/stderr.log" ] || die "no logs yet under $LOGS"
+        exec tail -n 50 -F "$LOGS/stdout.log" "$LOGS/stderr.log"
+    fi
+    say "staging: the app logs to the terminal where 'just deploy staging' runs; there is no log file."
+}
+
+cmd_backup() {
+    guard_role
+    local port was_loaded=0
+    port="$(effective_port "$ROLE")"
+    dir_has_content "$DATA" || { say "nothing to back up: $DATA is empty or absent"; return 0; }
+    if [ "$ROLE" = "private" ]; then
+        agent_loaded && was_loaded=1
+        lctl bootout "$(gui_domain)/$LABEL" >/dev/null 2>&1 || true
+        if [ -n "$(ours_pid "$port")" ]; then wait_gone "$port" 15 || die "the app still listens on $port"; fi
+    else
+        [ -z "$(ours_pid "$port")" ] || die "staging backup needs the app stopped (run 'just deploy-stop' or press Ctrl+C in its terminal)"
+    fi
+    copy_data_verified "manual"
+    if [ "$ROLE" = "private" ] && [ "$was_loaded" -eq 1 ]; then
+        lctl bootstrap "$(gui_domain)" "$PLIST" || die "backup done, but restarting failed: launchctl bootstrap $(gui_domain) $PLIST"
+        health_poll "$port" 30 || warn "the app did not answer /healthz within 30 s"
+    fi
+}
+
+# ---------------------------------------------------------------- main
+
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+    deploy) cmd_deploy "$@" ;;
+    check) cmd_check ;;
+    status) cmd_status ;;
+    stop) cmd_stop ;;
+    logs) cmd_logs ;;
+    backup) cmd_backup ;;
+    *) die "usage: deploy.sh deploy <staging|private> [ref] [--dry-run] | check | status | stop | logs | backup" ;;
+esac

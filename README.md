@@ -15,9 +15,9 @@ A handy, local-first money/stock app that grows into a sellable small-shop manag
 | **Session / decision state (resume here)** | [`RESUME.md`](RESUME.md) |
 
 ## Status
-
-V1 is in build. Milestones M0 to M6 are merged: skeleton, data and auth, expense CRUD, summary and trash, quick-add parser, receipts, CSV import and export, and the backup zip. Remaining for V1: the Tamil UI (M7a) and hardening and release (M7). Plan: [`docs/process/build-plan.md`](docs/process/build-plan.md). Decisions: the spec's §11.
-
+V1 is released as `v1.0.0` and V1.x (recurring bills and the Dashboard) as `v1.1.0`. Current state and next steps: [`RESUME.md`](RESUME.md). Build history: [`docs/process/build-plan.md`](docs/process/build-plan.md). Decisions: the spec's §11.
+## Run on your machines
+`just deploy staging` (MacBook) and `just deploy private` (iMac, under launchd) build a ref into `~/prod-home/oorangadi/`, back up the data and start the app. A machine guard refuses the wrong target. Setup, backups, rollback and the Tailscale steps: [`docs/process/deploy.md`](docs/process/deploy.md). `just run` below stays the development run.
 ## Run locally
 
 ### Prerequisites
