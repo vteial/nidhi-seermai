@@ -5,7 +5,7 @@
   <article>
     <h2>{{ T "settings.theme.heading" }}</h2>
     <fieldset data-theme-control>
-      <legend>{{ T "settings.theme.legend" }}</legend>
+      <legend>{{ template "icon-theme" }}{{ T "settings.theme.legend" }}</legend>
       <div class="theme-options">
         <label for="theme-auto">
           <input id="theme-auto" type="radio" name="theme" value="auto" checked>
@@ -32,7 +32,7 @@
         <option value="en"{{ if eq .Lang "en" }} selected{{ end }}>{{ T "settings.language.en" }}</option>
         <option value="ta"{{ if eq .Lang "ta" }} selected{{ end }}>{{ T "settings.language.ta" }}</option>
       </select>
-      <button type="submit">{{ T "form.save" }}</button>
+      <button type="submit">{{ template "icon-save" }}{{ T "form.save" }}</button>
     </form>
     <p class="muted">{{ T "settings.language.hint" }}</p>
   </article>
@@ -46,7 +46,7 @@
       <li class="count-badge">{{ T "settings.backup.count_categories" "n" .Backup.Counts.Categories }}</li>
       <li class="count-badge">{{ T "settings.backup.count_receipts" "n" .Backup.Counts.Receipts }}</li>
     </ul>
-    <p class="link-row"><a href="/settings/backup.zip" role="button">{{ T "settings.backup.download" }}</a></p>
+    <p class="link-row"><a href="/settings/backup.zip" role="button">{{ template "icon-backup" }}{{ T "settings.backup.download" }}</a></p>
   </article>
 </section>
 {{- end }}

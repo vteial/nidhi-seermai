@@ -166,6 +166,17 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 78 | Open the Ledger and Summary and read the month and weekday names | Short Tamil month names in the month list, Tamil weekday and month in the day headings, and the day number as a Western digit | FR-UI8 |
 | 79 | In Settings choose "English" and click Save | Every page is English again, as before | FR-UI8 |
 | 80 | Open `/_/` (the PocketBase admin pages) while the app is in Tamil | The admin pages stay in English. Only the Oorangadi app is translated. | FR-UI8 |
+### Icons (OOR-004)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 81 | Open `/add` at 1280px and at 390px, in Light and Dark, in English and in Tamil | Add, Ledger, Summary and More each show a small icon before the text, in the jade/text colour of the theme. At 390px the nav is text only (icons are hidden below 640px); the action buttons keep their icons. | OOR-004, FR-UI9 |
+| 82 | Look for Save and Clear on `/add`; Edit, Delete and Export CSV on `/ledger`; Undo after a delete; Restore on Trash; Export everything and Preview on Import / Export; Confirm import on the preview; Save and Download backup on Settings | Each shows an icon next to its text label, never an icon alone. The text label is always there. | OOR-004 |
+| 83 | Check the Settings Theme heading, then More items (Settings, Import / Export, Trash, Sign out), table cells, empty states, error messages and the logo | Only the Theme heading has an icon. The More items, cells, empty states, errors and logo have none. | OOR-004 |
+| 84 | Switch to Tamil and narrow to 390px in light and dark; open Add, Ledger and Settings | Nothing is clipped, the nav is readable, and no page scrolls sideways. | OOR-004, FR-UI10 |
+| 85 | Press Tab through the nav and the buttons on Add and Ledger | A visible focus ring shows on every icon button and link. | OOR-004, accessibility |
+| 86 | With a screen reader (VoiceOver: Control+Option+Right Arrow) move over Save, Edit and the nav | It reads only the text label, not "image", "graphic" or an icon name. | OOR-004, accessibility |
+| 87 | Open the browser console and the Network tab on `/add` in English | No console or CSP errors, and no request other than the page, its CSS, JS and brand files. | OOR-004, NFR-4 |
+
 ### Later milestones (rows are added by their PRs)
 
 - M7 rows arrive with M7.

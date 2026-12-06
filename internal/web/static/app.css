@@ -623,3 +623,19 @@ html:lang(ta) {
   font-family: var(--pico-font-family);
   line-height: var(--pico-line-height);
 }
+
+/* Inline icons (OOR-004, decision 29): decorative, always beside a text label. */
+.icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+  margin-inline-end: 0.35em;
+}
+
+/* Phone: the one-row nav has no room for icons, Tamil labels are longer (OOR-004). */
+@media (max-width: 639px) {
+  .app-header nav .icon {
+    display: none;
+  }
+}

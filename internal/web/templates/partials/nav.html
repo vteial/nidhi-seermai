@@ -5,12 +5,12 @@
       <li><a href="/add" class="brand-link"><img src="/static/brand/logo.svg" alt="" width="28" height="28"><strong>{{ T "app.name" }}</strong></a></li>
     </ul>
     <ul>
-      <li><a href="/add"{{ if eq .ActiveNav "add" }} aria-current="page"{{ end }}>{{ T "nav.add" }}</a></li>
-      <li><a href="/ledger"{{ if eq .ActiveNav "ledger" }} aria-current="page"{{ end }}>{{ T "nav.ledger" }}</a></li>
-      <li><a href="/summary"{{ if eq .ActiveNav "summary" }} aria-current="page"{{ end }}>{{ T "nav.summary" }}</a></li>
+      <li><a href="/add"{{ if eq .ActiveNav "add" }} aria-current="page"{{ end }}>{{ template "icon-add" }}{{ T "nav.add" }}</a></li>
+      <li><a href="/ledger"{{ if eq .ActiveNav "ledger" }} aria-current="page"{{ end }}>{{ template "icon-ledger" }}{{ T "nav.ledger" }}</a></li>
+      <li><a href="/summary"{{ if eq .ActiveNav "summary" }} aria-current="page"{{ end }}>{{ template "icon-summary" }}{{ T "nav.summary" }}</a></li>
       <li>
         <details class="dropdown">
-          <summary role="button" class="secondary outline">{{ T "nav.more" }}</summary>
+          <summary role="button" class="secondary outline">{{ template "icon-more" }}{{ T "nav.more" }}</summary>
           <ul dir="rtl">
             <li><a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }}>{{ T "nav.settings" }}</a></li>
             <li><a href="/data"{{ if eq .ActiveNav "data" }} aria-current="page"{{ end }}>{{ T "nav.data" }}</a></li>

@@ -27,14 +27,14 @@
         class="secondary outline btn-compact"
         hx-get="/expenses/{{ .ID }}/edit"
         hx-target="#expense-row-{{ .ID }}"
-        hx-swap="outerHTML">{{ T "expense.edit" }}</a>
+        hx-swap="outerHTML">{{ template "icon-edit" }}{{ T "expense.edit" }}</a>
       <button
         type="button"
         class="secondary outline btn-compact"
         hx-delete="/expenses/{{ .ID }}"
         hx-confirm="{{ T "expense.delete_confirm" }}"
         hx-target="#expense-row-{{ .ID }}"
-        hx-swap="outerHTML">{{ T "expense.delete" }}</button>
+        hx-swap="outerHTML">{{ template "icon-delete" }}{{ T "expense.delete" }}</button>
     </span>
   </div>
 </article>
@@ -180,7 +180,7 @@
     </div>
 
     <div class="form-actions">
-      <button type="submit" class="btn-compact">{{ T "form.save" }}</button>
+      <button type="submit" class="btn-compact">{{ template "icon-save" }}{{ T "form.save" }}</button>
       <a
         href="/ledger"
         role="button"
@@ -202,7 +202,7 @@
     hx-post="/expenses/{{ .ID }}/restore"
     hx-target="#expense-row-{{ .ID }}"
     hx-swap="outerHTML">
-    <button type="submit" class="secondary outline btn-compact">{{ T "expense.undo" }}</button>
+    <button type="submit" class="secondary outline btn-compact">{{ template "icon-undo" }}{{ T "expense.undo" }}</button>
   </form>
 </div>
 {{- end }}
@@ -241,7 +241,7 @@
 
 {{ define "ledger_results" -}}
 <p id="ledger-total" class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</p>
-<p id="ledger-export" class="link-row"><a href="{{ .ExportURL }}">{{ T "ledger.export_csv" }}</a> <a href="/data">{{ T "ledger.import_export" }}</a></p>
+<p id="ledger-export" class="link-row"><a href="{{ .ExportURL }}">{{ template "icon-export" }}{{ T "ledger.export_csv" }}</a> <a href="/data">{{ T "ledger.import_export" }}</a></p>
 {{ if .Groups }}
   <div id="ledger-rows">
     {{ template "ledger_page_rows" . }}

@@ -136,8 +136,8 @@
   </div>
 
   <div class="form-actions">
-    <button type="submit"{{ if eq .Focus "save" }} autofocus{{ end }}>{{ T "form.save" }}</button>
-    <a href="/add" role="button" class="secondary outline">{{ T "form.clear" }}</a>
+    <button type="submit"{{ if eq .Focus "save" }} autofocus{{ end }}>{{ template "icon-save" }}{{ T "form.save" }}</button>
+    <a href="/add" role="button" class="secondary outline">{{ template "icon-clear" }}{{ T "form.clear" }}</a>
   </div>
 </form>
 {{- end }}
@@ -148,7 +148,7 @@
   <div class="status-banner">
     <p>{{ T "add.saved_status" "amount" .Saved.AmountFormatted "category" .Saved.CategoryName "date" .Saved.DateShort }}</p>
     <form method="post" action="/expenses/{{ .Saved.ID }}/delete?from=add" hx-delete="/expenses/{{ .Saved.ID }}?from=add" hx-target="#add-status" hx-swap="innerHTML">
-      <button type="submit" class="secondary outline btn-compact">{{ T "expense.undo" }}</button>
+      <button type="submit" class="secondary outline btn-compact">{{ template "icon-undo" }}{{ T "expense.undo" }}</button>
     </form>
   </div>
 </div>
