@@ -463,6 +463,88 @@ func (s *Service) Restore(ctx context.Context, accountID, id string) (Bill, erro
 	return s.Get(ctx, accountID, id)
 }
 
+// ApplyAdvance verifies that the non-deleted bill belonging to accountID is
+// active, optionally permits one-time settlement (allowOnce), confirms its
+// stored due date matches expectedDue (stale check), advances due_date/active
+// via Advance preserving anchor_day, saves the record, and returns the updated Bill.
+func (s *Service) ApplyAdvance(ctx context.Context, accountID, id, expectedDue string, allowOnce bool) (Bill, error) {
+	if err := ctx.Err(); err != nil {
+		return Bill{}, err
+	}
+
+	rec, err := s.findActiveRecord(accountID, id)
+	if err != nil {
+		return Bill{}, err
+	}
+	if !rec.GetBool("active") {
+		return Bill{}, ErrInactive
+	}
+
+	cycle := Cycle(rec.GetString("cycle"))
+	if !allowOnce && cycle == CycleOnce {
+		return Bill{}, ErrInactive
+	}
+
+	storedDue := parseStoredDate(rec.GetString("due_date"), s.loc)
+	if storedDue.IsZero() {
+		return Bill{}, ErrStale
+	}
+	storedStr := storedDue.Format(DateLayout)
+	if expected := strings.TrimSpace(expectedDue); expected == "" || expected != storedStr {
+		return Bill{}, ErrStale
+	}
+
+	nextDue, nextActive := Advance(Bill{
+		Cycle:     cycle,
+		DueDate:   storedDue,
+		AnchorDay: rec.GetInt("anchor_day"),
+		Active:    true,
+	})
+
+	rec.Set("due_date", toPBDateTime(nextDue))
+	rec.Set("active", nextActive)
+	if err := s.app.Save(rec); err != nil {
+		return Bill{}, fmt.Errorf("advance recurring bill: %w", err)
+	}
+
+	return s.Get(ctx, accountID, id)
+}
+
+// PaidBillIDs returns the set of bill IDs for accountID that have at least one
+// active (non-deleted) linked ledger entry.
+func (s *Service) PaidBillIDs(ctx context.Context, accountID string) (map[string]bool, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" {
+		return map[string]bool{}, nil
+	}
+
+	var rows []struct {
+		BillID string `db:"bill"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT DISTINCT bill
+		FROM ledger_entries
+		WHERE account = {:account}
+		  AND bill != ''
+		  AND (deleted_at = '' OR deleted_at IS NULL)
+	`).Bind(dbx.Params{
+		"account": accountID,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("list paid bill ids: %w", err)
+	}
+
+	out := make(map[string]bool, len(rows))
+	for _, r := range rows {
+		if r.BillID != "" {
+			out[r.BillID] = true
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) findActiveRecord(accountID, id string) (*core.Record, error) {
 	accountID = strings.TrimSpace(accountID)
 	id = strings.TrimSpace(id)

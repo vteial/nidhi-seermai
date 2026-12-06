@@ -50,6 +50,8 @@
 
 24. Batch T15 (4 strings, row button labels on the Bills page) approved as written on 2026-12-06. The register now has 329 rows.
 
+25. Batch T16 (3 strings: the stale-bill error and the Mark paid and Skip button labels) approved as written on 2026-12-06. The register now has 332 rows.
+
 ## Open questions for the owner
 
 1. ~~**Tamil app name**~~ Decided on 2026-12-06: ஊரங்காடி (decision 21, OOR-006).
@@ -571,16 +573,16 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `bills.mark_paid` | Mark paid | செலுத்தியதாகக் குறி | Button on a bill and on the Dashboard card, G78. | owner-approved, build pending |
-| `bills.pay_heading` | Pay {name} | {name} பில்லைச் செலுத்து | Heading of the pre-filled form. | owner-approved, build pending |
-| `bills.pay_hint` | Check the amount and date, then save. Saving adds this expense and moves the due date. | தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும். சேமித்தால் இந்தச் செலவு சேர்க்கப்பட்டு, செலுத்த வேண்டிய தேதி நகரும். | The form button reuses `form.save`. | owner-approved, build pending |
-| `bills.paid_status` | Paid: {name}, {amount}. Next due {date}. | செலுத்தப்பட்டது: {name}, {amount}. அடுத்த தேதி: {date}. | After Save. | owner-approved, build pending |
-| `bills.paid_once_status` | Paid: {name}, {amount}. This bill is settled. | செலுத்தப்பட்டது: {name}, {amount}. இந்த பில் முடிந்தது. | After Save on a one-time bill. | owner-approved, build pending |
-| `bills.paid_still_overdue_status` | Paid: {name}, {amount}. Still overdue: next due {date}. | செலுத்தப்பட்டது: {name}, {amount}. இன்னும் தாமதத்தில் உள்ளது: அடுத்த தேதி {date}. | After Save when the new due date is still in the past (RB-12). | owner-approved, build pending |
-| `bills.skip` | Skip this cycle | இந்தச் சுழற்சியைத் தவிர் | Button, G79. Proposed: not offered on one-time bills (nothing to advance); the B3 brief will say so. | owner-approved, build pending |
-| `bills.skip_confirm` | Skip this cycle for {name}? No expense is added. The next due date is {date}. | {name} பில்லின் இந்தச் சுழற்சியைத் தவிர்க்கவா? செலவு எதுவும் சேர்க்கப்படாது. அடுத்த தேதி: {date}. | Question form. | owner-approved, build pending |
-| `bills.skipped_status` | Skipped: {name}. Next due {date}. | தவிர்க்கப்பட்டது: {name}. அடுத்த தேதி: {date}. |  | owner-approved, build pending |
-| `error.bill.inactive_pay` | Resume this bill before marking it paid. | செலுத்தியதாகக் குறிக்கும் முன் இந்த பில்லை மீண்டும் தொடங்கவும். | Shown if a paused or settled bill is forced to pay. | owner-approved, build pending |
+| `bills.mark_paid` | Mark paid | செலுத்தியதாகக் குறி | Button on a bill and on the Dashboard card, G78. | approved 2026-12-06 |
+| `bills.pay_heading` | Pay {name} | {name} பில்லைச் செலுத்து | Heading of the pre-filled form. | approved 2026-12-06 |
+| `bills.pay_hint` | Check the amount and date, then save. Saving adds this expense and moves the due date. | தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும். சேமித்தால் இந்தச் செலவு சேர்க்கப்பட்டு, செலுத்த வேண்டிய தேதி நகரும். | The form button reuses `form.save`. | approved 2026-12-06 |
+| `bills.paid_status` | Paid: {name}, {amount}. Next due {date}. | செலுத்தப்பட்டது: {name}, {amount}. அடுத்த தேதி: {date}. | After Save. | approved 2026-12-06 |
+| `bills.paid_once_status` | Paid: {name}, {amount}. This bill is settled. | செலுத்தப்பட்டது: {name}, {amount}. இந்த பில் முடிந்தது. | After Save on a one-time bill. | approved 2026-12-06 |
+| `bills.paid_still_overdue_status` | Paid: {name}, {amount}. Still overdue: next due {date}. | செலுத்தப்பட்டது: {name}, {amount}. இன்னும் தாமதத்தில் உள்ளது: அடுத்த தேதி {date}. | After Save when the new due date is still in the past (RB-12). | approved 2026-12-06 |
+| `bills.skip` | Skip this cycle | இந்தச் சுழற்சியைத் தவிர் | Button, G79. Proposed: not offered on one-time bills (nothing to advance); the B3 brief will say so. | approved 2026-12-06 |
+| `bills.skip_confirm` | Skip this cycle for {name}? No expense is added. The next due date is {date}. | {name} பில்லின் இந்தச் சுழற்சியைத் தவிர்க்கவா? செலவு எதுவும் சேர்க்கப்படாது. அடுத்த தேதி: {date}. | Question form. | approved 2026-12-06 |
+| `bills.skipped_status` | Skipped: {name}. Next due {date}. | தவிர்க்கப்பட்டது: {name}. அடுத்த தேதி: {date}. |  | approved 2026-12-06 |
+| `error.bill.inactive_pay` | Resume this bill before marking it paid. | செலுத்தியதாகக் குறிக்கும் முன் இந்த பில்லை மீண்டும் தொடங்கவும். | Shown if a paused or settled bill is forced to pay. | approved 2026-12-06 |
 
 ### T14 — Archived mark in the Ledger category filter (OOR-008)
 
@@ -598,6 +600,14 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | `bills.pause_aria` | Pause {name} | {name} பில்லை இடைநிறுத்து | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
 | `bills.resume_aria` | Resume {name} | {name} பில்லை மீண்டும் தொடங்கு | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
 | `bills.delete_aria` | Delete {name} | {name} பில்லை நீக்கு | aria-label on the row button; the visible text does not change | approved 2026-12-06 |
+
+### T16 — Stale bill error and Mark paid / Skip button labels (B3)
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `bills.stale` | This bill changed since you opened it. Open it again. | நீங்கள் திறந்த பிறகு இந்த பில் மாற்றப்பட்டுள்ளது. மீண்டும் திறக்கவும். | Shown when a bill's due date changed before Pay or Skip is submitted | approved 2026-12-06 |
+| `bills.mark_paid_aria` | Mark paid: {name} | செலுத்தியதாகக் குறி: {name} | aria-label on the Mark paid button; the visible text does not change | approved 2026-12-06 |
+| `bills.skip_aria` | Skip this cycle: {name} | இந்தச் சுழற்சியைத் தவிர்: {name} | aria-label on the Skip button; the visible text does not change | approved 2026-12-06 |
 
 ## Coverage
 
@@ -618,4 +628,5 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | T13 | 10 | 10 | 10 |
 | T14 | 1 | 1 | 1 |
 | T15 | 4 | 4 | 4 |
-| **Total** | **329** | **329** | **329** |
+| T16 | 3 | 3 | 3 |
+| **Total** | **332** | **332** | **332** |

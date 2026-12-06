@@ -1,4 +1,12 @@
 {{ define "content" -}}
+{{- if .Bills.PayForm }}
+<section>
+  <h1>{{ T "bills.pay_heading" "name" .Bills.PayForm.BillName }}</h1>
+  <p class="muted">{{ T "bills.pay_hint" }}</p>
+  {{ template "bills_status" .Bills }}
+  {{ template "bill_pay_form" .Bills.PayForm }}
+</section>
+{{- else }}
 <section>
   <h1>{{ T "bills.heading" }}</h1>
   <p class="muted">{{ T "bills.hint" }}</p>
@@ -7,4 +15,5 @@
   {{ template "bill_add_form" .Bills }}
   {{ template "bills_body" .Bills }}
 </section>
+{{- end }}
 {{- end }}

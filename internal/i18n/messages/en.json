@@ -303,5 +303,18 @@
   "bills.edit_aria": "Edit {name}",
   "bills.pause_aria": "Pause {name}",
   "bills.resume_aria": "Resume {name}",
-  "bills.delete_aria": "Delete {name}"
+  "bills.delete_aria": "Delete {name}",
+  "bills.mark_paid": "Mark paid",
+  "bills.pay_heading": "Pay {name}",
+  "bills.pay_hint": "Check the amount and date, then save. Saving adds this expense and moves the due date.",
+  "bills.paid_status": "Paid: {name}, {amount}. Next due {date}.",
+  "bills.paid_once_status": "Paid: {name}, {amount}. This bill is settled.",
+  "bills.paid_still_overdue_status": "Paid: {name}, {amount}. Still overdue: next due {date}.",
+  "bills.skip": "Skip this cycle",
+  "bills.skip_confirm": "Skip this cycle for {name}? No expense is added. The next due date is {date}.",
+  "bills.skipped_status": "Skipped: {name}. Next due {date}.",
+  "error.bill.inactive_pay": "Resume this bill before marking it paid.",
+  "bills.stale": "This bill changed since you opened it. Open it again.",
+  "bills.mark_paid_aria": "Mark paid: {name}",
+  "bills.skip_aria": "Skip this cycle: {name}"
 }

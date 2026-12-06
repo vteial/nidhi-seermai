@@ -27,6 +27,8 @@ const (
 	ReasonDueDateInvalid       Reason = "due_date_invalid"
 	ReasonAnchorDayInvalid     Reason = "anchor_day_invalid"
 	ReasonNoteTooLong          Reason = "note_too_long"
+	ReasonInactive             Reason = "inactive"
+	ReasonStale                Reason = "stale"
 )
 
 // Error is a typed service error with a machine-readable Reason.
@@ -53,6 +55,8 @@ func (e *Error) Is(target error) bool {
 var (
 	ErrNotFound      = &Error{Reason: ReasonNotFound}
 	ErrClockRequired = &Error{Reason: ReasonClockRequired}
+	ErrInactive      = &Error{Reason: ReasonInactive}
+	ErrStale         = &Error{Reason: ReasonStale}
 )
 
 // FieldError describes a single validation failure on a bill input field.

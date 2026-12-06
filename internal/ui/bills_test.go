@@ -1,6 +1,8 @@
 package ui_test
 
 import (
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -9,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 	"github.com/vteial/oorangadi/internal/bills"
@@ -133,7 +136,7 @@ func TestBillsPageRequiresSignInAndRefusesCrossSite(t *testing.T) {
 		DueDate: "2026-12-15",
 	})
 
-	for _, path := range []string{"/bills", "/bills/" + created.ID + "/edit"} {
+	for _, path := range []string{"/bills", "/bills/" + created.ID + "/edit", "/bills/" + created.ID + "/pay"} {
 		runLang(t, b.app, "signed out GET "+path, langCall{
 			method: http.MethodGet, url: path, status: http.StatusSeeOther,
 			check: func(t testing.TB, res *http.Response, _ string) {
@@ -163,6 +166,8 @@ func TestBillsPageRequiresSignInAndRefusesCrossSite(t *testing.T) {
 		{"/bills/" + created.ID + "/resume", url.Values{}},
 		{"/bills/" + created.ID + "/delete", url.Values{}},
 		{"/bills/" + created.ID + "/restore", url.Values{}},
+		{"/bills/" + created.ID + "/pay", url.Values{"amount": {"999"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-15"}}},
+		{"/bills/" + created.ID + "/skip", url.Values{"due": {"2026-12-15"}}},
 	}
 	for _, p := range posts {
 		runLang(t, b.app, "cross-site "+p.path, langCall{
@@ -837,7 +842,8 @@ func TestTamilBillsPageHasNoEnglishFallback(t *testing.T) {
 			"bills.add_heading", "bills.name_label", "bills.cycle_label",
 			"bills.cycle.monthly", "bills.cycle.quarterly", "bills.cycle.yearly", "bills.cycle.once",
 			"bills.due_date_label", "bills.status_overdue", "bills.status_due_soon",
-			"bills.status_upcoming", "bills.status_paused", "bills.edit",
+			"bills.status_upcoming", "bills.status_paused",
+			"bills.mark_paid", "bills.skip", "bills.edit",
 			"bills.pause", "bills.resume", "bills.delete",
 			"bills.cashflow_30", "bills.cashflow_monthly",
 		} {
@@ -850,23 +856,35 @@ func TestTamilBillsPageHasNoEnglishFallback(t *testing.T) {
 		}
 	})
 
-	// Exercise edit fragment, validation errors, pause, resume, delete+Undo, restore, and 404 in Tamil.
+	// Exercise edit fragment, pay page/fragment, validation errors, pause, resume, skip, pay, stale, inactive, delete+Undo, restore, and 404 in Tamil.
 	for _, tc := range []struct {
 		method, path string
 		form         url.Values
+		htmx         bool
 		status       int
 	}{
-		{http.MethodGet, "/bills/" + dueSoon.ID + "/edit", nil, http.StatusOK},
-		{http.MethodPost, "/bills", url.Values{"name": {""}, "amount": {"0"}, "cycle": {"bad"}, "due_date": {"bad"}}, http.StatusUnprocessableEntity},
-		{http.MethodPost, "/bills/" + upcoming.ID, url.Values{"name": {strings.Repeat("அ", 41)}, "amount": {"100"}, "category_id": {b.catID}, "cycle": {"monthly"}, "due_date": {"2026-12-25"}}, http.StatusUnprocessableEntity},
-		{http.MethodPost, "/bills/" + overdue.ID + "/pause", url.Values{}, http.StatusOK},
-		{http.MethodPost, "/bills/" + overdue.ID + "/resume", url.Values{}, http.StatusOK},
-		{http.MethodPost, "/bills/" + paused.ID + "/delete", url.Values{}, http.StatusOK},
-		{http.MethodPost, "/bills/" + paused.ID + "/restore", url.Values{}, http.StatusOK},
-		{http.MethodGet, "/bills/missing999/edit", nil, http.StatusNotFound},
+		{http.MethodGet, "/bills/" + dueSoon.ID + "/edit", nil, true, http.StatusOK},
+		{http.MethodGet, "/bills/" + dueSoon.ID + "/pay", nil, true, http.StatusOK},
+		{http.MethodGet, "/bills/" + dueSoon.ID + "/pay", nil, false, http.StatusOK},
+		{http.MethodPost, "/bills", url.Values{"name": {""}, "amount": {"0"}, "cycle": {"bad"}, "due_date": {"bad"}}, true, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/bills/" + upcoming.ID, url.Values{"name": {strings.Repeat("அ", 41)}, "amount": {"100"}, "category_id": {b.catID}, "cycle": {"monthly"}, "due_date": {"2026-12-25"}}, true, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/bills/" + dueSoon.ID + "/pay", url.Values{"amount": {"0"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, true, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/bills/" + dueSoon.ID + "/pay", url.Values{"amount": {"1200"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + dueSoon.ID + "/pay", url.Values{"amount": {"1200"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, true, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/bills/" + upcoming.ID + "/skip", url.Values{"due": {"2026-12-25"}}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + upcoming.ID + "/skip", url.Values{"due": {"2026-12-25"}}, true, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/bills/" + paused.ID + "/pay", url.Values{"amount": {"500"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-20"}}, true, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/bills/" + overdue.ID + "/pause", url.Values{}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + overdue.ID + "/resume", url.Values{}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + overdue.ID + "/pay", url.Values{"amount": {"12000"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-09"}}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + paused.ID + "/resume", url.Values{}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + paused.ID + "/pay", url.Values{"amount": {"500"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-20"}}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + overdue.ID + "/delete", url.Values{}, true, http.StatusOK},
+		{http.MethodPost, "/bills/" + overdue.ID + "/restore", url.Values{}, true, http.StatusOK},
+		{http.MethodGet, "/bills/missing999/edit", nil, true, http.StatusNotFound},
 	} {
-		b.call("ta", tc.method, tc.path, tc.form, true, tc.status, func(t testing.TB, _ *http.Response, body string) {
-			assertLocalized(t, keys, body, false)
+		b.call("ta", tc.method, tc.path, tc.form, tc.htmx, tc.status, func(t testing.TB, _ *http.Response, body string) {
+			assertLocalized(t, keys, body, !tc.htmx)
 		})
 	}
 
@@ -895,10 +913,12 @@ func TestBillRowButtonAriaLabels(t *testing.T) {
 	}
 
 	tamilVisibleWords := map[string]string{
-		"bills.edit":   "திருத்து",
-		"bills.pause":  "இடைநிறுத்து",
-		"bills.resume": "மீண்டும் தொடங்கு",
-		"bills.delete": "நீக்கு",
+		"bills.mark_paid": "செலுத்தியதாகக் குறி",
+		"bills.skip":      "இந்தச் சுழற்சியைத் தவிர்",
+		"bills.edit":      "திருத்து",
+		"bills.pause":     "இடைநிறுத்து",
+		"bills.resume":    "மீண்டும் தொடங்கு",
+		"bills.delete":    "நீக்கு",
 	}
 
 	extractLink := func(t testing.TB, rowHTML, path string) string {
@@ -932,6 +952,18 @@ func TestBillRowButtonAriaLabels(t *testing.T) {
 			activeRow := billRowHTML(t, body, active.ID)
 			pausedRow := billRowHTML(t, body, paused.ID)
 
+			// Mark paid and Skip must appear BEFORE Edit on active rows.
+			payPos := strings.Index(activeRow, "/bills/"+active.ID+"/pay")
+			skipPos := strings.Index(activeRow, "/bills/"+active.ID+"/skip")
+			editPos := strings.Index(activeRow, "/bills/"+active.ID+"/edit")
+			if payPos < 0 || skipPos < 0 || editPos < 0 || !(payPos < skipPos && skipPos < editPos) {
+				t.Errorf("button order invalid: pay=%d skip=%d edit=%d", payPos, skipPos, editPos)
+			}
+			// Paused rows must offer neither Mark paid nor Skip.
+			if strings.Contains(pausedRow, "/bills/"+paused.ID+"/pay") || strings.Contains(pausedRow, "/bills/"+paused.ID+"/skip") {
+				t.Errorf("paused row should not render Mark paid or Skip:\n%s", pausedRow)
+			}
+
 			type btnCase struct {
 				snippet    string
 				openTag    string
@@ -943,6 +975,24 @@ func TestBillRowButtonAriaLabels(t *testing.T) {
 			}
 
 			cases := []btnCase{
+				{
+					snippet:    extractLink(t, activeRow, "/bills/"+active.ID+"/pay"),
+					openTag:    "<a",
+					closeTag:   "</a>",
+					hasIcon:    false,
+					billName:   active.Name,
+					ariaKey:    "bills.mark_paid_aria",
+					visibleKey: "bills.mark_paid",
+				},
+				{
+					snippet:    extractFormButton(t, activeRow, "/bills/"+active.ID+"/skip"),
+					openTag:    "<button",
+					closeTag:   "</button>",
+					hasIcon:    false,
+					billName:   active.Name,
+					ariaKey:    "bills.skip_aria",
+					visibleKey: "bills.skip",
+				},
 				{
 					snippet:    extractLink(t, activeRow, "/bills/"+active.ID+"/edit"),
 					openTag:    "<a",
@@ -1020,6 +1070,8 @@ func TestBillRowButtonAriaLabels(t *testing.T) {
 					if !iconThenLabel(tc.snippet, tc.openTag, tc.closeTag, wantVisible) {
 						t.Errorf("%s (%s): expected icon then visible label %q in:\n%s", lang, tc.visibleKey, wantVisible, tc.snippet)
 					}
+				} else if tc.openTag == "<a" {
+					mustContain(t, tc.snippet, ">"+esc(wantVisible)+"</a>")
 				} else {
 					mustContain(t, tc.snippet, ">"+esc(wantVisible)+"</button>")
 				}
@@ -1029,5 +1081,700 @@ func TestBillRowButtonAriaLabels(t *testing.T) {
 
 	if out := b.logs.String(); strings.Contains(out, "missing i18n key") || strings.Contains(out, "odd number") || strings.Contains(out, `"level":"WARN"`) || strings.Contains(out, `"level":"ERROR"`) {
 		t.Errorf("warnings or errors logged during aria-label bill renders:\n%s", out)
+	}
+}
+
+func formatDateShort(tr *i18n.Translator, dateStr string) string {
+	t, err := time.Parse(bills.DateLayout, dateStr)
+	if err != nil {
+		return dateStr
+	}
+	monKey := fmt.Sprintf("month.short.%02d", int(t.Month()))
+	return tr.T("date.short",
+		"day", fmt.Sprintf("%d", t.Day()),
+		"month", tr.T(monKey),
+	)
+}
+
+type ledgerDBRow struct {
+	ID            string `db:"id"`
+	Account       string `db:"account"`
+	Direction     string `db:"direction"`
+	AmountMinor   int64  `db:"amount_minor"`
+	Category      string `db:"category"`
+	OccurredOn    string `db:"occurred_on"`
+	PaymentMethod string `db:"payment_method"`
+	Note          string `db:"note"`
+	Bill          string `db:"bill"`
+}
+
+func accountLedgerRows(t testing.TB, app core.App, accountID string) []ledgerDBRow {
+	t.Helper()
+	var rows []ledgerDBRow
+	if err := app.DB().NewQuery(`
+		SELECT id, account, direction, amount_minor, category, occurred_on, payment_method, note, COALESCE(bill, '') AS bill
+		FROM ledger_entries
+		WHERE account = {:acc}
+		  AND (deleted_at = '' OR deleted_at IS NULL)
+		ORDER BY created DESC, id DESC
+	`).Bind(dbx.Params{"acc": accountID}).All(&rows); err != nil {
+		t.Fatalf("query ledger_entries: %v", err)
+	}
+	return rows
+}
+
+func TestBillPayValidAndEditedAmount(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	otherCat := getSeededCategoryID(t, b.app, b.acc, "Food & Dining")
+
+	b1 := b.createBill(bills.Input{
+		Name:          "Fiber Net",
+		Amount:        "999.50",
+		PaymentMethod: "upi",
+		Cycle:         bills.CycleMonthly,
+		DueDate:       "2026-12-12",
+		Note:          "home broadband",
+	})
+	b2 := b.createBill(bills.Input{
+		Name:          "Electricity",
+		Amount:        "1200",
+		PaymentMethod: "cash",
+		Cycle:         bills.CycleMonthly,
+		DueDate:       "2026-12-15",
+		Note:          "monthly power",
+	})
+
+	en := b.tr("en")
+
+	// Standalone GET /bills/{id}/pay renders pre-filled form without receipt input and includes hidden due.
+	b.call("en", http.MethodGet, "/bills/"+b1.ID+"/pay", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, "<html",
+			esc(en.T("bills.pay_heading", "name", b1.Name)),
+			esc(en.T("bills.pay_hint")),
+			`value="999.50"`,
+			`value="2026-12-10"`,
+			`name="due" value="2026-12-12"`,
+			`value="`+b.catID+`" selected`,
+			`value="upi" selected`,
+			`value="home broadband"`,
+			esc(en.T("form.save")),
+			esc(en.T("form.cancel")))
+		mustNotContain(t, body, `type="file"`, `name="receipt"`)
+	})
+
+	// HTMX GET returns inline row fragment without page layout.
+	b.call("en", http.MethodGet, "/bills/"+b1.ID+"/pay", nil, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `id="bill-row-`+b1.ID+`"`, `bill-row-paying`, `hx-post="/bills/`+b1.ID+`/pay"`, `name="due" value="2026-12-12"`)
+		mustNotContain(t, body, "<html", `type="file"`)
+	})
+
+	// Pay b1 with pre-filled values.
+	b.call("en", http.MethodPost, "/bills/"+b1.ID+"/pay", url.Values{
+		"amount":         {"999.50"},
+		"category_id":    {b.catID},
+		"occurred_on":    {"2026-12-10"},
+		"payment_method": {"upi"},
+		"note":           {"home broadband"},
+		"due":            {"2026-12-12"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, esc(en.T("bills.paid_status", "name", b1.Name, "amount", "₹999.50", "date", formatDateShort(en, "2027-01-12"))))
+	})
+
+	// Pay b2 with an edited amount, category, date, payment method, and note; bill's own default amount stays 120000.
+	b.call("en", http.MethodPost, "/bills/"+b2.ID+"/pay", url.Values{
+		"amount":         {"1450.75"},
+		"category_id":    {otherCat},
+		"occurred_on":    {"2026-12-09"},
+		"payment_method": {"card"},
+		"note":           {"adjusted meter reading"},
+		"due":            {"2026-12-15"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, esc(en.T("bills.paid_status", "name", b2.Name, "amount", "₹1,450.75", "date", formatDateShort(en, "2027-01-15"))))
+	})
+
+	rows := accountLedgerRows(t, b.app, b.acc)
+	if len(rows) != 2 {
+		t.Fatalf("ledger_entries count = %d, want 2 (%+v)", len(rows), rows)
+	}
+	byBill := map[string]ledgerDBRow{}
+	for _, r := range rows {
+		byBill[r.Bill] = r
+	}
+	e1 := byBill[b1.ID]
+	if e1.Direction != "out" || e1.AmountMinor != 99950 || e1.Category != b.catID || !strings.HasPrefix(e1.OccurredOn, "2026-12-10") || e1.PaymentMethod != "upi" || e1.Note != "home broadband" {
+		t.Errorf("entry 1 = %+v", e1)
+	}
+	e2 := byBill[b2.ID]
+	if e2.Direction != "out" || e2.AmountMinor != 145075 || e2.Category != otherCat || !strings.HasPrefix(e2.OccurredOn, "2026-12-09") || e2.PaymentMethod != "card" || e2.Note != "adjusted meter reading" {
+		t.Errorf("entry 2 = %+v", e2)
+	}
+
+	// Verify Ledger service reads both entries and bill default amount on b2 was not overwritten.
+	listed, err := b.lsvc.List(t.Context(), b.acc, ledger.ListFilter{Month: "2026-12"}, "", 25)
+	if err != nil || len(listed.Entries) != 2 {
+		t.Fatalf("lsvc.List = (%d entries, %v), want 2", len(listed.Entries), err)
+	}
+	gotB1, _ := b.svc.Get(t.Context(), b.acc, b1.ID)
+	gotB2, _ := b.svc.Get(t.Context(), b.acc, b2.ID)
+	if gotB1.DueDateString() != "2027-01-12" || gotB2.DueDateString() != "2027-01-15" || gotB2.AmountMinor != 120000 {
+		t.Errorf("after pay bills = (%+v, %+v)", gotB1, gotB2)
+	}
+
+	// Standalone non-HTMX POST redirects 303 to /bills and creates entry + advances due date.
+	b.call("en", http.MethodPost, "/bills/"+b1.ID+"/pay", url.Values{
+		"amount":      {"999.50"},
+		"category_id": {b.catID},
+		"occurred_on": {"2026-12-10"},
+		"due":         {"2027-01-12"},
+	}, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
+		if loc := res.Header.Get("Location"); loc != "/bills" {
+			t.Errorf("Location = %q, want /bills", loc)
+		}
+	})
+	gotB1AfterPlain, _ := b.svc.Get(t.Context(), b.acc, b1.ID)
+	if gotB1AfterPlain.DueDateString() != "2027-02-12" {
+		t.Errorf("b1 due after plain POST = %q, want 2027-02-12", gotB1AfterPlain.DueDateString())
+	}
+}
+
+func TestBillPayAtomicityRollback(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	bill := b.createBill(bills.Input{
+		Name:    "Water",
+		Amount:  "300",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+
+	// Fail after the ledger entry insert on the recurring_bills update inside the transaction.
+	b.app.OnRecordUpdate("recurring_bills").BindFunc(func(e *core.RecordEvent) error {
+		return errors.New("simulated recurring_bills update failure")
+	})
+
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{
+		"amount":      {"300"},
+		"category_id": {b.catID},
+		"occurred_on": {"2026-12-10"},
+		"due":         {"2026-12-12"},
+	}, true, http.StatusInternalServerError, nil)
+
+	if rows := accountLedgerRows(t, b.app, b.acc); len(rows) != 0 {
+		t.Errorf("atomicity violated: ledger_entries has %d rows after rollback: %+v", len(rows), rows)
+	}
+	got, err := b.svc.Get(t.Context(), b.acc, bill.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.DueDateString() != "2026-12-12" || !got.Active {
+		t.Errorf("bill mutated after rollback: %+v", got)
+	}
+}
+
+func TestBillPayAndSkipStale(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	payBill := b.createBill(bills.Input{
+		Name:    "Gas",
+		Amount:  "850",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+	skipBill := b.createBill(bills.Input{
+		Name:    "Club",
+		Amount:  "500",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-14",
+	})
+
+	// First pay succeeds; second with stale due is refused in both EN and TA without adding a second entry.
+	b.call("en", http.MethodPost, "/bills/"+payBill.ID+"/pay", url.Values{
+		"amount":      {"850"},
+		"category_id": {b.catID},
+		"occurred_on": {"2026-12-10"},
+		"due":         {"2026-12-12"},
+	}, true, http.StatusOK, nil)
+
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		for _, staleDue := range []string{"2026-12-12", ""} {
+			b.call(lang, http.MethodPost, "/bills/"+payBill.ID+"/pay", url.Values{
+				"amount":      {"850"},
+				"category_id": {b.catID},
+				"occurred_on": {"2026-12-10"},
+				"due":         {staleDue},
+			}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, `class="alert-error"`, esc(tr.T("bills.stale")))
+			})
+		}
+	}
+
+	if rows := accountLedgerRows(t, b.app, b.acc); len(rows) != 1 {
+		t.Errorf("stale pay created extra entry: count = %d, want 1", len(rows))
+	}
+	gotPay, _ := b.svc.Get(t.Context(), b.acc, payBill.ID)
+	if gotPay.DueDateString() != "2027-01-12" {
+		t.Errorf("payBill due = %q, want 2027-01-12", gotPay.DueDateString())
+	}
+
+	// Skip succeeds once, then second skip with stale due fails with bills.stale and no ledger entries exist for skipBill.
+	b.call("en", http.MethodPost, "/bills/"+skipBill.ID+"/skip", url.Values{"due": {"2026-12-14"}}, true, http.StatusOK, nil)
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		for _, staleDue := range []string{"2026-12-14", ""} {
+			b.call(lang, http.MethodPost, "/bills/"+skipBill.ID+"/skip", url.Values{"due": {staleDue}}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, `class="alert-error"`, esc(tr.T("bills.stale")))
+			})
+		}
+	}
+	gotSkip, _ := b.svc.Get(t.Context(), b.acc, skipBill.ID)
+	if gotSkip.DueDateString() != "2027-01-14" {
+		t.Errorf("skipBill due = %q, want 2027-01-14", gotSkip.DueDateString())
+	}
+}
+
+func TestBillPayDateAdvancementAndSettled(t *testing.T) {
+	t.Run("schedule anchor and cross-year cycles", func(t *testing.T) {
+		cases := []struct {
+			name    string
+			now     time.Time
+			cycle   bills.Cycle
+			start   string
+			wantDue []string
+		}{
+			{
+				name:    "monthly 31st regular year",
+				now:     time.Date(2026, time.January, 31, 10, 0, 0, 0, ist(t)),
+				cycle:   bills.CycleMonthly,
+				start:   "2026-01-31",
+				wantDue: []string{"2026-02-28", "2026-03-31"},
+			},
+			{
+				name:    "monthly 31st leap year",
+				now:     time.Date(2028, time.January, 31, 10, 0, 0, 0, ist(t)),
+				cycle:   bills.CycleMonthly,
+				start:   "2028-01-31",
+				wantDue: []string{"2028-02-29", "2028-03-31"},
+			},
+			{
+				name:    "quarterly across year end",
+				now:     time.Date(2026, time.November, 30, 10, 0, 0, 0, ist(t)),
+				cycle:   bills.CycleQuarterly,
+				start:   "2026-11-30",
+				wantDue: []string{"2027-02-28", "2027-05-30"},
+			},
+			{
+				name:    "yearly across year end",
+				now:     time.Date(2026, time.December, 31, 10, 0, 0, 0, ist(t)),
+				cycle:   bills.CycleYearly,
+				start:   "2026-12-31",
+				wantDue: []string{"2027-12-31"},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				b := newBillEnv(t, tc.now)
+				created := b.createBill(bills.Input{
+					Name:    tc.name,
+					Amount:  "1000",
+					Cycle:   tc.cycle,
+					DueDate: tc.start,
+				})
+				curDue := tc.start
+				occOn := tc.now.Format(bills.DateLayout)
+				for _, want := range tc.wantDue {
+					b.call("en", http.MethodPost, "/bills/"+created.ID+"/pay", url.Values{
+						"amount":      {"1000"},
+						"category_id": {b.catID},
+						"occurred_on": {occOn},
+						"due":         {curDue},
+					}, true, http.StatusOK, nil)
+					got, err := b.svc.Get(t.Context(), b.acc, created.ID)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got.DueDateString() != want {
+						t.Fatalf("after pay from %s, due = %q, want %q", curDue, got.DueDateString(), want)
+					}
+					curDue = want
+				}
+			})
+		}
+	})
+
+	t.Run("3 month overdue still overdue, one-time settled vs plain paused one-time", func(t *testing.T) {
+		b := newBillEnv(t, defaultBillNow(t)) // 2026-12-10
+		en := b.tr("en")
+
+		late := b.createBill(bills.Input{
+			Name:    "Old Lease",
+			Amount:  "5000",
+			Cycle:   bills.CycleMonthly,
+			DueDate: "2026-09-05", // 3 months overdue
+		})
+		oncePaid := b.createBill(bills.Input{
+			Name:    "Annual Repair",
+			Amount:  "2500",
+			Cycle:   bills.CycleOnce,
+			DueDate: "2026-12-12",
+		})
+		oncePaused := b.createBill(bills.Input{
+			Name:    "Hold OneTime",
+			Amount:  "750",
+			Cycle:   bills.CycleOnce,
+			DueDate: "2026-12-20",
+		})
+		if _, err := b.svc.SetActive(t.Context(), b.acc, oncePaused.ID, false); err != nil {
+			t.Fatal(err)
+		}
+
+		// Paying late moves 2026-09-05 -> 2026-10-05 (still < 2026-12-10) and keeps it overdue with still-overdue message.
+		b.call("en", http.MethodPost, "/bills/"+late.ID+"/pay", url.Values{
+			"amount":      {"5000"},
+			"category_id": {b.catID},
+			"occurred_on": {"2026-12-10"},
+			"due":         {"2026-09-05"},
+		}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			mustContain(t, body,
+				`data-bill-section="overdue"`,
+				esc(en.T("bills.paid_still_overdue_status", "name", late.Name, "amount", "₹5,000", "date", formatDateShort(en, "2026-10-05"))))
+			lateRow := billRowHTML(t, body, late.ID)
+			mustContain(t, lateRow, esc(en.T("bills.status_overdue")), "/bills/"+late.ID+"/pay")
+		})
+
+		// Paying one-time settles it: moves to Paused section with Settled badge and no Mark paid / Skip / Resume.
+		b.call("en", http.MethodPost, "/bills/"+oncePaid.ID+"/pay", url.Values{
+			"amount":      {"2500"},
+			"category_id": {b.catID},
+			"occurred_on": {"2026-12-10"},
+			"due":         {"2026-12-12"},
+		}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			mustContain(t, body, esc(en.T("bills.paid_once_status", "name", oncePaid.Name, "amount", "₹2,500")))
+
+			settledRow := billRowHTML(t, body, oncePaid.ID)
+			mustContain(t, settledRow, `bill-badge-settled`, esc(en.T("bills.status_settled")))
+			mustNotContain(t, settledRow,
+				"/bills/"+oncePaid.ID+"/pay",
+				"/bills/"+oncePaid.ID+"/skip",
+				"/bills/"+oncePaid.ID+"/resume")
+
+			// Plain paused one-time bill stays Paused and keeps Resume button.
+			pausedRow := billRowHTML(t, body, oncePaused.ID)
+			mustContain(t, pausedRow, `bill-badge-paused`, esc(en.T("bills.status_paused")), "/bills/"+oncePaused.ID+"/resume")
+			mustNotContain(t, pausedRow, esc(en.T("bills.status_settled")), "/bills/"+oncePaused.ID+"/pay", "/bills/"+oncePaused.ID+"/skip")
+		})
+	})
+}
+
+func TestBillPayAndSkipRefusalsAndForgedBillID(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	en := b.tr("en")
+
+	activeOwn := b.createBill(bills.Input{
+		Name:    "Active Own",
+		Amount:  "600",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+	otherOwn := b.createBill(bills.Input{
+		Name:    "Other Own",
+		Amount:  "400",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-18",
+	})
+	pausedBill := b.createBill(bills.Input{
+		Name:    "Paused Bill",
+		Amount:  "300",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+	if _, err := b.svc.SetActive(t.Context(), b.acc, pausedBill.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	settledBill := b.createBill(bills.Input{
+		Name:    "Settled Bill",
+		Amount:  "700",
+		Cycle:   bills.CycleOnce,
+		DueDate: "2026-12-12",
+	})
+	b.call("en", http.MethodPost, "/bills/"+settledBill.ID+"/pay", url.Values{
+		"amount":      {"700"},
+		"category_id": {b.catID},
+		"occurred_on": {"2026-12-10"},
+		"due":         {"2026-12-12"},
+	}, true, http.StatusOK, nil)
+
+	deletedBill := b.createBill(bills.Input{
+		Name:    "Deleted Bill",
+		Amount:  "200",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+	if _, err := b.svc.SoftDelete(t.Context(), b.acc, deletedBill.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Second account + category + bill.
+	accCol, _ := b.app.FindCollectionByNameOrId("accounts")
+	otherAcc := core.NewRecord(accCol)
+	otherAcc.Set("name", "Second Account")
+	otherAcc.Set("type", "personal")
+	if err := b.app.Save(otherAcc); err != nil {
+		t.Fatal(err)
+	}
+	catCol, _ := b.app.FindCollectionByNameOrId("categories")
+	otherCat := core.NewRecord(catCol)
+	otherCat.Set("account", otherAcc.Id)
+	otherCat.Set("name", "Other Utilities")
+	otherCat.Set("archived", false)
+	if err := b.app.Save(otherCat); err != nil {
+		t.Fatal(err)
+	}
+	otherBill, err := b.svc.Create(t.Context(), otherAcc.Id, bills.Input{
+		Name:       "Other Account Bill",
+		Amount:     "900",
+		CategoryID: otherCat.Id,
+		Cycle:      bills.CycleMonthly,
+		DueDate:    "2026-12-12",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Paused and settled bills return 422 error.bill.inactive_pay on GET pay, POST pay, and POST skip.
+	for _, id := range []string{pausedBill.ID, settledBill.ID} {
+		for _, htmx := range []bool{false, true} {
+			b.call("en", http.MethodGet, "/bills/"+id+"/pay", nil, htmx, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, esc(en.T("error.bill.inactive_pay")))
+			})
+			b.call("en", http.MethodPost, "/bills/"+id+"/pay", url.Values{
+				"amount":      {"300"},
+				"category_id": {b.catID},
+				"occurred_on": {"2026-12-10"},
+				"due":         {"2026-12-12"},
+			}, htmx, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, esc(en.T("error.bill.inactive_pay")))
+			})
+			b.call("en", http.MethodPost, "/bills/"+id+"/skip", url.Values{"due": {"2026-12-12"}}, htmx, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, esc(en.T("error.bill.inactive_pay")))
+			})
+		}
+	}
+
+	// Deleted, other account's bill, and unknown ID return 404 error.bill.not_found on GET pay, POST pay, POST skip.
+	for _, id := range []string{deletedBill.ID, otherBill.ID, "missing999"} {
+		for _, htmx := range []bool{false, true} {
+			b.call("en", http.MethodGet, "/bills/"+id+"/pay", nil, htmx, http.StatusNotFound, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, esc(en.T("error.bill.not_found")))
+			})
+			b.call("en", http.MethodPost, "/bills/"+id+"/pay", url.Values{
+				"amount":      {"100"},
+				"category_id": {b.catID},
+				"occurred_on": {"2026-12-10"},
+				"due":         {"2026-12-12"},
+			}, htmx, http.StatusNotFound, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, esc(en.T("error.bill.not_found")))
+			})
+			b.call("en", http.MethodPost, "/bills/"+id+"/skip", url.Values{"due": {"2026-12-12"}}, htmx, http.StatusNotFound, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, esc(en.T("error.bill.not_found")))
+			})
+		}
+	}
+
+	// Forged bill/bill_id form fields are ignored; linked entry comes only from path/account-scoped bill.
+	b.call("en", http.MethodPost, "/bills/"+activeOwn.ID+"/pay", url.Values{
+		"amount":      {"600"},
+		"category_id": {b.catID},
+		"occurred_on": {"2026-12-10"},
+		"due":         {"2026-12-12"},
+		"bill":        {otherBill.ID},
+		"bill_id":     {otherOwn.ID},
+	}, true, http.StatusOK, nil)
+
+	rows := accountLedgerRows(t, b.app, b.acc)
+	var foundForgedMatch bool
+	for _, r := range rows {
+		if r.Bill == otherBill.ID || r.Bill == otherOwn.ID {
+			t.Errorf("forged bill link applied: %+v", r)
+		}
+		if r.Bill == activeOwn.ID {
+			foundForgedMatch = true
+		}
+	}
+	if !foundForgedMatch {
+		t.Errorf("expected entry linked to path bill %s; rows = %+v", activeOwn.ID, rows)
+	}
+	if gotOther, _ := b.svc.Get(t.Context(), otherAcc.Id, otherBill.ID); gotOther.DueDateString() != "2026-12-12" {
+		t.Errorf("other account bill mutated: %+v", gotOther)
+	}
+}
+
+func TestBillPayValidation(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	en := b.tr("en")
+
+	archCat, err := b.lsvc.CreateCategory(t.Context(), b.acc, "Discontinued")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.lsvc.ArchiveCategory(t.Context(), b.acc, archCat.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	accCol, _ := b.app.FindCollectionByNameOrId("accounts")
+	otherAcc := core.NewRecord(accCol)
+	otherAcc.Set("name", "Other Account")
+	otherAcc.Set("type", "personal")
+	_ = b.app.Save(otherAcc)
+	catCol, _ := b.app.FindCollectionByNameOrId("categories")
+	otherCat := core.NewRecord(catCol)
+	otherCat.Set("account", otherAcc.Id)
+	otherCat.Set("name", "Foreign Cat")
+	_ = b.app.Save(otherCat)
+
+	bill := b.createBill(bills.Input{
+		Name:    "Phone",
+		Amount:  "499",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+
+	cases := []struct {
+		name    string
+		form    url.Values
+		wantKey string
+	}{
+		{"blank amount", url.Values{"amount": {""}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, "error.amount.empty"},
+		{"zero amount", url.Values{"amount": {"0"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, "error.amount.zero"},
+		{"negative amount", url.Values{"amount": {"-5"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, "error.amount.negative"},
+		{"bad amount", url.Values{"amount": {"abc"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, "error.amount.invalid_char"},
+		{"empty date", url.Values{"amount": {"499"}, "category_id": {b.catID}, "occurred_on": {""}, "due": {"2026-12-12"}}, "error.date.required"},
+		{"bad date", url.Values{"amount": {"499"}, "category_id": {b.catID}, "occurred_on": {"2026-13-40"}, "due": {"2026-12-12"}}, "error.date.invalid"},
+		{"archived category", url.Values{"amount": {"499"}, "category_id": {archCat.ID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, "error.category.archived"},
+		{"unknown category", url.Values{"amount": {"499"}, "category_id": {"unknowncat"}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, "error.category.invalid"},
+		{"other account category", url.Values{"amount": {"499"}, "category_id": {otherCat.Id}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, "error.category.invalid"},
+		{"bad payment method", url.Values{"amount": {"499"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "payment_method": {"crypto"}, "due": {"2026-12-12"}}, "error.payment_method.invalid"},
+		{"overlong note", url.Values{"amount": {"499"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "note": {strings.Repeat("n", ledger.MaxNoteLength+1)}, "due": {"2026-12-12"}}, "error.note.too_long"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, htmx := range []bool{true, false} {
+				b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", tc.form, htmx, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+					mustContain(t, body, `aria-invalid="true"`, esc(en.T("form.validation_summary")), esc(en.T(tc.wantKey)))
+				})
+			}
+		})
+	}
+
+	// Bill created with active category that is later archived:
+	// GET pre-fills blank category selection; POST with empty category returns error.category.archived; choosing active succeeds.
+	activeSoonArchived, err := b.lsvc.CreateCategory(t.Context(), b.acc, "Soon Archived")
+	if err != nil {
+		t.Fatal(err)
+	}
+	billArchLater := b.createBill(bills.Input{
+		Name:       "Legacy Plan",
+		Amount:     "250",
+		CategoryID: activeSoonArchived.ID,
+		Cycle:      bills.CycleMonthly,
+		DueDate:    "2026-12-12",
+	})
+	if _, err := b.lsvc.ArchiveCategory(t.Context(), b.acc, activeSoonArchived.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	b.call("en", http.MethodGet, "/bills/"+billArchLater.ID+"/pay", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, activeSoonArchived.ID, `" selected>`)
+	})
+	b.call("en", http.MethodPost, "/bills/"+billArchLater.ID+"/pay", url.Values{
+		"amount":      {"250"},
+		"category_id": {""},
+		"occurred_on": {"2026-12-10"},
+		"due":         {"2026-12-12"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, esc(en.T("error.category.archived")))
+	})
+
+	if rows := accountLedgerRows(t, b.app, b.acc); len(rows) != 0 {
+		t.Errorf("validation errors persisted ledger rows: %+v", rows)
+	}
+	if got, _ := b.svc.Get(t.Context(), b.acc, bill.ID); got.DueDateString() != "2026-12-12" {
+		t.Errorf("bill mutated on validation failure: %+v", got)
+	}
+	if got, _ := b.svc.Get(t.Context(), b.acc, billArchLater.ID); got.DueDateString() != "2026-12-12" {
+		t.Errorf("billArchLater mutated on archived category failure: %+v", got)
+	}
+
+	// Choosing another active category allows Save to succeed cleanly.
+	b.call("en", http.MethodPost, "/bills/"+billArchLater.ID+"/pay", url.Values{
+		"amount":      {"250"},
+		"category_id": {b.catID},
+		"occurred_on": {"2026-12-10"},
+		"due":         {"2026-12-12"},
+	}, true, http.StatusOK, nil)
+	if got, _ := b.svc.Get(t.Context(), b.acc, billArchLater.ID); got.DueDateString() != "2027-01-12" {
+		t.Errorf("billArchLater after active category pay due = %q, want 2027-01-12", got.DueDateString())
+	}
+}
+
+func TestBillSkipFlow(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	en := b.tr("en")
+
+	rec := b.createBill(bills.Input{
+		Name:    "Newspaper",
+		Amount:  "300",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-12",
+	})
+	once := b.createBill(bills.Input{
+		Name:    "Workshop",
+		Amount:  "1500",
+		Cycle:   bills.CycleOnce,
+		DueDate: "2026-12-20",
+	})
+
+	// Recurring bill row shows Skip with confirm naming next due date; one-time bill omits Skip.
+	b.call("en", http.MethodGet, "/bills", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		recRow := billRowHTML(t, body, rec.ID)
+		wantConfirm := en.T("bills.skip_confirm", "name", rec.Name, "date", formatDateShort(en, "2027-01-12"))
+		mustContain(t, recRow, `action="/bills/`+rec.ID+`/skip"`, `hx-confirm="`+esc(wantConfirm)+`"`)
+
+		onceRow := billRowHTML(t, body, once.ID)
+		mustContain(t, onceRow, "/bills/"+once.ID+"/pay")
+		mustNotContain(t, onceRow, "/bills/"+once.ID+"/skip", esc(en.T("bills.skip")))
+	})
+
+	// Skipping recurring bill advances due date without adding any ledger entry.
+	b.call("en", http.MethodPost, "/bills/"+rec.ID+"/skip", url.Values{"due": {"2026-12-12"}}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, esc(en.T("bills.skipped_status", "name", rec.Name, "date", formatDateShort(en, "2027-01-12"))))
+	})
+	gotRec, _ := b.svc.Get(t.Context(), b.acc, rec.ID)
+	if gotRec.DueDateString() != "2027-01-12" || !gotRec.Active {
+		t.Errorf("skipped recurring bill = %+v, want due=2027-01-12 active=true", gotRec)
+	}
+
+	// Non-HTMX skip redirects 303 to /bills and advances again.
+	b.call("en", http.MethodPost, "/bills/"+rec.ID+"/skip", url.Values{"due": {"2027-01-12"}}, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
+		if loc := res.Header.Get("Location"); loc != "/bills" {
+			t.Errorf("Location = %q, want /bills", loc)
+		}
+	})
+	gotRec2, _ := b.svc.Get(t.Context(), b.acc, rec.ID)
+	if gotRec2.DueDateString() != "2027-02-12" {
+		t.Errorf("plain skip due = %q, want 2027-02-12", gotRec2.DueDateString())
+	}
+
+	// Forced skip on one-time bill is refused cleanly with 422 error.bill.inactive_pay and leaves it active.
+	b.call("en", http.MethodPost, "/bills/"+once.ID+"/skip", url.Values{"due": {"2026-12-20"}}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, esc(en.T("error.bill.inactive_pay")))
+	})
+	gotOnce, _ := b.svc.Get(t.Context(), b.acc, once.ID)
+	if !gotOnce.Active || gotOnce.DueDateString() != "2026-12-20" {
+		t.Errorf("forced skip mutated one-time bill: %+v", gotOnce)
+	}
+
+	if rows := accountLedgerRows(t, b.app, b.acc); len(rows) != 0 {
+		t.Errorf("Skip created %d ledger entries, want 0: %+v", len(rows), rows)
 	}
 }

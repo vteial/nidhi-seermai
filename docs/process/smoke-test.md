@@ -241,3 +241,16 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 117 | Add a bill and a paid entry for it (or run `just try-seed` and add a bill), delete a second bill, then on Settings download the backup zip and unzip it | `recurring_bills.csv` opens in a spreadsheet with the ₹ amounts as plain numbers (for example `1234.56`), and the deleted bill is present with `deleted_at` filled. `ledger_entries.csv` has a last column `bill_id` that holds the bill's id on the paid entry. `manifest.json` shows `format_version` 2 and a `bills` count that matches the rows in `recurring_bills.csv`. The Settings page itself is unchanged. | B5a, RB-8 |
+
+### Bills: Mark paid and Skip (B3)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 118 | On `/bills`, click **Mark paid** on an active bill, edit the amount, keep today's date, click Save; open `/ledger` | Pay form pre-fills amount, category, payment method, note and today's date with no receipt input; after Save, `/ledger` lists one expense with the edited amount, `/bills` advances the due date by one cycle, and the status banner shows the paid amount and next due date | RB-6, RB-8 |
+| 119 | Pay a monthly bill whose anchor/due date is the 31st of a month (e.g. Jan 31 → Feb → Mar) | After paying Jan 31, next due becomes Feb 28 (or Feb 29 in a leap year); paying again returns next due to Mar 31 without losing the 31st anchor | RB-7 |
+| 120 | Open `/bills` with a bill overdue by 3+ months and pay it once | Next due advances by 1 cycle, stays in the **Overdue** section with the Overdue badge, and the status line reads "Paid: ..., Still overdue: next due ..." | RB-12 |
+| 121 | Mark a one-time bill paid | Bill moves to the **Paused** section with the **Settled** badge (`bills.status_settled`), offers no **Resume**, **Mark paid**, or **Skip this cycle** buttons, and status reads "This bill is settled." | RB-2, RB-6 |
+| 122 | On an active recurring bill, click **Skip this cycle** and confirm; check `/ledger` | Confirm prompt names the bill and the next due date; confirming advances the bill's due date, shows "Skipped: ...", and adds no ledger entry (one-time/paused/settled bills show no Skip button) | RB-10 |
+| 123 | Open `/bills/{id}/pay` (or submit Pay/Skip) in two tabs or resubmit a stale form after the bill has been paid/skipped in another tab | Second submission is refused (HTTP 422) with "This bill changed since you opened it. Open it again.", and writes no duplicate entry or second date advance | RB-6, RB-9 |
+| 124 | Open `/bills/{id}/pay` directly in the browser on an active bill whose category has since been archived, then click Cancel on another active bill's pay form | Standalone pay form opens; archived category shows no selection and Save shows the archived-category error so another category can be picked; Cancel returns to `/bills` with nothing written | RB-6, RB-9 |
+| 125 | Switch to Tamil in Settings and test `/bills`, `/bills/{id}/pay`, Skip confirm, stale error, and status messages at ~390px in light and dark | All buttons (`Mark paid`, `Skip this cycle`), `aria-label`s, pay form headings/hints/labels, skip confirmation, and status/error lines render in Tamil without English fallback, clipping, or sideways scroll | FR-UI8, FR-UI9, FR-UI10 |

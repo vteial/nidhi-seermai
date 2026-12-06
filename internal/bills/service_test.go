@@ -620,3 +620,168 @@ func TestAccountIsolation(t *testing.T) {
 		t.Errorf("cancelled Get err = %v, want context.Canceled", err)
 	}
 }
+
+func TestApplyAdvanceAndPaidBillIDs(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, nil)
+
+	// Month-end anchoring through 31 Jan -> 28 Feb (2026) -> 31 Mar.
+	b31, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name:       "Rent 31st",
+		Amount:     "15000",
+		CategoryID: f.billsCatA,
+		Cycle:      bills.CycleMonthly,
+		DueDate:    "2026-01-31",
+	})
+	if err != nil {
+		t.Fatalf("Create b31: %v", err)
+	}
+
+	// Wrong/blank due fails with ErrStale without mutating the record.
+	for _, badDue := range []string{"", "2026-02-01", "not-a-date"} {
+		if _, err := f.svc.ApplyAdvance(ctx, f.accountA, b31.ID, badDue, true); !errors.Is(err, bills.ErrStale) {
+			t.Errorf("ApplyAdvance bad due %q err = %v, want ErrStale", badDue, err)
+		}
+	}
+
+	advFeb, err := f.svc.ApplyAdvance(ctx, f.accountA, b31.ID, "2026-01-31", false)
+	if err != nil {
+		t.Fatalf("ApplyAdvance Jan->Feb: %v", err)
+	}
+	if advFeb.DueDateString() != "2026-02-28" || !advFeb.Active || advFeb.AnchorDay != 31 {
+		t.Errorf("Feb advance = %+v, want due=2026-02-28 active=true anchor=31", advFeb)
+	}
+
+	// Using the stale Jan due date now fails.
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountA, b31.ID, "2026-01-31", false); !errors.Is(err, bills.ErrStale) {
+		t.Errorf("stale Jan ApplyAdvance err = %v, want ErrStale", err)
+	}
+
+	advMar, err := f.svc.ApplyAdvance(ctx, f.accountA, b31.ID, "2026-02-28", false)
+	if err != nil {
+		t.Fatalf("ApplyAdvance Feb->Mar: %v", err)
+	}
+	if advMar.DueDateString() != "2026-03-31" {
+		t.Errorf("Mar due = %q, want 2026-03-31", advMar.DueDateString())
+	}
+
+	// Quarterly & yearly across year end.
+	qBill, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Quarterly", Amount: "1200", CategoryID: f.billsCatA, Cycle: bills.CycleQuarterly, DueDate: "2026-11-30",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	advQ, err := f.svc.ApplyAdvance(ctx, f.accountA, qBill.ID, "2026-11-30", false)
+	if err != nil || advQ.DueDateString() != "2027-02-28" {
+		t.Errorf("quarterly cross-year advance = (%q, %v), want 2027-02-28", advQ.DueDateString(), err)
+	}
+
+	// One-time bill rejects allowOnce=false (Skip) with ErrInactive, allows allowOnce=true (Pay) and settles.
+	onceBill, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Exam Fee", Amount: "500", CategoryID: f.billsCatA, Cycle: bills.CycleOnce, DueDate: "2026-12-20",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountA, onceBill.ID, "2026-12-20", false); !errors.Is(err, bills.ErrInactive) {
+		t.Errorf("Skip once allowOnce=false err = %v, want ErrInactive", err)
+	}
+	settledOnce, err := f.svc.ApplyAdvance(ctx, f.accountA, onceBill.ID, "2026-12-20", true)
+	if err != nil {
+		t.Fatalf("Pay once allowOnce=true: %v", err)
+	}
+	if settledOnce.Active || settledOnce.DueDateString() != "2026-12-20" {
+		t.Errorf("settled once = %+v, want active=false due=2026-12-20", settledOnce)
+	}
+	// Already settled -> ErrInactive.
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountA, onceBill.ID, "2026-12-20", true); !errors.Is(err, bills.ErrInactive) {
+		t.Errorf("ApplyAdvance already settled err = %v, want ErrInactive", err)
+	}
+
+	// Paused -> ErrInactive; other account / unknown -> ErrNotFound.
+	pausedBill, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Paused", Amount: "100", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.SetActive(ctx, f.accountA, pausedBill.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountA, pausedBill.ID, "2026-12-10", true); !errors.Is(err, bills.ErrInactive) {
+		t.Errorf("ApplyAdvance paused err = %v, want ErrInactive", err)
+	}
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountB, b31.ID, "2026-03-31", true); !errors.Is(err, bills.ErrNotFound) {
+		t.Errorf("other account ApplyAdvance err = %v, want ErrNotFound", err)
+	}
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountA, "missing999", "2026-03-31", true); !errors.Is(err, bills.ErrNotFound) {
+		t.Errorf("unknown id ApplyAdvance err = %v, want ErrNotFound", err)
+	}
+
+	// PaidBillIDs returns only non-deleted linked entries for the requested account.
+	leCol, err := f.app.FindCollectionByNameOrId("ledger_entries")
+	if err != nil {
+		t.Fatal(err)
+	}
+	usrA, _ := f.app.FindFirstRecordByFilter("users", "account = {:acc}", dbx.Params{"acc": f.accountA})
+	usrCol, err := f.app.FindCollectionByNameOrId("users")
+	if err != nil {
+		t.Fatal(err)
+	}
+	usrB := core.NewRecord(usrCol)
+	usrB.SetEmail("user-b@example.invalid")
+	usrB.SetPassword("user-b-test-password")
+	usrB.SetVerified(true)
+	usrB.Set("account", f.accountB)
+	if err := f.app.Save(usrB); err != nil {
+		t.Fatalf("create userB: %v", err)
+	}
+	addEntry := func(acc, cat, billID, deletedAt string) {
+		rec := core.NewRecord(leCol)
+		rec.Set("account", acc)
+		rec.Set("direction", "out")
+		rec.Set("amount_minor", 10000)
+		rec.Set("currency", "INR")
+		rec.Set("category", cat)
+		rec.Set("occurred_on", "2026-12-10 00:00:00.000Z")
+		rec.Set("source", "manual")
+		rec.Set("bill", billID)
+		if deletedAt != "" {
+			rec.Set("deleted_at", deletedAt)
+		}
+		if acc == f.accountA {
+			rec.Set("created_by", usrA.Id)
+		} else {
+			rec.Set("created_by", usrB.Id)
+		}
+		if err := f.app.Save(rec); err != nil {
+			t.Fatalf("save ledger_entries: %v", err)
+		}
+	}
+	billB, err := f.svc.Create(ctx, f.accountB, bills.Input{
+		Name: "Bill B", Amount: "200", CategoryID: f.catB, Cycle: bills.CycleOnce, DueDate: "2026-12-10",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	addEntry(f.accountA, f.billsCatA, onceBill.ID, "")
+	addEntry(f.accountA, f.billsCatA, pausedBill.ID, "2026-12-10 10:00:00.000Z") // soft-deleted entry ignored
+	addEntry(f.accountA, f.billsCatA, "", "")                                    // unlinked entry ignored
+	addEntry(f.accountB, f.catB, billB.ID, "")                                   // other account ignored
+
+	paidA, err := f.svc.PaidBillIDs(ctx, f.accountA)
+	if err != nil {
+		t.Fatalf("PaidBillIDs accountA: %v", err)
+	}
+	if !paidA[onceBill.ID] || paidA[pausedBill.ID] || paidA[billB.ID] || len(paidA) != 1 {
+		t.Errorf("PaidBillIDs(A) = %+v, want only %s", paidA, onceBill.ID)
+	}
+	paidB, err := f.svc.PaidBillIDs(ctx, f.accountB)
+	if err != nil {
+		t.Fatalf("PaidBillIDs accountB: %v", err)
+	}
+	if !paidB[billB.ID] || paidB[onceBill.ID] || len(paidB) != 1 {
+		t.Errorf("PaidBillIDs(B) = %+v, want only %s", paidB, billB.ID)
+	}
+}
