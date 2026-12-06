@@ -69,8 +69,8 @@ Tags, Smart Lists, in-app restore, client-side receipt downscale and EXIF stripp
 
 ## Next steps
 
-1. Housekeeping: dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted). Optionally create the GitHub Release from the tag with `docs/releases/v1.0.0.md`.
-2. Start the recurring-bills requirements doc (`docs/process/backlog.md`, "Ideas from Nidhi Seermai"), then V1.1 (tags, saved filters, the archived-category Ledger filter). V2 Shop earns its own requirements doc.
+1. Housekeeping: dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted). The GitHub Release for `v1.0.0` is published.
+2. The V1.x series started on 2026-12-06 (owner decision). First: the recurring-bills requirements doc (`docs/process/backlog.md`, "Ideas from Nidhi Seermai"), then tags, saved filters and the archived-category Ledger filter. Monthly budget per category moved to V2+. V2 Shop earns its own requirements doc. Multi-machine or hosted data (for example PocketBase on Fly) is a later decision; V1 runs on one machine (the iMac trial).
 3. Next release: follow `docs/process/release.md` (release PR, `just release-check`, owner tags, `just release-verify`).
 
 ## Notes for whoever resumes

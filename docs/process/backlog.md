@@ -26,7 +26,7 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | OOR-007 Sign out alignment (done) | The Sign out item in the More menu lines up with the other items. | Nothing further | Done |
 | Ledger filter lists archived categories that hold entries | The Ledger category filter shows active categories only, so an entry in an archived category cannot be filtered by it (Summary still shows it). Found in the M7c review. | Decide: show archived categories in the filter, marked as archived | V1.1 |
 | Screen-reader check of the stacked category rows | At 390px the Categories rows use CSS grid on table rows, which can drop table semantics in some browsers. Not tested with VoiceOver. | A VoiceOver pass | V1.1 |
-| Recurring bills requirements doc | First candidate after V1 (see Ideas from Nidhi Seermai). | Scope decisions (cycles, mark-paid, overdue, where the due list lives) | After `v1.0.0` |
+| Recurring bills requirements doc | First candidate after V1 (see Ideas from Nidhi Seermai). | Scope decisions (cycles, mark-paid, overdue, where the due list lives) | V1.x, next up (`v1.0.0` is released) |
 
 ## Deferred ideas
 
@@ -43,11 +43,11 @@ Nidhi Seermai (`vteial/nidhi-seermai`, private, shelved June 2026) is an earlier
 
 | Item | What Nidhi Seermai had | Oorangadi shape | Likely lands in |
 |------|------------------------|-----------------|-----------------|
-| **Recurring bills (main intent)** | Billing cycle (monthly, quarterly, yearly), next payment date, mark paid (advances the date, one-time items settle), payment history, cancel-at date, priority | A `recurring_bills` collection per account (name, amount in paise, category, cycle, next due date, active). "Mark paid" writes a normal `ledger_entries` row (`direction=out`) and advances the due date. The ledger stays the only record of money. | V1.1 as a small module, or V2 with the shop; own requirements doc first |
-| Cash-flow figures | Normalized monthly burn (quarterly / 3, yearly / 12, truncated), next-30-days outflow, "due soon" tag at 2 days or fewer | Computed from `recurring_bills`, integer paise, shown on Summary and in a Due list. No floats. | With recurring bills |
+| **Recurring bills (main intent)** | Billing cycle (monthly, quarterly, yearly), next payment date, mark paid (advances the date, one-time items settle), payment history, cancel-at date, priority | A `recurring_bills` collection per account (name, amount in paise, category, cycle, next due date, active). "Mark paid" writes a normal `ledger_entries` row (`direction=out`) and advances the due date. The ledger stays the only record of money. | V1.x (owner decision 2026-12-06, the first item of the V1.x series); own requirements doc first |
+| Cash-flow figures | Normalized monthly burn (quarterly / 3, yearly / 12, truncated), next-30-days outflow, "due soon" tag at 2 days or fewer | Computed from `recurring_bills`, integer paise, shown on Summary and in a Due list. No floats. | V1.x, with recurring bills |
 | Tags | Free-form chips, tag filter, rename and delete | Already planned (see Deferred out of V1) | V1.1 |
 | Saved filters | Not present | Already planned | V1.1 |
-| Monthly budget per category | Per-project `budget_cents` and a utilization bar | One optional monthly limit per category, shown as a bar on Summary. Needs a spec decision (V1 non-goal today). | V1.1 or V2 |
+| Monthly budget per category | Per-project `budget_cents` and a utilization bar | One optional monthly limit per category, shown as a bar on Summary. Needs a spec decision (V1 non-goal today). Owner decision 2026-12-06: moved to V2+. | V2+ |
 | Summary charts | Category donut, project breakdown, 6 to 12 month trend (Chart.js) | Server-rendered SVG or CSS only, no chart library, no JS build step | V1.1 |
 | Projects (jobs) as a grouping | First-class projects with status and per-project totals | Likely a tag or an optional `project` field on the ledger; decide with V2 (shop jobs, events, suppliers) | V2 |
 | Calendar of due and logged dates | Month grid with payment density | Only worth it once recurring bills exist | After recurring bills |
@@ -68,7 +68,7 @@ If we ever need a replacement CSS layer, candidates to compare then (not now): a
 
 ## Future versions (from the roadmap, spec §10)
 - **V2 — Shop:** items/stock (≤100), sales (`direction=in`), cash drawer/reconciliation; retire htmx → SvelteKit *or* Flutter; deployable. Earns its own `V2-SHOP-REQUIREMENTS.md`.
-- **Recurring bills** (from Nidhi Seermai, see above) is the first candidate to start next, after V1 ships. It earns its own short requirements doc before any code.
+- **V1.x series (started 2026-12-06):** recurring bills (from Nidhi Seermai, see above) is first. It earns its own short requirements doc before any code. Then tags, saved filters and the other V1.1 items above. Monthly budget per category is V2+.
 - **V3 — Multi-user Shop:** staff accounts, roles/permissions, multi-org, deployed (Fly/Railway + Litestream).
 
 ## Open questions (none blocking V1)
