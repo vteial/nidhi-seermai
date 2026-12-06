@@ -23,6 +23,10 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 |------|------|----------------------|------|
 | OOR-002 Branding (done) | Shipped: awning logo (SVG), favicon, apple-touch and 192/512/maskable icons, `manifest.webmanifest` (standalone, jade, starts at `/add`), header and login logo, tagline "Every rupee, in its place.", add-page hint, and `NOTICE`. English only, no service worker. | Nothing further | Done |
 | OOR-006 Tamil app name (done) | The Tamil UI shows the app name ஊரங்காடி in the brand, footer and page titles (11 register rows, decision 21 in the register). English UI, logo, manifest, README and spec keep Oorangadi. | Nothing further | Done |
+| OOR-007 Sign out alignment (done) | The Sign out item in the More menu lines up with the other items. | Nothing further | Done |
+| Ledger filter lists archived categories that hold entries | The Ledger category filter shows active categories only, so an entry in an archived category cannot be filtered by it (Summary still shows it). Found in the M7c review. | Decide: show archived categories in the filter, marked as archived | V1.1 |
+| Screen-reader check of the stacked category rows | At 390px the Categories rows use CSS grid on table rows, which can drop table semantics in some browsers. Not tested with VoiceOver. | A VoiceOver pass | V1.1 |
+| Recurring bills requirements doc | First candidate after V1 (see Ideas from Nidhi Seermai). | Scope decisions (cycles, mark-paid, overdue, where the due list lives) | After `v1.0.0` |
 
 ## Deferred ideas
 

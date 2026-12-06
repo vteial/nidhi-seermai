@@ -514,6 +514,124 @@ try-clean ref="":
         echo "Removed ${removed} worktree(s)."
     fi
 
+# Pre-tag checks for a release. Prints the tag commands; never tags or pushes.
+# Usage: just release-check v1.0.0
+release-check version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    version="{{version}}"
+    if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "FAIL: the version must look like v1.0.0 (got: $version)" >&2
+        exit 1
+    fi
+
+    if [ "$(git branch --show-current)" != "main" ]; then
+        echo "FAIL: not on main" >&2
+        exit 1
+    fi
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "FAIL: the working tree is not clean" >&2
+        exit 1
+    fi
+    git fetch -q origin --tags
+    if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+        echo "FAIL: local main differs from origin/main (pull or push first)" >&2
+        exit 1
+    fi
+    echo "release-check: main is clean and equal to origin/main"
+
+    if git rev-parse -q --verify "refs/tags/${version}" >/dev/null || [ -n "$(git ls-remote --tags origin "refs/tags/${version}")" ]; then
+        echo "FAIL: the tag ${version} already exists" >&2
+        exit 1
+    fi
+    echo "release-check: tag ${version} is unused"
+
+    if ! grep -q "const AppVersion = \"${version}\"" internal/ui/render.go; then
+        echo "FAIL: AppVersion in internal/ui/render.go is not ${version}" >&2
+        exit 1
+    fi
+    echo "release-check: AppVersion matches"
+
+    account="$(gh api user -q .login 2>/dev/null || true)"
+    if [ "$account" != "vteial" ]; then
+        echo "WARN: gh is signed in as '${account}', not vteial"
+    fi
+    open_prs="$(gh pr list --state open --json number,title -q '.[] | "#\(.number) \(.title)"' 2>/dev/null || true)"
+    if [ -n "$open_prs" ]; then
+        echo "WARN: open PRs (hold them until the tag is made):"
+        echo "$open_prs"
+    fi
+
+    just validate
+    just smoke
+
+    size="$(wc -c < bin/oorangadi | tr -d ' ')"
+    if [ "$size" -ge 40000000 ]; then
+        echo "FAIL: the binary is ${size} bytes (limit 40000000)" >&2
+        exit 1
+    fi
+    echo "release-check: binary is ${size} bytes (under 40 MB)"
+
+    sha="$(git rev-parse HEAD)"
+    echo
+    echo "release-check: ok. Nothing was tagged. To release, run these two commands yourself:"
+    echo "  git tag -a ${version} ${sha} -m \"Oorangadi ${version}\""
+    echo "  git push origin ${version}"
+    echo "Then run: just release-verify ${version}"
+
+# Verify a release after the owner has tagged and pushed it. Read-only.
+# Usage: just release-verify v1.0.0
+release-verify version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    version="{{version}}"
+    if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "FAIL: the version must look like v1.0.0 (got: $version)" >&2
+        exit 1
+    fi
+
+    git fetch -q origin --tags
+    if [ -z "$(git ls-remote --tags origin "refs/tags/${version}")" ]; then
+        echo "FAIL: the tag ${version} is not on origin" >&2
+        exit 1
+    fi
+    sha="$(git rev-parse "refs/tags/${version}^{commit}")"
+    echo "release-verify: tag ${version} is on origin at ${sha}"
+
+    if [ "$(git cat-file -t "refs/tags/${version}")" != "tag" ]; then
+        echo "WARN: ${version} is a lightweight tag (an annotated tag is preferred)"
+    fi
+    if ! git merge-base --is-ancestor "$sha" origin/main; then
+        echo "FAIL: the tagged commit is not in the history of origin/main" >&2
+        exit 1
+    fi
+    echo "release-verify: the tagged commit is on main"
+
+    if ! git show "${sha}:internal/ui/render.go" | grep -q "const AppVersion = \"${version}\""; then
+        echo "FAIL: AppVersion at the tag is not ${version}" >&2
+        exit 1
+    fi
+    echo "release-verify: AppVersion at the tag matches"
+
+    repo="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
+    gates="$(gh api "repos/${repo}/commits/${sha}/check-runs" -q '.check_runs[] | select(.name=="gates") | .conclusion' | head -n 1)"
+    if [ "$gates" != "success" ]; then
+        echo "FAIL: the gates check for ${sha} is '${gates}', not success" >&2
+        exit 1
+    fi
+    echo "release-verify: CI gates passed for the tagged commit"
+
+    wt="$(mktemp -d "${TMPDIR:-/tmp}/oorangadi-verify.XXXXXX")"
+    cleanup() { git worktree remove --force "$wt" >/dev/null 2>&1 || true; }
+    trap cleanup EXIT
+    git worktree add -q --detach "$wt" "$sha"
+    (cd "$wt" && go build -o bin/oorangadi ./cmd/server)
+    size="$(wc -c < "$wt/bin/oorangadi" | tr -d ' ')"
+    echo "release-verify: a clean build from the tag works (${size} bytes)"
+    echo "release-verify: ok"
+
 # Optional: scan Go dependencies for known vulnerabilities (requires network).
 vuln:
     go run golang.org/x/vuln/cmd/govulncheck@latest ./...
