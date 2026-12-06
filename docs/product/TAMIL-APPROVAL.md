@@ -586,7 +586,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.filter_category_archived` | {name} (archived) | {name} (காப்பகத்தில்) | One option in the Ledger category filter; `{name}` is the stored category name. | owner-approved, build pending |
+| `ledger.filter_category_archived` | {name} (archived) | {name} (காப்பகத்தில்) | One option in the Ledger category filter; `{name}` is the stored category name. | approved 2026-12-06 |
 
 ## Coverage
 

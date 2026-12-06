@@ -23,7 +23,7 @@
       <select id="filter-category" name="category">
         <option value="">{{ T "ledger.filter_category_all" }}</option>
         {{ range .Ledger.Categories }}
-        <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedCategory }} selected{{ end }}>{{ .Name }}</option>
+        <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedCategory }} selected{{ end }}>{{ if .Archived }}{{ T "ledger.filter_category_archived" "name" .Name }}{{ else }}{{ .Name }}{{ end }}</option>
         {{ end }}
       </select>
     </div>

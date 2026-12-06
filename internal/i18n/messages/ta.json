@@ -28,6 +28,7 @@
   "ledger.filter_month": "மாதம்",
   "ledger.filter_category": "வகை",
   "ledger.filter_category_all": "அனைத்தும்",
+  "ledger.filter_category_archived": "{name} (காப்பகத்தில்)",
   "ledger.filter_search": "தேடு",
   "ledger.filter_search_placeholder": "குறிப்புகளில் தேடு...",
   "ledger.filter_apply": "வடிகட்டு",

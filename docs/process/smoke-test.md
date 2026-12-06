@@ -204,6 +204,11 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 105 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil. Look at the right edge of Settings, Categories, Import / Export, Trash and Sign out | All five items end at the same right edge, with the icon to the left of each label. Sign out is not indented or left-aligned. Hovering Sign out highlights the full row width, like the links. | OOR-007, OOR-005 |
 | 106 | Open any page and read the footer, in English and in Tamil | English reads "Oorangadi v1.0.0" and Tamil reads "ஊரங்காடி v1.0.0". | Release, OOR-006 |
 
+### Ledger filter and archived categories (OOR-008)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 107 | Archive a category that holds entries (More -> Categories). Open `/ledger` for the month with those entries, open the Category filter, choose the archived one. Check English, Tamil and bilingual mode, at 1280px and 390px, in Light and Dark | The archived category is listed after the active ones, as "Name (archived)" (Tamil: "Name (காப்பகத்தில்)"). Choosing it shows only its entries, "Total this filter" matches those rows, it stays selected after filtering, and Export CSV follows it. Add and Edit still list active categories only. No clipping or sideways scroll. | OOR-008, FR-10, FR-14 |
+
 ### Later milestones (rows are added by their PRs)
 
 - M7 rows arrive with M7.
