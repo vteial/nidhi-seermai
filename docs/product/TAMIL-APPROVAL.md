@@ -411,6 +411,50 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `app.tagline` | Every rupee, in its place. | ஒவ்வொரு ரூபாயும், அதற்குரிய இடத்தில். | OPTIONAL. Shown on the sign-in page. English only is also fine for V1; if you skip this row the English text is shown. The installed-app manifest stays English either way. | approved 2026-12-05 |
 | `add.flow_hint` | Type it. Check it. Save it. | உள்ளிடு. சரிபார். சேமி. | OPTIONAL. A three-word reminder under the Add heading (type, check, save). Bare imperatives like the buttons. | approved 2026-12-05 |
 
+### T9 — Category management (M7c, FR-7): new strings for the Categories page
+
+27 rows. Tamil proposed for every row below. **These keys are not in `en.json` yet.** The English column is the proposed English; the M7c Executor adds it to `en.json` exactly as written here, and adds a key to `ta.json` only after its row is approved. Rows that reuse an existing word (Save, Cancel) are not repeated: the page uses `form.save` and `form.cancel`.
+
+Terms used by this batch (decide with the batch; they join the glossary as G67 and later once approved, which keeps the guard test `TestGlossaryAllApproved` green):
+
+| ID | English | Proposed Tamil | Alternative | Status |
+|----|---------|----------------|-------------|--------|
+| P1 | Archive (verb) | **காப்பகப்படுத்து** | — | proposed (same stem as the approved G31) |
+| P2 | Rename | **மறுபெயரிடு** | பெயரை மாற்று | proposed |
+| P3 | Name | **பெயர்** | — | proposed |
+| P4 | Active (not archived) | **செயலில்** | பயன்பாட்டில் | proposed |
+| P5 | Default (the "Other" category) | **இயல்புநிலை** | — | proposed |
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `nav.categories` | Categories | வகைகள் | More-menu item. Plural of G18. | proposed |
+| `categories.title` | Categories — Oorangadi | வகைகள் — Oorangadi | Page title, same pattern as the other titles. | proposed |
+| `categories.heading` | Categories | வகைகள் |  | proposed |
+| `categories.hint` | Categories group your expenses. Archive a category you no longer use; its past expenses keep it. | வகைகள் உங்கள் செலவுகளைத் தொகுக்கின்றன. இனி பயன்படுத்தாத வகையைக் காப்பகப்படுத்தவும்; அதன் பழைய செலவுகளில் அது அப்படியே இருக்கும். |  | proposed |
+| `categories.add_heading` | New category | புதிய வகை |  | proposed |
+| `categories.name_label` | Category name | வகையின் பெயர் | Label of the add field. | proposed |
+| `categories.add_button` | Add | சேர் | Button, decision 8. | proposed |
+| `categories.list_heading` | Your categories | உங்கள் வகைகள் |  | proposed |
+| `categories.col_name` | Name | பெயர் | Table column. | proposed |
+| `categories.col_status` | Status | நிலை | Table column, G57. | proposed |
+| `categories.status_active` | Active | செயலில் |  | proposed |
+| `categories.status_archived` | Archived | காப்பகப்படுத்தப்பட்ட | G31 as decided. A shorter alternative for a status cell is காப்பகத்தில். | proposed |
+| `categories.rename` | Rename | மறுபெயரிடு | Button. | proposed |
+| `categories.archive` | Archive | காப்பகப்படுத்து | Button. | proposed |
+| `categories.unarchive` | Restore | மீட்டெடு | Button on an archived row. Same word as the Trash Restore (G09), on a different page. | proposed |
+| `categories.protected_note` | {name} is the default category. It cannot be renamed or archived. | {name} என்பது இயல்புநிலை வகை. இதை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown on the "Other" row. `{name}` is the stored category name, which stays as the data says. | proposed |
+| `categories.rename_label` | New name for {name} | {name} வகையின் புதிய பெயர் | Label of the inline rename field. | proposed |
+| `categories.archive_confirm` | Archive {name}? You can restore it later. Past expenses keep this category. | {name} வகையைக் காப்பகப்படுத்தவா? பின்னர் மீட்டெடுக்கலாம். பழைய செலவுகள் இதே வகையில் இருக்கும். | Question form, like `expense.delete_confirm`. | proposed |
+| `categories.added_status` | Added category: {name}. | வகை சேர்க்கப்பட்டது: {name}. |  | proposed |
+| `categories.renamed_status` | Renamed {old} to {new}. | {old} என்பது {new} என மறுபெயரிடப்பட்டது. |  | proposed |
+| `categories.archived_status` | Archived: {name}. | காப்பகப்படுத்தப்பட்டது: {name}. |  | proposed |
+| `categories.unarchived_status` | Restored: {name}. | மீட்டெடுக்கப்பட்டது: {name}. |  | proposed |
+| `error.category_name.required` | Enter a category name. | வகையின் பெயரை உள்ளிடவும். |  | proposed |
+| `error.category_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | The limit (proposed 40) is set in the M7c brief. | proposed |
+| `error.category_name.duplicate` | A category with this name already exists. It may be archived. | இந்தப் பெயரில் ஏற்கெனவே ஒரு வகை உள்ளது. அது காப்பகத்தில் இருக்கலாம். | The check ignores capitals and includes archived categories. | proposed |
+| `error.category.protected` | {name} cannot be renamed or archived. | {name} வகையை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown if the request is forced; the buttons are not offered for this row. | proposed |
+| `error.category.not_found` | That category was not found. | அந்த வகை கிடைக்கவில்லை. |  | proposed |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -423,4 +467,5 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | T6 | 45 | 45 | 45 |
 | T7 | 23 | 23 | 23 |
 | T8 | 2 | 2 | 2 |
-| **Total** | **232** | **232** | **232** |
+| T9 | 27 | 27 | 0 |
+| **Total** | **259** | **259** | **232** |
