@@ -22,6 +22,7 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | Item | What | Needs from the owner | When |
 |------|------|----------------------|------|
 | OOR-002 Branding (done) | Shipped: awning logo (SVG), favicon, apple-touch and 192/512/maskable icons, `manifest.webmanifest` (standalone, jade, starts at `/add`), header and login logo, tagline "Every rupee, in its place.", add-page hint, and `NOTICE`. English only, no service worker. | Nothing further | Done |
+| OOR-006 Tamil app name (done) | The Tamil UI shows the app name ஊரங்காடி in the brand, footer and page titles (11 register rows, decision 21 in the register). English UI, logo, manifest, README and spec keep Oorangadi. | Nothing further | Done |
 
 ## Deferred ideas
 
