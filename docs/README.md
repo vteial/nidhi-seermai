@@ -14,6 +14,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 |-----|---------|
 | [product/V1-REQUIREMENTS.md](product/V1-REQUIREMENTS.md) | **The authoritative V1 spec.** Full functional + non-functional requirements, data model, roadmap seams. Decisions locked in §11. **Start here.** |
 | [product/UI-DESIGN.md](product/UI-DESIGN.md) | V1 UI design: Pico CSS, theme, layout, wireframes, i18n (English first, Tamil last). |
+| [product/V1X-RECURRING-BILLS.md](product/V1X-RECURRING-BILLS.md) | V1.x draft: recurring bills, Dashboard home, nav change, milestones B0 to B6. Awaiting owner approval. |
 | [product/TAMIL-APPROVAL.md](product/TAMIL-APPROVAL.md) | The Tamil UI approval register (M7a): glossary and every UI string with its proposed Tamil. The owner approves each row; nothing is used until approved. |
 
 ## 🏗️ architecture/ — the technical *how*
