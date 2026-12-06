@@ -74,6 +74,7 @@ func routeGuardMiddleware(bundle *i18n.Bundle) func(*core.RequestEvent) error {
 			return e.Redirect(http.StatusSeeOther, target)
 		}
 
+		e.Response.Header().Set("Cache-Control", "no-store")
 		e.Request = e.Request.WithContext(WithSession(e.Request.Context(), sess))
 		return e.Next()
 	}

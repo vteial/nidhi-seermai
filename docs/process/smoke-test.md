@@ -181,3 +181,12 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Later milestones (rows are added by their PRs)
 
 - M7 rows arrive with M7.
+
+### Hardening (M7b)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 88 | On `/login`, submit the wrong password 5 times, then submit a 6th time (wrong or right password) | Attempts 1–5 show "Invalid email or password."; attempt 6 is blocked (HTTP 429, generic error message "Something went wrong. Please try again." or Tamil equivalent, no sign-in). | Hardening (M7b) |
+| 89 | Wait 15 minutes (or restart the server to clear the in-memory limiter), then sign in with the right password | Sign-in succeeds, lands on `/add`, and clears the failed-attempt counter. | Hardening (M7b), FR-21 |
+| 90 | Sign in, copy the `oorangadi_session` cookie (from DevTools), click More → Sign out, press browser Back, and replay the copied cookie on `/ledger` | Back does not show cached signed-in pages (`Cache-Control: no-store`); replaying the old cookie redirects to `/login` because sign-out rotates the user's token key. | Hardening (M7b), FR-21 |
+| 91 | Open `/healthz` while signed out | Returns HTTP 200 with `{"status":"ok"}`. | NFR-8 |

@@ -438,4 +438,214 @@ func TestLoginLogoutAndSecurityHeaders(t *testing.T) {
 			},
 		}).Test(t)
 	})
+
+	t.Run("session cookie sets Secure over HTTPS on login and logout", func(t *testing.T) {
+		app, _, tok := newSeededApp(t)
+		defer app.Cleanup()
+		cfg := testConfig()
+		form := url.Values{
+			"email":    {cfg.UserEmail},
+			"password": {cfg.UserPassword},
+		}
+		(&tests.ApiScenario{
+			Name:   "POST /login sets Secure cookie over HTTPS",
+			Method: http.MethodPost,
+			URL:    "/login",
+			Headers: map[string]string{
+				"Content-Type":      "application/x-www-form-urlencoded",
+				"X-Forwarded-Proto": "https",
+			},
+			Body:                  strings.NewReader(form.Encode()),
+			ExpectedStatus:        http.StatusSeeOther,
+			DisableTestAppCleanup: true,
+			TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+				var sc *http.Cookie
+				for _, c := range res.Cookies() {
+					if c.Name == ui.SessionCookieName {
+						sc = c
+					}
+				}
+				if sc == nil || !sc.Secure || !sc.HttpOnly || sc.SameSite != http.SameSiteLaxMode {
+					t.Errorf("session cookie over HTTPS = %+v, want Secure+HttpOnly+SameSite=Lax", sc)
+				}
+			},
+		}).Test(t)
+
+		(&tests.ApiScenario{
+			Name:   "POST /logout clears cookie with Secure over HTTPS",
+			Method: http.MethodPost,
+			URL:    "/logout",
+			Headers: map[string]string{
+				"Cookie":            ui.SessionCookieName + "=" + tok,
+				"X-Forwarded-Proto": "https",
+			},
+			ExpectedStatus:        http.StatusSeeOther,
+			DisableTestAppCleanup: true,
+			TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+				var sc *http.Cookie
+				for _, c := range res.Cookies() {
+					if c.Name == ui.SessionCookieName {
+						sc = c
+					}
+				}
+				if sc == nil || sc.MaxAge >= 0 || !sc.Secure || !sc.HttpOnly || sc.SameSite != http.SameSiteLaxMode {
+					t.Errorf("cleared cookie over HTTPS = %+v, want MaxAge<0+Secure+HttpOnly+SameSite=Lax", sc)
+				}
+			},
+		}).Test(t)
+	})
+}
+
+func TestLogoutRevokesSessionToken(t *testing.T) {
+	app, user, tok1 := newSeededApp(t)
+	defer app.Cleanup()
+	cfg := testConfig()
+
+	tok2, err := user.NewAuthToken()
+	if err != nil {
+		t.Fatalf("second NewAuthToken failed: %v", err)
+	}
+
+	(&tests.ApiScenario{
+		Name:   "GET /add works before logout and sends no-store",
+		Method: http.MethodGet,
+		URL:    "/add",
+		Headers: map[string]string{
+			"Cookie": ui.SessionCookieName + "=" + tok1,
+		},
+		ExpectedStatus:        http.StatusOK,
+		ExpectedContent:       []string{"Add an expense"},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+		AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+			if cc := res.Header.Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("Cache-Control = %q, want no-store", cc)
+			}
+		},
+	}).Test(t)
+
+	(&tests.ApiScenario{
+		Name:   "POST /logout rotates token key and clears cookie",
+		Method: http.MethodPost,
+		URL:    "/logout",
+		Headers: map[string]string{
+			"Cookie": ui.SessionCookieName + "=" + tok1,
+		},
+		ExpectedStatus:        http.StatusSeeOther,
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+		AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+			if loc := res.Header.Get("Location"); loc != "/login" {
+				t.Errorf("Location = %q, want /login", loc)
+			}
+			var cleared bool
+			for _, c := range res.Cookies() {
+				if c.Name == ui.SessionCookieName && c.MaxAge < 0 {
+					cleared = true
+				}
+			}
+			if !cleared {
+				t.Errorf("expected cleared %s cookie", ui.SessionCookieName)
+			}
+		},
+	}).Test(t)
+
+	(&tests.ApiScenario{
+		Name:   "replaying logged-out cookie on /ledger redirects to /login",
+		Method: http.MethodGet,
+		URL:    "/ledger",
+		Headers: map[string]string{
+			"Cookie": ui.SessionCookieName + "=" + tok1,
+		},
+		ExpectedStatus:        http.StatusSeeOther,
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+		AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+			if loc := res.Header.Get("Location"); loc != "/login?next=%2Fledger" {
+				t.Errorf("Location = %q, want /login?next=%%2Fledger", loc)
+			}
+		},
+	}).Test(t)
+
+	(&tests.ApiScenario{
+		Name:   "replaying logged-out cookie via htmx returns 401 HX-Redirect",
+		Method: http.MethodGet,
+		URL:    "/add",
+		Headers: map[string]string{
+			"Cookie":     ui.SessionCookieName + "=" + tok1,
+			"HX-Request": "true",
+		},
+		ExpectedStatus:        http.StatusUnauthorized,
+		ExpectedContent:       []string{"Sign in required."},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+		AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+			if redir := res.Header.Get("HX-Redirect"); redir != "/login" {
+				t.Errorf("HX-Redirect = %q, want /login", redir)
+			}
+		},
+	}).Test(t)
+
+	(&tests.ApiScenario{
+		Name:   "second device token is also revoked after logout",
+		Method: http.MethodGet,
+		URL:    "/add",
+		Headers: map[string]string{
+			"Cookie": ui.SessionCookieName + "=" + tok2,
+		},
+		ExpectedStatus:        http.StatusSeeOther,
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+		AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+			if loc := res.Header.Get("Location"); loc != "/login?next=%2Fadd" {
+				t.Errorf("Location = %q, want /login?next=%%2Fadd", loc)
+			}
+		},
+	}).Test(t)
+
+	var newTok string
+	form := url.Values{
+		"email":    {cfg.UserEmail},
+		"password": {cfg.UserPassword},
+	}
+	(&tests.ApiScenario{
+		Name:   "signing in again issues a working session token",
+		Method: http.MethodPost,
+		URL:    "/login",
+		Headers: map[string]string{
+			"Content-Type": "application/x-www-form-urlencoded",
+		},
+		Body:                  strings.NewReader(form.Encode()),
+		ExpectedStatus:        http.StatusSeeOther,
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+		AfterTestFunc: func(t testing.TB, _ *tests.TestApp, res *http.Response) {
+			for _, c := range res.Cookies() {
+				if c.Name == ui.SessionCookieName && c.Value != "" {
+					newTok = c.Value
+				}
+			}
+			if newTok == "" {
+				t.Fatal("expected new session cookie after re-login")
+			}
+			if newTok == tok1 {
+				t.Error("expected new session token to differ from revoked token")
+			}
+		},
+	}).Test(t)
+
+	(&tests.ApiScenario{
+		Name:   "new session token accesses protected page",
+		Method: http.MethodGet,
+		URL:    "/add",
+		Headers: map[string]string{
+			"Cookie": ui.SessionCookieName + "=" + newTok,
+		},
+		ExpectedStatus:        http.StatusOK,
+		ExpectedContent:       []string{"Add an expense"},
+		DisableTestAppCleanup: true,
+		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
+	}).Test(t)
 }

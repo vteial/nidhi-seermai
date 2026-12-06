@@ -4,10 +4,17 @@ Two ways to keep a copy of your data. Use the first one for disaster recovery an
 
 ## 1. Copy `pb_data` (the real backup)
 
-`pb_data/` holds the SQLite database, your receipt files and the PocketBase state. Copying it is the only full backup in V1 (NFR-3).
+`pb_data/` holds the SQLite database, your receipt files and the PocketBase state. Copying it is the only full backup in V1 (NFR-3). Run these commands from the directory holding `pb_data` (or substitute your `PB_DATA_DIR` path):
 
-1. Stop the app (Ctrl+C, or stop the `launchd` job).
-2. Copy the folder: `cp -r pb_data ~/backups/oorangadi-pb_data-$(date +%F)`.
+1. Stop the app (Ctrl+C, or `launchctl bootout` if using [`launchd.md`](launchd.md)).
+2. Create the backup folder if needed and copy `pb_data`:
+
+   ```sh
+   mkdir -p ~/backups
+   cp -r pb_data ~/backups/oorangadi-pb_data-$(date +%F)
+   ```
+
+   If a folder for today already exists, give the copy a distinct name (for example `$(date +%F-%H%M%S)`); otherwise `cp -r` copies `pb_data` *inside* the existing backup folder instead of creating a new one.
 3. Start the app again.
 
 Stopping first matters: SQLite runs in WAL mode, and a copy taken while the app writes can miss the latest changes.
@@ -28,10 +35,11 @@ The zip has no users, passwords, tokens or e-mail addresses. It is **not encrypt
 
 ### Verify a zip
 
-```
+```sh
 unzip oorangadi-backup-2026-12-05.zip -d check
 cat check/manifest.json
 shasum -a 256 check/ledger_entries.csv check/categories.csv check/README.txt
+# Run only if the backup contains receipts (check/receipts/ is omitted when none exist):
 shasum -a 256 check/receipts/*/*
 ```
 
@@ -39,10 +47,21 @@ Compare each hash and size with the `files` list in `manifest.json`. `counts.ent
 
 ## Restore a `pb_data` copy by hand
 
-1. Stop the app.
-2. Move the current folder aside: `mv pb_data pb_data.old`.
-3. Copy the backup in: `cp -r ~/backups/oorangadi-pb_data-2026-12-05 pb_data`.
-4. Start the app, sign in and open the Ledger. Check the latest entries and a receipt. (`just validate` checks the code, not your data.)
+1. Stop the app (Ctrl+C, or `launchctl bootout` if using [`launchd.md`](launchd.md)).
+2. If `pb_data` currently exists, move it aside so the target path does not exist yet:
+
+   ```sh
+   mv pb_data pb_data.old
+   ```
+
+   (`pb_data` must not already exist before step 3, or `cp -r` will nest the backup inside `pb_data/oorangadi-pb_data-...`.)
+3. Copy the backup in:
+
+   ```sh
+   cp -r ~/backups/oorangadi-pb_data-2026-12-05 pb_data
+   ```
+
+4. Start the app, sign in and open the Ledger. Check the latest entries, Trash, and a receipt. (`just validate` checks the code, not your data.)
 5. Delete `pb_data.old` only when you are sure the restored data is right.
 
 ## What the zip can and cannot restore in V1
@@ -51,4 +70,3 @@ Compare each hash and size with the `files` list in `manifest.json`. `counts.ent
 - It is the full record of expenses, categories and receipts for reading, spreadsheets and archiving. The CSV files can be rebuilt into a database by a script, using `id` and `category_id` to keep links.
 - The M6a import (Import / Export) accepts the first five columns (`date,amount,category,payment_method,note`) of `ledger_entries.csv`, but it creates new entries, brings Trash rows back as normal entries (remove them from the file first if you do not want that), and ignores receipts and ids. It is not a restore.
 
-M7 reviews this runbook before the release.
