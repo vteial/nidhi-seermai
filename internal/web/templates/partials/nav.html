@@ -12,6 +12,7 @@
         <details class="dropdown">
           <summary role="button" class="secondary outline">{{ template "icon-more" }}{{ T "nav.more" }}</summary>
           <ul dir="rtl">
+            <li><a href="/bills"{{ if eq .ActiveNav "bills" }} aria-current="page"{{ end }}>{{ template "icon-bills" }}{{ T "nav.bills" }}</a></li>
             <li><a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }}>{{ template "icon-settings" }}{{ T "nav.settings" }}</a></li>
             <li><a href="/categories"{{ if eq .ActiveNav "categories" }} aria-current="page"{{ end }}>{{ template "icon-categories" }}{{ T "nav.categories" }}</a></li>
             <li><a href="/data"{{ if eq .ActiveNav "data" }} aria-current="page"{{ end }}>{{ template "icon-data" }}{{ T "nav.data" }}</a></li>

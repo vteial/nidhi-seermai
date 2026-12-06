@@ -1,0 +1,10 @@
+{{ define "content" -}}
+<section>
+  <h1>{{ T "bills.heading" }}</h1>
+  <p class="muted">{{ T "bills.hint" }}</p>
+  {{ template "bills_status" .Bills }}
+  <h2>{{ T "bills.add_heading" }}</h2>
+  {{ template "bill_add_form" .Bills }}
+  {{ template "bills_body" .Bills }}
+</section>
+{{- end }}

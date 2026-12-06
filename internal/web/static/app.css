@@ -738,3 +738,128 @@ html:lang(ta) {
     grid-column: 1 / -1;
   }
 }
+
+/* Recurring bills page (B2). No fixed widths: Tamil labels wrap cleanly. */
+#bills-status {
+  margin-bottom: 1rem;
+}
+#bills-status p {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--pico-primary);
+  background: var(--pico-card-background-color);
+  border-radius: var(--pico-border-radius);
+}
+.bill-form {
+  margin-bottom: 1.5rem;
+}
+.bills-cashflow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.bills-cashflow-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--pico-card-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+}
+.bills-cashflow-card .amount {
+  text-align: start;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.bills-section {
+  margin-bottom: 1.5rem;
+}
+.bills-section-heading {
+  font-size: 1.05rem;
+  margin-bottom: 0.65rem;
+}
+.bill-row {
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}
+.bill-row-top,
+.bill-row-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.bill-row-top {
+  margin-bottom: 0.35rem;
+}
+.bill-row-bottom {
+  flex-wrap: wrap;
+}
+.bill-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  min-width: 0;
+}
+.bill-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bill-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 999px;
+  border: 1px solid var(--pico-muted-border-color);
+  white-space: nowrap;
+}
+.bill-badge-overdue {
+  border-color: var(--pico-del-color);
+  color: var(--pico-del-color);
+}
+.bill-badge-due-soon {
+  border-color: #b45309;
+  color: #92400e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bill-badge-due-soon {
+    border-color: #fbbf24;
+    color: #fcd34d;
+  }
+}
+:root[data-theme="dark"] .bill-badge-due-soon {
+  border-color: #fbbf24;
+  color: #fcd34d;
+}
+.bill-badge-upcoming {
+  border-color: var(--pico-primary);
+  color: var(--pico-primary);
+}
+.bill-badge-paused {
+  border-color: var(--pico-muted-color);
+  color: var(--pico-muted-color);
+}
+.bill-meta {
+  font-size: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.bill-actions form {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .bills-cashflow {
+    grid-template-columns: 1fr;
+  }
+}

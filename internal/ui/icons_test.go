@@ -72,6 +72,7 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 					}
 					// More items: icon then label, each icon distinct.
 					for _, c := range []struct{ open, closing, key, icon string }{
+						{`<a href="/bills"`, `</a>`, "nav.bills", "icon-bills"},
 						{`<a href="/settings"`, `</a>`, "nav.settings", "icon-settings"},
 						{`<a href="/categories"`, `</a>`, "nav.categories", "icon-categories"},
 						{`<a href="/data"`, `</a>`, "nav.data", "icon-data"},
@@ -83,8 +84,8 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						}
 					}
 					navHTML := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
-					if n := len(svgRE.FindAllString(navHTML, -1)); n != 9 {
-						t.Errorf("nav should hold 9 icons (4 top row, 5 More items), got %d", n)
+					if n := len(svgRE.FindAllString(navHTML, -1)); n != 10 {
+						t.Errorf("nav should hold 10 icons (4 top row, 6 More items), got %d", n)
 					}
 					assertIconsDecorative(t, body)
 				},
