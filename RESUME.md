@@ -5,11 +5,11 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the oorangadi project".
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-06 (v1.1.0 prepared).
 
 ## Where we are
 
-**V1 is built and released as `v1.0.0`.** Every milestone (M0 to M7, including M7a Tamil UI, M7b hardening and M7c category management) and the side items OOR-001 to OOR-007 are merged to `main`, each through a PR that the owner (Agni Eialarasu) merged after a review and, for UI work, a local smoke pass. The release process is in `docs/process/release.md` and the notes are in `docs/releases/v1.0.0.md`.
+**V1 is released as `v1.0.0` and the V1.x series (recurring bills and the Dashboard) is built and prepared as `v1.1.0`; the tag is the owner's step.** Every milestone (M0 to M7, including M7a Tamil UI, M7b hardening and M7c category management) and the side items OOR-001 to OOR-007 are merged to `main`, each through a PR that the owner (Agni Eialarasu) merged after a review and, for UI work, a local smoke pass. The release process is in `docs/process/release.md` and the notes are in `docs/releases/v1.0.0.md`.
 
 | Milestone | What | State |
 |---|---|---|
@@ -18,9 +18,12 @@ Last updated: 2026-12-06.
 | M7b | Hardening: login rate limit, sign-out revokes the session, CSRF and cookie review, `launchd` doc, backup runbook check, NFR-1..10 checklist (in PR #35) | done |
 | M7c | Category management page (add, rename, archive, restore; "Other" protected) and the sign-in lockout message | done |
 | OOR-001 to OOR-007 | Dev tooling; branding; icons (nav, actions, More menu); Tamil app name ஊரங்காடி; Sign out alignment | done |
-| **Release** | `v1.0.0` tagged by the owner on 2026-12-06 at `7b4e671`; `just release-check` and `just release-verify` both passed | **done** |
+| **Release v1.0.0** | tagged by the owner on 2026-12-06 at `7b4e671`; `just release-check` and `just release-verify` both passed | **done** |
+| B0 to B5 (V1.x) | Requirements (decision 32), `recurring_bills` collection and date logic, Bills page, Mark paid and Skip (one transaction, stale check), Dashboard and new nav, backup zip format 2 (decision 33), Tamil batches T11 to T16 | done |
+| OOR-008 to OOR-010 | Ledger filter lists archived categories; `just try-seed` covers bills and flags; seed script refusal messages | done |
+| **Release v1.1.0 (B6)** | release PR `release/v1.1.0-prep`; then the owner merges, runs `just release-check v1.1.0`, tags and runs `just release-verify v1.1.0` | **owner step** |
 
-The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 31). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (260 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
+The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 33; the V1.x requirements are `docs/product/V1X-RECURRING-BILLS.md`). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (332 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
 
 ## Strategy
 
@@ -69,9 +72,9 @@ Tags, Smart Lists, in-app restore, client-side receipt downscale and EXIF stripp
 
 ## Next steps
 
-1. Housekeeping: dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted). The GitHub Release for `v1.0.0` is published.
-2. The V1.x series started on 2026-12-06 (owner decision). First: the recurring-bills requirements doc (`docs/process/backlog.md`, "Ideas from Nidhi Seermai"), then tags, saved filters and the archived-category Ledger filter. Monthly budget per category moved to V2+. V2 Shop earns its own requirements doc. Multi-machine or hosted data (for example PocketBase on Fly) is a later decision; V1 runs on one machine (the iMac trial).
-3. Next release: follow `docs/process/release.md` (release PR, `just release-check`, owner tags, `just release-verify`).
+1. **Release `v1.1.0`:** the owner merges the release PR, then (nothing else merges to `main` until the tag) runs `just release-check v1.1.0`, makes the two tag commands it prints, and runs `just release-verify v1.1.0`. Optionally create the GitHub Release from the tag with `docs/releases/v1.1.0.md`.
+2. Owner checks: VoiceOver on the Categories rows (smoke row 108; any gap becomes an OOR item); dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted); decide whether the installed app's `start_url` should be the Dashboard (it is still `/add`).
+3. Next V1.x items, none briefed yet: row button labels that name the row on the Ledger, Trash and Categories pages (needs a Tamil batch, like T15); a bill detail page with payment history (`bills.history_*` keys exist, unused); tags and saved filters (spec decision 17); in-app restore. Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Multi-machine or hosted data (for example PocketBase on Fly) is a later decision; for now it runs on one machine (the iMac trial).
 
 ## Notes for whoever resumes
 

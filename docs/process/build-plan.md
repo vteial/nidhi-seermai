@@ -80,7 +80,7 @@ Source of truth: `docs/product/V1X-RECURRING-BILLS.md` (decision 32).
 | [x] | B3 | Mark paid and Skip (pre-filled Add, transactional date advance, `bill` link) | B2 |
 | [x] | B4 | Dashboard (three cards), nav change, Summary and Bills under More | B3 |
 | [x] | B5 | Tamil strings approved and applied; backup includes `recurring_bills.csv`; smoke rows | B4 |
-| [ ] | B6 | `v1.1.0` release (the release steps in `docs/process/release.md`) | B5 |
+| [x] | B6 | `v1.1.0` release (the release steps in `docs/process/release.md`) | B5 |
 
 ## Sequencing
 
