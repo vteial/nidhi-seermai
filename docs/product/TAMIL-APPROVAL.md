@@ -461,6 +461,14 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 | `error.category.protected` | {name} cannot be renamed or archived. | {name} வகையை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown if the request is forced; the buttons are not offered for this row. | owner-approved 2026-12-06, build pending |
 | `error.category.not_found` | That category was not found. | அந்த வகை கிடைக்கவில்லை. |  | owner-approved 2026-12-06, build pending |
 
+### T10 — Sign-in lockout message (M7b follow-up)
+
+1 row. Tamil proposed. This key is not in `en.json` yet; the M7c build adds it. `{minutes}` is the wait rounded up to whole minutes. The lockout page currently shows the generic `error.internal` text, which does not tell the user to wait.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `login.error_rate_limited` | Too many failed sign-in attempts. Try again in {minutes} min. | உள்நுழைவு முயற்சிகள் பலமுறை தவறாகிவிட்டன. {minutes} நிமிடம் கழித்து மீண்டும் முயற்சிக்கவும். | Shown on the sign-in page after 5 wrong passwords in 15 minutes. | proposed |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -474,4 +482,5 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 | T7 | 23 | 23 | 23 |
 | T8 | 2 | 2 | 2 |
 | T9 | 27 | 27 | 27 |
-| **Total** | **259** | **259** | **259** |
+| T10 | 1 | 1 | 0 |
+| **Total** | **260** | **260** | **259** |
