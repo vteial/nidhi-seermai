@@ -207,7 +207,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Ledger filter and archived categories (OOR-008)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 107 | Archive a category that holds entries (More -> Categories). Open `/ledger` for the month with those entries, open the Category filter, choose the archived one. Check English, Tamil and bilingual mode, at 1280px and 390px, in Light and Dark | The archived category is listed after the active ones, as "Name (Archived)" (Tamil uses the same approved word as the Categories page). Choosing it shows only its entries, "Total this filter" matches those rows, it stays selected after filtering, and Export CSV follows it. Add and Edit still list active categories only. No clipping or sideways scroll. | OOR-008, FR-10, FR-14 |
+| 107 | Archive a category that holds entries (More -> Categories). Open `/ledger` for the month with those entries, open the Category filter, choose the archived one. Check English, Tamil and bilingual mode, at 1280px and 390px, in Light and Dark | The archived category is listed after the active ones, as "Name (archived)" (Tamil: "Name (காப்பகத்தில்)"). Choosing it shows only its entries, "Total this filter" matches those rows, it stays selected after filtering, and Export CSV follows it. Add and Edit still list active categories only. No clipping or sideways scroll. | OOR-008, FR-10, FR-14 |
 
 ### Later milestones (rows are added by their PRs)
 
