@@ -19,7 +19,7 @@ In a second terminal (optional — fills ~30 invented expenses so the Ledger, Lo
 just try-seed                      # uses port 8091 by default; pass port=NNNN to match a custom port
 ```
 
-Already seeded expenses earlier? Add only the bill data with `python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only`. The script refuses to run twice (`--force` overrides) and refuses `--bills-only` if the account already has bills.
+Already seeded expenses earlier? Add only the bill data with `python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only`. The script refuses to run twice (`--force` overrides) and refuses `--bills-only` if the account already has bills. You can also pass flags via `just` by giving the port first: `just try-seed 8091 --bills-only` or `just try-seed 8099 --bills-only --force`.
 
 When done:
 
