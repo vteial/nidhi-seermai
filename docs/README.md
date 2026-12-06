@@ -4,7 +4,7 @@
 
 All project documentation, **grouped by purpose**. Start here, then jump to what you need.
 
-> **Stage:** V1 built (M0 to M7 merged); the owner tags `v1.0.0`. The authoritative artifact is the V1
+> **Stage:** V1 released as `v1.0.0`. The authoritative artifact is the V1
 > requirements spec under `product/`; the build order is `process/build-plan.md`.
 
 ---
