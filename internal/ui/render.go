@@ -25,7 +25,9 @@ type pageData struct {
 	Email    string
 	Next     string
 	ErrorKey string
-	HasError bool
+	// ErrorMinutes is the {minutes} parameter of the lockout message (0 when unused).
+	ErrorMinutes int
+	HasError     bool
 
 	// M2b-2 expense CRUD view models
 	ExpenseForm expenseFormData

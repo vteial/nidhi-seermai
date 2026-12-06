@@ -4,7 +4,7 @@
   <h1>{{ T "login.heading" }}</h1>
   <p class="muted login-tagline">{{ T "app.tagline" }}</p>
   {{ if .ErrorKey }}
-  <p class="alert-error" role="alert">{{ T .ErrorKey }}</p>
+  <p class="alert-error" role="alert">{{ if .ErrorMinutes }}{{ T .ErrorKey "minutes" .ErrorMinutes }}{{ else }}{{ T .ErrorKey }}{{ end }}</p>
   {{ end }}
   <form method="post" action="/login">
     {{ if .Next }}
