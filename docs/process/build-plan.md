@@ -68,6 +68,20 @@ Source of truth for requirements: `docs/product/V1-REQUIREMENTS.md`. Process: `A
 - **Done when:** NFR-1..10 are each checked off in the PR description, and `git tag v1.0.0` is made by the owner.
 - **Depends on:** all, including M7a.
 
+## V1.x — Recurring Bills and Dashboard
+
+Source of truth: `docs/product/V1X-RECURRING-BILLS.md` (decision 32).
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [x] | B0 | This document approved; spec route list, FR-UI10 and §11 updated | owner |
+| [x] | B1 | `recurring_bills` collection, money and date logic (cycles, month-end), unit tests; no UI | B0 |
+| [ ] | B2 | Bills page: list, add, edit, pause, delete with Undo | B1 |
+| [ ] | B3 | Mark paid and Skip (pre-filled Add, transactional date advance, `bill` link) | B2 |
+| [ ] | B4 | Dashboard (three cards), nav change, Summary and Bills under More | B3 |
+| [ ] | B5 | Tamil strings approved and applied; backup includes `recurring_bills.csv`; smoke rows | B4 |
+| [ ] | B6 | `v1.1.0` release (the release steps in `docs/process/release.md`) | B5 |
+
 ## Sequencing
 
 ```
