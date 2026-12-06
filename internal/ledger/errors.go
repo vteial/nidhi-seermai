@@ -26,6 +26,12 @@ const (
 	ReasonReceiptTooLarge      Reason = "receipt_too_large"
 	ReasonReceiptEmpty         Reason = "receipt_empty"
 	ReasonReceiptType          Reason = "receipt_type"
+
+	// Category management (decision 30).
+	ReasonCategoryNameRequired  Reason = "category_name_required"
+	ReasonCategoryNameTooLong   Reason = "category_name_too_long"
+	ReasonCategoryNameDuplicate Reason = "category_name_duplicate"
+	ReasonCategoryProtected     Reason = "category_protected"
 )
 
 // Error is a typed service error with a machine-readable Reason.
@@ -53,6 +59,11 @@ var (
 	ErrNotFound      = &Error{Reason: ReasonNotFound}
 	ErrMonthInvalid  = &Error{Reason: ReasonMonthInvalid}
 	ErrCursorInvalid = &Error{Reason: ReasonCursorInvalid}
+
+	ErrCategoryNameRequired  = &Error{Reason: ReasonCategoryNameRequired}
+	ErrCategoryNameTooLong   = &Error{Reason: ReasonCategoryNameTooLong}
+	ErrCategoryNameDuplicate = &Error{Reason: ReasonCategoryNameDuplicate}
+	ErrCategoryProtected     = &Error{Reason: ReasonCategoryProtected}
 )
 
 // FieldError describes a single validation failure on an expense input field.

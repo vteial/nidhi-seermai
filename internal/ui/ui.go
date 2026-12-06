@@ -132,6 +132,12 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.GET("/settings", h.handleSettingsGet)
 	r.POST("/settings/language", h.handleLanguagePost)
 	r.GET("/settings/backup.zip", h.handleBackupGet)
+	r.GET("/categories", h.handleCategoriesGet)
+	r.POST("/categories", h.handleCategoryCreate)
+	r.GET("/categories/{id}/rename", h.handleCategoryRenameGet)
+	r.POST("/categories/{id}", h.handleCategoryRename)
+	r.POST("/categories/{id}/archive", h.handleCategoryArchive)
+	r.POST("/categories/{id}/restore", h.handleCategoryRestore)
 
 	return nil
 }
@@ -207,7 +213,7 @@ func (h *Handler) handleLoginPost(e *core.RequestEvent) error {
 		secs := retryAfterSeconds(retryAfter)
 		e.Response.Header().Set("Retry-After", strconv.Itoa(secs))
 		h.logger.Warn("login rate limited", "ip", ip, "retry_after_sec", secs)
-		return h.renderLoginError(e, http.StatusTooManyRequests, email, next, "error.internal")
+		return h.renderLoginError(e, http.StatusTooManyRequests, email, next, "login.error_rate_limited", retryAfterMinutes(retryAfter))
 	}
 
 	if err := e.Request.ParseForm(); err != nil {
@@ -265,21 +271,33 @@ func (h *Handler) handleLoginPost(e *core.RequestEvent) error {
 }
 
 func (h *Handler) renderLoginFailed(e *core.RequestEvent, email, rawNext string) error {
-	return h.renderLoginError(e, http.StatusUnauthorized, email, rawNext, "login.error_invalid")
+	return h.renderLoginError(e, http.StatusUnauthorized, email, rawNext, "login.error_invalid", 0)
 }
 
-func (h *Handler) renderLoginError(e *core.RequestEvent, status int, email, rawNext, errorKey string) error {
+// retryAfterMinutes rounds d up to whole minutes, with a minimum of 1.
+func retryAfterMinutes(d time.Duration) int {
+	m := int((d + time.Minute - 1) / time.Minute)
+	if m < 1 {
+		return 1
+	}
+	return m
+}
+
+// renderLoginError shows a sign-in error. errorMinutes is the {minutes}
+// parameter of the lockout message; it is 0 for messages without parameters.
+func (h *Handler) renderLoginError(e *core.RequestEvent, status int, email, rawNext, errorKey string, errorMinutes int) error {
 	next := ""
 	if rawNext != "" {
 		next = SafeNextPath(rawNext)
 	}
 	return h.renderer.render(e, status, "login", pageData{
-		TitleKey: "login.title",
-		ShowNav:  false,
-		Email:    email,
-		Next:     next,
-		ErrorKey: errorKey,
-		HasError: true,
+		TitleKey:     "login.title",
+		ShowNav:      false,
+		Email:        email,
+		Next:         next,
+		ErrorKey:     errorKey,
+		ErrorMinutes: errorMinutes,
+		HasError:     true,
 	})
 }
 

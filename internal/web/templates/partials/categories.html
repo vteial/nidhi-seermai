@@ -1,0 +1,136 @@
+{{ define "categories_status" -}}
+<div id="categories-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Status }}<p>{{ .Status }}</p>{{ end }}</div>
+{{- end }}
+{{ define "category_add_form" -}}
+<form
+  id="category-add-form"
+  class="category-add-form"
+  method="post"
+  action="/categories"
+  hx-post="/categories"
+  hx-target="#categories-list"
+  hx-swap="outerHTML"{{ if and .Fragment .IncludeAdd }}
+  hx-swap-oob="outerHTML"{{ end }}>
+  <label for="category-add-name">{{ T "categories.name_label" }}</label>
+  <div class="category-add-row">
+    <input
+      id="category-add-name"
+      name="name"
+      type="text"
+      maxlength="40"
+      autocomplete="off"
+      value="{{ .AddValue }}"{{ if .FocusAdd }}
+      autofocus{{ end }}{{ if .AddError }}
+      aria-invalid="true"
+      aria-describedby="category-add-error"
+      class="needs-attention"{{ end }}>
+    <button type="submit">{{ template "icon-add" }}{{ T "categories.add_button" }}</button>
+  </div>
+  {{ if .AddError }}
+  <small id="category-add-error" class="field-error">{{ .AddError }}</small>
+  {{ end }}
+</form>
+{{- end }}
+{{ define "categories_list" -}}
+<div id="categories-list" class="categories-list">
+  <table class="categories-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ T "categories.col_name" }}</th>
+        <th scope="col">{{ T "categories.col_status" }}</th>
+        <td></td>
+      </tr>
+    </thead>
+    <tbody>
+      {{ range .Rows }}
+      {{ template "category_row" . }}
+      {{ end }}
+    </tbody>
+  </table>
+</div>
+{{- end }}
+{{ define "category_row" -}}
+{{ if .Renaming -}}
+<tr id="category-row-{{ .ID }}" class="category-row category-row-editing">
+  <td colspan="3">
+    <form
+      method="post"
+      action="/categories/{{ .ID }}"
+      hx-post="/categories/{{ .ID }}"
+      hx-target="#categories-list"
+      hx-swap="outerHTML">
+      <label for="category-rename-{{ .ID }}">{{ T "categories.rename_label" "name" .Name }}</label>
+      <input
+        id="category-rename-{{ .ID }}"
+        name="name"
+        type="text"
+        maxlength="40"
+        autocomplete="off"
+        autofocus
+        value="{{ .RenameValue }}"{{ if .RenameError }}
+        aria-invalid="true"
+        aria-describedby="category-rename-error-{{ .ID }}"
+        class="needs-attention"{{ end }}>
+      {{ if .RenameError }}
+      <small id="category-rename-error-{{ .ID }}" class="field-error">{{ .RenameError }}</small>
+      {{ end }}
+      <div class="form-actions">
+        <button type="submit" class="btn-compact">{{ template "icon-save" }}{{ T "form.save" }}</button>
+        <a
+          href="/categories"
+          role="button"
+          class="secondary outline btn-compact"
+          hx-get="/categories"
+          hx-select="#categories-list"
+          hx-target="#categories-list"
+          hx-swap="outerHTML">{{ T "form.cancel" }}</a>
+      </div>
+    </form>
+  </td>
+</tr>
+{{- else -}}
+<tr id="category-row-{{ .ID }}" class="category-row">
+  <td class="category-name">{{ .Name }}</td>
+  <td>{{ if .Archived }}{{ T "categories.status_archived" }}{{ else }}{{ T "categories.status_active" }}{{ end }}</td>
+  <td class="category-actions">
+    {{- if .Protected }}
+    <small class="muted">{{ T "categories.protected_note" "name" .Name }}</small>
+    {{- else if .Archived }}
+    <form
+      method="post"
+      action="/categories/{{ .ID }}/restore"
+      hx-post="/categories/{{ .ID }}/restore"
+      hx-target="#categories-list"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact"{{ if eq .Focus "restore" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "categories.unarchive" }}</button>
+    </form>
+    {{- else }}
+    <a
+      href="/categories/{{ .ID }}/rename"
+      role="button"
+      class="secondary outline btn-compact"
+      hx-get="/categories/{{ .ID }}/rename"
+      hx-target="#category-row-{{ .ID }}"
+      hx-swap="outerHTML"{{ if eq .Focus "rename" }}
+      autofocus{{ end }}>{{ template "icon-edit" }}{{ T "categories.rename" }}</a>
+    <form
+      method="post"
+      action="/categories/{{ .ID }}/archive"
+      hx-post="/categories/{{ .ID }}/archive"
+      hx-confirm="{{ T "categories.archive_confirm" "name" .Name }}"
+      hx-target="#categories-list"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact">{{ T "categories.archive" }}</button>
+    </form>
+    {{- end }}
+  </td>
+</tr>
+{{- end }}
+{{- end }}
+{{ define "categories_response" -}}
+{{ template "categories_list" . }}
+{{ template "categories_status" . }}
+{{- if .IncludeAdd }}
+{{ template "category_add_form" . }}
+{{- end }}
+{{- end }}

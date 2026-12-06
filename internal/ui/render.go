@@ -25,7 +25,9 @@ type pageData struct {
 	Email    string
 	Next     string
 	ErrorKey string
-	HasError bool
+	// ErrorMinutes is the {minutes} parameter of the lockout message (0 when unused).
+	ErrorMinutes int
+	HasError     bool
 
 	// M2b-2 expense CRUD view models
 	ExpenseForm expenseFormData
@@ -43,6 +45,9 @@ type pageData struct {
 
 	// M6b backup counts shown on Settings
 	Backup backupView
+
+	// M7c category management view model
+	Categories categoriesView
 }
 
 type renderer struct {
@@ -53,14 +58,15 @@ type renderer struct {
 
 func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 	pageFiles := map[string]string{
-		"login":    "templates/pages/login.html",
-		"add":      "templates/pages/add.html",
-		"ledger":   "templates/pages/ledger.html",
-		"edit":     "templates/pages/edit.html",
-		"summary":  "templates/pages/summary.html",
-		"trash":    "templates/pages/trash.html",
-		"settings": "templates/pages/settings.html",
-		"data":     "templates/pages/data.html",
+		"login":      "templates/pages/login.html",
+		"add":        "templates/pages/add.html",
+		"ledger":     "templates/pages/ledger.html",
+		"edit":       "templates/pages/edit.html",
+		"summary":    "templates/pages/summary.html",
+		"trash":      "templates/pages/trash.html",
+		"settings":   "templates/pages/settings.html",
+		"data":       "templates/pages/data.html",
+		"categories": "templates/pages/categories.html",
 	}
 
 	placeholderFuncs := template.FuncMap{

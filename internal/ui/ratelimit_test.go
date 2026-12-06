@@ -316,7 +316,6 @@ func TestLoginRateLimitHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantTamil429 := bundle.Translator("ta").T("error.internal")
 
 	t.Run("5 failures then 429 block, ignores X-Forwarded-For, other IP unaffected, window expires", func(t *testing.T) {
 		now := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
@@ -362,8 +361,12 @@ func TestLoginRateLimitHTTP(t *testing.T) {
 		if err != nil || ra <= 0 || ra > 900 {
 			t.Errorf("Retry-After = %q, want integer in (0, 900]", resBlocked.Header.Get("Retry-After"))
 		}
-		if !strings.Contains(recBlocked.Body.String(), "Something went wrong. Please try again.") {
-			t.Errorf("429 body missing translated error.internal message: %s", recBlocked.Body.String())
+		wantEn := bundle.Translator("en").T("login.error_rate_limited", "minutes", retryAfterMinutes(time.Duration(ra)*time.Second))
+		if !strings.Contains(recBlocked.Body.String(), wantEn) {
+			t.Errorf("429 body missing %q: %s", wantEn, recBlocked.Body.String())
+		}
+		if strings.Contains(recBlocked.Body.String(), "Something went wrong") || strings.Contains(recBlocked.Body.String(), "{minutes}") {
+			t.Error("429 body shows the generic error or an unreplaced placeholder")
 		}
 		if hasSessionCookie(resBlocked) {
 			t.Error("blocked 429 response must not set session cookie")
@@ -374,11 +377,13 @@ func TestLoginRateLimitHTTP(t *testing.T) {
 		if recTa.Result().StatusCode != http.StatusTooManyRequests {
 			t.Fatalf("Tamil blocked status = %d, want 429", recTa.Result().StatusCode)
 		}
-		if !strings.Contains(recTa.Body.String(), `<html lang="ta">`) || !strings.Contains(recTa.Body.String(), wantTamil429) {
-			t.Errorf("Tamil 429 response missing lang=ta or Tamil error.internal")
+		raTa, _ := strconv.Atoi(recTa.Result().Header.Get("Retry-After"))
+		wantTa := bundle.Translator("ta").T("login.error_rate_limited", "minutes", retryAfterMinutes(time.Duration(raTa)*time.Second))
+		if !strings.Contains(recTa.Body.String(), `<html lang="ta">`) || !strings.Contains(recTa.Body.String(), wantTa) {
+			t.Errorf("Tamil 429 response missing lang=ta or the Tamil lockout message %q", wantTa)
 		}
-		if strings.Contains(recTa.Body.String(), "error.internal") {
-			t.Errorf("Tamil 429 response leaked raw key error.internal")
+		if strings.Contains(recTa.Body.String(), "login.error_rate_limited") || strings.Contains(recTa.Body.String(), "{minutes}") {
+			t.Errorf("Tamil 429 response leaked the raw key or a placeholder")
 		}
 
 		// Another IP is unaffected and signs in normally.
@@ -433,4 +438,23 @@ func TestLoginRateLimitHTTP(t *testing.T) {
 			t.Fatalf("6th post-reset failure status = %d, want 429", recBlocked.Result().StatusCode)
 		}
 	})
+}
+
+func TestRetryAfterMinutesRoundsUp(t *testing.T) {
+	for _, tc := range []struct {
+		d    time.Duration
+		want int
+	}{
+		{0, 1},
+		{time.Second, 1},
+		{59 * time.Second, 1},
+		{60 * time.Second, 1},
+		{61 * time.Second, 2},
+		{14*time.Minute + time.Second, 15},
+		{15 * time.Minute, 15},
+	} {
+		if got := retryAfterMinutes(tc.d); got != tc.want {
+			t.Errorf("retryAfterMinutes(%v) = %d, want %d", tc.d, got, tc.want)
+		}
+	}
 }

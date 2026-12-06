@@ -434,33 +434,33 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `nav.categories` | Categories | வகைகள் | More-menu item. Plural of G18. | owner-approved 2026-12-06, build pending |
-| `categories.title` | Categories — Oorangadi | வகைகள் — Oorangadi | Page title, same pattern as the other titles. | owner-approved 2026-12-06, build pending |
-| `categories.heading` | Categories | வகைகள் |  | owner-approved 2026-12-06, build pending |
-| `categories.hint` | Categories group your expenses. Archive a category you no longer use; its past expenses keep it. | வகைகள் உங்கள் செலவுகளைத் தொகுக்கின்றன. இனி பயன்படுத்தாத வகையைக் காப்பகப்படுத்தவும்; அதன் பழைய செலவுகளில் அது அப்படியே இருக்கும். |  | owner-approved 2026-12-06, build pending |
-| `categories.add_heading` | New category | புதிய வகை |  | owner-approved 2026-12-06, build pending |
-| `categories.name_label` | Category name | வகையின் பெயர் | Label of the add field. | owner-approved 2026-12-06, build pending |
-| `categories.add_button` | Add | சேர் | Button, decision 8. | owner-approved 2026-12-06, build pending |
-| `categories.list_heading` | Your categories | உங்கள் வகைகள் |  | owner-approved 2026-12-06, build pending |
-| `categories.col_name` | Name | பெயர் | Table column. | owner-approved 2026-12-06, build pending |
-| `categories.col_status` | Status | நிலை | Table column, G57. | owner-approved 2026-12-06, build pending |
-| `categories.status_active` | Active | செயலில் |  | owner-approved 2026-12-06, build pending |
-| `categories.status_archived` | Archived | காப்பகப்படுத்தப்பட்ட | G31 as decided. A shorter alternative for a status cell is காப்பகத்தில். | owner-approved 2026-12-06, build pending |
-| `categories.rename` | Rename | மறுபெயரிடு | Button. | owner-approved 2026-12-06, build pending |
-| `categories.archive` | Archive | காப்பகப்படுத்து | Button. | owner-approved 2026-12-06, build pending |
-| `categories.unarchive` | Restore | மீட்டெடு | Button on an archived row. Same word as the Trash Restore (G09), on a different page. | owner-approved 2026-12-06, build pending |
-| `categories.protected_note` | {name} is the default category. It cannot be renamed or archived. | {name} என்பது இயல்புநிலை வகை. இதை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown on the "Other" row. `{name}` is the stored category name, which stays as the data says. | owner-approved 2026-12-06, build pending |
-| `categories.rename_label` | New name for {name} | {name} வகையின் புதிய பெயர் | Label of the inline rename field. | owner-approved 2026-12-06, build pending |
-| `categories.archive_confirm` | Archive {name}? You can restore it later. Past expenses keep this category. | {name} வகையைக் காப்பகப்படுத்தவா? பின்னர் மீட்டெடுக்கலாம். பழைய செலவுகள் இதே வகையில் இருக்கும். | Question form, like `expense.delete_confirm`. | owner-approved 2026-12-06, build pending |
-| `categories.added_status` | Added category: {name}. | வகை சேர்க்கப்பட்டது: {name}. |  | owner-approved 2026-12-06, build pending |
-| `categories.renamed_status` | Renamed {old} to {new}. | {old} என்பது {new} என மறுபெயரிடப்பட்டது. |  | owner-approved 2026-12-06, build pending |
-| `categories.archived_status` | Archived: {name}. | காப்பகப்படுத்தப்பட்டது: {name}. |  | owner-approved 2026-12-06, build pending |
-| `categories.unarchived_status` | Restored: {name}. | மீட்டெடுக்கப்பட்டது: {name}. |  | owner-approved 2026-12-06, build pending |
-| `error.category_name.required` | Enter a category name. | வகையின் பெயரை உள்ளிடவும். |  | owner-approved 2026-12-06, build pending |
-| `error.category_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | The limit (proposed 40) is set in the M7c brief. | owner-approved 2026-12-06, build pending |
-| `error.category_name.duplicate` | A category with this name already exists. It may be archived. | இந்தப் பெயரில் ஏற்கெனவே ஒரு வகை உள்ளது. அது காப்பகத்தில் இருக்கலாம். | The check ignores capitals and includes archived categories. | owner-approved 2026-12-06, build pending |
-| `error.category.protected` | {name} cannot be renamed or archived. | {name} வகையை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown if the request is forced; the buttons are not offered for this row. | owner-approved 2026-12-06, build pending |
-| `error.category.not_found` | That category was not found. | அந்த வகை கிடைக்கவில்லை. |  | owner-approved 2026-12-06, build pending |
+| `nav.categories` | Categories | வகைகள் | More-menu item. Plural of G18. | approved 2026-12-06 |
+| `categories.title` | Categories — Oorangadi | வகைகள் — Oorangadi | Page title, same pattern as the other titles. | approved 2026-12-06 |
+| `categories.heading` | Categories | வகைகள் |  | approved 2026-12-06 |
+| `categories.hint` | Categories group your expenses. Archive a category you no longer use; its past expenses keep it. | வகைகள் உங்கள் செலவுகளைத் தொகுக்கின்றன. இனி பயன்படுத்தாத வகையைக் காப்பகப்படுத்தவும்; அதன் பழைய செலவுகளில் அது அப்படியே இருக்கும். |  | approved 2026-12-06 |
+| `categories.add_heading` | New category | புதிய வகை |  | approved 2026-12-06 |
+| `categories.name_label` | Category name | வகையின் பெயர் | Label of the add field. | approved 2026-12-06 |
+| `categories.add_button` | Add | சேர் | Button, decision 8. | approved 2026-12-06 |
+| `categories.list_heading` | Your categories | உங்கள் வகைகள் |  | approved 2026-12-06 |
+| `categories.col_name` | Name | பெயர் | Table column. | approved 2026-12-06 |
+| `categories.col_status` | Status | நிலை | Table column, G57. | approved 2026-12-06 |
+| `categories.status_active` | Active | செயலில் |  | approved 2026-12-06 |
+| `categories.status_archived` | Archived | காப்பகப்படுத்தப்பட்ட | G31 as decided. A shorter alternative for a status cell is காப்பகத்தில். | approved 2026-12-06 |
+| `categories.rename` | Rename | மறுபெயரிடு | Button. | approved 2026-12-06 |
+| `categories.archive` | Archive | காப்பகப்படுத்து | Button. | approved 2026-12-06 |
+| `categories.unarchive` | Restore | மீட்டெடு | Button on an archived row. Same word as the Trash Restore (G09), on a different page. | approved 2026-12-06 |
+| `categories.protected_note` | {name} is the default category. It cannot be renamed or archived. | {name} என்பது இயல்புநிலை வகை. இதை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown on the "Other" row. `{name}` is the stored category name, which stays as the data says. | approved 2026-12-06 |
+| `categories.rename_label` | New name for {name} | {name} வகையின் புதிய பெயர் | Label of the inline rename field. | approved 2026-12-06 |
+| `categories.archive_confirm` | Archive {name}? You can restore it later. Past expenses keep this category. | {name} வகையைக் காப்பகப்படுத்தவா? பின்னர் மீட்டெடுக்கலாம். பழைய செலவுகள் இதே வகையில் இருக்கும். | Question form, like `expense.delete_confirm`. | approved 2026-12-06 |
+| `categories.added_status` | Added category: {name}. | வகை சேர்க்கப்பட்டது: {name}. |  | approved 2026-12-06 |
+| `categories.renamed_status` | Renamed {old} to {new}. | {old} என்பது {new} என மறுபெயரிடப்பட்டது. |  | approved 2026-12-06 |
+| `categories.archived_status` | Archived: {name}. | காப்பகப்படுத்தப்பட்டது: {name}. |  | approved 2026-12-06 |
+| `categories.unarchived_status` | Restored: {name}. | மீட்டெடுக்கப்பட்டது: {name}. |  | approved 2026-12-06 |
+| `error.category_name.required` | Enter a category name. | வகையின் பெயரை உள்ளிடவும். |  | approved 2026-12-06 |
+| `error.category_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | The limit (proposed 40) is set in the M7c brief. | approved 2026-12-06 |
+| `error.category_name.duplicate` | A category with this name already exists. It may be archived. | இந்தப் பெயரில் ஏற்கெனவே ஒரு வகை உள்ளது. அது காப்பகத்தில் இருக்கலாம். | The check ignores capitals and includes archived categories. | approved 2026-12-06 |
+| `error.category.protected` | {name} cannot be renamed or archived. | {name} வகையை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown if the request is forced; the buttons are not offered for this row. | approved 2026-12-06 |
+| `error.category.not_found` | That category was not found. | அந்த வகை கிடைக்கவில்லை. |  | approved 2026-12-06 |
 
 ### T10 — Sign-in lockout message (M7b follow-up)
 
@@ -468,7 +468,7 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `login.error_rate_limited` | Too many failed sign-in attempts. Try again in {minutes} min. | உள்நுழைவு முயற்சிகள் பலமுறை தவறாகிவிட்டன. {minutes} நிமிடம் கழித்து மீண்டும் முயற்சிக்கவும். | Shown on the sign-in page after 5 wrong passwords in 15 minutes. | owner-approved 2026-12-06, build pending |
+| `login.error_rate_limited` | Too many failed sign-in attempts. Try again in {minutes} min. | உள்நுழைவு முயற்சிகள் பலமுறை தவறாகிவிட்டன. {minutes} நிமிடம் கழித்து மீண்டும் முயற்சிக்கவும். | Shown on the sign-in page after 5 wrong passwords in 15 minutes. | approved 2026-12-06 |
 
 ## Coverage
 

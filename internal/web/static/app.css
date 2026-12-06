@@ -660,3 +660,79 @@ html:lang(ta) {
     display: none;
   }
 }
+
+/* Categories page (M7c). No fixed widths: Tamil labels are longer. */
+#categories-status {
+  margin-bottom: 1rem;
+}
+#categories-status p {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--pico-primary);
+  background: var(--pico-card-background-color);
+  border-radius: var(--pico-border-radius);
+}
+.category-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.category-add-row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.category-add-row button {
+  width: auto;
+  margin-bottom: 0;
+}
+.category-add-form .field-error {
+  margin-top: 0.5rem;
+}
+.categories-table td,
+.categories-table th {
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+.category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.category-actions form {
+  margin: 0;
+}
+.category-row-editing .field-error {
+  margin-top: 0.25rem;
+}
+@media (max-width: 640px) {
+  /* Stack each row: name and status on one line, actions below. */
+  .categories-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .categories-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 1rem;
+    align-items: baseline;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--pico-muted-border-color);
+  }
+  .categories-table td {
+    padding: 0.25rem 0;
+    border: 0;
+  }
+  .categories-table .category-name {
+    font-weight: 600;
+  }
+  .categories-table .category-actions,
+  .categories-table td[colspan] {
+    grid-column: 1 / -1;
+  }
+}
