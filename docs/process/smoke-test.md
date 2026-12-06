@@ -198,6 +198,11 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 103 | Switch to Tamil in Settings. Look at the brand name beside the logo, the browser tab title on Add, Ledger, Summary, Settings, Trash, Import / Export, Categories and Sign in, and the footer | The brand name, every tab title and the footer show ஊரங்காடி (with the page name before it, for example "சேர் — ஊரங்காடி"), in the Tamil font. No page shows the Latin "Oorangadi" in Tamil mode. | OOR-006, decision 21 |
 | 104 | Switch back to English and look at the same places | The brand name, tab titles and footer read "Oorangadi" as before. The logo is unchanged. | OOR-006 |
 
+### More menu alignment (OOR-007)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 105 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil. Look at the right edge of Settings, Categories, Import / Export, Trash and Sign out | All five items end at the same right edge, with the icon to the left of each label. Sign out is not indented or left-aligned. Hovering Sign out highlights the full row width, like the links. | OOR-007, OOR-005 |
+
 ### Later milestones (rows are added by their PRs)
 
 - M7 rows arrive with M7.
