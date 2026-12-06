@@ -5,27 +5,22 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the oorangadi project".
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-06.
 
 ## Where we are
 
-V1 is built through milestone **M6**. Everything is merged to `main` through PRs that the owner (Agni Eialarasu) merged after a review and, for UI work, a local smoke pass.
+**V1 is built.** Every milestone (M0 to M7, including M7a Tamil UI, M7b hardening and M7c category management) and the side items OOR-001 to OOR-007 are merged to `main`, each through a PR that the owner (Agni Eialarasu) merged after a review and, for UI work, a local smoke pass. What remains is the release: the owner tags `v1.0.0` (steps in `docs/process/release.md`; release notes in `docs/releases/v1.0.0.md`).
 
 | Milestone | What | State |
 |---|---|---|
-| M0 | Skeleton: Go, PocketBase, config, `/healthz`, justfile, CI | done |
-| M1 | Data and auth: collections, seed, account-scoped rules | done |
-| M2a, M2b | Amount utilities; Pico shell, i18n layer, login, expense CRUD | done |
-| M3 | Monthly summary, Trash, `purge-trash` | done |
-| M4a, M4b | Rules parser; quick-add UI with highlights and `#` autocomplete | done |
-| M5 | Receipts (private, content-checked, replace and remove) | done |
-| M6a, M6b | CSV export and import with preview; backup zip | done |
-| OOR-001, OOR-003 | Dev tooling: `just setup`, `validate`, `try`, `try-seed`, `try-clean` | done |
-| **OOR-002** | Branding: logo, tagline, icons, web manifest (no service worker) | **waiting for the owner's logo direction and tagline** |
-| **M7a** | Tamil UI: every string owner-approved, never invented | **next; needs the approval register** |
-| **M7** | Hardening and release: category management UI, rate limiting, CSRF review, secure cookies, empty states, `launchd` doc, runbook review, binary under 40 MB, owner tags `v1.0.0` | after M7a |
+| M0 to M6 | Skeleton, data and auth, expense CRUD, summary and Trash, rules parser and quick add, receipts, CSV, backup zip | done |
+| M7a | Tamil UI: every string owner-approved, never invented; language switch; Tamil font | done |
+| M7b | Hardening: login rate limit, sign-out revokes the session, CSRF and cookie review, `launchd` doc, backup runbook check, NFR-1..10 checklist (in PR #35) | done |
+| M7c | Category management page (add, rename, archive, restore; "Other" protected) and the sign-in lockout message | done |
+| OOR-001 to OOR-007 | Dev tooling; branding; icons (nav, actions, More menu); Tamil app name ஊரங்காடி; Sign out alignment | done |
+| **Release** | `release/v1.0.0-prep` PR, then `just release-check v1.0.0`, the owner tags, `just release-verify v1.0.0` | **in progress** |
 
-The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, now 1 to 28). UI layout and i18n design is `docs/product/UI-DESIGN.md`.
+The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 31). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (260 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
 
 ## Strategy
 
@@ -63,21 +58,20 @@ seams the shop needs, **without building shop features**.
 
 ## Locked V1 decisions (summary; spec §11 is authoritative)
 
-- INR, `Asia/Kolkata`; full category management (the UI for it lands in M7); login required; soft-delete with Trash; receipts private; CSV import and export; backup zip; AI-assisted entry with a rules parser that only proposes.
+- INR, `Asia/Kolkata`; full category management; login required; soft-delete with Trash; receipts private; CSV import and export; backup zip; AI-assisted entry with a rules parser that only proposes.
 - Parser: day-first numeric dates, `#category ^date @payment` tokens, no category aliases in V1 (V1.1 idea).
 - CSV: BOM, formula-safe, preview then confirm, duplicates skipped unless opted in. Backup: includes the Trash, no credentials, not encrypted, restore is a `pb_data` copy.
 - UI: Pico + one `app.css`, jade accent, light/dark/auto, mobile-first. PWA is manifest and icons only.
 
-## Deferred to V1.1 (see `docs/process/backlog.md`)
+## Deferred past V1 (see `docs/process/backlog.md`)
 
-Tags, Smart Lists, in-app restore, client-side receipt downscale and EXIF stripping, password-protected backups, category aliases, revoking a session on sign-out, login rate limiting (the last two are M7 hardening candidates).
+Tags, Smart Lists, in-app restore, client-side receipt downscale and EXIF stripping, password-protected backups, category aliases, and the ideas taken from the shelved Nidhi Seermai project (recurring bills first, then a monthly budget per category, SVG charts, projects as a grouping). Known small gaps: the Ledger filter lists only active categories, and the stacked category rows at 390px have not been checked with a screen reader.
 
 ## Next steps
 
-1. Owner decides the logo direction and tagline (OOR-002), and the Tamil app name if one is wanted.
-2. Operator drafts the Tamil approval register (`docs/product/TAMIL-APPROVAL.md`); the owner approves each row as written or edits it; then M7a.
-3. M7 hardening, then the owner tags `v1.0.0`.
-4. Parked: enable the `main` ruleset's `gates` required check if not yet on; Dependabot low alert (`imaging`, a PocketBase dependency) to be cleared by a PocketBase bump when one is released.
+1. Merge the release PR, run `just release-check v1.0.0` on `main`, and the owner runs the two printed tag commands. Then `just release-verify v1.0.0`. While the tag is pending nothing else merges.
+2. After the tag: tidy `RESUME.md` if needed, enable the `main` ruleset's `gates` required check if it is not on, and dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted).
+3. Start the recurring-bills requirements doc (`docs/process/backlog.md`, "Ideas from Nidhi Seermai"), then V1.1 (tags, saved filters). V2 Shop earns its own requirements doc.
 
 ## Notes for whoever resumes
 
