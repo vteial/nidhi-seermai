@@ -41,6 +41,7 @@
 17. Batch T7 (23 strings: import row errors, file errors and the result page) and the terms G63 to G66 approved as written. With this, batches T1 to T7 are complete: 230 rows approved.
 18. Batch T8 (the tagline and the Add page hint, both from OOR-002) approved as written. The register is complete: 232 rows. These two keys exist only once the OOR-002 PR is merged.
 19. Batch T9 (27 strings: the Categories page, M7c) and the terms G67 to G71 approved as written on 2026-12-06. The register now has 259 rows. The T9 rows read "owner-approved, build pending" until the M7c build adds the keys to `en.json` and `ta.json`; that PR then changes only the status of each row to `approved 2026-12-06` (the guard test accepts an approved row only when its key is in `ta.json`). The Tamil text is not edited.
+20. Batch T10 (1 string, the sign-in lockout message `login.error_rate_limited`) approved as written on 2026-12-06. The register now has 260 rows. Like T9, the row reads "owner-approved, build pending" until the M7c build adds the key to `en.json` and `ta.json` and flips the status.
 
 ## Open questions for the owner
 
@@ -461,6 +462,14 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 | `error.category.protected` | {name} cannot be renamed or archived. | {name} வகையை மறுபெயரிடவோ காப்பகப்படுத்தவோ முடியாது. | Shown if the request is forced; the buttons are not offered for this row. | owner-approved 2026-12-06, build pending |
 | `error.category.not_found` | That category was not found. | அந்த வகை கிடைக்கவில்லை. |  | owner-approved 2026-12-06, build pending |
 
+### T10 — Sign-in lockout message (M7b follow-up)
+
+1 row, approved as written on 2026-12-06. This key is not in `en.json` yet; the M7c build adds it. `{minutes}` is the wait rounded up to whole minutes. The lockout page currently shows the generic `error.internal` text, which does not tell the user to wait.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `login.error_rate_limited` | Too many failed sign-in attempts. Try again in {minutes} min. | உள்நுழைவு முயற்சிகள் பலமுறை தவறாகிவிட்டன. {minutes} நிமிடம் கழித்து மீண்டும் முயற்சிக்கவும். | Shown on the sign-in page after 5 wrong passwords in 15 minutes. | owner-approved 2026-12-06, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -474,4 +483,5 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 | T7 | 23 | 23 | 23 |
 | T8 | 2 | 2 | 2 |
 | T9 | 27 | 27 | 27 |
-| **Total** | **259** | **259** | **259** |
+| T10 | 1 | 1 | 1 |
+| **Total** | **260** | **260** | **260** |
