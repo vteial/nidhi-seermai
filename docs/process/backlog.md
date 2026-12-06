@@ -25,7 +25,7 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | OOR-006 Tamil app name (done) | The Tamil UI shows the app name ஊரங்காடி in the brand, footer and page titles (11 register rows, decision 21 in the register). English UI, logo, manifest, README and spec keep Oorangadi. | Nothing further | Done |
 | OOR-007 Sign out alignment (done) | The Sign out item in the More menu lines up with the other items. | Nothing further | Done |
 | OOR-008 Ledger filter lists archived categories (done) | The Ledger category filter shows active categories only, so an entry in an archived category cannot be filtered by it (Summary still shows it). Found in the M7c review. Fixed: the filter now lists archived categories after the active ones, marked "(archived)"; Add, Edit, quick-add and import still offer active categories only. | Nothing further | Done |
-| Screen-reader check of the stacked category rows | At 390px the Categories rows use CSS grid on table rows, which can drop table semantics in some browsers. Not tested with VoiceOver. | A VoiceOver pass | V1.1 |
+| Screen-reader check of the stacked category rows | At 390px the Categories rows use CSS grid on table rows, which can drop table semantics in some browsers. Not tested with VoiceOver. Smoke row 108 holds the steps (`docs/process/smoke-test.md`). | The owner runs row 108 on a Mac and reports what VoiceOver says; any gap becomes an OOR item | V1.1 |
 | Recurring bills requirements doc | First candidate after V1 (see Ideas from Nidhi Seermai). | Scope decisions (cycles, mark-paid, overdue, where the due list lives) | V1.x, next up (`v1.0.0` is released) |
 
 ## Deferred ideas
