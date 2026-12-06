@@ -46,6 +46,8 @@
 
 22. Batches T11 (15 strings, Dashboard and nav), T12 (39, Bills page) and T13 (10, Mark paid and Skip) and the terms G73 to G80 approved as written on 2026-12-06. The register now has 324 rows. The rows read "owner-approved, build pending" until each milestone build adds its keys.
 
+23. Batch T14 (1 string, `ledger.filter_category_archived`, the archived mark in the Ledger category filter, OOR-008) approved as written on 2026-12-06. The register now has 325 rows. The row reads "owner-approved, build pending" until a build adds the key.
+
 ## Open questions for the owner
 
 1. ~~**Tamil app name**~~ Decided on 2026-12-06: ஊரங்காடி (decision 21, OOR-006).
@@ -578,6 +580,14 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | `bills.skipped_status` | Skipped: {name}. Next due {date}. | தவிர்க்கப்பட்டது: {name}. அடுத்த தேதி: {date}. |  | owner-approved, build pending |
 | `error.bill.inactive_pay` | Resume this bill before marking it paid. | செலுத்தியதாகக் குறிக்கும் முன் இந்த பில்லை மீண்டும் தொடங்கவும். | Shown if a paused or settled bill is forced to pay. | owner-approved, build pending |
 
+### T14 — Archived mark in the Ledger category filter (OOR-008)
+
+1 row, **approved as written by the owner on 2026-12-06**; it reads "owner-approved, build pending" until a build adds the key to `en.json` and `ta.json`. OOR-008 may first ship with the existing approved word G31 in brackets, which reads `Food (காப்பகப்படுத்தப்பட்ட)` and is long inside a dropdown at 390px. The change that adds this key swaps the template to use it and flips the status to `approved 2026-12-06`. The shorter word காப்பகத்தில் ("in the archive") was already noted as an alternative in T9 (`categories.status_archived`); it is used here only inside this one option, so the Categories page keeps G31.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `ledger.filter_category_archived` | {name} (archived) | {name} (காப்பகத்தில்) | One option in the Ledger category filter; `{name}` is the stored category name. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -595,4 +605,5 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | T11 | 15 | 15 | 15 |
 | T12 | 39 | 39 | 39 |
 | T13 | 10 | 10 | 10 |
-| **Total** | **324** | **324** | **324** |
+| T14 | 1 | 1 | 1 |
+| **Total** | **325** | **325** | **325** |
