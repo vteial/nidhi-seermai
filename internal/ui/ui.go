@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,12 +20,13 @@ import (
 
 // Handler groups thin HTTP handlers for the V1 server-rendered UI.
 type Handler struct {
-	renderer *renderer
-	static   *staticHandler
-	bundle   *i18n.Bundle
-	logger   *slog.Logger
-	loc      *time.Location
-	now      func() time.Time
+	renderer     *renderer
+	static       *staticHandler
+	bundle       *i18n.Bundle
+	logger       *slog.Logger
+	loc          *time.Location
+	now          func() time.Time
+	loginLimiter *loginLimiter
 
 	// parser is nil when quick-add is disabled (AI_MODE none, local or cloud).
 	parser parser.AIParser
@@ -85,13 +87,14 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	}
 
 	h := &Handler{
-		renderer: rend,
-		static:   static,
-		bundle:   bundle,
-		logger:   logger,
-		loc:      loc,
-		now:      now,
-		parser:   quickAddParser,
+		renderer:     rend,
+		static:       static,
+		bundle:       bundle,
+		logger:       logger,
+		loc:          loc,
+		now:          now,
+		loginLimiter: newLoginLimiter(defaultLoginMaxFailures, defaultLoginWindow, defaultLoginMaxKeys, now),
+		parser:       quickAddParser,
 	}
 
 	// App-only middleware (PocketBase /api/* and /_/* are explicitly bypassed).
@@ -196,7 +199,19 @@ func (h *Handler) handleLoginGet(e *core.RequestEvent) error {
 }
 
 func (h *Handler) handleLoginPost(e *core.RequestEvent) error {
+	ip := clientIP(e.Request)
+	if allowed, retryAfter := h.loginLimiter.Allow(ip); !allowed {
+		_ = e.Request.ParseForm()
+		email := strings.TrimSpace(e.Request.FormValue("email"))
+		next := e.Request.FormValue("next")
+		secs := retryAfterSeconds(retryAfter)
+		e.Response.Header().Set("Retry-After", strconv.Itoa(secs))
+		h.logger.Warn("login rate limited", "ip", ip, "retry_after_sec", secs)
+		return h.renderLoginError(e, http.StatusTooManyRequests, email, next, "error.internal")
+	}
+
 	if err := e.Request.ParseForm(); err != nil {
+		h.loginLimiter.RecordFailure(ip)
 		return h.renderLoginFailed(e, "", "")
 	}
 
@@ -206,16 +221,19 @@ func (h *Handler) handleLoginPost(e *core.RequestEvent) error {
 
 	if email == "" || password == "" {
 		verifyDummyPassword(password)
+		h.loginLimiter.RecordFailure(ip)
 		return h.renderLoginFailed(e, email, next)
 	}
 
 	rec, err := e.App.FindAuthRecordByEmail("users", email)
 	if err != nil || rec == nil {
 		verifyDummyPassword(password)
+		h.loginLimiter.RecordFailure(ip)
 		return h.renderLoginFailed(e, email, next)
 	}
 
 	if !rec.ValidatePassword(password) {
+		h.loginLimiter.RecordFailure(ip)
 		return h.renderLoginFailed(e, email, next)
 	}
 
@@ -225,6 +243,8 @@ func (h *Handler) handleLoginPost(e *core.RequestEvent) error {
 		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 		return e.String(http.StatusInternalServerError, tr.T("error.internal"))
 	}
+
+	h.loginLimiter.Reset(ip)
 
 	maxAge := int(rec.Collection().AuthToken.Duration)
 	if maxAge <= 0 {
@@ -245,21 +265,32 @@ func (h *Handler) handleLoginPost(e *core.RequestEvent) error {
 }
 
 func (h *Handler) renderLoginFailed(e *core.RequestEvent, email, rawNext string) error {
+	return h.renderLoginError(e, http.StatusUnauthorized, email, rawNext, "login.error_invalid")
+}
+
+func (h *Handler) renderLoginError(e *core.RequestEvent, status int, email, rawNext, errorKey string) error {
 	next := ""
 	if rawNext != "" {
 		next = SafeNextPath(rawNext)
 	}
-	return h.renderer.render(e, http.StatusUnauthorized, "login", pageData{
+	return h.renderer.render(e, status, "login", pageData{
 		TitleKey: "login.title",
 		ShowNav:  false,
 		Email:    email,
 		Next:     next,
-		ErrorKey: "login.error_invalid",
+		ErrorKey: errorKey,
 		HasError: true,
 	})
 }
 
 func (h *Handler) handleLogoutPost(e *core.RequestEvent) error {
+	if sess, ok := SessionFromContext(e.Request.Context()); ok && sess.User != nil {
+		sess.User.RefreshTokenKey()
+		if err := e.App.Save(sess.User); err != nil {
+			return h.internalError(e, err)
+		}
+	}
+
 	http.SetCookie(e.Response, &http.Cookie{
 		Name:     SessionCookieName,
 		Value:    "",
