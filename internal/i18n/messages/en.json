@@ -28,6 +28,7 @@
   "ledger.filter_month": "Month",
   "ledger.filter_category": "Category",
   "ledger.filter_category_all": "All",
+  "ledger.filter_category_archived": "{name} (archived)",
   "ledger.filter_search": "Search",
   "ledger.filter_search_placeholder": "Search notes...",
   "ledger.filter_apply": "Filter",

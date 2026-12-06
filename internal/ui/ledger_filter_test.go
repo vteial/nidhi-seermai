@@ -51,13 +51,15 @@ func TestLedgerFilterListsArchivedCategoryAfterActive(t *testing.T) {
 		tr := c.tr(lang)
 		c.call(lang, http.MethodGet, "/ledger?month=2026-12", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 			opt := optionTag(t, body, arch.ID)
-			mustContain(t, opt, arch.Name+" ("+esc(tr.T("categories.status_archived"))+")")
+			mustContain(t, opt, esc(tr.T("ledger.filter_category_archived", "name", arch.Name)))
 			mustNotContain(t, opt, "selected")
 			if strings.Index(body, `<option value="`+arch.ID+`"`) < strings.Index(body, `<option value="`+active+`"`) {
 				t.Errorf("archived option listed before active option")
 			}
 			// Active options carry no archived mark.
-			mustNotContain(t, optionTag(t, body, active), "("+esc(tr.T("categories.status_archived"))+")")
+			activeOpt := optionTag(t, body, active)
+			mustContain(t, activeOpt, ">Food &amp; Dining</option>")
+			mustNotContain(t, activeOpt, esc(tr.T("ledger.filter_category_archived", "name", "")))
 		})
 	}
 }
