@@ -47,7 +47,7 @@
 
 ```
 +--------------------------------------------------+
-| Oorangadi        Add   Ledger   Summary   More v |   <- top nav (Pico nav)
+| Oorangadi  Dashboard  Add  Ledger  More v        |   <- top nav (Pico nav), from v1.1.0
 +--------------------------------------------------+
 |                                                  |
 |   main content, one centered column, max 48rem   |
@@ -57,9 +57,9 @@
 +--------------------------------------------------+
 ```
 
-- Phone (under 640px): the nav collapses to a single row of the three primary links plus a **More** `<details>` dropdown. Content is full width with 1rem side padding.
-- **More** contains: Categories, Trash, Import / Export, Backup, Settings (theme, language), Sign out.
-- The top-left product name links to Add (the home page). `/` redirects to the Add page.
+- Phone (under 640px): the nav collapses to a single row of the primary links (Dashboard, Add, Ledger) plus a **More** `<details>` dropdown. Content is full width with 1rem side padding.
+- **More** contains: Summary, Bills, Settings (theme, language, Backup), Categories, Import / Export, Trash, Sign out (v1.1.0; in v1.0.0 Summary was a primary link and Bills did not exist).
+- The top-left product name links to the Dashboard, the home page at `/` (v1.1.0; in v1.0.0 `/` redirected to the Add page). The Dashboard has three read-only cards: Due soon, This month, Recent (`V1X-RECURRING-BILLS.md` section 4.1). The icon set is at its 20-icon cap.
 
 ## 5. Wireframes
 

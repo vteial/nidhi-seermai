@@ -205,7 +205,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 105 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil. Look at the right edge of Settings, Categories, Import / Export, Trash and Sign out | All five items end at the same right edge, with the icon to the left of each label. Sign out is not indented or left-aligned. Hovering Sign out highlights the full row width, like the links. | OOR-007, OOR-005 |
-| 106 | Open any page and read the footer, in English and in Tamil | English reads "Oorangadi v1.0.0" and Tamil reads "ஊரங்காடி v1.0.0". | Release, OOR-006 |
+| 106 | Open any page and read the footer, in English and in Tamil | English reads "Oorangadi v1.1.0" and Tamil reads "ஊரங்காடி v1.1.0". | Release, OOR-006 |
 
 ### Ledger filter and archived categories (OOR-008)
 | # | Step | Expect | Covers |
