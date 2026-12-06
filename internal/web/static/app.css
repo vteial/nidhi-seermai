@@ -633,9 +633,30 @@ html:lang(ta) {
   margin-inline-end: 0.35em;
 }
 
-/* Phone: the one-row nav has no room for icons, Tamil labels are longer (OOR-004). */
+/* More menu (OOR-005): the list is dir="rtl" so the panel hugs the right edge, which would put
+   the icon right of its label. Reverse the row so the icon sits left of the label, as in the
+   main nav, and keep each item's text alignment as it was (links right, Sign out left). */
+.app-header nav details.dropdown li > a,
+.nav-logout-btn {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+.app-header nav details.dropdown li > a {
+  justify-content: flex-end;
+}
+.nav-logout-btn {
+  justify-content: flex-start;
+}
+.app-header nav details.dropdown ul .icon {
+  margin-inline-end: 0;
+  margin-inline-start: 0.35em;
+}
+/* Phone: the one-row nav has no room for icons, Tamil labels are longer (OOR-004). Hide only the
+   top-row icons; the More panel has room, so its icons stay (OOR-005). */
 @media (max-width: 639px) {
-  .app-header nav .icon {
+  .app-header nav > ul:not(.app-brand) > li > a > .icon,
+  .app-header nav details.dropdown > summary > .icon {
     display: none;
   }
 }

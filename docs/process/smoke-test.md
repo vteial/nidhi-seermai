@@ -169,13 +169,14 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Icons (OOR-004)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 81 | Open `/add` at 1280px and at 390px, in Light and Dark, in English and in Tamil | Add, Ledger, Summary and More each show a small icon before the text, in the jade/text colour of the theme. At 390px the nav is text only (icons are hidden below 640px); the action buttons keep their icons. | OOR-004, FR-UI9 |
+| 81 | Open `/add` at 1280px and at 390px, in Light and Dark, in English and in Tamil | Add, Ledger, Summary and More each show a small icon before the text, in the jade/text colour of the theme. At 390px the top-row nav is text only (icons are hidden below 640px); the action buttons and the More menu items keep their icons. | OOR-004, FR-UI9 |
 | 82 | Look for Save and Clear on `/add`; Edit, Delete and Export CSV on `/ledger`; Undo after a delete; Restore on Trash; Export everything and Preview on Import / Export; Confirm import on the preview; Save and Download backup on Settings | Each shows an icon next to its text label, never an icon alone. The text label is always there. | OOR-004 |
-| 83 | Check the Settings Theme heading, then More items (Settings, Import / Export, Trash, Sign out), table cells, empty states, error messages and the logo | Only the Theme heading has an icon. The More items, cells, empty states, errors and logo have none. | OOR-004 |
+| 83 | Check the Settings Theme heading, then table cells, empty states, error messages and the logo | Only the Theme heading has an icon here. The cells, empty states, errors and logo have none. | OOR-004 |
 | 84 | Switch to Tamil and narrow to 390px in light and dark; open Add, Ledger and Settings | Nothing is clipped, the nav is readable, and no page scrolls sideways. | OOR-004, FR-UI10 |
 | 85 | Press Tab through the nav and the buttons on Add and Ledger | A visible focus ring shows on every icon button and link. | OOR-004, accessibility |
 | 86 | With a screen reader (VoiceOver: Control+Option+Right Arrow) move over Save, Edit and the nav | It reads only the text label, not "image", "graphic" or an icon name. | OOR-004, accessibility |
 | 87 | Open the browser console and the Network tab on `/add` in English | No console or CSP errors, and no request other than the page, its CSS, JS and brand files. | OOR-004, NFR-4 |
+| 88 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil | Settings (gear), Import / Export (two arrows), Trash (bin) and Sign out (arrow leaving a box) each show an icon to the left of the text, as in the top nav. Sign out looks like the links. The icons stay visible at 390px. | OOR-005, FR-UI9 |
 
 ### Later milestones (rows are added by their PRs)
 
