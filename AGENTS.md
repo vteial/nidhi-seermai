@@ -57,6 +57,14 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 | `just reset-data` | Confirm and run `rm -rf ./pb_data` from repo root |
 | `just clean` | `rm -rf bin` |
 
+## Tooling (Node)
+
+- V1 is Go only. No `package.json`, lockfile or `node_modules` is ever committed to this repo.
+- Throwaway Node tools, such as Playwright for screenshots, live in a scratch directory **outside the repo** and use **pnpm** only (the Homebrew formula on the owner's Mac). Install with `pnpm add playwright-core` in that directory; run one-off tools with `pnpm dlx <tool>`, not `npx`.
+- Never run `npm`, `npx` or `yarn`. Never use `--force`. Never install globally (`-g`) without the owner's approval. If a step seems to need npm, stop and report it.
+- Reuse the Playwright browsers already cached on the machine; do not download another set unless the needed version is missing, and report it if you do.
+- Name the scratch directory in the PR report and remove it when the PR is done.
+
 ## Invariants
 
 - Money is an integer count of paise (`amount_minor`). No floats anywhere in the money path.
