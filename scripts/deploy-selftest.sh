@@ -9,7 +9,8 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-T="$(mktemp -d "${TMPDIR:-/tmp}/oorangadi-deploy-selftest.XXXXXX")"
+TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}" # deploy.sh refuses "//" in OORANGADI_PROD_HOME
+T="$(mktemp -d "$TMP_BASE/oorangadi-deploy-selftest.XXXXXX")"
 case "$T" in */oorangadi-deploy-selftest.*) ;; *) echo "unexpected temp dir $T" >&2; exit 1 ;; esac
 PASS=0
 FAIL=0
@@ -92,6 +93,27 @@ expect "invalid role file refused (private, exit 2)" "$([ "$rc" -eq 2 ] && echo 
 D "$H" "$MAC" status >/dev/null 2>&1; rc=$?
 expect "status also refuses with an invalid role file" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
 
+echo "--- test hooks cannot be unlocked by aliases of the real prod home"
+# A HOME-like folder inside the temp dir. Its prod-home is the "real" one for these cases and is NEVER created.
+FH="$T/fakehome"; mkdir -p "$FH"
+ln -s "$FH/prod-home" "$T/reallink"
+alias_case() { # label, OORANGADI_PROD_HOME value
+    local o c
+    o="$(env HOME="$FH" OORANGADI_PROD_HOME="$2" OORANGADI_FAKE_HW_MODEL=iMac20,1 OORANGADI_FAKE_HOSTNAME=fake-imac \
+        OORANGADI_SKIP_LAUNCHD=1 OORANGADI_TEST_NO_EXEC=1 bash "$DEPLOY" deploy private --dry-run 2>&1)"
+    # Pass: the fake hostname never took effect, and the value was refused or the fake was ignored.
+    if [[ "$o" != *fake-imac* && ( "$o" == *"must not contain"* || "$o" == *"is set but ignored"* ) ]]; then c=0; else c=1; fi
+    expect "alias $1 gets no fake iMac" "$c" "$o"
+    [ ! -e "$FH/prod-home" ]; expect "alias $1 created nothing at the real prod-home" "$?"
+}
+alias_case 'HOME//prod-home' "$FH//prod-home"
+alias_case 'HOME/prod-home/../prod-home' "$FH/prod-home/../prod-home"
+alias_case 'HOME/prod-home/./' "$FH/prod-home/./"
+alias_case 'HOME/prod-home/' "$FH/prod-home/"
+alias_case 'a symlink to the real folder' "$T/reallink"
+o="$(env HOME="$FH" OORANGADI_PROD_HOME="$T/plain-temp-home" OORANGADI_FAKE_HW_MODEL=iMac20,1 OORANGADI_FAKE_HOSTNAME=fake-imac bash "$DEPLOY" deploy private --dry-run 2>&1)"; rc=$?
+expect "control: a plain temp folder is still a test home (fake iMac honoured)" "$([ "$rc" -eq 0 ] && [[ "$o" == *fake-imac* ]] && echo 0 || echo 1)" "$o"
+
 echo "--- dry run"
 H="$T/h2"; mkdir -p "$H"
 out="$(D "$H" "$MAC" deploy staging --dry-run 2>&1)"; rc=$?
@@ -118,18 +140,14 @@ grep -q "^target=staging" "$R/run/DEPLOYED" && grep -q "^sha=${HEAD_SHA:0:7}" "$
 [ ! -e "$T/leak-data" ]; expect "the caller's PB_DATA_DIR was not used (no leak-data folder)" "$?"
 is_empty "$R/data"; [ $? -ne 0 ]; expect "the app wrote its data under data/" "$?"
 
-# Prove the clean environment: run start.sh itself with leaky variables in the caller's environment.
+# The real binary starts through start.sh (the clean-environment proof uses a stub binary below).
 env PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" GOFLAGS="-p=7" "$R/run/start.sh" >"$T/start.log" 2>&1 &
 pid=$!; BGPIDS="$BGPIDS $pid"
 up=1
 for _ in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:8190/healthz >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
-expect "start.sh brings the app up" "$up" "$(tail -n 5 "$T/start.log")"
-penv="$(ps eww -p "$pid" 2>/dev/null)"
-case "$penv" in *leakpw-selftest-123*|*leak-data*|*GOFLAGS*) r=1 ;; *) r=0 ;; esac
-expect "the app does NOT see the caller's PB_DATA_DIR, USER_PASSWORD or GOFLAGS" "$r" "$penv"
-case "$penv" in *"PB_DATA_DIR=$R/data"*"BIND=127.0.0.1"*|*"BIND=127.0.0.1"*"PB_DATA_DIR=$R/data"*) r=0 ;; *) r=1 ;; esac
-expect "the app sees PB_DATA_DIR and BIND from env/.env wrapper" "$r" "$penv"
+expect "start.sh brings the real app up" "$up" "$(tail -n 5 "$T/start.log")"
 kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+[ ! -e "$T/leak-data" ]; expect "the real app did not use the caller's PB_DATA_DIR" "$?"
 
 echo "--- second staging deploy makes a backup"
 before_count="$(find "$R/data" -type f | wc -l | tr -d ' ')"
@@ -145,21 +163,72 @@ expect "manual backup works while the app is stopped" "$rc"
 out="$(D "$H" "$MAC" status 2>&1)"
 [[ "$out" == *"role:     staging"* && "$out" == *"deployed: ref="* ]]; expect "status reports the role and the deployed ref" "$?" "$out"
 
-echo "--- staging stop and backup guard"
-env "$R/run/start.sh" >"$T/start2.log" 2>&1 &
+echo "--- clean environment, ownership, stop and backup guard (stub binary, no ps)"
+# The stub is a tiny Go program: it writes its environment to env-dump.txt next to itself and serves /healthz.
+mkdir -p "$T/stub"
+cat > "$T/stub/main.go" <<'GOEOF'
+package main
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+)
+
+func main() {
+	exe, _ := os.Executable()
+	dump := filepath.Join(filepath.Dir(exe), "env-dump.txt")
+	_ = os.WriteFile(dump, []byte(strings.Join(os.Environ(), "\n")+"\n"), 0o600)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"status":"ok"}`) })
+	go func() { _ = http.ListenAndServe(net.JoinHostPort(os.Getenv("BIND"), os.Getenv("PORT")), mux) }()
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, syscall.SIGTERM, syscall.SIGINT)
+	<-c
+}
+GOEOF
+(cd "$T/stub" && go build -o "$T/stubbin" main.go) || { echo "could not build the stub binary" >&2; exit 1; }
+cp "$T/stubbin" "$R/run/oorangadi"
+env PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" GOFLAGS="-p=7" ADMIN_PASSWORD_LEAK=x "$R/run/start.sh" >"$T/start2.log" 2>&1 &
 pid=$!; BGPIDS="$BGPIDS $pid"
 up=1
 for _ in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:8190/healthz >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
-expect "background staging app is up" "$up"
+expect "stub app is up through start.sh" "$up" "$(tail -n 5 "$T/start2.log")"
+DUMP="$R/run/env-dump.txt"
+[ -s "$DUMP" ]; expect "the stub wrote its environment to a file" "$?"
+grep -qx "PB_DATA_DIR=$R/data" "$DUMP" && grep -qx "BIND=127.0.0.1" "$DUMP"; expect "the app sees PB_DATA_DIR and BIND=127.0.0.1 from the wrapper" "$?" "$(cat "$DUMP" 2>/dev/null)"
+if grep -q "leakpw-selftest-123\|leak-data\|GOFLAGS\|ADMIN_PASSWORD_LEAK" "$DUMP"; then r=1; else r=0; fi
+expect "the app does NOT see the caller's PB_DATA_DIR, USER_PASSWORD, GOFLAGS or other variables" "$r" "$(cat "$DUMP" 2>/dev/null)"
+extra="$(sed 's/=.*//' "$DUMP" | grep -v -x -E 'HOME|PATH|PORT|BIND|PB_DATA_DIR|AUTH_MODE|APP_TZ|AI_MODE|ADMIN_EMAIL|ADMIN_PASSWORD|USER_EMAIL|USER_PASSWORD|' || true)"
+[ -z "$extra" ]; expect "the app environment holds only HOME, PATH and the allowed keys" "$?" "$extra"
 out="$(D "$H" "$MAC" backup 2>&1)"; rc=$?
 expect "staging backup is refused while the app runs" "$([ "$rc" -ne 0 ] && [[ "$out" == *"stopped"* ]] && echo 0 || echo 1)" "$out"
 out="$(D "$H" "$MAC" status 2>&1)"
 [[ "$out" == *"listener: our binary"* ]]; expect "status sees our binary on the port" "$?" "$out"
+out="$(D "$H" "$MAC" deploy staging --dry-run 2>&1)"; rc=$?
+expect "a dry run accepts a port held by our own binary" "$rc" "$out"
 out="$(D "$H" "$MAC" stop 2>&1)"; rc=$?
 expect "deploy-stop stops the recorded staging process" "$rc" "$out"
 sleep 1
 kill -0 "$pid" 2>/dev/null; expect "the staging process is gone after stop" "$([ $? -ne 0 ] && echo 0 || echo 1)"
 wait "$pid" 2>/dev/null
+if command -v python3 >/dev/null 2>&1; then
+    python3 -m http.server 8190 --bind 127.0.0.1 >/dev/null 2>&1 &
+    fpid=$!; BGPIDS="$BGPIDS $fpid"
+    for _ in $(seq 1 20); do curl -fsS -m 2 http://127.0.0.1:8190/ >/dev/null 2>&1 && break; sleep 0.5; done
+    out="$(D "$H" "$MAC" deploy staging --dry-run 2>&1)"; rc=$?
+    expect "a port held by another process is refused" "$([ "$rc" -ne 0 ] && [[ "$out" == *"another process"* ]] && echo 0 || echo 1)" "$out"
+    out="$(D "$H" "$MAC" status 2>&1)"
+    [[ "$out" == *"NOT our binary"* ]]; expect "status says a foreign listener is not our binary" "$?" "$out"
+    kill -TERM "$fpid" 2>/dev/null; wait "$fpid" 2>/dev/null
+else
+    echo "SKIP  python3 not found; skipping the foreign-listener tests"
+fi
 
 echo "--- private refusals"
 HP="$T/hp"; mkdir -p "$HP"
@@ -171,7 +240,7 @@ out="$(D "$HP" "$IMAC" deploy private "$OM" 2>&1)"; rc=$?
 expect "private refuses an untagged commit" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
 [ ! -e "$HP/oorangadi/app" ]; expect "refusals created no worktree" "$?"
 (
-    cd "$T/work" && git checkout -q --detach origin/main &&
+    cd "$T/work" && git checkout -q -f --detach origin/main &&
     git -c user.name=selftest -c user.email=selftest@example.invalid commit -q --allow-empty -m "selftest tag target" &&
     git -c user.name=selftest -c user.email=selftest@example.invalid tag -a v9.9.9 -m "selftest" &&
     git push -q origin HEAD:refs/heads/main refs/tags/v9.9.9
@@ -181,8 +250,11 @@ out="$(D "$HP" "$IMAC" deploy private v9.9.9 2>&1)"; rc=$?
 expect "private refuses a tag whose AppVersion differs" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
 case "$out" in *AppVersion*) r=0 ;; *) r=1 ;; esac
 expect "the refusal names AppVersion" "$r" "$out"
-D "$HP" "$IMAC" deploy private main --dry-run >/dev/null 2>&1; rc=$?
-expect "private accepts 'main' when it equals origin/main (dry run)" "$rc"
+git -C "$T/work" branch -f main origin/main~1 >/dev/null 2>&1
+OM2="$(git -C "$T/work" rev-parse origin/main)"
+[ "$(git -C "$T/work" rev-parse main)" != "$OM2" ]; expect "setup: local main is behind origin/main" "$?"
+out="$(D "$HP" "$IMAC" deploy private main --dry-run 2>&1)"; rc=$?
+expect "private 'main' succeeds with local main behind and deploys origin/main" "$([ "$rc" -eq 0 ] && [[ "$out" == *"ref: main -> $OM2"* ]] && echo 0 || echo 1)" "$out"
 
 echo "--- private placeholders and managed files"
 if [ -n "$(lsof -nP -iTCP:9090 -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then

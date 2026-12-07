@@ -23,23 +23,64 @@ step() { printf '\n[%s] %s\n' "$1" "$2"; }
 # ---------------------------------------------------------------- paths / test mode
 
 REAL_PROD_HOME="${HOME}/prod-home"
-PH="${OORANGADI_PROD_HOME:-$REAL_PROD_HOME}"
-PH="${PH%/}"
-case "$PH" in /*) ;; *) die "the prod home must be an absolute path (got '$PH')" ;; esac
 
+# canon_path <path>: physical path (symlinks resolved) of the nearest existing part, plus the rest.
+# A symlink as the last component is followed even when its target does not exist yet.
+canon_path() {
+    local p="$1" n=0 t d c
+    while [ -L "$p" ] && [ "$n" -lt 20 ]; do
+        t="$(readlink "$p")"
+        case "$t" in /*) p="$t" ;; *) p="$(dirname "$p")/$t" ;; esac
+        n=$((n + 1))
+    done
+    if [ -d "$p" ]; then (cd -P "$p" && pwd -P); return; fi
+    d="$(dirname "$p")"
+    c="$(canon_path "$d")"
+    if [ "$c" = "/" ]; then printf '/%s\n' "$(basename "$p")"; else printf '%s/%s\n' "$c" "$(basename "$p")"; fi
+}
+
+# under_tmp <canonical path>: true when it lies below the system temp folder ($TMPDIR, /tmp, /private/tmp).
+under_tmp() {
+    local c="$1" r cr home_c
+    home_c="$(canon_path "$HOME")"
+    for r in "${TMPDIR:-}" /tmp /private/tmp; do
+        [ -n "$r" ] && [ -d "$r" ] || continue
+        cr="$(cd -P "$r" && pwd -P)"
+        [ "$cr" = "/" ] && continue
+        [ "$cr" = "$home_c" ] && continue
+        case "$c" in "$cr"/*) return 0 ;; esac
+    done
+    return 1
+}
+
+PH="$REAL_PROD_HOME"
 TEST_MODE=0
-if [ -n "${OORANGADI_PROD_HOME:-}" ] && [ "$PH" != "$REAL_PROD_HOME" ]; then
-    TEST_MODE=1
+if [ -n "${OORANGADI_PROD_HOME:-}" ]; then
+    PH="$OORANGADI_PROD_HOME"
+    while [ "${#PH}" -gt 1 ] && [ "${PH%/}" != "$PH" ]; do PH="${PH%/}"; done
+    case "$PH" in /*) ;; *) die "OORANGADI_PROD_HOME must be an absolute path (got '$PH')" ;; esac
+    case "$PH" in
+        *//*|*/./*|*/.|*/../*|*/..)
+            die "OORANGADI_PROD_HOME ('$PH') must not contain '//', '/./' or '..'; give the plain folder path" ;;
+    esac
+    canon_ph="$(canon_path "$PH")"
+    canon_real="$(canon_path "$REAL_PROD_HOME")"
+    if [ "$canon_ph" = "$canon_real" ]; then
+        PH="$REAL_PROD_HOME" # an alias of the real folder: it is the real folder, no test mode
+    elif under_tmp "$canon_ph"; then
+        TEST_MODE=1
+    else
+        warn "OORANGADI_PROD_HOME ($PH) is outside the system temp folder: used as the prod home, but test hooks are ignored"
+    fi
 fi
 if [ "$TEST_MODE" -eq 0 ]; then
     for v in OORANGADI_FAKE_HW_MODEL OORANGADI_FAKE_HOSTNAME OORANGADI_SKIP_LAUNCHD OORANGADI_TEST_NO_EXEC; do
         if [ -n "${!v:-}" ]; then
-            warn "$v is set but ignored: test hooks work only when OORANGADI_PROD_HOME points away from ${REAL_PROD_HOME}"
+            warn "$v is set but ignored: test hooks work only when OORANGADI_PROD_HOME is a folder under the system temp directory that is not the real ${REAL_PROD_HOME}"
             unset "$v"
         fi
     done
 fi
-
 ROOT="$PH/oorangadi"
 APP="$ROOT/app"
 DATA="$ROOT/data"
@@ -161,11 +202,20 @@ env_has_placeholders() {
 }
 
 listener_pid() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true; }
+# exe_of <pid>: the executable path of a process. The kernel's text mapping via lsof first
+# (not influenced by argv or env -i), then `ps -o comm=` as a fallback.
+exe_of() {
+    local exe
+    exe="$(lsof -nP -a -p "$1" -d txt -Fn 2>/dev/null | awk '/^n/ {print substr($0, 2); exit}' || true)"
+    [ -n "$exe" ] || exe="$(ps -o comm= -p "$1" 2>/dev/null || true)"
+    printf '%s' "$exe"
+}
 pid_is_ours() {
-    local cmd
-    cmd="$(ps -o command= -p "$1" 2>/dev/null || true)"
-    case "$cmd" in "$RUN/oorangadi"*) return 0 ;; esac
-    return 1
+    local exe want
+    exe="$(exe_of "$1")"
+    [ -n "$exe" ] || return 1
+    want="$(canon_path "$RUN/oorangadi")"
+    [ "$exe" = "$want" ] || [ "$exe" = "$RUN/oorangadi" ]
 }
 ours_pid() { # echo pid if our binary listens on port $1
     local pid
@@ -373,17 +423,14 @@ resolve_private() { # ref (may be empty)
         ref="$tag"
     fi
     if [ "$ref" = "main" ]; then
+        # The fetched origin/main is what is deployed; the local main branch is not consulted.
         git -C "$REPO" rev-parse -q --verify refs/remotes/origin/main >/dev/null 2>&1 || die "origin/main is not known here"
-        local om lm
-        om="$(git -C "$REPO" rev-parse refs/remotes/origin/main)"
-        if lm="$(git -C "$REPO" rev-parse -q --verify refs/heads/main 2>/dev/null)" && [ "$lm" != "$om" ]; then
-            die "private accepts 'main' only when it equals origin/main (local main $lm, origin/main $om)"
-        fi
-        RESOLVED_SHA="$om"; RESOLVED_DESC="main"
-        warn "deploying 'main' to private: this may be an unreleased commit. A tagged release is the normal choice."
+        RESOLVED_SHA="$(git -C "$REPO" rev-parse refs/remotes/origin/main)"
+        RESOLVED_DESC="main"
+        warn "deploying origin/main to private: this may be an unreleased commit. A tagged release is the normal choice."
         return 0
     fi
-    printf '%s' "$ref" | grep -qE "$TAG_RE" || die "private deploys only an annotated vX.Y.Z tag in origin/main, or 'main' when it equals origin/main (got '$ref')"
+    printf '%s' "$ref" | grep -qE "$TAG_RE" || die "private deploys only an annotated vX.Y.Z tag in origin/main, or 'main' (the fetched origin/main) (got '$ref')"
     if ! why="$(tag_ok_for_private "$ref")"; then die "$why"; fi
     RESOLVED_SHA="$(git -C "$REPO" rev-parse "refs/tags/$ref^{commit}")"
     RESOLVED_DESC="$ref"
@@ -455,7 +502,7 @@ cmd_deploy() {
         if pid_is_ours "$lp"; then
             say "  port $port is held by our own binary (pid $lp); it will be replaced"
         else
-            die "port $port is held by another process (pid $lp: $(ps -o command= -p "$lp" 2>/dev/null | cut -c1-80)). Stop it first."
+            die "port $port is held by another process (pid $lp: $(exe_of "$lp")). Stop it first."
         fi
     else
         say "  port $port is free"
@@ -723,7 +770,7 @@ cmd_status() {
     pid="$(listener_pid "$port")"
     if [ -z "$pid" ]; then say "listener: nothing on port $port"
     elif pid_is_ours "$pid"; then say "listener: our binary (pid $pid)"
-    else say "listener: NOT our binary (pid $pid: $(ps -o command= -p "$pid" 2>/dev/null | cut -c1-80))"; fi
+    else say "listener: NOT our binary (pid $pid: $(exe_of "$pid"))"; fi
 }
 
 cmd_stop() {

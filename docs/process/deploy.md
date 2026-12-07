@@ -72,7 +72,7 @@ Created only where missing. `_shared` is also used by arivagam-lab; the script n
 | Recipe | What it does |
 |---|---|
 | `just deploy staging [ref]` | Any branch, tag, commit or `pull/<N>/head`. Default: current `origin/main`. |
-| `just deploy private [ref]` | Default: the latest annotated `vX.Y.Z` tag reachable from `origin/main`. Also accepts an explicit such tag, or `main` when it equals `origin/main`. Refuses any other ref, and a tag whose `AppVersion` (in `internal/ui/render.go`) differs from the tag. |
+| `just deploy private [ref]` | Default: the latest annotated `vX.Y.Z` tag reachable from `origin/main`. Also accepts an explicit such tag, or `main`, which deploys the fetched `origin/main` (your local `main` branch is not consulted). Refuses any other ref, and a tag whose `AppVersion` (in `internal/ui/render.go`) differs from the tag. |
 | `... --dry-run` | Runs the guard and read-only checks, prints the steps, writes nothing (no fetch, no folders). |
 | `just deploy-check` | Hostname, `hw.model`, role and how it was decided, prod-home path, which targets are allowed, whether the app is running. |
 | `just deploy-status` | Role, `run/DEPLOYED`, `/healthz`, and whether the listener on the port is our binary. |
@@ -118,4 +118,8 @@ tailscale serve status
 
 ## Testing the script
 
-`bash scripts/deploy-selftest.sh` (by hand, not in `just gates`) clones the repo into a temp folder, uses a temp prod home, fake machine models and skips `launchctl`. Test hooks (`OORANGADI_PROD_HOME`, `OORANGADI_FAKE_HW_MODEL`, `OORANGADI_FAKE_HOSTNAME`, `OORANGADI_SKIP_LAUNCHD`, `OORANGADI_TEST_NO_EXEC`) work only when `OORANGADI_PROD_HOME` points away from `~/prod-home`; against the real prod home they are ignored with a warning.
+`bash scripts/deploy-selftest.sh` (by hand, not in `just gates`) clones the repo into a temp folder, uses a temp prod home, fake machine models and a stub binary, and skips `launchctl`.
+
+Test hooks (`OORANGADI_FAKE_HW_MODEL`, `OORANGADI_FAKE_HOSTNAME`, `OORANGADI_SKIP_LAUNCHD`, `OORANGADI_TEST_NO_EXEC`) are honoured only when `OORANGADI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
+
+Process ownership ("is the listener our binary?") compares the listener's executable path, read from the kernel's text mapping with `lsof -a -p <pid> -d txt`, with `ps -o comm=` as a fallback. It does not parse `ps -o command=`, which depends on argv and on what `ps` is allowed to show.
