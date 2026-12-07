@@ -2,6 +2,8 @@
 
 # Run Oorangadi at macOS Login (`launchd`)
 
+> For the managed setup (`just deploy private`, which writes the plist and runs `launchctl` for you), see [deploy.md](deploy.md). This page is the manual alternative.
+
 Optional V1 convenience setup (spec §8) to start Oorangadi automatically when you sign in to macOS, keep it running in the background, and bind only to `127.0.0.1`.
 
 ## 1. Prerequisites
