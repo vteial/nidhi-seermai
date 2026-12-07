@@ -145,6 +145,22 @@ expect "manual backup works while the app is stopped" "$rc"
 out="$(D "$H" "$MAC" status 2>&1)"
 [[ "$out" == *"role:     staging"* && "$out" == *"deployed: ref="* ]]; expect "status reports the role and the deployed ref" "$?" "$out"
 
+echo "--- staging stop and backup guard"
+env "$R/run/start.sh" >"$T/start2.log" 2>&1 &
+pid=$!; BGPIDS="$BGPIDS $pid"
+up=1
+for _ in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:8190/healthz >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
+expect "background staging app is up" "$up"
+out="$(D "$H" "$MAC" backup 2>&1)"; rc=$?
+expect "staging backup is refused while the app runs" "$([ "$rc" -ne 0 ] && [[ "$out" == *"stopped"* ]] && echo 0 || echo 1)" "$out"
+out="$(D "$H" "$MAC" status 2>&1)"
+[[ "$out" == *"listener: our binary"* ]]; expect "status sees our binary on the port" "$?" "$out"
+out="$(D "$H" "$MAC" stop 2>&1)"; rc=$?
+expect "deploy-stop stops the recorded staging process" "$rc" "$out"
+sleep 1
+kill -0 "$pid" 2>/dev/null; expect "the staging process is gone after stop" "$([ $? -ne 0 ] && echo 0 || echo 1)"
+wait "$pid" 2>/dev/null
+
 echo "--- private refusals"
 HP="$T/hp"; mkdir -p "$HP"
 out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
@@ -160,6 +176,7 @@ expect "private refuses an untagged commit" "$([ "$rc" -ne 0 ] && echo 0 || echo
     git -c user.name=selftest -c user.email=selftest@example.invalid tag -a v9.9.9 -m "selftest" &&
     git push -q origin HEAD:refs/heads/main refs/tags/v9.9.9
 ) >/dev/null 2>&1
+cp "$REPO/scripts/deploy.sh" "$DEPLOY" # the checkout above may have removed it
 out="$(D "$HP" "$IMAC" deploy private v9.9.9 2>&1)"; rc=$?
 expect "private refuses a tag whose AppVersion differs" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
 case "$out" in *AppVersion*) r=0 ;; *) r=1 ;; esac
@@ -190,6 +207,9 @@ else
     expect "plist holds no credentials and no environment" "$r"
     grep -q "<key>KeepAlive</key>" "$P" && grep -q "<key>RunAtLoad</key>" "$P" && grep -q "$HP/oorangadi/run/start.sh" "$P"; expect "plist runs start.sh with RunAtLoad and KeepAlive" "$?"
     grep -q "^target=private" "$HP/oorangadi/run/DEPLOYED" && grep -q "^ref=v1.1.0" "$HP/oorangadi/run/DEPLOYED"; expect "private DEPLOYED records ref v1.1.0" "$?"
+    echo "selftest-data" > "$HP/oorangadi/data/selftest.txt"
+    out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
+    expect "private backup makes a verified -manual copy (launchd skipped)" "$([ "$rc" -eq 0 ] && ls "$HP/_shared/backups/oorangadi" | grep -q -- '-manual$' && echo 0 || echo 1)" "$out"
     out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
     expect "private default ref now picks v9.9.9 and is refused (AppVersion mismatch)" "$([ "$rc" -ne 0 ] && [[ "$out" == *v9.9.9* ]] && echo 0 || echo 1)" "$out"
 fi
