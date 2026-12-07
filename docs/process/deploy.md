@@ -84,6 +84,23 @@ Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod
 
 `start.sh` starts the binary with a clean environment (`env -i`): only `HOME`, `PATH` and the keys `PORT`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` from `env/.env`, plus a forced `BIND=127.0.0.1` and `PB_DATA_DIR`. The repo's dev `.env` (which `just` loads), `GOFLAGS` and any other variable from your shell do not reach the app. The plist holds no credentials.
 
+## Credentials
+
+`env/.env` holds four first-run values: `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the PocketBase admin at `/_/`) and `USER_EMAIL` and `USER_PASSWORD` (the login you use in the app). Passwords need 8 characters or more. The file is mode 600 and never goes into git. The app reads these values **only while no user exists** (`internal/seed/seed.go`); once the database has a superuser and an app user, editing `env/.env` changes nothing. So set them **before the first start**, and treat the file afterwards as a record, not a control.
+
+**Set them before the first start:**
+
+- **Private (iMac):** the first `just deploy private` creates `env/.env` and stops. Edit it, then run the command again. The script refuses to start while the file contains `.invalid` or `change-me`.
+- **Staging (MacBook):** the first `just deploy staging` creates `env/.env` and **starts at once** with the placeholder values (`user@example.invalid` and `change-me-user-pass`), which is fine for throwaway staging. To use real values instead, create the file first: `mkdir -p ~/prod-home/oorangadi/env`, copy `.env.example` there as `.env`, edit it, `chmod 600` it, then run `just deploy staging`.
+
+**Change them after the first start** (the app must be running for the first method; the data keeps the new values, and the backup covers them):
+
+1. **App user (email or password):** open `http://127.0.0.1:<port>/_/` (staging 8190; private 9090, or the tailnet URL plus `/_/`), sign in as the admin, open the `users` collection, edit the record, set the new email, password and password confirm, and save. The old password stops working at once. (Verified through the REST API on a throwaway database.)
+2. **Admin password:** stop the app, then run the PocketBase command against the data folder, for example `~/prod-home/oorangadi/run/oorangadi superuser upsert admin@yourmail.example 'new-password' --dir=$HOME/prod-home/oorangadi/data`, and start the app again. (Verified on a throwaway database.)
+3. **Start over (staging only):** `just deploy-stop`, move `~/prod-home/oorangadi/data` aside (or delete it if you do not need it), edit `env/.env`, and run `just deploy staging`. This makes a new empty database. Never do this on private without a backup.
+
+Do not keep real passwords anywhere else in the repo, in chat or in the plist. For private, pick a password you would use on a phone over the tailnet, because the sign-in limit (5 wrong attempts in 15 minutes) protects it.
+
 ## Rollback
 
 Done by hand; migrations only move forward.

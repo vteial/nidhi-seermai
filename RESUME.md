@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the oorangadi project".
 
-Last updated: 2026-12-06 (v1.1.0 tagged).
+Last updated: 2026-12-07 (deploy tooling merged).
 
 ## Where we are
 
@@ -21,9 +21,10 @@ Last updated: 2026-12-06 (v1.1.0 tagged).
 | **Release v1.0.0** | tagged by the owner on 2026-12-06 at `7b4e671`; `just release-check` and `just release-verify` both passed | **done** |
 | B0 to B5 (V1.x) | Requirements (decision 32), `recurring_bills` collection and date logic, Bills page, Mark paid and Skip (one transaction, stale check), Dashboard and new nav, backup zip format 2 (decision 33), Tamil batches T11 to T16 | done |
 | OOR-008 to OOR-010 | Ledger filter lists archived categories; `just try-seed` covers bills and flags; seed script refusal messages | done |
+| OOR-011 | `just deploy staging|private` with a machine guard (spec decision 34): MacBook = staging, iMac = private prod over `tailscale serve`; `docs/process/deploy.md` | done; first real deploys are the owner's steps |
 | **Release v1.1.0 (B6)** | tagged by the owner on 2026-12-06 at `2502a77`; `just release-check` and `just release-verify` both passed; GitHub Release published | **done** |
 
-The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 33; the V1.x requirements are `docs/product/V1X-RECURRING-BILLS.md`). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (332 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
+The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 34; the V1.x requirements are `docs/product/V1X-RECURRING-BILLS.md`). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (332 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
 
 ## Strategy
 
@@ -72,8 +73,10 @@ Tags, Smart Lists, in-app restore, client-side receipt downscale and EXIF stripp
 
 ## Next steps
 
-1. Owner checks: VoiceOver on the Categories rows (smoke row 108; any gap becomes an OOR item); dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted); decide whether the installed app's `start_url` should be the Dashboard (it is still `/add`).
-2. Next V1.x items, none briefed yet: row button labels that name the row on the Ledger, Trash and Categories pages (needs a Tamil batch, like T15); a bill detail page with payment history (`bills.history_*` keys exist, unused); tags and saved filters (spec decision 17); in-app restore. Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Multi-machine or hosted data (for example PocketBase on Fly) is a later decision; for now it runs on one machine (the iMac trial).
+1. **First real deploys (owner, by hand):** MacBook `just deploy-check` then `just deploy staging`; iMac clone, `just deploy-check`, `just deploy private` (stops for credentials; see `docs/process/deploy.md`, Credentials), edit `env/.env`, run it again, then the `tailscale serve --bg --https=10000 9090` step and smoke rows 135 to 145. If sign-in over the tailnet returns 403, suspect the cross-origin check. Record what you find; decision 34 lists the unverified limits.
+2. **Friendly URLs (OOR-012, in progress on the iMac Operator chat, planning only):** path URLs on one tailnet host instead of ports. The plan, unknowns and owner questions are in `docs/process/backlog.md`. Nothing is built; no Tailscale change has been made. Do not start code before the owner picks an option.
+3. Owner checks: VoiceOver on the Categories rows (smoke row 108; any gap becomes an OOR item); dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted); decide whether the installed app's `start_url` should be the Dashboard (it is still `/add`).
+4. Next V1.x items, none briefed yet: row button labels that name the row on the Ledger, Trash and Categories pages (needs a Tamil batch, like T15); a bill detail page with payment history (`bills.history_*` keys exist, unused); tags and saved filters (spec decision 17); in-app restore. Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Hosted data (for example PocketBase on Fly) is a later decision.
 
 ## Notes for whoever resumes
 
