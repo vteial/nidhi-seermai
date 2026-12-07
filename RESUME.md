@@ -74,8 +74,9 @@ Tags, Smart Lists, in-app restore, client-side receipt downscale and EXIF stripp
 ## Next steps
 
 1. **First real deploys (owner, by hand):** MacBook `just deploy-check` then `just deploy staging`; iMac clone, `just deploy-check`, `just deploy private` (stops for credentials; see `docs/process/deploy.md`, Credentials), edit `env/.env`, run it again, then the `tailscale serve --bg --https=10000 9090` step and smoke rows 135 to 145. If sign-in over the tailnet returns 403, suspect the cross-origin check. Record what you find; decision 34 lists the unverified limits.
-2. Owner checks: VoiceOver on the Categories rows (smoke row 108; any gap becomes an OOR item); dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted); decide whether the installed app's `start_url` should be the Dashboard (it is still `/add`).
-3. Next V1.x items, none briefed yet: row button labels that name the row on the Ledger, Trash and Categories pages (needs a Tamil batch, like T15); a bill detail page with payment history (`bills.history_*` keys exist, unused); tags and saved filters (spec decision 17); in-app restore. Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Hosted data (for example PocketBase on Fly) is a later decision.
+2. **Friendly URLs (OOR-012, in progress on the iMac Operator chat, planning only):** path URLs on one tailnet host instead of ports. The plan, unknowns and owner questions are in `docs/process/backlog.md`. Nothing is built; no Tailscale change has been made. Do not start code before the owner picks an option.
+3. Owner checks: VoiceOver on the Categories rows (smoke row 108; any gap becomes an OOR item); dismiss the Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted); decide whether the installed app's `start_url` should be the Dashboard (it is still `/add`).
+4. Next V1.x items, none briefed yet: row button labels that name the row on the Ledger, Trash and Categories pages (needs a Tamil batch, like T15); a bill detail page with payment history (`bills.history_*` keys exist, unused); tags and saved filters (spec decision 17); in-app restore. Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Hosted data (for example PocketBase on Fly) is a later decision.
 
 ## Notes for whoever resumes
 
