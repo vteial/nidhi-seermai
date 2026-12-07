@@ -204,7 +204,7 @@ DUMP="$R/run/env-dump.txt"
 grep -qx "PB_DATA_DIR=$R/data" "$DUMP" && grep -qx "BIND=127.0.0.1" "$DUMP"; expect "the app sees PB_DATA_DIR and BIND=127.0.0.1 from the wrapper" "$?" "$(cat "$DUMP" 2>/dev/null)"
 if grep -q "leakpw-selftest-123\|leak-data\|GOFLAGS\|ADMIN_PASSWORD_LEAK" "$DUMP"; then r=1; else r=0; fi
 expect "the app does NOT see the caller's PB_DATA_DIR, USER_PASSWORD, GOFLAGS or other variables" "$r" "$(cat "$DUMP" 2>/dev/null)"
-extra="$(sed 's/=.*//' "$DUMP" | grep -v -x -E 'HOME|PATH|PORT|BIND|PB_DATA_DIR|AUTH_MODE|APP_TZ|AI_MODE|ADMIN_EMAIL|ADMIN_PASSWORD|USER_EMAIL|USER_PASSWORD|' || true)"
+extra="$(sed 's/=.*//' "$DUMP" | grep -v '^$' | grep -v -x -E 'HOME|PATH|PORT|BIND|PB_DATA_DIR|AUTH_MODE|APP_TZ|AI_MODE|ADMIN_EMAIL|ADMIN_PASSWORD|USER_EMAIL|USER_PASSWORD' || true)"
 [ -z "$extra" ]; expect "the app environment holds only HOME, PATH and the allowed keys" "$?" "$extra"
 out="$(D "$H" "$MAC" backup 2>&1)"; rc=$?
 expect "staging backup is refused while the app runs" "$([ "$rc" -ne 0 ] && [[ "$out" == *"stopped"* ]] && echo 0 || echo 1)" "$out"
