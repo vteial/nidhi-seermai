@@ -689,14 +689,14 @@ print_next_steps() {
     local target="$1" port="$2"
     step "9/9" "Next steps"
     if [ "$target" = "private" ]; then
-        local tsport="${TS_HTTPS_PORT:-10000}"
         cat <<EOF
 Run the Tailscale steps by hand (this script never runs tailscale):
-  tailscale serve --bg --https=${tsport} ${port}
+  tailscale serve --service=svc:oorangadi --https=443 127.0.0.1:${port}
   tailscale serve status
+  The one-time tag and Service setup is in docs/process/deploy.md (Tailscale section).
+  URL: https://oorangadi.tail1a4155.ts.net/
   Tailnet-only. NEVER run 'tailscale funnel' (it publishes the app to the internet).
-  Keep BIND=127.0.0.1. The HTTPS port is ${tsport} (TS_HTTPS_PORT) because 443 and 8443 belong to arivagam-lab.
-  If ${tsport} is refused, stop and choose another approach; do not guess.
+  Keep BIND=127.0.0.1.
 To start the agent at login, symlink the plist once:
   ln -s "$PLIST" "\$HOME/Library/LaunchAgents/$LABEL.plist"
 Logs: just deploy-logs   Status: just deploy-status   Stop: just deploy-stop
