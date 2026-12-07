@@ -114,23 +114,32 @@ If the new version did not migrate (the backup equals the live data), `just depl
 
 ## Tailscale (by hand; the script never runs it)
 
-Tailnet-only access to the iMac:
+Tailnet-only access to the iMac, as a Tailscale Service (spec decision 35). The URL is `https://oorangadi.tail1a4155.ts.net/`.
 
-```sh
-tailscale serve --bg --https=10000 9090
-tailscale serve status
-```
+One-time setup, by hand:
+
+1. **Tag the iMac.** In the admin console, Access controls, JSON editor, add `"tagOwners": { "tag:server": [] }` and save. Then Machines, the iMac's `...` menu, Edit tags, apply `tag:server`. This replaces the machine's user identity; the policy must still allow your devices to reach it (an allow-all policy does).
+2. **Define the Service.** Network, Services, Define a Service: name `oorangadi`, endpoint `tcp:443`.
+3. **Advertise it on the iMac** (check `tailscale serve --help` for the syntax of your version):
+   ```sh
+   tailscale serve --service=svc:oorangadi --https=443 127.0.0.1:9090
+   tailscale serve status
+   ```
+4. **Approve the host** in the admin console (Services, oorangadi, Service hosts).
+
+Tailscale 1.86 or later is needed (the iMac ran 1.104.5 when this was set up).
 
 - **Never run `tailscale funnel`.** It publishes the app to the internet.
 - Keep `BIND=127.0.0.1`.
-- The HTTPS port is configuration (`TS_HTTPS_PORT`, default 10000), because 443 and 8443 are used by arivagam-lab.
-- If 10000 is refused, the owner picks another approach. Do not guess.
+- The Service has its own hostname, so Oorangadi and arivagam-lab (443 and 8443 on the machine's own name) do not share a browser origin.
+- Retired: the old `tailscale serve --bg --https=10000 9090` mount. Remove it by hand with `tailscale serve --https=10000 off` (check `tailscale serve --help`), then `tailscale serve status`.
+- If the Service does not work, undo it by removing the Service host in the admin console and the tag from Edit tags. Do not guess; ask the owner.
 
 ## Known limits
 
 1. **Sign-in lockout is shared.** Behind `tailscale serve` the login limiter sees `127.0.0.1` for every request, so 5 wrong passwords from any tailnet device lock sign-in for 15 minutes for everyone (`internal/ui/ratelimit.go` ignores proxy headers by design).
-2. **Cookies are shared across ports.** Browsers do not isolate cookies by port, so the Oorangadi cookies are also sent to other apps on the same tailnet hostname (arivagam-lab).
-3. **Not yet verified behind `tailscale serve`:** the `Secure` cookie flag depends on `X-Forwarded-Proto: https` (`internal/ui/session.go`), and the cross-origin check depends on the `Origin` matching the host the app sees. The first-deploy checks in `docs/process/smoke-test.md` ("Deploy (OOR-011)") are the owner's.
+2. **Cookies no longer cross over.** Oorangadi has its own hostname (`oorangadi.tail1a4155.ts.net`), so its cookies are not sent to arivagam-lab.
+3. **Verified behind the Service (2026-12-07, owner):** the `Secure` flag is set, sign-in gives no 403, and adding an expense and uploading a receipt work from a Mac and an iPad Mini. A reboot test of the launchd agent and a second deploy with a second backup are still not done.
 4. `git tag` existence is checked in your local clone after `git fetch --tags origin`; the script does not query the remote a second time.
 
 ## Testing the script
