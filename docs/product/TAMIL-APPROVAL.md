@@ -58,7 +58,7 @@
 30. The term G82 (குறிச்சொல், Tag; plural குறிச்சொற்கள்) approved on 2026-12-08, chosen over டேக், அடையாளம் and முத்திரை. It is the same kind of choice as G81 (a Tamil word over a loanword). The register row count is unchanged. The Tamil batch for the tags screens (T21, milestone G2) is not drafted yet.
 31. Batch T21 (30 strings: the Tags page, the Tags field on Add and Edit, the chips and the errors, milestone G2) approved as written on 2026-12-08, with "expense(s)" in the English of `tags.delete_confirm`. The register now has 384 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 32. Batch T22 (2 strings: the Ledger tag filter label and its All option, milestone G3) approved as written on 2026-12-08. The register now has 386 rows. The rows read "owner-approved, build pending" until the build adds the keys.
-33. Batch T23 (1 changed row: `quickadd.hint` gains `+tag`, milestone G4) approved as written on 2026-12-08. It adds no new key, so the row count stays 386. The T2 row is marked superseded.
+33. Batch T23 (1 changed row: `quickadd.hint` gains `+tag`, milestone G4) approved as written on 2026-12-08. It adds no new key, so the row count stays 386. The T2 row is edited in place by the G4 build.
 
 ## Open questions for the owner
 
@@ -304,7 +304,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `quickadd.label` | Quick add | விரைவுச் சேர்ப்பு | G46. | approved 2026-12-05 |
 | `quickadd.placeholder` | 250 lunch #food ^yesterday @cash | 250 lunch #food ^yesterday @cash | Same as English ON PURPOSE: in V1 the quick-add parser only understands English words, English dates and your category names, so a Tamil example would mislead. | approved 2026-12-05 |
 | `quickadd.submit` | Fill the form | படிவத்தை நிரப்பு | Button. Uses G47 (படிவம், form). | approved 2026-12-05 |
-| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | approved 2026-12-05 (superseded by T23, 2026-12-08) |
+| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | approved 2026-12-05 |
 | `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. | # க்குப் பிறகு, வகையைத் தேர்ந்தெடுக்க மேல், கீழ் அம்புக்குறி விசைகளையும், ஏற்க Enter அல்லது Tab விசையையும், மூட Esc விசையையும் பயன்படுத்தவும். | Key names (Enter, Tab, Esc) stay Latin as on the keyboard. | approved 2026-12-05 |
 | `quickadd.suggestions_label` | Category suggestions | வகை பரிந்துரைகள் | Read aloud by screen readers. | approved 2026-12-05 |
 | `form.check_this` | Check this: not sure | இதைச் சரிபார்க்கவும்: உறுதியாகத் தெரியவில்லை | Shown next to a field the quick-add parser was unsure about. | approved 2026-12-05 |
@@ -723,11 +723,12 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 ### T23 — Quick add hint lists the `+tag` token (milestone G4)
 
-1 row, **approved as written by the owner on 2026-12-08**. This is a **change to an already-approved row**, not a new key: `quickadd.hint` gains `+tag`, in Latin like the other tokens. The old text in T2 is marked superseded. The row reads "owner-approved, build pending" until the build changes the key in `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. `quickadd.placeholder`, `quickadd.shortcuts` and `quickadd.suggestions_label` are unchanged.
+1 changed row, **approved as written by the owner on 2026-12-08**. This is a **change to an already-approved row**, not a new key, so it is written here as text and not as a table row: the register test allows one row per key and compares each row with `en.json`. The existing T2 row for `quickadd.hint` stays as it is until the G4 build, which edits it in place (English and Tamil to the text below, status to `approved 2026-12-08`) in the same PR that changes `en.json` and `ta.json`.
 
-| Key | English | Tamil | Note | Status |
-|-----|---------|-------|------|--------|
-| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment +tag | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag | Only `+tag` is added. The Tamil sentence is unchanged. | owner-approved, build pending |
+- Key: `quickadd.hint`
+- English: Enter fills the form below. Tokens: #category ^date @payment +tag
+- Tamil: Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag
+- Only `+tag` is added, in Latin like the other tokens. The Tamil sentence is unchanged. `quickadd.placeholder`, `quickadd.shortcuts` and `quickadd.suggestions_label` are unchanged.
 
 ## Coverage
 
