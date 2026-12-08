@@ -15,7 +15,8 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | [product/V1-REQUIREMENTS.md](product/V1-REQUIREMENTS.md) | **The authoritative V1 spec.** Full functional + non-functional requirements, data model, roadmap seams. Decisions locked in §11. **Start here.** |
 | [product/UI-DESIGN.md](product/UI-DESIGN.md) | V1 UI design: Pico CSS, theme, layout, wireframes, i18n (English first, Tamil last). |
 | [product/V1X-RECURRING-BILLS.md](product/V1X-RECURRING-BILLS.md) | V1.x draft: recurring bills, Dashboard home, nav change, milestones B0 to B6. Approved 2026-12-06 (spec decision 32). |
-| [product/V1X-TAGS.md](product/V1X-TAGS.md) | v1.3.0 draft: free-form tags on expenses, the Tags page, Ledger tag filter, quick-add `+tag`, backup format 3, milestones G0 to G6. Approved 2026-12-08 (spec decision 37). |
+| [product/V1X-TAGS.md](product/V1X-TAGS.md) | v1.4.0 draft: free-form tags on expenses, the Tags page, Ledger tag filter, quick-add `+tag`, backup format 3, milestones G0 to G6. Approved 2026-12-08 (spec decision 37). |
+| [product/V1X-RECEIPTS.md](product/V1X-RECEIPTS.md) | v1.3.0 draft: receipt photo downscale on upload, the receipt viewer modal, the move from Pico to Blades CSS, milestones R0 to R5. Approved 2026-12-08 (spec decisions 38 and 39). |
 | [product/TAMIL-APPROVAL.md](product/TAMIL-APPROVAL.md) | The Tamil UI approval register (M7a): glossary and every UI string with its proposed Tamil. The owner approves each row; nothing is used until approved. |
 
 ## 🏗️ architecture/ — the technical *how*

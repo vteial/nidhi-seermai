@@ -644,6 +644,18 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | `bills.history_link` | History | வரலாறு | Visible link on each Bills row. | approved 2026-12-08 |
 | `bills.history_aria` | Payment history: {name} | செலுத்தியவற்றின் வரலாறு: {name} | aria-label on the History link; the visible text stays `bills.history_link`. Contains the visible word. | approved 2026-12-08 |
 
+### T19 — Receipt downscale messages (OOR-018)
+
+3 rows, **proposed, not yet approved**. None of these keys is in `en.json` yet. They replace two approved rows whose English changes with the downscale: `form.receipt_hint` ("Photo or PDF, up to 5 MB.") and `error.receipt.too_large` ("That file is over 5 MB. Choose a smaller file."). A key never gets new English in place (the register guard compares each key's English with `en.json`), so the build adds these new keys, removes the two old keys from `en.json` and `ta.json`, and changes the two old rows to status `retired` in the same PR. No new glossary terms: புகைப்படம் (G43), கோப்பு (G42) and the size wording follow the rows they replace. Machine-drafted, not checked by a native speaker: read every row critically.
+
+`{max}` is the limit in megabytes, a whole number: 25 for photos, 5 for PDF, HEIC, HEIF and AVIF.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `form.receipt_hint_resize` | Photo up to 25 MB (resized automatically) or PDF up to 5 MB. | புகைப்படம் 25 MB வரை (தானாக அளவு குறைக்கப்படும்) அல்லது PDF 5 MB வரை. | Hint under the receipt field. Replaces `form.receipt_hint`. | proposed |
+| `error.receipt.over_max` | That file is over {max} MB. Choose a smaller file. | அந்தக் கோப்பு {max} MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | Same words as the approved `error.receipt.too_large`, with the limit as a placeholder. Replaces it. | proposed |
+| `error.receipt.pixels` | That photo is too large to process. Choose a smaller photo. | அந்தப் புகைப்படம் செயலாக்க முடியாத அளவுக்குப் பெரியது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும். | A photo with more than 40 million pixels (RC-2). New. | proposed |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -666,4 +678,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T16 | 3 | 3 | 3 |
 | T17 | 8 | 8 | 8 |
 | T18 | 7 | 7 | 7 |
-| **Total** | **347** | **347** | **347** |
+| T19 | 3 | 3 | 0 |
+| **Total** | **350** | **350** | **347** |

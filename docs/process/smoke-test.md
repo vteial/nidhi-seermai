@@ -58,7 +58,8 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.0.0` | 1 to 108 (rows 89 to 92 are the M7b hardening rows) |
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
-| `v1.3.0` | tags rows, added by the tags PRs |
+| `v1.3.0` | receipt downscale, receipt modal and CSS base rows, added by those PRs (the CSS swap is accepted by the core set plus the Bills and Dashboard rows) |
+| `v1.4.0` | tags rows, added by the tags PRs |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
