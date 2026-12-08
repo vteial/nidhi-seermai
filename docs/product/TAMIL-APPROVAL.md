@@ -57,6 +57,8 @@
 29. Batch T20 (4 strings: the receipt viewer dialog, OOR-019) and the term G81 (தாவல், browser tab) approved as written on 2026-12-08. The register now has 354 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 30. The term G82 (குறிச்சொல், Tag; plural குறிச்சொற்கள்) approved on 2026-12-08, chosen over டேக், அடையாளம் and முத்திரை. It is the same kind of choice as G81 (a Tamil word over a loanword). The register row count is unchanged. The Tamil batch for the tags screens (T21, milestone G2) is not drafted yet.
 31. Batch T21 (30 strings: the Tags page, the Tags field on Add and Edit, the chips and the errors, milestone G2) approved as written on 2026-12-08, with "expense(s)" in the English of `tags.delete_confirm`. The register now has 384 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+32. Batch T22 (2 strings: the Ledger tag filter label and its All option, milestone G3) approved as written on 2026-12-08. The register now has 386 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+33. Batch T23 (1 changed row: `quickadd.hint` gains `+tag`, milestone G4) approved as written on 2026-12-08. It adds no new key, so the row count stays 386. The T2 row is edited in place by the G4 build.
 
 ## Open questions for the owner
 
@@ -710,6 +712,24 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | `error.tag.invalid_char` | A tag name cannot contain a comma or a semicolon. | குறிச்சொல்லின் பெயரில் காற்புள்ளி அல்லது அரைப்புள்ளி இருக்கக் கூடாது. | TG-1. Shown on the Tags page add and rename fields. In the Tags field of an entry the comma splits names. | approved 2026-12-08 |
 | `error.tag.duplicate` | A tag with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு குறிச்சொல் உள்ளது. | The check ignores capitals. | approved 2026-12-08 |
 
+### T22 — Ledger tag filter (milestone G3)
+
+2 rows, **approved as written by the owner on 2026-12-08**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. The Tamil text is not edited. The filter reuses the approved rows for Filter (`ledger.filter_apply`), "Total this filter", Export CSV, Load more and the empty message. The tag names in the select are stored data and stay as typed.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `ledger.filter_tag` | Tag | குறிச்சொல் | Label of the Tag select on the Ledger filter bar. Singular, G82, as `ledger.filter_category` is வகை. | owner-approved, build pending |
+| `ledger.filter_tag_all` | All | அனைத்தும் | First option of the Tag select. Same text as `ledger.filter_category_all`, with its own key so the two selects can change independently. | owner-approved, build pending |
+
+### T23 — Quick add hint lists the `+tag` token (milestone G4)
+
+1 changed row, **approved as written by the owner on 2026-12-08**. This is a **change to an already-approved row**, not a new key, so it is written here as text and not as a table row: the register test allows one row per key and compares each row with `en.json`. The existing T2 row for `quickadd.hint` stays as it is until the G4 build, which edits it in place (English and Tamil to the text below, status to `approved 2026-12-08`) in the same PR that changes `en.json` and `ta.json`.
+
+- Key: `quickadd.hint`
+- English: Enter fills the form below. Tokens: #category ^date @payment +tag
+- Tamil: Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag
+- Only `+tag` is added, in Latin like the other tokens. The Tamil sentence is unchanged. `quickadd.placeholder`, `quickadd.shortcuts` and `quickadd.suggestions_label` are unchanged.
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -735,4 +755,6 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T19 | 3 | 3 | 3 |
 | T20 | 4 | 4 | 4 |
 | T21 | 30 | 30 | 30 |
-| **Total** | **384** | **384** | **384** |
+| T22 | 2 | 2 | 2 |
+| T23 | 0 new (1 changed row) | 1 | 1 |
+| **Total** | **386** | **386** | **386** |
