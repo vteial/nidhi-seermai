@@ -2,7 +2,7 @@
   "name": "Oorangadi",
   "short_name": "Oorangadi",
   "description": "Every rupee, in its place.",
-  "start_url": "/add",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

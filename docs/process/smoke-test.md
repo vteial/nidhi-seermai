@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 180 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 182 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -59,7 +59,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
-| `v1.4.0` | tags rows, added by the tags PRs |
+| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); tags rows, added by the tags PRs |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -170,7 +170,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 65 | Sign out and open `/login` | The logo, the heading "Sign in" and the line "Every rupee, in its place." are centered above the form | OOR-002 |
 | 66 | Open `/add` | A muted line under the heading reads "Type it. Check it. Save it." | OOR-002 |
 | 67 | While signed out, open `/static/brand/manifest.webmanifest` and `/static/brand/icon-192.png` directly | Both load without a redirect to sign-in | OOR-002 |
-| 68 | Install the app (Chrome: install icon in the address bar or menu "Install"; Safari: File, Add to Dock) | A standalone window opens on `/add` with the awning icon | OOR-002 |
+| 68 | Install the app (Chrome: install icon in the address bar or menu "Install"; Safari: File, Add to Dock) | A standalone window opens on `/` (the Dashboard) with the awning icon | OOR-002, OOR-021 |
 | 69 | Read this note | Installing on a phone needs HTTPS and cannot be tested on 127.0.0.1. Offline mode is intentionally not provided (decision 23). | OOR-002 |
 ### Tamil UI (M7a)
 | # | Step | Expect | Covers |
@@ -358,8 +358,15 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 176 | Visually inspect the core smoke set plus Dashboard (`/`), Bills (`/bills`), Bill history (`/bills/{id}`), Categories (`/categories`), Settings (`/settings`) and Login (`/login`) at 1280 px and 390 px, in light and dark themes | Jade primary accent, typography, spacing and layout match Pico 2.1.1 (cards and modals have tighter shadows; secondary outline focus rings are solid; rupee prefix stays unshaded); no clipping or sideways scroll | CB-2, CB-5, FR-UI9, FR-UI10 |
+| 176 | Visually inspect the core smoke set plus Dashboard (`/`), Bills (`/bills`), Bill history (`/bills/{id}`), Categories (`/categories`), Settings (`/settings`) and Login (`/login`) at 1280 px and 390 px, in light and dark themes | Jade primary accent, typography, spacing and layout match Pico 2.1.1 (cards and modals have tighter shadows; secondary outline focus rings are solid; rupee prefix tint fixed in OOR-021); no clipping or sideways scroll | CB-2, CB-5, FR-UI9, FR-UI10 |
 | 177 | Open the **More** menu on `/` at 1280 px and 390 px, in light and dark, English and Tamil | The More trigger sits level inside the header (no upward 8 px shift), and every dropdown item including **Sign out** aligns cleanly to the right edge with no clipping | CB-5, OOR-005, OOR-007 |
 | 178 | Open the receipt modal (photo and PDF) on `/ledger` and `/add` at 1280 px and 390 px, in light and dark | Modal card, heading, Close button, media height (`70vh`), Open in a new tab / Download buttons and Escape focus return work cleanly with no clipping | CB-5, RV-2, RV-3 |
 | 179 | Check English, Tamil and bilingual mode (Tamil UI with English bill, category and note names) across the core set, Dashboard, Bills, Bill history, receipt modal and Login at 1280 px and 390 px, in light and dark | Noto Sans Tamil font, line height, badges, row buttons and headings wrap cleanly with no English fallback on Tamil labels, no clipping and no sideways scroll | CB-5, FR-UI8, FR-UI10 |
 | 180 | On Settings, test the theme control against the opposite OS appearance (OS Dark with Light selected; OS Light with Dark selected; Auto following the OS) across `/`, `/add`, `/ledger` and `/login` on Chrome (123+, macOS) and Safari (17.5+, Mac, iPhone and iPad) | Theme control forces light and dark against the OS setting in every browser (`data-theme` overrides OS preference cleanly and Auto follows it) | CB-4, CB-5, FR-UI9 |
+
+### Installed-app start page and amount prefix (OOR-021)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 181 | Install the app to the home screen (or Dock) and launch it (note: an already-installed copy may need removing and re-adding to pick up the new manifest) | Launching the installed app opens `/` (the Dashboard), not `/add` | OOR-021, decision 40 |
+| 182 | Open `/add` and also open an inline Edit form on `/ledger` (or `/expenses/{id}/edit`), in light mode and in dark mode | The `₹` prefix beside the amount field has a light tint in light mode and a dark tint in dark mode, matching the field border | OOR-021, decision 40, FR-UI9 |
