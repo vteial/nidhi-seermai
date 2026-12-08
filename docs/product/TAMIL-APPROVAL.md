@@ -52,6 +52,7 @@
 
 25. Batch T16 (3 strings: the stale-bill error and the Mark paid and Skip button labels) approved as written on 2026-12-06. The register now has 332 rows.
 26. Batch T17 (8 strings: row button labels on the Ledger, Trash and Categories pages, for screen readers) approved as written on 2026-12-08. The register now has 340 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+27. Batch T18 (7 strings: the bill detail page and payment history, OOR-016) approved as written on 2026-12-08. The register now has 347 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 
 ## Open questions for the owner
 
@@ -627,6 +628,22 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | `categories.archive_aria` | Archive {name} | {name} வகையைக் காப்பகப்படுத்து | aria-label on the Archive button of a category row. Visible text stays `categories.archive`. | owner-approved, build pending |
 | `categories.unarchive_aria` | Restore {name} | {name} வகையை மீட்டெடு | aria-label on the Restore button of an archived category row. Visible text stays `categories.unarchive`. | owner-approved, build pending |
 
+### T18 — Bill detail page and payment history (OOR-016)
+
+7 rows, **approved as written by the owner on 2026-12-08**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. The Tamil text is not edited. None of these keys is in `en.json` yet. The page reuses existing strings wherever it can: `bills.history_heading` ("Payment history"), `bills.history_empty`, `error.bill.not_found`, `ledger.load_more` ("Load more"), and the field and status words already on the Bills page (`form.amount`, `form.category`, `form.payment_method`, `form.note`, `bills.cycle_label`, `bills.due_date_label`, the cycle names, the status badges). No new glossary terms: வரலாறு is already in `bills.history_heading`, மொத்தம் is G29, and the payment words follow `bills.history_empty`. Machine-drafted, not checked by a native speaker: read every row critically.
+
+`{name}` is the bill's name as stored (user data, not translated).
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `bills.detail_title` | {name} — Oorangadi | {name} — ஊரங்காடி | Page title, same pattern as the other titles. | owner-approved, build pending |
+| `bills.back` | Back to Bills | பில்களுக்குத் திரும்பு | Link at the top of the detail page. | owner-approved, build pending |
+| `bills.summary_count` | Payments recorded | பதிவான பணம் செலுத்தல்கள் | Summary label; the number is shown beside it. The words follow `bills.history_empty`. | owner-approved, build pending |
+| `bills.summary_total` | Total paid | செலுத்திய மொத்தம் | Summary label; the amount is shown beside it. | owner-approved, build pending |
+| `bills.summary_last` | Last paid | கடைசியாகச் செலுத்தியது | Summary label; the date is shown beside it. Shown only when there is a payment. | owner-approved, build pending |
+| `bills.history_link` | History | வரலாறு | Visible link on each Bills row. | owner-approved, build pending |
+| `bills.history_aria` | Payment history: {name} | செலுத்தியவற்றின் வரலாறு: {name} | aria-label on the History link; the visible text stays `bills.history_link`. Contains the visible word. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -648,4 +665,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T15 | 4 | 4 | 4 |
 | T16 | 3 | 3 | 3 |
 | T17 | 8 | 8 | 8 |
-| **Total** | **340** | **340** | **340** |
+| T18 | 7 | 7 | 7 |
+| **Total** | **347** | **347** | **347** |

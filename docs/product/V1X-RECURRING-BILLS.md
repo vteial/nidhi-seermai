@@ -40,6 +40,20 @@ Never miss a regular payment (rent, internet, insurance, subscriptions), and see
 - **RB-12 (MUST, PROPOSED)** Overdue bills are shown as a badge only. Missed cycles are not rolled forward and nothing is posted. Paying an overdue bill advances the date by one cycle from the old due date; if it is still in the past, it stays Overdue and the owner pays again or uses Skip.
 - **RB-13 (SHOULD)** Cash-flow figures on the Bills page, in integer paise: total due in the next 30 days, and a normalized monthly total (quarterly / 3, yearly / 12, truncated).
 
+### 3.4 Bill detail and payment history (v1.2.0, owner decision 2026-12-08)
+
+History only. A payment is never undone from here; see the non-goals below.
+
+- **RB-14 (MUST)** `GET /bills/{id}` shows one bill and its payment history. A bill of another account, a deleted bill or an unknown id returns the not-found message (`error.bill.not_found`), never the bill.
+- **RB-15 (MUST)** The page shows the bill's name, amount, cycle, category, payment method, note, next due date and status badge (the same facts and badge as the Bills row), then a summary and the history.
+- **RB-16 (MUST)** The history lists the account's **non-deleted** ledger entries linked to the bill (`ledger_entries.bill`), newest first (by `occurred_on`, then created, then id). Each row shows the date, amount, category, note and payment method in the Ledger's row style. An entry in the Trash is not listed and does not count; restoring it brings it back.
+- **RB-17 (MUST)** The summary shows the number of payments, the total paid and the date of the last payment, over the same entries as the history (not only the visible page). The total is an integer count of paise, formatted with `internal/money`; no floats.
+- **RB-18 (MUST)** The history is paged, 12 rows at a time, with a Load more that uses the Ledger's keyset cursor pattern. The empty state is `bills.history_empty`.
+- **RB-19 (MUST)** The page offers Mark paid and Skip this cycle exactly where the Bills page does, and a link back to Bills. Edit, Pause, Resume and Delete stay on the Bills list. Each Bills row gets a visible History link to this page. The page is read-only apart from those existing actions.
+- **RB-20 (MUST)** Every history query is scoped by `account` and by the bill id.
+- **Non-goals (this item):** undoing a payment (it needs a new field on `ledger_entries` recording the due date it paid, a migration and backup format 3; recorded in the backlog as a later item); listing skips (they write nothing); a link from the Ledger or the Dashboard to the bill; charts.
+- **Known behaviour kept:** trashing the paying expense does not move the bill's due date back, and a settled one-time bill whose only payment is trashed shows as Paused again.
+
 ## 4. Pages (placeholder plan)
 
 Nav option A (owner decision): phone width fits four items, so the primary nav is **Dashboard, Add, Ledger, More**. Summary and Bills sit under More and are reached from the Dashboard cards. At 640px and wider, the same four links plus More stay (no layout fork).
@@ -51,7 +65,7 @@ Nav option A (owner decision): phone width fits four items, so the primary nav i
 | `/ledger` | Ledger | exists | Find and edit entries. Unchanged. |
 | `/summary` | Summary | exists | Deep month view. Unchanged in V1.x; charts later. |
 | `/bills` | **Bills** | V1.x, new | Full list: Overdue, Due soon, Upcoming, Paused. Add, edit, pause, delete, mark paid, skip. |
-| `/bills/{id}` | Bill detail | V1.x, new | Edit form and payment history (RB-8). |
+| `/bills/{id}` | Bill detail | v1.2.0 (RB-14 to RB-20) | Read-only bill facts, summary and payment history (RB-8). Edit stays on the Bills list. |
 | `/bills/{id}/pay` | Mark paid | V1.x, new | Renders the Add form pre-filled (RB-6). |
 | More menu | Summary, Bills, Categories, Trash, Import / Export, Backup, Settings, Sign out | updated | Summary and Bills are added to the menu. |
 | `/bills/calendar` | Due calendar | reserved, later | Month grid of due and paid dates. Not built in V1.x. |
@@ -111,6 +125,19 @@ Nav option A (owner decision): phone width fits four items, so the primary nav i
 
 Tags, saved filters and the archived-category Ledger filter follow as later V1.x items.
 
+### 7.1 v1.2.0 (owner decision 2026-12-08)
+
+| Id | Item | Depends on |
+|---|---|---|
+| H0 | This section, spec decision 36 and Tamil batch T18 approved (2026-12-08) | owner, done |
+| OOR-015 | Row button labels on the Ledger, Trash and Categories pages (Tamil batch T17, already approved) | T17 |
+| OOR-016 | Bill detail page and payment history (RB-14 to RB-20): a new `ledger` query by bill, the page, the History link on each Bills row, strings from T18, tests, smoke rows. Built after OOR-015 merges, because both edit the i18n files and the Tamil register | H0, OOR-015 |
+| H1 | `v1.2.0` release (the steps in `docs/process/release.md`); the owner tags | OOR-015, OOR-016 |
+
 ## 8. Decisions (owner, 2026-12-06)
 
 All proposals approved as written: cycles monthly, quarterly, yearly and one-time (RB-2); Mark paid pre-filled for review (RB-6); Skip this cycle (RB-10); badge-only overdue (RB-12); 7-day due-soon window; first release `v1.1.0`. Recorded as spec decision 32. B0 is complete when this PR merges.
+
+### 8.1 Decisions (owner, 2026-12-08)
+
+All four recommendations accepted: the payment history is read-only and **history only** (no undo of a payment now); it is a **page** at `/bills/{id}`, not an inline expander; only **non-deleted** linked entries count; it ships with OOR-015 as **`v1.2.0`**. Recorded as spec decision 36.
