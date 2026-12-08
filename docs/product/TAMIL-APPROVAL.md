@@ -53,6 +53,7 @@
 25. Batch T16 (3 strings: the stale-bill error and the Mark paid and Skip button labels) approved as written on 2026-12-06. The register now has 332 rows.
 26. Batch T17 (8 strings: row button labels on the Ledger, Trash and Categories pages, for screen readers) approved as written on 2026-12-08. The register now has 340 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 27. Batch T18 (7 strings: the bill detail page and payment history, OOR-016) approved as written on 2026-12-08. The register now has 347 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+28. Batch T19 (3 strings: receipt downscale hint and errors, OOR-018) approved as written on 2026-12-08. The register now has 350 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 
 ## Open questions for the owner
 
@@ -646,15 +647,15 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 ### T19 — Receipt downscale messages (OOR-018)
 
-3 rows, **proposed, not yet approved**. None of these keys is in `en.json` yet. They replace two approved rows whose English changes with the downscale: `form.receipt_hint` ("Photo or PDF, up to 5 MB.") and `error.receipt.too_large` ("That file is over 5 MB. Choose a smaller file."). A key never gets new English in place (the register guard compares each key's English with `en.json`), so the build adds these new keys, removes the two old keys from `en.json` and `ta.json`, and changes the two old rows to status `retired` in the same PR. No new glossary terms: புகைப்படம் (G43), கோப்பு (G42) and the size wording follow the rows they replace. Machine-drafted, not checked by a native speaker: read every row critically.
+3 rows, **approved as written by the owner on 2026-12-08**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. The Tamil text is not edited. None of these keys is in `en.json` yet. They replace two approved rows whose English changes with the downscale: `form.receipt_hint` ("Photo or PDF, up to 5 MB.") and `error.receipt.too_large` ("That file is over 5 MB. Choose a smaller file."). A key never gets new English in place (the register guard compares each key's English with `en.json`), so the build adds these new keys, removes the two old keys from `en.json` and `ta.json`, and changes the two old rows to status `retired` in the same PR. No new glossary terms: புகைப்படம் (G43), கோப்பு (G42) and the size wording follow the rows they replace. Machine-drafted, not checked by a native speaker: read every row critically.
 
 `{max}` is the limit in megabytes, a whole number: 25 for photos, 5 for PDF, HEIC, HEIF and AVIF.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `form.receipt_hint_resize` | Photo up to 25 MB (resized automatically) or PDF up to 5 MB. | புகைப்படம் 25 MB வரை (தானாக அளவு குறைக்கப்படும்) அல்லது PDF 5 MB வரை. | Hint under the receipt field. Replaces `form.receipt_hint`. | proposed |
-| `error.receipt.over_max` | That file is over {max} MB. Choose a smaller file. | அந்தக் கோப்பு {max} MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | Same words as the approved `error.receipt.too_large`, with the limit as a placeholder. Replaces it. | proposed |
-| `error.receipt.pixels` | That photo is too large to process. Choose a smaller photo. | அந்தப் புகைப்படம் செயலாக்க முடியாத அளவுக்குப் பெரியது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும். | A photo with more than 40 million pixels (RC-2). New. | proposed |
+| `form.receipt_hint_resize` | Photo up to 25 MB (resized automatically) or PDF up to 5 MB. | புகைப்படம் 25 MB வரை (தானாக அளவு குறைக்கப்படும்) அல்லது PDF 5 MB வரை. | Hint under the receipt field. Replaces `form.receipt_hint`. | owner-approved, build pending |
+| `error.receipt.over_max` | That file is over {max} MB. Choose a smaller file. | அந்தக் கோப்பு {max} MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | Same words as the approved `error.receipt.too_large`, with the limit as a placeholder. Replaces it. | owner-approved, build pending |
+| `error.receipt.pixels` | That photo is too large to process. Choose a smaller photo. | அந்தப் புகைப்படம் செயலாக்க முடியாத அளவுக்குப் பெரியது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும். | A photo with more than 40 million pixels (RC-2). New. | owner-approved, build pending |
 
 ## Coverage
 
@@ -678,5 +679,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T16 | 3 | 3 | 3 |
 | T17 | 8 | 8 | 8 |
 | T18 | 7 | 7 | 7 |
-| T19 | 3 | 3 | 0 |
-| **Total** | **350** | **350** | **347** |
+| T19 | 3 | 3 | 3 |
+| **Total** | **350** | **350** | **350** |
