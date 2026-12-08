@@ -129,7 +129,7 @@ Tags, saved filters and the archived-category Ledger filter follow as later V1.x
 
 | Id | Item | Depends on |
 |---|---|---|
-| H0 | This section, spec decision 36 and Tamil batch T18 approved | owner |
+| H0 | This section, spec decision 36 and Tamil batch T18 approved (2026-12-08) | owner, done |
 | OOR-015 | Row button labels on the Ledger, Trash and Categories pages (Tamil batch T17, already approved) | T17 |
 | OOR-016 | Bill detail page and payment history (RB-14 to RB-20): a new `ledger` query by bill, the page, the History link on each Bills row, strings from T18, tests, smoke rows. Built after OOR-015 merges, because both edit the i18n files and the Tamil register | H0, OOR-015 |
 | H1 | `v1.2.0` release (the steps in `docs/process/release.md`); the owner tags | OOR-015, OOR-016 |
