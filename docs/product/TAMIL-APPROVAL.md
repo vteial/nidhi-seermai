@@ -54,6 +54,7 @@
 26. Batch T17 (8 strings: row button labels on the Ledger, Trash and Categories pages, for screen readers) approved as written on 2026-12-08. The register now has 340 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 27. Batch T18 (7 strings: the bill detail page and payment history, OOR-016) approved as written on 2026-12-08. The register now has 347 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 28. Batch T19 (3 strings: receipt downscale hint and errors, OOR-018) approved as written on 2026-12-08. The register now has 350 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+29. Batch T20 (4 strings: the receipt viewer dialog, OOR-019) and the term G81 (தாவல், browser tab) approved as written on 2026-12-08. The register now has 354 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 
 ## Open questions for the owner
 
@@ -501,6 +502,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | G78 | Mark paid (button) | **செலுத்தியதாகக் குறி** | செலுத்தப்பட்டது எனக் குறி | approved 2026-12-06 |
 | G79 | Skip | **தவிர்** | — | approved 2026-12-06 |
 | G80 | Pause / Resume | **இடைநிறுத்து / மீண்டும் தொடங்கு** | நிறுத்து / தொடர் | approved 2026-12-06 |
+| G81 | Tab (browser tab) | **தாவல்** | டேப் | approved 2026-12-08 (with batch T20) |
 
 ### T11 — Dashboard and navigation (B4)
 
@@ -657,6 +659,17 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | `error.receipt.over_max` | That file is over {max} MB. Choose a smaller file. | அந்தக் கோப்பு {max} MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | Same words as the approved `error.receipt.too_large`, with the limit as a placeholder. Replaces it. | approved 2026-12-08 |
 | `error.receipt.pixels` | That photo is too large to process. Choose a smaller photo. | அந்தப் புகைப்படம் செயலாக்க முடியாத அளவுக்குப் பெரியது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும். | A photo with more than 40 million pixels (RC-2). New. | approved 2026-12-08 |
 
+### T20 — Receipt viewer dialog (OOR-019)
+
+4 rows, **approved as written by the owner on 2026-12-08**, with the new term G81 (தாவல், browser tab). Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. The Tamil text is not edited. None of these keys is in `en.json` yet. The dialog heading, its accessible name and the image alt text reuse the approved `expense.receipt_aria` ("Receipt: {amount} {category}, {date}"); the link text on the rows stays `expense.receipt_link` and `expense.receipt_view`. Machine-drafted, not checked by a native speaker: read every row critically.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `receipt.close` | Close | மூடு | Close button of the dialog. Same verb as "மூட" in `quickadd.shortcuts`. | owner-approved, build pending |
+| `receipt.open_new_tab` | Open in a new tab | புதிய தாவலில் திற | Footer link of the dialog (RV-2, RV-6). Uses G81. | owner-approved, build pending |
+| `receipt.download` | Download | பதிவிறக்கு | Footer link of the dialog (`?download=1`). G48. | owner-approved, build pending |
+| `receipt.frame_title` | Receipt file | ரசீது கோப்பு | `title` of the PDF frame, for screen readers (RV-5). G25 and கோப்பு (G42). | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -680,4 +693,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T17 | 8 | 8 | 8 |
 | T18 | 7 | 7 | 7 |
 | T19 | 3 | 3 | 3 |
-| **Total** | **350** | **350** | **350** |
+| T20 | 4 | 4 | 4 |
+| **Total** | **354** | **354** | **354** |
