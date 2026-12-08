@@ -1,6 +1,6 @@
 # Expense Management System — V1 Requirements
 
-**Status:** V1 spec, built and released as `v1.0.0` (2026-12-06), extended by the V1.x series released as `v1.1.0` (decisions 32 and 33; see `docs/process/release.md`); deployment on the owner's Macs is decisions 34 and 35; the bill detail page (v1.2.0) is decision 36 and tags (planned for v1.3.0) are decision 37 · **Owner:** Agni Eialarasu · **Date:** 2026-09-29 · **Last updated:** 2026-12-08
+**Status:** V1 spec, built and released as `v1.0.0` (2026-12-06), extended by the V1.x series released as `v1.1.0` (decisions 32 and 33) and `v1.2.0` (decision 36; see `docs/process/release.md`); deployment on the owner's Macs is decisions 34 and 35; the bill detail page is decision 36 and tags (planned for v1.3.0) are decision 37 · **Owner:** Agni Eialarasu · **Date:** 2026-09-29 · **Last updated:** 2026-12-08
 **Scope of this document:** V1 (personal expenses) in full detail, with forward-compatibility seams for the product roadmap **V1 Expenses → V2 Shop → V3 Multi-user Shop**. This is a requirements spec — no implementation code.
 
 > **Strategic framing:** A personal expense tracker is not itself a sellable product. The sellable product is a **small-shop manager** (V2) and then a **multi-user shop product** (V3). **V1 is therefore the foundation of that product, not the product** — it must be a genuinely useful personal expense tracker *and* lay the money-ledger + account + auth seams the shop needs, **without building shop features.**
