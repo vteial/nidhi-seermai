@@ -56,6 +56,7 @@
 28. Batch T19 (3 strings: receipt downscale hint and errors, OOR-018) approved as written on 2026-12-08. The register now has 350 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 29. Batch T20 (4 strings: the receipt viewer dialog, OOR-019) and the term G81 (தாவல், browser tab) approved as written on 2026-12-08. The register now has 354 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 30. The term G82 (குறிச்சொல், Tag; plural குறிச்சொற்கள்) approved on 2026-12-08, chosen over டேக், அடையாளம் and முத்திரை. It is the same kind of choice as G81 (a Tamil word over a loanword). The register row count is unchanged. The Tamil batch for the tags screens (T21, milestone G2) is not drafted yet.
+31. Batch T21 (30 strings: the Tags page, the Tags field on Add and Edit, the chips and the errors, milestone G2) approved as written on 2026-12-08, with "expense(s)" in the English of `tags.delete_confirm`. The register now has 384 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 
 ## Open questions for the owner
 
@@ -672,6 +673,43 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | `receipt.download` | Download | பதிவிறக்கு | Footer link of the dialog (`?download=1`). G48. | approved 2026-12-08 |
 | `receipt.frame_title` | Receipt file | ரசீது கோப்பு | `title` of the PDF frame, for screen readers (RV-5). G25 and கோப்பு (G42). | approved 2026-12-08 |
 
+### T21 — Tags: the Tags page, the Tags field, chips and errors (milestone G2)
+
+30 rows, **approved as written by the owner on 2026-12-08**, with one English change: `tags.delete_confirm` reads "expense(s)". Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. The Tamil text is not edited. None of these keys is in `en.json` yet. The term is G82 (குறிச்சொல், plural குறிச்சொற்கள்). The Ledger tag filter strings (G3) and the quick-add strings (G4) are later batches. The not-found message for another account's tag (TG-9) reuses the existing not-found string.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `nav.tags` | Tags | குறிச்சொற்கள் | More-menu item. | owner-approved, build pending |
+| `tags.title` | Tags — Oorangadi | குறிச்சொற்கள் — ஊரங்காடி | Page title, same pattern as the other titles. | owner-approved, build pending |
+| `tags.heading` | Tags | குறிச்சொற்கள் |  | owner-approved, build pending |
+| `tags.hint` | Tags group expenses by purpose, such as a trip or a project. An expense can have up to 5 tags. | குறிச்சொற்கள் செலவுகளை நோக்கத்தின்படி தொகுக்கின்றன, எடுத்துக்காட்டாக ஒரு பயணம் அல்லது ஒரு திட்டம். ஒரு செலவில் 5 குறிச்சொற்கள் வரை இருக்கலாம். | Limit 5 is TG-2. | owner-approved, build pending |
+| `tags.add_heading` | New tag | புதிய குறிச்சொல் |  | owner-approved, build pending |
+| `tags.name_label` | Tag name | குறிச்சொல்லின் பெயர் | Label of the add field. | owner-approved, build pending |
+| `tags.add_button` | Add | சேர் | Decision 8. | owner-approved, build pending |
+| `tags.list_heading` | Your tags | உங்கள் குறிச்சொற்கள் |  | owner-approved, build pending |
+| `tags.col_name` | Name | பெயர் | Table column. | owner-approved, build pending |
+| `tags.col_count` | Expenses | செலவுகள் | Column showing how many non-deleted expenses use the tag. | owner-approved, build pending |
+| `tags.empty` | No tags yet. Add one here, or type tags when you add an expense. | இன்னும் குறிச்சொற்கள் இல்லை. இங்கே ஒன்றைச் சேர்க்கவும், அல்லது செலவைச் சேர்க்கும்போது குறிச்சொற்களை உள்ளிடவும். | Shown when the account has none. | owner-approved, build pending |
+| `tags.rename` | Rename | மறுபெயரிடு | Button. | owner-approved, build pending |
+| `tags.delete` | Delete | நீக்கு | Button. | owner-approved, build pending |
+| `tags.rename_label` | New name for {name} | {name} குறிச்சொல்லின் புதிய பெயர் | Label of the inline rename field. | owner-approved, build pending |
+| `tags.delete_confirm` | Delete {name}? It will be removed from {n} expense(s). | {name} குறிச்சொல்லை நீக்கவா? இது {n} செலவுகளிலிருந்து நீக்கப்படும். | TG-8 text. The owner chose "expense(s)" in English so no plural handling is needed. | owner-approved, build pending |
+| `tags.added_status` | Added tag: {name}. | குறிச்சொல் சேர்க்கப்பட்டது: {name}. |  | owner-approved, build pending |
+| `tags.renamed_status` | Renamed {old} to {new}. | {old} என்பது {new} என மறுபெயரிடப்பட்டது. | Same pattern as the category row. | owner-approved, build pending |
+| `tags.deleted_status` | Deleted tag: {name}. | குறிச்சொல் நீக்கப்பட்டது: {name}. |  | owner-approved, build pending |
+| `tags.rename_aria` | Rename {name} | {name} குறிச்சொல்லை மறுபெயரிடு | aria-label on the Rename button of a tag row. Visible text stays `tags.rename`. | owner-approved, build pending |
+| `tags.delete_aria` | Delete {name} | {name} குறிச்சொல்லை நீக்கு | aria-label on the Delete button of a tag row. Visible text stays `tags.delete`. | owner-approved, build pending |
+| `form.tags_label` | Tags | குறிச்சொற்கள் | Label of the Tags field on Add and Edit. | owner-approved, build pending |
+| `form.tags_hint` | Separate with commas. Up to 5. | காற்புள்ளியால் பிரிக்கவும். அதிகபட்சம் 5. | Under the field. | owner-approved, build pending |
+| `form.tags_placeholder` | e.g. trip, office | எ.கா. பயணம், அலுவலகம் | Example only. | owner-approved, build pending |
+| `form.tags_suggestions` | Your tags | உங்கள் குறிச்சொற்கள் | Label of the suggestions list, for screen readers. | owner-approved, build pending |
+| `expense.tags_aria` | Tags: {names} | குறிச்சொற்கள்: {names} | aria-label on the chips of a row. `{names}` are the stored tag names, which stay as typed. | owner-approved, build pending |
+| `error.tag.required` | Enter a tag name. | குறிச்சொல்லின் பெயரை உள்ளிடவும். |  | owner-approved, build pending |
+| `error.tag.too_long` | Use {max} characters or fewer for each tag. | ஒவ்வொரு குறிச்சொல்லிலும் {max} எழுத்துகளுக்குள் உள்ளிடவும். | Limit 30 (TG-1). | owner-approved, build pending |
+| `error.tag.too_many` | Use {max} tags or fewer on one expense. | ஒரு செலவில் {max} குறிச்சொற்களுக்கு மிகாமல் உள்ளிடவும். | Limit 5 (TG-2). | owner-approved, build pending |
+| `error.tag.invalid_char` | A tag name cannot contain a comma or a semicolon. | குறிச்சொல்லின் பெயரில் காற்புள்ளி அல்லது அரைப்புள்ளி இருக்கக் கூடாது. | TG-1. Shown on the Tags page add and rename fields. In the Tags field of an entry the comma splits names. | owner-approved, build pending |
+| `error.tag.duplicate` | A tag with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு குறிச்சொல் உள்ளது. | The check ignores capitals. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -696,4 +734,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T18 | 7 | 7 | 7 |
 | T19 | 3 | 3 | 3 |
 | T20 | 4 | 4 | 4 |
-| **Total** | **354** | **354** | **354** |
+| T21 | 30 | 30 | 30 |
+| **Total** | **384** | **384** | **384** |
