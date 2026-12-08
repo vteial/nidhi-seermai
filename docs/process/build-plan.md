@@ -93,19 +93,32 @@ Source of truth: `docs/product/V1X-RECURRING-BILLS.md` sections 3.4 and 7.1 (dec
 | [x] | OOR-016 | Bill detail page and payment history (RB-14 to RB-20) | H0, OOR-015 |
 | [x] | H1 | `v1.2.0` release (the release steps in `docs/process/release.md`; the tag is the owner's step) | OOR-015, OOR-016 |
 
-## v1.3.0 — Tags
+## v1.3.0 — Receipts and the CSS base
+
+Source of truth: `docs/product/V1X-RECEIPTS.md` (decisions 38 and 39). Nothing is built.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [ ] | R0 | Requirements approved (done 2026-12-08); Tamil batch T19 approved | owner |
+| [ ] | R1 | OOR-018: receipt downscale (photos to at most 2000 px JPEG, EXIF removed, 25 MiB upload) | R0 |
+| [ ] | R2 | OOR-019: receipt viewer modal (Tamil batch T20 first) | R1 |
+| [ ] | R3 | OOR-020 spike: Blades file comparison report (no merge) | R0 |
+| [ ] | R4 | OOR-020: CSS swap from Pico 2.1.1 to Blades; the owner's visual pass | R2, R3 |
+| [ ] | R5 | `v1.3.0` release | R1, R2, R4 |
+
+## v1.4.0 — Tags
 
 Source of truth: `docs/product/V1X-TAGS.md` (decision 37). Nothing is built.
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
-| [ ] | G0 | Requirements approved (done 2026-12-08); the Tamil glossary term "Tag" and the Tamil batch for G2 approved | owner |
+| [ ] | G0 | Requirements approved (done 2026-12-08; relabelled v1.4.0); the Tamil glossary term "Tag" and the Tamil batch for G2 approved | owner |
 | [ ] | G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags; by-tag query; no UI | G0 |
 | [ ] | G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon | G1 |
 | [ ] | G3 | Ledger tag filter; total and export link follow it | G2 |
 | [ ] | G4 | Quick add `+tag` token | G2 |
 | [ ] | G5 | CSV export and import tags column; backup format 3; seed; smoke rows | G3 |
-| [ ] | G6 | `v1.3.0` release | G3, G4, G5 |
+| [ ] | G6 | `v1.4.0` release | G3, G4, G5 |
 
 ## Sequencing
 

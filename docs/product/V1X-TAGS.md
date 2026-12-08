@@ -1,8 +1,8 @@
 [↑ Back to Docs Index](../README.md)
 
-# Oorangadi v1.3.0 — Tags (requirements, draft)
+# Oorangadi v1.4.0 — Tags (requirements, draft)
 
-> Status: **approved by the owner on 2026-12-08 as proposed** (spec decision 37). Items marked **PROPOSED** are the Operator's defaults, approved as written. Origin: spec decision 12 (tags deferred to V1.1), decision 17, and the "Projects (jobs) as a grouping" idea in `docs/process/backlog.md`. The V1 spec and `V1X-RECURRING-BILLS.md` stay authoritative for everything not changed here.
+> Status: **approved by the owner on 2026-12-08 as proposed** (spec decision 37; first labelled v1.3.0, relabelled v1.4.0 by decision 38). Items marked **PROPOSED** are the Operator's defaults, approved as written. Origin: spec decision 12 (tags deferred to V1.1), decision 17, and the "Projects (jobs) as a grouping" idea in `docs/process/backlog.md`. The V1 spec and `V1X-RECURRING-BILLS.md` stay authoritative for everything not changed here.
 
 ## 1. Goal
 
@@ -48,11 +48,11 @@ Group expenses by purpose across categories (a trip, a project, "reimbursable"),
 
 | Route | Page | Status |
 |---|---|---|
-| `/tags` | **Tags** (More menu): list with counts, add | v1.3.0, new |
-| `/tags/{id}/rename`, `POST /tags/{id}` | rename (inline, like Categories) | v1.3.0, new |
-| `POST /tags/{id}/delete` | delete with confirmation | v1.3.0, new |
-| `/ledger?tag=<id>` | Ledger tag filter | v1.3.0, changed |
-| `/add`, `/ledger` edit | Tags field | v1.3.0, changed |
+| `/tags` | **Tags** (More menu): list with counts, add | v1.4.0, new |
+| `/tags/{id}/rename`, `POST /tags/{id}` | rename (inline, like Categories) | v1.4.0, new |
+| `POST /tags/{id}/delete` | delete with confirmation | v1.4.0, new |
+| `/ledger?tag=<id>` | Ledger tag filter | v1.4.0, changed |
+| `/add`, `/ledger` edit | Tags field | v1.4.0, changed |
 
 The nav does not change (Tags sits in More). The icon set is at its 20-icon cap (`UI-DESIGN.md` section 2.1): a Tags icon needs the owner to raise the cap to 21 (**PROPOSED**: Lucide `tags`, distinct from the Categories `tag` icon).
 
@@ -81,10 +81,10 @@ The nav does not change (Tags sits in More). The icon set is at its 20-icon cap 
 | G3 | Ledger tag filter, Total and Export link follow it; strings | G2 |
 | G4 | Quick add `+tag` token; strings | G2 |
 | G5 | CSV export and import tags column; backup format 3; seed; smoke rows; docs | G3 |
-| G6 | `v1.3.0` release (the steps in `docs/process/release.md`); the owner tags | G3, G4, G5 |
+| G6 | `v1.4.0` release (the steps in `docs/process/release.md`); the owner tags | G3, G4, G5 |
 
 G3 and G4 touch different files and can build in parallel after G2; the other steps are in order. Each milestone that adds strings waits for its Tamil batch to be approved.
 
 ## 8. Decisions (owner, 2026-12-08)
 
-The draft was approved as proposed, so every PROPOSED default stands: tags are created on the fly (TG-3); the quick-add token is `+tag` (TG-10); no totals by tag (section 2); 5 tags per entry and 30 characters per name (TG-1, TG-2); a tag delete has no Undo, only the confirmation with the count (TG-8); CSV export and import carry tags in v1.3.0 (TG-11); the icon cap rises from 20 to 21 for a Tags icon (section 4); the release is `v1.3.0`, after `v1.2.0`. The owner did not state what tags are mainly for (question 1 of the draft); that does not change the design, and the seed data will use trips and projects. Recorded as spec decision 37. G0 is complete when the glossary term "Tag" and the Tamil batch for G2 are approved.
+The draft was approved as proposed, so every PROPOSED default stands: tags are created on the fly (TG-3); the quick-add token is `+tag` (TG-10); no totals by tag (section 2); 5 tags per entry and 30 characters per name (TG-1, TG-2); a tag delete has no Undo, only the confirmation with the count (TG-8); CSV export and import carry tags in v1.4.0 (TG-11); the icon cap rises from 20 to 21 for a Tags icon (section 4); the release is `v1.4.0`, after `v1.3.0` (the receipts and CSS base release, decisions 38 and 39). The owner did not state what tags are mainly for (question 1 of the draft); that does not change the design, and the seed data will use trips and projects. Recorded as spec decision 37. G0 is complete when the glossary term "Tag" and the Tamil batch for G2 are approved.

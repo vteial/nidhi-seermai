@@ -2,7 +2,7 @@
 
 # Oorangadi v1.3.0 — Receipts and the CSS base (requirements, draft)
 
-> Status: **draft for owner approval** (2026-12-08). Items marked **PROPOSED** are the Operator's defaults. Origin: the owner's request of 2026-12-08: show a receipt in a modal instead of a new tab, make downscaling of receipt photos a must, and move from Pico CSS to Blades. The owner accepted the Operator's suggestion: downscale and the modal first, on the current Pico, then the CSS swap as its own PR. On approval, this document becomes spec decisions 38 (receipts) and 39 (CSS base), and **tags move from `v1.3.0` to `v1.4.0`** (decision 37, `V1X-TAGS.md`); a docs PR makes those edits. The V1 spec stays authoritative for everything not changed here; this document changes decision 25 (EXIF kept as uploaded) and the 5 MB line in FR-A3.
+> Status: **approved by the owner on 2026-12-08 as proposed** (spec decisions 38 and 39). Items marked **PROPOSED** are the Operator's defaults, approved as written. Origin: the owner's request of 2026-12-08: show a receipt in a modal instead of a new tab, make downscaling of receipt photos a must, and move from Pico CSS to Blades. The owner accepted the Operator's suggestion: downscale and the modal first, on the current Pico, then the CSS swap as its own PR. This document is spec decisions 38 (receipts) and 39 (CSS base), and **tags moved from `v1.3.0` to `v1.4.0`** (decision 37, `V1X-TAGS.md`). The V1 spec stays authoritative for everything not changed here; this document changes decision 25 (EXIF kept as uploaded) and the 5 MB line in FR-A3.
 
 ## 1. Goal
 
@@ -77,7 +77,7 @@ No migration. The `receipt` field keeps its 5 MiB maximum, because the limit app
 
 | Id | Item | Depends on |
 |---|---|---|
-| R0 | This document approved; spec decisions 38 and 39; tags relabelled `v1.4.0`; Tamil batch T19 approved | owner |
+| R0 | This document approved (2026-12-08); spec decisions 38 and 39; tags relabelled `v1.4.0`; Tamil batch T19 still to approve | owner |
 | R1 | OOR-018: receipt downscale (RC-1 to RC-9) with tests, the changed strings, smoke rows | R0 |
 | R2 | OOR-019: receipt viewer modal (RV-1 to RV-8), Tamil batch T20 approved first | R1 (shared i18n and register files) |
 | R3 | OOR-020 spike: the CSS comparison report (CB-1); no merge; can run beside R1 and R2 | R0 |
@@ -86,11 +86,8 @@ No migration. The `receipt` field keeps its 5 MiB maximum, because the limit app
 
 If the owner prefers to release downscale and the modal first and the CSS swap later, R5 splits into `v1.3.0` (R1, R2) and `v1.3.1` or `v1.4.0` for the swap; the swap changes no behaviour, so that is a free choice.
 
-## 8. Open questions for the owner
+## 8. Decisions (owner, 2026-12-08)
 
-1. **Limits (RC-1, RC-2, RC-3):** 25 MiB upload, 2000 px long edge, JPEG quality 85, always re-encode to JPEG. Change any of them?
-2. **Pixel cap (RC-2):** 40 million pixels (the largest accepted photo needs about 160 MB of memory while it is processed). Fine on the iMac; a 256 MB host later (NFR-7) would need a lower cap. Keep 40 million?
-3. **PDF in the modal (RV-2, RV-6):** a frame plus the always-visible "Open in a new tab" and "Download" links. OK?
-4. **Which Blades file (CB-1):** decided after the spike; the Operator expects the Pico core fork.
-5. **Release split:** one `v1.3.0` for all three, or ship R1 and R2 first?
-6. **Tags to `v1.4.0`:** confirmed by the owner's acceptance of the suggestion on 2026-12-08; recorded when this document is approved.
+The draft was approved as proposed, so every PROPOSED default stands: 25 MiB upload, 2000 px long edge, JPEG quality 85, always re-encode to JPEG (RC-1 to RC-3); a 40 million pixel cap (RC-2); a frame for PDFs plus the always-visible "Open in a new tab" and "Download" links (RV-2, RV-6); the Blades file is chosen after the spike, the Operator expecting the Pico core fork (CB-1); one `v1.3.0` for all three items, with the option in section 7 to split the swap off; tags move to `v1.4.0`. Recorded as spec decisions 38 and 39.
+
+**Strings.** The existing keys `form.receipt_hint` and `error.receipt.too_large` stay approved and in use until the downscale build. That build adds the new keys of batch T19 (`form.receipt_hint_resize`, `error.receipt.over_max`, `error.receipt.pixels`), switches the templates and code to them, removes the two old keys from `en.json` and `ta.json`, and changes the two old register rows to status `retired`. A key is never given new English in place, because the register guard compares each key's English with `en.json`.
