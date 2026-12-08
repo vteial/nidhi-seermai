@@ -1,0 +1,122 @@
+{{ define "bill_detail_body" -}}
+<div id="bill-detail-body">
+  <div id="bill-detail-status" role="status" aria-live="polite">{{ if .Status }}<p{{ if .StatusError }} class="alert-error" role="alert"{{ end }}>{{ .Status }}</p>{{ end }}</div>
+
+  <div class="bill-detail-header">
+    <h1>{{ .Bill.Name }}</h1>
+    <span class="bill-badge bill-badge-{{ .Bill.BadgeKind }}">{{ T .Bill.BadgeKey }}</span>
+  </div>
+
+  <article class="bill-detail-card">
+    <dl class="bill-facts">
+      <div class="bill-fact">
+        <dt>{{ T "form.amount" }}</dt>
+        <dd class="amount">{{ .Bill.AmountFormatted }}</dd>
+      </div>
+      <div class="bill-fact">
+        <dt>{{ T "bills.cycle_label" }}</dt>
+        <dd>{{ T .Bill.CycleKey }}</dd>
+      </div>
+      <div class="bill-fact">
+        <dt>{{ T "form.category" }}</dt>
+        <dd>{{ .Bill.CategoryName }}</dd>
+      </div>
+      <div class="bill-fact">
+        <dt>{{ T "bills.due_date_label" }}</dt>
+        <dd>{{ .Bill.DueText }}</dd>
+      </div>
+      {{- if .Bill.PaymentKey }}
+      <div class="bill-fact">
+        <dt>{{ T "form.payment_method" }}</dt>
+        <dd>{{ T .Bill.PaymentKey }}</dd>
+      </div>
+      {{- end }}
+      {{- if .Bill.Note }}
+      <div class="bill-fact">
+        <dt>{{ T "form.note" }}</dt>
+        <dd>{{ .Bill.Note }}</dd>
+      </div>
+      {{- end }}
+    </dl>
+    {{- if .Bill.Active }}
+    <div class="bill-actions bill-detail-actions">
+      <a
+        href="/bills/{{ .Bill.ID }}/pay"
+        role="button"
+        class="btn-compact"
+        aria-label="{{ T "bills.mark_paid_aria" "name" .Bill.Name }}">{{ T "bills.mark_paid" }}</a>
+      {{- if .Bill.CanSkip }}
+      <form
+        method="post"
+        action="/bills/{{ .Bill.ID }}/skip"
+        hx-post="/bills/{{ .Bill.ID }}/skip"
+        hx-confirm="{{ .Bill.SkipConfirm }}"
+        hx-target="#bill-detail-body"
+        hx-swap="outerHTML">
+        <input type="hidden" name="due" value="{{ .Bill.DueDate }}">
+        <input type="hidden" name="return" value="detail">
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.skip_aria" "name" .Bill.Name }}">{{ T "bills.skip" }}</button>
+      </form>
+      {{- end }}
+    </div>
+    {{- end }}
+  </article>
+
+  <div class="bill-summary">
+    <div class="bills-cashflow-card">
+      <span class="muted">{{ T "bills.summary_count" }}</span>
+      <span class="bill-summary-value">{{ .Count }}</span>
+    </div>
+    <div class="bills-cashflow-card">
+      <span class="muted">{{ T "bills.summary_total" }}</span>
+      <span class="amount">{{ .TotalFormatted }}</span>
+    </div>
+    {{- if .HasPayments }}
+    <div class="bills-cashflow-card">
+      <span class="muted">{{ T "bills.summary_last" }}</span>
+      <span class="bill-summary-value">{{ .LastPaidShort }}</span>
+    </div>
+    {{- end }}
+  </div>
+
+  <section class="bill-history-section">
+    <h2>{{ T "bills.history_heading" }}</h2>
+    {{ if .Rows }}
+    <div id="bill-history-rows">
+      {{ template "bill_history_rows" . }}
+    </div>
+    {{ else }}
+    <p class="muted">{{ T "bills.history_empty" }}</p>
+    {{ end }}
+  </section>
+</div>
+{{- end }}
+
+{{ define "bill_history_rows" -}}
+{{ range .Rows }}
+<article class="expense-row">
+  <div class="expense-row-top">
+    <span class="expense-category">{{ .CategoryName }}</span>
+    <span class="amount">{{ .AmountFormatted }}</span>
+  </div>
+  <div class="expense-row-bottom">
+    <span class="expense-meta muted">
+      {{- .DateShort -}}
+      {{- if .Note }} · {{ .Note }}{{ end -}}
+      {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end -}}
+    </span>
+  </div>
+</article>
+{{ end }}
+{{ if .LoadMoreURL }}
+<div id="load-more-wrap" class="load-more">
+  <a
+    href="{{ .LoadMoreURL }}"
+    role="button"
+    class="secondary outline"
+    hx-get="{{ .LoadMoreURL }}"
+    hx-target="#load-more-wrap"
+    hx-swap="outerHTML">{{ T "ledger.load_more" }}</a>
+</div>
+{{ end }}
+{{- end }}

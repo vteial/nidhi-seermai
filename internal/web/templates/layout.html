@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
   <link rel="manifest" href="/static/brand/manifest.webmanifest">
   <meta name="theme-color" content="#007a50">
-  <title>{{ T .TitleKey }}</title>
+  <title>{{ if .TitleName }}{{ T .TitleKey "name" .TitleName }}{{ else }}{{ T .TitleKey }}{{ end }}</title>
   <link rel="stylesheet" href="/static/pico.min.css">
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/theme-init.js"></script>

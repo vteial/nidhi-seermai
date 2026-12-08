@@ -890,3 +890,78 @@ html:lang(ta) {
 .dashboard-card .summary-category-row {
   grid-template-columns: 1fr auto;
 }
+
+/* Bill detail and payment history (OOR-016). */
+#bill-detail-status {
+  margin-bottom: 1rem;
+}
+#bill-detail-status p {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--pico-primary);
+  background: var(--pico-card-background-color);
+  border-radius: var(--pico-border-radius);
+}
+#bill-detail-status p.alert-error {
+  border-left-color: var(--pico-del-color);
+  color: var(--pico-del-color);
+}
+.bill-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+}
+.bill-detail-header h1 {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.bill-detail-card {
+  margin-bottom: 1.5rem;
+}
+.bill-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+}
+.bill-fact dt {
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+  margin-bottom: 0.15rem;
+}
+.bill-fact dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.bill-fact dd.amount {
+  text-align: start;
+  font-weight: 700;
+}
+.bill-detail-actions {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+.bill-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.bill-summary-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.bill-history-section h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+@media (max-width: 640px) {
+  .bill-facts,
+  .bill-summary {
+    grid-template-columns: 1fr;
+  }
+}

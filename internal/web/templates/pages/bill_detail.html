@@ -1,0 +1,6 @@
+{{ define "content" -}}
+<section>
+  <p class="link-row"><a href="/bills">{{ T "bills.back" }}</a></p>
+  {{ template "bill_detail_body" .BillDetail }}
+</section>
+{{- end }}

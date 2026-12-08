@@ -396,6 +396,11 @@
       {{- end }}
       {{- end }}
       <a
+        href="/bills/{{ .ID }}"
+        role="button"
+        class="secondary outline btn-compact"
+        aria-label="{{ T "bills.history_aria" "name" .Name }}">{{ T "bills.history_link" }}</a>
+      <a
         href="/bills/{{ .ID }}/edit"
         role="button"
         class="secondary outline btn-compact"
