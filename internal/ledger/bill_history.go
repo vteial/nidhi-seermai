@@ -94,7 +94,7 @@ func (s *Service) ListByBill(ctx context.Context, accountID, billID, cursor stri
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE ` + pageWhere + `
@@ -118,6 +118,9 @@ func (s *Service) ListByBill(ctx context.Context, accountID, billID, cursor stri
 	entries := make([]Entry, len(rows))
 	for i, r := range rows {
 		entries[i] = r.toEntry()
+	}
+	if err := attachEntryTags(s.app, accountID, rows, entries); err != nil {
+		return BillHistory{}, err
 	}
 
 	return BillHistory{

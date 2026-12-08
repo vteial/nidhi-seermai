@@ -33,6 +33,18 @@ func hasIndexContaining(indexes []string, substrings ...string) bool {
 	return false
 }
 
+func stepsFromMigration(t *testing.T, targetFile string) int {
+	t.Helper()
+	items := core.AppMigrations.Items()
+	for i, item := range items {
+		if item.File == targetFile {
+			return len(items) - i
+		}
+	}
+	t.Fatalf("migration %q not registered in core.AppMigrations", targetFile)
+	return 0
+}
+
 func TestB1MigrationUpDownIdempotentAndExistingLedger(t *testing.T) {
 	app, err := tests.NewTestApp(t.TempDir())
 	if err != nil {
@@ -135,23 +147,24 @@ func TestB1MigrationUpDownIdempotentAndExistingLedger(t *testing.T) {
 		t.Errorf("second runner.Up() applied %v, want 0", applied)
 	}
 
-	// 3. Simulate pre-B1 database: Down(1), seed M1 data + an existing ledger_entries row, then Up().
-	reverted, err := runner.Down(1)
+	// 3. Simulate pre-B1 database: Down back to B1, seed M1 data + an existing ledger_entries row, then Up().
+	downSteps := stepsFromMigration(t, "1733500000_b1_recurring_bills.go")
+	reverted, err := runner.Down(downSteps)
 	if err != nil {
-		t.Fatalf("runner.Down(1) failed: %v", err)
+		t.Fatalf("runner.Down(%d) failed: %v", downSteps, err)
 	}
-	if len(reverted) != 1 || !strings.Contains(reverted[0], "b1_recurring_bills") {
-		t.Fatalf("reverted = %v, want 1733500000_b1_recurring_bills.go", reverted)
+	if len(reverted) != downSteps || !strings.Contains(reverted[len(reverted)-1], "b1_recurring_bills") {
+		t.Fatalf("reverted = %v, want %d steps ending with 1733500000_b1_recurring_bills.go", reverted, downSteps)
 	}
 	if _, err := app.FindCollectionByNameOrId("recurring_bills"); err == nil {
-		t.Fatalf("recurring_bills still exists after Down(1)")
+		t.Fatalf("recurring_bills still exists after Down(%d)", downSteps)
 	}
 	ledgerAfterDown, err := app.FindCollectionByNameOrId("ledger_entries")
 	if err != nil {
-		t.Fatalf("ledger_entries missing after Down(1): %v", err)
+		t.Fatalf("ledger_entries missing after Down(%d): %v", downSteps, err)
 	}
 	if ledgerAfterDown.Fields.GetByName("bill") != nil {
-		t.Fatalf("ledger_entries.bill still exists after Down(1)")
+		t.Fatalf("ledger_entries.bill still exists after Down(%d)", downSteps)
 	}
 
 	cfg := config.Config{
@@ -190,13 +203,13 @@ func TestB1MigrationUpDownIdempotentAndExistingLedger(t *testing.T) {
 		t.Fatalf("save pre-B1 ledger entry: %v", err)
 	}
 
-	// Upgrade to B1.
+	// Upgrade to B1 (and any later migrations).
 	reapplied, err := runner.Up()
 	if err != nil {
 		t.Fatalf("upgrade runner.Up() failed: %v", err)
 	}
-	if len(reapplied) != 1 {
-		t.Fatalf("upgrade runner.Up() applied %v, want 1", reapplied)
+	if len(reapplied) != downSteps {
+		t.Fatalf("upgrade runner.Up() applied %v, want %d", reapplied, downSteps)
 	}
 	loadedExisting, err := app.FindRecordById("ledger_entries", existingEntry.Id)
 	if err != nil {
@@ -213,7 +226,7 @@ func TestB1MigrationUpDownIdempotentAndExistingLedger(t *testing.T) {
 		t.Fatalf("second upgrade runner.Up() = (%v, %v), want empty", again, err)
 	}
 
-	// 4. Create a bill and a linked ledger entry, then run Down(1) and verify clean rollback.
+	// 4. Create a bill and a linked ledger entry, then run Down(downSteps) and verify clean rollback.
 	billsCol2, err := app.FindCollectionByNameOrId("recurring_bills")
 	if err != nil {
 		t.Fatalf("find recurring_bills: %v", err)
@@ -249,17 +262,17 @@ func TestB1MigrationUpDownIdempotentAndExistingLedger(t *testing.T) {
 		t.Fatalf("save linkedEntry: %v", err)
 	}
 
-	if _, err := runner.Down(1); err != nil {
-		t.Fatalf("Down(1) with linked ledger entry failed: %v", err)
+	if _, err := runner.Down(downSteps); err != nil {
+		t.Fatalf("Down(%d) with linked ledger entry failed: %v", downSteps, err)
 	}
 	if _, err := app.FindCollectionByNameOrId("recurring_bills"); err == nil {
-		t.Fatalf("recurring_bills still exists after Down(1)")
+		t.Fatalf("recurring_bills still exists after Down(%d)", downSteps)
 	}
 	if _, err := app.FindRecordById("ledger_entries", existingEntry.Id); err != nil {
-		t.Errorf("existing ledger entry failed to load after Down(1): %v", err)
+		t.Errorf("existing ledger entry failed to load after Down(%d): %v", downSteps, err)
 	}
 	if _, err := app.FindRecordById("ledger_entries", linkedEntry.Id); err != nil {
-		t.Errorf("linked ledger entry failed to load after Down(1): %v", err)
+		t.Errorf("linked ledger entry failed to load after Down(%d): %v", downSteps, err)
 	}
 
 	// Re-apply Up() cleanly.

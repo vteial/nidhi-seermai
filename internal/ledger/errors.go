@@ -32,6 +32,13 @@ const (
 	ReasonCategoryNameTooLong   Reason = "category_name_too_long"
 	ReasonCategoryNameDuplicate Reason = "category_name_duplicate"
 	ReasonCategoryProtected     Reason = "category_protected"
+
+	// Tags (decision 37).
+	ReasonTagNameRequired  Reason = "tag_name_required"
+	ReasonTagNameTooLong   Reason = "tag_name_too_long"
+	ReasonTagNameInvalid   Reason = "tag_name_invalid"
+	ReasonTagNameDuplicate Reason = "tag_name_duplicate"
+	ReasonTagsTooMany      Reason = "tags_too_many"
 )
 
 // Error is a typed service error with a machine-readable Reason.
@@ -64,6 +71,12 @@ var (
 	ErrCategoryNameTooLong   = &Error{Reason: ReasonCategoryNameTooLong}
 	ErrCategoryNameDuplicate = &Error{Reason: ReasonCategoryNameDuplicate}
 	ErrCategoryProtected     = &Error{Reason: ReasonCategoryProtected}
+
+	ErrTagNameRequired  = &Error{Reason: ReasonTagNameRequired}
+	ErrTagNameTooLong   = &Error{Reason: ReasonTagNameTooLong}
+	ErrTagNameInvalid   = &Error{Reason: ReasonTagNameInvalid}
+	ErrTagNameDuplicate = &Error{Reason: ReasonTagNameDuplicate}
+	ErrTagsTooMany      = &Error{Reason: ReasonTagsTooMany}
 )
 
 // FieldError describes a single validation failure on an expense input field.
