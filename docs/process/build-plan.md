@@ -82,6 +82,31 @@ Source of truth: `docs/product/V1X-RECURRING-BILLS.md` (decision 32).
 | [x] | B5 | Tamil strings approved and applied; backup includes `recurring_bills.csv`; smoke rows | B4 |
 | [x] | B6 | `v1.1.0` release (the release steps in `docs/process/release.md`) | B5 |
 
+## v1.2.0 — Row labels and bill history
+
+Source of truth: `docs/product/V1X-RECURRING-BILLS.md` sections 3.4 and 7.1 (decision 36).
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [x] | H0 | Plan, spec decision 36 and Tamil batch T18 approved | owner |
+| [x] | OOR-015 | Row button labels on the Ledger, Trash and Categories pages (Tamil batch T17) | T17 |
+| [x] | OOR-016 | Bill detail page and payment history (RB-14 to RB-20) | H0, OOR-015 |
+| [ ] | H1 | `v1.2.0` release (the release steps in `docs/process/release.md`) | OOR-015, OOR-016 |
+
+## v1.3.0 — Tags
+
+Source of truth: `docs/product/V1X-TAGS.md` (decision 37). Nothing is built.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [ ] | G0 | Requirements approved (done 2026-12-08); the Tamil glossary term "Tag" and the Tamil batch for G2 approved | owner |
+| [ ] | G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags; by-tag query; no UI | G0 |
+| [ ] | G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon | G1 |
+| [ ] | G3 | Ledger tag filter; total and export link follow it | G2 |
+| [ ] | G4 | Quick add `+tag` token | G2 |
+| [ ] | G5 | CSV export and import tags column; backup format 3; seed; smoke rows | G3 |
+| [ ] | G6 | `v1.3.0` release | G3, G4, G5 |
+
 ## Sequencing
 
 ```
