@@ -1079,3 +1079,129 @@ dialog.receipt-dialog > article > footer.receipt-dialog-footer [role="button"] {
     flex: 1 1 auto;
   }
 }
+
+/* Tags page, Tags form field, and read-only tag chips (OOR-023 / G2). */
+#tags-status {
+  margin-bottom: 1rem;
+}
+#tags-status p {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--pico-primary);
+  background: var(--pico-card-background-color);
+  border-radius: var(--pico-border-radius);
+}
+.tag-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.tag-add-row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.tag-add-row button {
+  width: auto;
+  margin-bottom: 0;
+}
+.tag-add-form .field-error {
+  margin-top: 0.5rem;
+}
+.tags-table td,
+.tags-table th {
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+.tags-table .tag-count-col,
+.tags-table .tag-count {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tag-actions form {
+  margin: 0;
+}
+.tag-row-editing .field-error {
+  margin-top: 0.25rem;
+}
+@media (max-width: 640px) {
+  .tags-table thead tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 1rem;
+    align-items: baseline;
+    border-bottom: 1px solid var(--pico-muted-border-color);
+  }
+  .tags-table thead td {
+    display: none;
+  }
+  .tags-table thead th {
+    padding: 0.35rem 0;
+    border: 0;
+  }
+  .tags-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 1rem;
+    align-items: baseline;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--pico-muted-border-color);
+  }
+  .tags-table tbody td {
+    padding: 0.25rem 0;
+    border: 0;
+  }
+  .tags-table .tag-name {
+    font-weight: 600;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tags-table .tag-actions,
+  .tags-table td[colspan] {
+    grid-column: 1 / -1;
+  }
+}
+
+.tags-field {
+  margin-bottom: var(--pico-spacing);
+}
+.tags-field input {
+  margin-bottom: 0.25rem;
+}
+.tags-field .field-error {
+  margin-top: 0.15rem;
+  margin-bottom: 0.25rem;
+}
+.tags-field .field-hint {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.45rem 0 0;
+}
+.tag-chip {
+  list-style: none;
+  margin: 0;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  border-radius: 999px;
+  border: 1px solid var(--pico-muted-border-color);
+  background: var(--pico-card-sectioning-background-color);
+  color: var(--pico-color);
+  overflow-wrap: anywhere;
+}

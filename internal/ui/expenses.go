@@ -22,15 +22,19 @@ type expenseFormErrors struct {
 	OccurredOn    string
 	PaymentMethod string
 	Note          string
+	Tags          string
+	TagsMax       int
 	Receipt       string
 	ReceiptMaxMB  int
 }
 
 type expenseFormData struct {
-	Values     ledger.Input
-	Errors     expenseFormErrors
-	HasErrors  bool
-	Categories []ledger.Category
+	Values         ledger.Input
+	TagsRaw        string
+	TagSuggestions []string
+	Errors         expenseFormErrors
+	HasErrors      bool
+	Categories     []ledger.Category
 
 	// Focus names the one element with autofocus ("" for none); Check marks
 	// fields the quick-add parser was unsure about; AI is set only on forms
@@ -47,11 +51,13 @@ type expenseFormData struct {
 }
 
 type expenseEditView struct {
-	ID         string
-	Values     ledger.Input
-	Errors     expenseFormErrors
-	HasErrors  bool
-	Categories []ledger.Category
+	ID             string
+	Values         ledger.Input
+	TagsRaw        string
+	TagSuggestions []string
+	Errors         expenseFormErrors
+	HasErrors      bool
+	Categories     []ledger.Category
 
 	HasReceipt   bool
 	ReceiptRetry bool
@@ -65,6 +71,8 @@ type expenseRowView struct {
 	DateShort       string
 	Note            string
 	PaymentKey      string
+	Tags            []string
+	TagsNames       string
 	ShowDate        bool
 	HasReceipt      bool
 }
@@ -132,12 +140,16 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 	if err != nil {
 		return h.internalError(e, err)
 	}
+	tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
 	recentEntries, err := svc.Recent(ctx, sess.AccountID, ledger.DefaultRecentLimit)
 	if err != nil {
 		return h.internalError(e, err)
 	}
 
-	form := h.emptyForm(svc, cats, h.defaultFormFocus())
+	form := h.emptyForm(svc, cats, tags, h.defaultFormFocus())
 	qa := h.quickAddFor(cats, "", "", true)
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	return h.renderer.render(e, http.StatusOK, "add", pageData{
@@ -187,15 +199,21 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 		if catErr != nil {
 			return h.internalError(e, catErr)
 		}
+		tags, tagErr := h.tagSuggestions(ctx, svc, sess.AccountID)
+		if tagErr != nil {
+			return h.internalError(e, tagErr)
+		}
 		formData := expenseFormData{
-			Values:       in,
-			Errors:       errs,
-			HasErrors:    true,
-			Categories:   cats,
-			Focus:        focusAmount,
-			AI:           aiMetaFromInput(in),
-			ReceiptRetry: sub.FileSent && errs.Receipt == "",
-			AttachHint:   h.parser != nil,
+			Values:         in,
+			TagsRaw:        sub.TagsRaw,
+			TagSuggestions: tags,
+			Errors:         errs,
+			HasErrors:      true,
+			Categories:     cats,
+			Focus:          focusAmount,
+			AI:             aiMetaFromInput(in),
+			ReceiptRetry:   sub.FileSent && errs.Receipt == "",
+			AttachHint:     h.parser != nil,
 		}
 		if isHTMX(e.Request) {
 			return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_form", formData)
@@ -212,6 +230,10 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	if err != nil {
 		return h.internalError(e, err)
 	}
+	tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
 	recentEntries, err := svc.Recent(ctx, sess.AccountID, ledger.DefaultRecentLimit)
 	if err != nil {
 		return h.internalError(e, err)
@@ -222,7 +244,7 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	qa := h.quickAddFor(cats, "", "", true)
 	qa.OOB = true
 	return h.renderer.renderPartial(e, http.StatusOK, "expense_create_response", expenseCreateResponseView{
-		Form:     h.emptyForm(svc, cats, h.defaultFormFocus()),
+		Form:     h.emptyForm(svc, cats, tags, h.defaultFormFocus()),
 		Saved:    toRowView(tr, entry, true),
 		Recent:   toRowViews(tr, recentEntries, true),
 		QuickAdd: qa,
@@ -363,6 +385,10 @@ func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
 	if err != nil {
 		return h.internalError(e, err)
 	}
+	tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
 
 	editView := expenseEditView{
 		ID: entry.ID,
@@ -373,8 +399,10 @@ func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
 			PaymentMethod: entry.PaymentMethod,
 			Note:          entry.Note,
 		},
-		Categories: cats,
-		HasReceipt: entry.ReceiptName != "",
+		TagsRaw:        formatTagsInput(entry.Tags),
+		TagSuggestions: tags,
+		Categories:     cats,
+		HasReceipt:     entry.ReceiptName != "",
 	}
 
 	if isHTMX(e.Request) {
@@ -444,14 +472,20 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 		if catErr != nil {
 			return h.internalError(e, catErr)
 		}
+		tags, tagErr := h.tagSuggestions(ctx, svc, sess.AccountID)
+		if tagErr != nil {
+			return h.internalError(e, tagErr)
+		}
 		editView := expenseEditView{
-			ID:           id,
-			Values:       in,
-			Errors:       errs,
-			HasErrors:    true,
-			Categories:   cats,
-			HasReceipt:   current.ReceiptName != "",
-			ReceiptRetry: sub.FileSent && errs.Receipt == "",
+			ID:             id,
+			Values:         in,
+			TagsRaw:        sub.TagsRaw,
+			TagSuggestions: tags,
+			Errors:         errs,
+			HasErrors:      true,
+			Categories:     cats,
+			HasReceipt:     current.ReceiptName != "",
+			ReceiptRetry:   sub.FileSent && errs.Receipt == "",
 		}
 		if isHTMX(e.Request) {
 			return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "expense_edit_row", editView)
@@ -641,6 +675,7 @@ func inputFromValues(get func(string) string) ledger.Input {
 		OccurredOn:    get("occurred_on"),
 		PaymentMethod: get("payment_method"),
 		Note:          get("note"),
+		Tags:          parseTagsInput(get("tags")),
 
 		// Untrusted quick-add metadata (FR-AI8); only Create reads it.
 		AISourceText:    get("ai_source_text"),
@@ -673,6 +708,19 @@ func mapValidationErrors(ve *ledger.ValidationError) expenseFormErrors {
 			out.PaymentMethod = "error.payment_method.invalid"
 		case "note":
 			out.Note = "error.note.too_long"
+		case "tags":
+			switch f.Reason {
+			case ledger.ReasonTagNameTooLong:
+				out.Tags = "error.tag.too_long"
+				out.TagsMax = ledger.MaxTagNameLength
+			case ledger.ReasonTagsTooMany:
+				out.Tags = "error.tag.too_many"
+				out.TagsMax = ledger.MaxTagsPerEntry
+			case ledger.ReasonTagNameRequired:
+				out.Tags = "error.tag.required"
+			default:
+				out.Tags = "error.tag.invalid_char"
+			}
 		case "receipt":
 			switch f.Reason {
 			case ledger.ReasonReceiptPhotoTooLarge:
@@ -732,6 +780,7 @@ func paymentMethodKey(pm string) string {
 }
 
 func toRowView(tr *i18n.Translator, e ledger.Entry, showDate bool) expenseRowView {
+	tagNames, tagsJoined := tagNamesFromEntry(e.Tags)
 	return expenseRowView{
 		ID:              e.ID,
 		CategoryName:    e.CategoryName,
@@ -740,6 +789,8 @@ func toRowView(tr *i18n.Translator, e ledger.Entry, showDate bool) expenseRowVie
 		DateShort:       formatDateShort(tr, e.OccurredOn),
 		Note:            e.Note,
 		PaymentKey:      paymentMethodKey(e.PaymentMethod),
+		Tags:            tagNames,
+		TagsNames:       tagsJoined,
 		ShowDate:        showDate,
 		HasReceipt:      e.ReceiptName != "",
 	}

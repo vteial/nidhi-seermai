@@ -1,0 +1,11 @@
+{{ define "content" -}}
+<section>
+  <h1>{{ T "tags.heading" }}</h1>
+  <p class="muted">{{ T "tags.hint" }}</p>
+  {{ template "tags_status" .Tags }}
+  <h2>{{ T "tags.add_heading" }}</h2>
+  {{ template "tag_add_form" .Tags }}
+  <h2>{{ T "tags.list_heading" }}</h2>
+  {{ template "tags_list" .Tags }}
+</section>
+{{- end }}

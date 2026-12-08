@@ -50,6 +50,9 @@ type pageData struct {
 	// M7c category management view model
 	Categories categoriesView
 
+	// G2 tag management view model
+	Tags tagsView
+
 	// B2 recurring bills view model
 	Bills billsView
 	// H0 bill detail view model
@@ -75,6 +78,7 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 		"settings":    "templates/pages/settings.html",
 		"data":        "templates/pages/data.html",
 		"categories":  "templates/pages/categories.html",
+		"tags":        "templates/pages/tags.html",
 		"bills":       "templates/pages/bills.html",
 		"bill_detail": "templates/pages/bill_detail.html",
 		"dashboard":   "templates/pages/dashboard.html",

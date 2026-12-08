@@ -514,6 +514,7 @@ func TestBillDetailTamilBilingualHistoryLinkAndTitles(t *testing.T) {
 		{"/settings", "settings.title"},
 		{"/data", "data.title"},
 		{"/categories", "categories.title"},
+		{"/tags", "tags.title"},
 		{"/bills", "bills.title"},
 	}
 	for _, lang := range []string{"en", "ta"} {
