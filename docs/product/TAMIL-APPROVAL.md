@@ -627,6 +627,22 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | `categories.archive_aria` | Archive {name} | {name} வகையைக் காப்பகப்படுத்து | aria-label on the Archive button of a category row. Visible text stays `categories.archive`. | owner-approved, build pending |
 | `categories.unarchive_aria` | Restore {name} | {name} வகையை மீட்டெடு | aria-label on the Restore button of an archived category row. Visible text stays `categories.unarchive`. | owner-approved, build pending |
 
+### T18 — Bill detail page and payment history (OOR-016)
+
+7 rows, **proposed, not yet approved**. None of these keys is in `en.json` yet. The page reuses existing strings wherever it can: `bills.history_heading` ("Payment history"), `bills.history_empty`, `error.bill.not_found`, `ledger.load_more` ("Load more"), and the field and status words already on the Bills page (`form.amount`, `form.category`, `form.payment_method`, `form.note`, `bills.cycle_label`, `bills.due_date_label`, the cycle names, the status badges). No new glossary terms: வரலாறு is already in `bills.history_heading`, மொத்தம் is G29, and the payment words follow `bills.history_empty`. Machine-drafted, not checked by a native speaker: read every row critically.
+
+`{name}` is the bill's name as stored (user data, not translated).
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `bills.detail_title` | {name} — Oorangadi | {name} — ஊரங்காடி | Page title, same pattern as the other titles. | proposed |
+| `bills.back` | Back to Bills | பில்களுக்குத் திரும்பு | Link at the top of the detail page. | proposed |
+| `bills.summary_count` | Payments recorded | பதிவான பணம் செலுத்தல்கள் | Summary label; the number is shown beside it. The words follow `bills.history_empty`. | proposed |
+| `bills.summary_total` | Total paid | செலுத்திய மொத்தம் | Summary label; the amount is shown beside it. | proposed |
+| `bills.summary_last` | Last paid | கடைசியாகச் செலுத்தியது | Summary label; the date is shown beside it. Shown only when there is a payment. | proposed |
+| `bills.history_link` | History | வரலாறு | Visible link on each Bills row. | proposed |
+| `bills.history_aria` | Payment history: {name} | செலுத்தியவற்றின் வரலாறு: {name} | aria-label on the History link; the visible text stays `bills.history_link`. Contains the visible word. | proposed |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -648,4 +664,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T15 | 4 | 4 | 4 |
 | T16 | 3 | 3 | 3 |
 | T17 | 8 | 8 | 8 |
-| **Total** | **340** | **340** | **340** |
+| T18 | 7 | 7 | 0 |
+| **Total** | **347** | **347** | **340** |
