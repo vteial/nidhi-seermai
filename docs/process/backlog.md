@@ -3,17 +3,17 @@
 # Oorangadi — Backlog
 
 > Candidate / future work and explicitly-deferred items. Not committed to any version until promoted into a requirements spec.
-> Last verified: 2026-12-05.
+> Last verified: 2026-12-08.
 
 ## Deferred out of V1 (decided 2026-11-22, see spec §11–§12)
 These were considered for V1 and consciously deferred — they are **not** gaps, they are choices.
 
 | Item | Why deferred | Likely lands in |
 |------|--------------|-----------------|
-| Free-form tags on expenses | Needs a many-to-many table, filter UI and parser syntax | V1.1 |
-| In-app restore (full import of a backup zip) | Needs FK, receipt-file and merge/replace validation; restore stays a `pb_data` copy | V1.1 |
-| Saved filters / Smart Lists (RTM-style saved queries) | Adds an entity and UI; month and category filters cover V1 | V1.1 |
-| Client-side receipt downscale | Only if 5 MB rejections become a complaint | V1.1 |
+| Free-form tags on expenses | Planned: spec decision 37, `docs/product/V1X-TAGS.md` (a multiple relation on `ledger_entries`, a Tags page, a Ledger filter, quick add `+tag`, CSV and backup format 3) | v1.3.0 |
+| In-app restore (full import of a backup zip) | Needs FK, receipt-file and merge/replace validation; restore stays a `pb_data` copy | Not scheduled |
+| Saved filters / Smart Lists (RTM-style saved queries) | Adds an entity and UI. Useful only with a date range in the Ledger (it shows one month at a time) and with tags, so it follows v1.3.0 | After tags |
+| Client-side receipt downscale | Only if 5 MB rejections become a complaint | Not scheduled |
 
 Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `payment_method`, `₹` amount entry with lakh/crore display, 25 per page with Load more, in-app backup zip (export only), `capture="environment"` receipt input, `#category ^date @payment` tokens.
 
@@ -32,6 +32,8 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | Deploy selftest shows 6 failures on the iMac (OOR-014, found 2026-12-07 reviewing PR #64) | Running `OORANGADI_PROD_HOME=<temp folder> bash scripts/deploy-selftest.sh` on the iMac gives 69 passed and 6 failed, the same on `origin/main` and on the PR branch, so no PR caused it. Failing: "private allowed with model iMac20,1", "role file 'private' overrides a MacBook model (private allowed)", "control: a plain temp folder is still a test home (fake iMac honoured)", "private default ref is the latest annotated tag on origin/main (v1.1.0)", "the refusal names AppVersion", "private 'main' succeeds with local main behind and deploys origin/main". The run also printed that port 9090 is held by the real prod binary and skipped the private placeholder and plist tests. Cause not investigated; the iMac's real model (`Mac15,5`, no role file in the temp home) and the running prod app are the first things to check. Not yet run on the MacBook. | Owner decides whether to brief an executor: find the cause, then make the selftest independent of the host's model and ports. The script is run by hand and is not in `just gates`, CI or `just validate`. | V1.x, small |
 | Bill detail page and payment history (OOR-016, done) | Owner decision (spec decision 36): history only, a page at `/bills/{id}`, only non-deleted linked entries, shipped with OOR-015 as `v1.2.0`. Requirements: `docs/product/V1X-RECURRING-BILLS.md` section 3.4 and 7.1. Tamil batch T18 (7 strings) approved 2026-12-08. Built in OOR-016 (`internal/ledger/bill_history.go`, `/bills/{id}`, History link on every Bills row). | Nothing further | Done |
 | Undo a payment (later) | Reversing a Mark paid exactly needs a new field on `ledger_entries` recording the due date it paid, a migration and backup format 3; it must refuse when the bill has moved since. Trashing the paying expense must not do it silently. Not built; not scheduled. | Owner decides if wanted after using the history page | Later |
+| Tags (v1.3.0, planned) | Owner approved the requirements as proposed on 2026-12-08 (spec decision 37, `docs/product/V1X-TAGS.md`, milestones G0 to G6). Nothing is built. G0 still needs the Tamil glossary term "Tag" and the Tamil batch for G2. | Owner approves the glossary term and the Tamil batch | v1.3.0, after v1.2.0 |
+| Receipt link opens a new tab without saying so | The Receipt link on an expense row has `target="_blank"`; its accessible label (batch T17) names the expense but does not say it opens a new tab. Found while drafting T17, not confirmed with VoiceOver. | A short Tamil and English hint string, or drop `target="_blank"` | Not scheduled |
 | Recurring bills requirements doc (done) | Approved 2026-12-06 as `docs/product/V1X-RECURRING-BILLS.md` (spec decision 32). Built as B0 to B5 and released as `v1.1.0` (B6); the plan is in the V1.x table in `docs/process/build-plan.md`. | Nothing further | Done |
 
 ## Deferred ideas
@@ -39,9 +41,9 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | Item | Why deferred | Likely lands in |
 |------|--------------|-----------------|
 | Offline entry (service worker, local queue, sync) | Needs a sync and conflict design; V1 is local and online-only. A shop till is the real use case. | V2, decided with the frontend |
-| Phone access over HTTPS (for example a Tailscale proxy in front of 127.0.0.1) | V1 binds to localhost only (NFR-4); phone camera capture needs HTTPS | Optional test setup, or V2 deployment |
-| Revoke a session on sign-out | Tokens are stateless; sign-out only clears the cookie | M7 hardening |
-| Login rate limiting | Use PocketBase's built-in rate limiter | M7 hardening |
+| Phone access over HTTPS (for example a Tailscale proxy in front of 127.0.0.1) | Done on the iMac: a Tailscale Service in front of `127.0.0.1:9090` (spec decision 35). The app still binds to localhost only (NFR-4). | Done (OOR-011, OOR-012) |
+| Revoke a session on sign-out | Done: sign-out rotates the user's token key, so an old cookie stops working (spec decision 31) | Done (M7b) |
+| Login rate limiting | Done: 5 failures in 15 minutes per peer address, then HTTP 429 (spec decision 31); the built-in limiter did not cover the app's `/login` route | Done (M7b) |
 
 ## Ideas from Nidhi Seermai (reviewed 2026-12-05)
 
@@ -51,12 +53,12 @@ Nidhi Seermai (`vteial/nidhi-seermai`, private, shelved June 2026) is an earlier
 |------|------------------------|-----------------|-----------------|
 | **Recurring bills (main intent)** | Billing cycle (monthly, quarterly, yearly), next payment date, mark paid (advances the date, one-time items settle), payment history, cancel-at date, priority | A `recurring_bills` collection per account (name, amount in paise, category, cycle, next due date, active). "Mark paid" writes a normal `ledger_entries` row (`direction=out`) and advances the due date. The ledger stays the only record of money. | V1.x (owner decision 2026-12-06, the first item of the V1.x series); own requirements doc first |
 | Cash-flow figures | Normalized monthly burn (quarterly / 3, yearly / 12, truncated), next-30-days outflow, "due soon" tag at 2 days or fewer | Computed from `recurring_bills`, integer paise, shown on Summary and in a Due list. No floats. | V1.x, with recurring bills |
-| Tags | Free-form chips, tag filter, rename and delete | Already planned (see Deferred out of V1) | V1.1 |
-| Saved filters | Not present | Already planned | V1.1 |
+| Tags | Free-form chips, tag filter, rename and delete | Planned: spec decision 37, `V1X-TAGS.md` | v1.3.0 |
+| Saved filters | Not present | Planned after tags; needs a date range in the Ledger first | After tags |
 | Monthly budget per category | Per-project `budget_cents` and a utilization bar | One optional monthly limit per category, shown as a bar on Summary. Needs a spec decision (V1 non-goal today). Owner decision 2026-12-06: moved to V2+. | V2+ |
-| Summary charts | Category donut, project breakdown, 6 to 12 month trend (Chart.js) | Server-rendered SVG or CSS only, no chart library, no JS build step | V1.1 |
+| Summary charts | Category donut, project breakdown, 6 to 12 month trend (Chart.js) | Server-rendered SVG or CSS only, no chart library, no JS build step | Not scheduled |
 | Projects (jobs) as a grouping | First-class projects with status and per-project totals | Likely a tag or an optional `project` field on the ledger; decide with V2 (shop jobs, events, suppliers) | V2 |
-| Calendar of due and logged dates | Month grid with payment density | Only worth it once recurring bills exist | After recurring bills |
+| Calendar of due and logged dates | Month grid with payment density | Only worth it once recurring bills exist (they shipped in `v1.1.0`) | Not scheduled |
 | Rule-based insights | Burn change, payment clusters, long-running subscriptions | Deterministic server code; low priority | V2+ |
 | Cross-account security test | Playwright tests that try to read another user's rows | Go integration test that a second account cannot read or write the first account's rows | V3 (multi-user), earlier if cheap |
 | Landing, FAQ, Terms and Privacy pages | Marketing site | Not needed until V3 deployment | V3 |
@@ -74,7 +76,7 @@ If we ever need a replacement CSS layer, candidates to compare then (not now): a
 
 ## Future versions (from the roadmap, spec §10)
 - **V2 — Shop:** items/stock (≤100), sales (`direction=in`), cash drawer/reconciliation; retire htmx → SvelteKit *or* Flutter; deployable. Earns its own `V2-SHOP-REQUIREMENTS.md`.
-- **V1.x series (started 2026-12-06):** recurring bills and the Dashboard shipped as `v1.1.0`. Next candidates: row button labels on the Ledger, Trash and Categories pages, a bill detail page with payment history, then tags, saved filters and the other V1.1 items above. Monthly budget per category is V2+.
+- **V1.x series (started 2026-12-06):** recurring bills and the Dashboard shipped as `v1.1.0`. Row button labels (OOR-015) and the bill detail page with payment history (OOR-016) are merged and ship as `v1.2.0`. Tags are planned for `v1.3.0` (decision 37, `V1X-TAGS.md`). Saved filters, in-app restore and the other deferred items above are not scheduled. Monthly budget per category is V2+.
 - **V3 — Multi-user Shop:** staff accounts, roles/permissions, multi-org, deployed (Fly/Railway + Litestream).
 
 ## Open questions (none blocking V1)

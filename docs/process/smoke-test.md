@@ -44,10 +44,27 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Keep it short: about 25 rows at most. Each row takes seconds.
-- Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply.
+- Each row takes seconds, but the plan now has 160 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
-- Rows marked **(M#)** appear once that milestone has merged.
+- Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
+
+## Which rows to run
+
+**Before every release, run the core set (26 rows) and the rows new in that release.** Run a feature's whole section when you change that feature or when a row in the core set fails.
+
+| Release | Rows new in it |
+|---|---|
+| `v1.0.0` | 1 to 108 (rows 89 to 92 are the M7b hardening rows) |
+| `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
+| `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
+| `v1.3.0` | tags rows, added by the tags PRs |
+
+**Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
+
+**VoiceOver rows** (108, 146 to 150, 159) need Safari with VoiceOver on (Cmd+F5). Run them when the labels or those pages change, not for every release.
+
+**Deploy rows** (135 to 145) are for the owner's two Macs: run them after a change to `scripts/deploy.sh` or the first time on a new machine.
 
 ## Checks
 
@@ -180,6 +197,15 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 87 | Open the browser console and the Network tab on `/add` in English | No console or CSP errors, and no request other than the page, its CSS, JS and brand files. | OOR-004, NFR-4 |
 | 88 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil | Settings (gear), Import / Export (two arrows), Trash (bin) and Sign out (arrow leaving a box) each show an icon to the left of the text, as in the top nav. Sign out looks like the links. The icons stay visible at 390px. | OOR-005, FR-UI9 |
 
+### Hardening (M7b)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 89 | On `/login`, submit the wrong password 5 times, then submit a 6th time (wrong or right password) | Attempts 1–5 show "Invalid email or password."; attempt 6 is blocked (HTTP 429, no sign-in) and reads "Too many failed sign-in attempts. Try again in 15 min." (in Tamil mode, the Tamil text with the same number). | Hardening (M7b) |
+| 90 | Wait 15 minutes (or restart the server to clear the in-memory limiter), then sign in with the right password | Sign-in succeeds, lands on `/` (the Dashboard), and clears the failed-attempt counter. | Hardening (M7b), FR-21 |
+| 91 | Sign in, copy the `oorangadi_session` cookie (from DevTools), click More → Sign out, press browser Back, and replay the copied cookie on `/ledger` | Back does not show cached signed-in pages (`Cache-Control: no-store`); replaying the old cookie redirects to `/login` because sign-out rotates the user's token key. | Hardening (M7b), FR-21 |
+| 92 | Open `/healthz` while signed out | Returns HTTP 200 with `{"status":"ok"}`. | NFR-8 |
+
 ### Categories (M7c)
 | # | Step | Expect | Covers |
 |---|---|---|---|
@@ -224,19 +250,6 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 114 | Click Pause on an active bill, then Resume on the paused bill | Pause moves the row to **Paused** and lowers cash-flow figures; Resume returns it to its active section and restores cash-flow figures | RB-3 |
 | 115 | Click Delete on a bill and confirm; click Undo in the replaced row | Row turns into a "Deleted bill" banner with Undo and cash-flow updates; Undo restores the bill into its section | RB-3 |
 | 116 | Switch to Tamil in Settings and narrow `/bills` to ~390px in light and dark | All headings, badges, cycle options, buttons, errors and cash-flow boxes show Tamil without English fallback or clipping; no sideways scroll | FR-UI8, FR-UI9, FR-UI10 |
-
-### Later milestones (rows are added by their PRs)
-
-- M7 rows arrive with M7.
-
-### Hardening (M7b)
-
-| # | Step | Expect | Covers |
-|---|---|---|---|
-| 89 | On `/login`, submit the wrong password 5 times, then submit a 6th time (wrong or right password) | Attempts 1–5 show "Invalid email or password."; attempt 6 is blocked (HTTP 429, no sign-in) and reads "Too many failed sign-in attempts. Try again in 15 min." (in Tamil mode, the Tamil text with the same number). | Hardening (M7b) |
-| 90 | Wait 15 minutes (or restart the server to clear the in-memory limiter), then sign in with the right password | Sign-in succeeds, lands on `/` (the Dashboard), and clears the failed-attempt counter. | Hardening (M7b), FR-21 |
-| 91 | Sign in, copy the `oorangadi_session` cookie (from DevTools), click More → Sign out, press browser Back, and replay the copied cookie on `/ledger` | Back does not show cached signed-in pages (`Cache-Control: no-store`); replaying the old cookie redirects to `/login` because sign-out rotates the user's token key. | Hardening (M7b), FR-21 |
-| 92 | Open `/healthz` while signed out | Returns HTTP 200 with `{"status":"ok"}`. | NFR-8 |
 
 ### Backup and bills (B5a)
 
