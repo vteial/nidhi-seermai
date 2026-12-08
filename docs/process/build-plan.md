@@ -91,7 +91,7 @@ Source of truth: `docs/product/V1X-RECURRING-BILLS.md` sections 3.4 and 7.1 (dec
 | [x] | H0 | Plan, spec decision 36 and Tamil batch T18 approved | owner |
 | [x] | OOR-015 | Row button labels on the Ledger, Trash and Categories pages (Tamil batch T17) | T17 |
 | [x] | OOR-016 | Bill detail page and payment history (RB-14 to RB-20) | H0, OOR-015 |
-| [ ] | H1 | `v1.2.0` release (the release steps in `docs/process/release.md`) | OOR-015, OOR-016 |
+| [x] | H1 | `v1.2.0` release (the release steps in `docs/process/release.md`; the tag is the owner's step) | OOR-015, OOR-016 |
 
 ## v1.3.0 — Tags
 

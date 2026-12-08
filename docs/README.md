@@ -4,7 +4,7 @@
 
 All project documentation, **grouped by purpose**. Start here, then jump to what you need.
 
-> **Stage:** V1 released as `v1.0.0`; V1.x (recurring bills and the Dashboard) as `v1.1.0`. The authoritative artifact is the V1
+> **Stage:** V1 released as `v1.0.0`; V1.x as `v1.1.0` (recurring bills and the Dashboard) and `v1.2.0` (bill history, screen-reader labels, the deploy tooling). The authoritative artifact is the V1
 > requirements spec under `product/` (plus `product/V1X-RECURRING-BILLS.md`); the build order is `process/build-plan.md`.
 
 ---
@@ -37,6 +37,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | [process/release.md](process/release.md) | How a version is cut: release PR, `just release-check`, the owner tags, `just release-verify`. |
 | [releases/v1.0.0.md](releases/v1.0.0.md) | Release notes for v1.0.0: what is in it, how to run it, known limits. |
 | [releases/v1.1.0.md](releases/v1.1.0.md) | Release notes for v1.1.0: recurring bills, the Dashboard, backup format 2, known limits. |
+| [releases/v1.2.0.md](releases/v1.2.0.md) | Release notes for v1.2.0: bill detail and payment history, row labels, deploy tooling, known limits. |
 | [process/deploy.md](process/deploy.md) | Run Oorangadi on your own Macs: staging on the MacBook, private prod on the iMac, the machine guard, backups, rollback, Tailscale steps and known limits. |
 | [process/build-plan.md](process/build-plan.md) | The V1 milestone plan (M0 to M7) with Definitions of Done and sequencing. Ticked inside each milestone's PR. |
 | [AGENTS.md](../AGENTS.md) | Roles, process, gates and invariants for agents and humans (repo root). |
