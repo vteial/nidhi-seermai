@@ -23,6 +23,7 @@ type expenseFormErrors struct {
 	PaymentMethod string
 	Note          string
 	Receipt       string
+	ReceiptMaxMB  int
 }
 
 type expenseFormData struct {
@@ -167,6 +168,7 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	if sub.ReceiptErrKey != "" {
 		failed = true
 		errs.Receipt = sub.ReceiptErrKey
+		errs.ReceiptMaxMB = sub.ReceiptErrMaxMB
 	} else {
 		var err error
 		entry, err = svc.Create(ctx, sess.AccountID, sess.User.Id, in)
@@ -413,6 +415,7 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 		}
 		failed = true
 		errs.Receipt = sub.ReceiptErrKey
+		errs.ReceiptMaxMB = sub.ReceiptErrMaxMB
 	} else {
 		var err error
 		entry, err = svc.Update(ctx, sess.AccountID, id, in)
@@ -672,8 +675,14 @@ func mapValidationErrors(ve *ledger.ValidationError) expenseFormErrors {
 			out.Note = "error.note.too_long"
 		case "receipt":
 			switch f.Reason {
+			case ledger.ReasonReceiptPhotoTooLarge:
+				out.Receipt = "error.receipt.over_max"
+				out.ReceiptMaxMB = 25
 			case ledger.ReasonReceiptTooLarge:
-				out.Receipt = "error.receipt.too_large"
+				out.Receipt = "error.receipt.over_max"
+				out.ReceiptMaxMB = 5
+			case ledger.ReasonReceiptPixels:
+				out.Receipt = "error.receipt.pixels"
 			case ledger.ReasonReceiptEmpty:
 				out.Receipt = "error.receipt.empty"
 			default:

@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 160 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 166 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -58,7 +58,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.0.0` | 1 to 108 (rows 89 to 92 are the M7b hardening rows) |
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
-| `v1.3.0` | receipt downscale, receipt modal and CSS base rows, added by those PRs (the CSS swap is accepted by the core set plus the Bills and Dashboard rows) |
+| `v1.3.0` | 161 to 166 (receipt downscale); receipt modal and CSS base rows added by those PRs (the CSS swap is accepted by the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | tags rows, added by the tags PRs |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
@@ -129,7 +129,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 34 | Click the "Receipt" link; then sign out and open the same address | A new tab shows the photo or PDF; after signing out the address goes to the login page | FR-A2, NFR-4 |
 | 35 | In `/ledger`, Edit that row, choose another file and Save | The row's link now opens the new file | FR-A2 |
 | 36 | Edit the row, check "View receipt" opens the file, tick "Remove the receipt" and Save | The "Receipt" link disappears from the row | FR-A2 |
-| 37 | On `/add`, try a file over 5 MB, then a `.txt` file renamed to `.png` | A message under the file input ("over 5 MB" or "Use a photo ... or a PDF"), the field is highlighted, and the amount, date, category and note you typed are still there; nothing is saved | FR-A3, FR-UI6 |
+| 37 | On `/add`, try a PDF over 5 MB (or a photo over 25 MB), then a `.txt` file renamed to `.png` | A message under the file input ("over 5 MB", "over 25 MB" or "Use a photo ... or a PDF"), the field is highlighted, and the amount, date, category and note you typed are still there; nothing is saved | FR-A3, FR-UI6 |
 | 38 | Delete a row that has a receipt, then Undo | The "Receipt" link is back; in More, Trash, trashed rows show no receipt link | FR-S1, FR-S2 |
 | 39 | Narrow `/add`, `/ledger` and an open edit form to about 390px in light and dark | File input, hints and the "Receipt" link fit; no sideways scroll | FR-UI9, FR-UI10 |
 | 40 | Use the camera on a phone | Not testable in V1: the phone camera needs HTTPS and cannot be tried on `127.0.0.1`; check it when the app is deployed over HTTPS (V2/V3) | FR-A3 |
@@ -328,3 +328,15 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 158 | Check `/bills/{id}` in English, Tamil and bilingual mode at 1280px and 390px in Light and Dark themes | Facts, summary cards, badges, buttons and history rows fit cleanly with no English fallback on Tamil labels, no clipping and no sideways scroll | RB-15, FR-UI8, FR-UI9, FR-UI10 |
 | 159 | On `/bills` with VoiceOver on in Safari, Tab through the **History** links (active, paused and settled rows) in English and Tamil | VoiceOver reads "Payment history: <name>" (Tamil: `செலுத்தியவற்றின் வரலாறு: <name>`) while visible text stays "History" / `வரலாறு` | RB-19, accessibility |
 | 160 | Open `/bills/<deleted-bill-id>`, `/bills/unknown999`, or another account's bill id | Answers 404 with "That bill was not found." (`error.bill.not_found`) and reveals neither the bill name nor any payments | RB-14, RB-20 |
+
+### Receipt downscale (OOR-018)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 161 | On `/add`, check the receipt hint text, upload a large phone photo (e.g. 4000x3000 / 8-15 MB JPEG or PNG), and also replace a receipt on Edit with a large photo | Hint reads "Photo up to 25 MB (resized automatically) or PDF up to 5 MB." (Tamil equivalent in `ta`); upload succeeds and saves quickly; opening `/expenses/{id}/receipt` shows a JPEG with longer side 2000 px and well under 5 MB | RC-1, RC-2, RC-3, RC-6, RC-7 |
+| 162 | Upload a PNG that has transparent areas (for example a screenshot badge or cutout on transparent background) | Stored receipt renders transparent areas filled with solid white, not black | RC-2 |
+| 163 | Upload a portrait photo saved sideways with an EXIF Orientation tag (e.g. an iPhone portrait photo) | Stored receipt opens right-side up with portrait proportions (width and height swapped as needed) | RC-2 |
+| 164 | Try uploading a ~30 MB photo/file on `/add` and on an existing row's Edit form | Refused with "That file is over 25 MB. Choose a smaller file." (`error.receipt.over_max` with `25`); typed fields stay filled, nothing is written, and on Edit the old receipt stays intact | RC-1, RC-6, RC-7 |
+| 165 | Try uploading a PDF over 5 MB (and verify a PDF under 5 MB succeeds) | Over-5 MB PDF is refused with "That file is over 5 MB. Choose a smaller file." (`error.receipt.over_max` with `5`); under-5 MB PDF saves unchanged as a `.pdf` | RC-1, RC-7 |
+| 166 | Download a stored photo receipt (`?download=1` or from a downloaded backup zip) and inspect its metadata (for example Preview Inspector or `exiftool`) and `manifest.json` | File extension is `.jpg`; EXIF camera and GPS tags are absent; `receipts/<id>/<name>.jpg` in the backup zip has the exact byte size and SHA-256 recorded in `manifest.json` | RC-5, RC-9 |
+
