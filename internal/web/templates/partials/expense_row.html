@@ -41,6 +41,7 @@
         hx-swap="outerHTML">{{ template "icon-delete" }}{{ T "expense.delete" }}</button>
     </span>
   </div>
+  {{- template "expense_tags" . }}
 </article>
 {{- end }}
 
@@ -145,6 +146,30 @@
       {{ if .Errors.Note }}
       <small class="field-error">{{ T .Errors.Note }}</small>
       {{ end }}
+    </div>
+
+    <div class="tags-field">
+      <label for="edit-tags-{{ .ID }}">{{ T "form.tags_label" }}</label>
+      <input
+        id="edit-tags-{{ .ID }}"
+        name="tags"
+        type="text"
+        autocomplete="off"
+        list="edit-tags-suggestions-{{ .ID }}"
+        placeholder="{{ T "form.tags_placeholder" }}"
+        aria-describedby="edit-tags-hint-{{ .ID }}{{ if .Errors.Tags }} edit-tags-error-{{ .ID }}{{ end }}"
+        value="{{ .TagsRaw }}"{{ if .Errors.Tags }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+      <datalist id="edit-tags-suggestions-{{ .ID }}" aria-label="{{ T "form.tags_suggestions" }}">
+        {{ range .TagSuggestions }}
+        <option value="{{ . }}"></option>
+        {{ end }}
+      </datalist>
+      {{ if .Errors.Tags }}
+      <small id="edit-tags-error-{{ .ID }}" class="field-error">{{ if .Errors.TagsMax }}{{ T .Errors.Tags "max" .Errors.TagsMax }}{{ else }}{{ T .Errors.Tags }}{{ end }}</small>
+      {{ end }}
+      <small id="edit-tags-hint-{{ .ID }}" class="field-hint">{{ T "form.tags_hint" }}</small>
     </div>
 
     <div>

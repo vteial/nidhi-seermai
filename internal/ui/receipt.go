@@ -30,6 +30,8 @@ const (
 // expenseSubmission is a parsed create or update request.
 type expenseSubmission struct {
 	In ledger.Input
+	// TagsRaw preserves what the user typed in the Tags field on validation errors.
+	TagsRaw string
 	// ReceiptErrKey is set when the body could not be accepted (over the cap or unreadable).
 	ReceiptErrKey string
 	// ReceiptErrMaxMB is the {max} parameter for error.receipt.over_max (0 when unused).
@@ -96,11 +98,13 @@ func (h *Handler) readExpenseForm(e *core.RequestEvent) *expenseSubmission {
 		if isMultipart {
 			vals := recoverMultipartValues(recorder.buf.Bytes(), params["boundary"])
 			sub.In = inputFromValues(vals.Get)
+			sub.TagsRaw = vals.Get("tags")
 		}
 		return sub
 	}
 
 	sub.In = inputFromValues(r.FormValue)
+	sub.TagsRaw = r.FormValue("tags")
 	sub.In.RemoveReceipt = r.FormValue("remove_receipt") != ""
 
 	if isMultipart {

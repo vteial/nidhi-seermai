@@ -68,14 +68,14 @@ func TestDashboardStructureNavAndEmptyStates(t *testing.T) {
 			if n := strings.Count(body, `aria-current="page"`); n != 1 {
 				t.Errorf("aria-current count = %d, want 1", n)
 			}
-			// Nav order: Dashboard, Add, Ledger, More; More: Summary, Bills, Settings, Categories, Data, Trash, Sign out.
+			// Nav order: Dashboard, Add, Ledger, More; More: Summary, Bills, Settings, Categories, Tags, Data, Trash, Sign out.
 			nav := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
 			from := strings.Index(nav, `</ul>`) // skip the brand list
 			last := -1
 			for _, needle := range []string{
 				`<a href="/"`, `<a href="/add"`, `<a href="/ledger"`, `<summary`,
 				`<a href="/summary"`, `<a href="/bills"`, `<a href="/settings"`, `<a href="/categories"`,
-				`<a href="/data"`, `<a href="/trash"`, `action="/logout"`,
+				`<a href="/tags"`, `<a href="/data"`, `<a href="/trash"`, `action="/logout"`,
 			} {
 				i := strings.Index(nav[from:], needle)
 				if i < 0 || from+i <= last {

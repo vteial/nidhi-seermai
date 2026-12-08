@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 182 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 191 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -59,11 +59,11 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
-| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); tags rows, added by the tags PRs |
+| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); remaining tags rows added by G3–G5 PRs |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
-**VoiceOver rows** (108, 146 to 150, 159, 175) need Safari with VoiceOver on (Cmd+F5). Run them when the labels or those pages change, not for every release.
+**VoiceOver rows** (108, 146 to 150, 159, 175, 191) need Safari with VoiceOver on (Cmd+F5). Run them when the labels or those pages change, not for every release.
 
 **Deploy rows** (135 to 145) are for the owner's two Macs: run them after a change to `scripts/deploy.sh` or the first time on a new machine.
 
@@ -370,3 +370,17 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 |---|---|---|---|
 | 181 | Install the app to the home screen (or Dock) and launch it (note: an already-installed copy may need removing and re-adding to pick up the new manifest) | Launching the installed app opens `/` (the Dashboard), not `/add` | OOR-021, decision 40 |
 | 182 | Open `/add` and also open an inline Edit form on `/ledger` (or `/expenses/{id}/edit`), in light mode and in dark mode | The `₹` prefix beside the amount field has a light tint in light mode and a dark tint in dark mode, matching the field border | OOR-021, decision 40, FR-UI9 |
+
+### Tags UI (OOR-023 / G2)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 183 | Open **More** at 1280 px and 390 px (English and Tamil) and click **Tags** (`/tags`) on a fresh account | "Tags" (Lucide `tags` icon, distinct from Categories' `tag` icon) sits directly below Categories in More; `/tags` shows the New tag form and "No tags yet. Add one here, or type tags when you add an expense." (`tags.empty`) | TG-8, OOR-023 |
+| 184 | On `/tags`, add `Trip`, then submit `TRIP`, a 31-character name, `a, b`, `a;b`, and a blank name | `Trip` appears with Expenses count `0` and status "Added tag: Trip."; each invalid submit shows its error beside the field (`error.tag.duplicate`, `error.tag.too_long`, `error.tag.invalid_char`, `error.tag.required`), marks it invalid, keeps what was typed, and adds nothing | TG-1, TG-8 |
+| 185 | On `/tags`, click **Rename** on `Trip`, try a duplicate name (`Office`) and Save, then **Cancel**; click Rename again, change to `Work trip` and **Save** | Duplicate error stays inline next to the field and keeps the typed value; Cancel closes with no change; Save updates the name with status "Renamed Trip to Work trip.", and linked expenses show `Work trip` | TG-1, TG-8 |
+| 186 | Open `/add`, check the **Tags** field (`form.tags_label`, hint, placeholder, suggestions list), save an expense with `  Alpha , Work trip , alpha  `, then try saving with 6 distinct tags and again with a 31-character tag | Valid save trims whitespace, deduplicates `alpha`, creates `Alpha` on the fly in the same transaction, adds `Alpha` to suggestions, and shows chips; 6-tag and 31-char errors show next to Tags, keep what was typed, and write neither an expense nor any new tag | TG-2, TG-3 |
+| 187 | In `/ledger` click **Edit** on a tagged expense (and also test `/expenses/{id}/edit`), check the pre-filled Tags field, update tags (then Edit again and clear Tags to empty) and Save | Tags field is pre-filled with comma-separated names and suggestions; updating swaps the row's chips; clearing removes all chip markup | TG-2, TG-3 |
+| 188 | Inspect a tagged row and an untagged row across **Ledger** (`/ledger`), **Add → Recent** (`/add`), **Dashboard → Recent** (`/`), and **More → Trash** (`/trash`); then Restore the trashed entry | Tagged rows show plain-text pill chips on all four lists (Trash keeps tags; restoring keeps them); untagged rows show no chip markup; Bill history rows show no tags | TG-4, TG-5 |
+| 189 | With `Trip` on 2 active expenses and 1 trashed expense, open `/tags`, check the count and click **Delete**; confirm the prompt and check `/ledger` and `/trash` | Expenses column reads `2` (non-deleted count); confirmation reads "Delete Trip? It will be removed from 2 expense(s)."; confirming deletes `Trip` with no Undo, leaves all 3 expenses intact without `Trip`, and restoring the trashed expense does not bring `Trip` back | TG-5, TG-8, decision 37 |
+| 190 | Switch to Tamil in Settings and check **More** (with dropdown open), `/tags` (list, add error, inline rename), `/add`, `/ledger` (inline Edit and chips), `/`, and `/trash` at 1280 px and 390 px in light and dark themes | `குறிச்சொற்கள்` fits in More without clipping; `/tags` column headings (`பெயர்`, `செலவுகள்`) align above names and counts at 390 px; chips, hints, errors and confirmations render in Tamil with zero English fallback and zero sideways scroll | FR-UI8, FR-UI9, FR-UI10 |
+| 191 | **VoiceOver, once per major release.** With VoiceOver on in Safari (desktop or iPhone), inspect `/tags` buttons, the `/add` Tags suggestions list, and tagged rows on `/ledger` in English and Tamil | Rename reads "Rename `<name>`" (`tags.rename_aria`), Delete reads "Delete `<name>`" (`tags.delete_aria`), the `<datalist>` is labelled "Your tags" (`form.tags_suggestions`), and each row's chip list announces "Tags: `<names>`" (`expense.tags_aria`) | TG-8, accessibility |

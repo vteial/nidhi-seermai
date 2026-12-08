@@ -1,0 +1,135 @@
+{{ define "tags_status" -}}
+<div id="tags-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Status }}<p>{{ .Status }}</p>{{ end }}</div>
+{{- end }}
+{{ define "tag_add_form" -}}
+<form
+  id="tag-add-form"
+  class="tag-add-form"
+  method="post"
+  action="/tags"
+  hx-post="/tags"
+  hx-target="#tags-list"
+  hx-swap="outerHTML"{{ if and .Fragment .IncludeAdd }}
+  hx-swap-oob="outerHTML"{{ end }}>
+  <label for="tag-add-name">{{ T "tags.name_label" }}</label>
+  <div class="tag-add-row">
+    <input
+      id="tag-add-name"
+      name="name"
+      type="text"
+      autocomplete="off"
+      value="{{ .AddValue }}"{{ if .FocusAdd }}
+      autofocus{{ end }}{{ if .AddError }}
+      aria-invalid="true"
+      aria-describedby="tag-add-error"
+      class="needs-attention"{{ end }}>
+    <button type="submit">{{ template "icon-add" }}{{ T "tags.add_button" }}</button>
+  </div>
+  {{ if .AddError }}
+  <small id="tag-add-error" class="field-error">{{ .AddError }}</small>
+  {{ end }}
+</form>
+{{- end }}
+{{ define "tags_list" -}}
+<div id="tags-list" class="tags-list">
+  {{ if .Rows }}
+  <table class="tags-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ T "tags.col_name" }}</th>
+        <th scope="col" class="tag-count-col">{{ T "tags.col_count" }}</th>
+        <td></td>
+      </tr>
+    </thead>
+    <tbody>
+      {{ range .Rows }}
+      {{ template "tag_row" . }}
+      {{ end }}
+    </tbody>
+  </table>
+  {{ else }}
+  <p class="muted">{{ T "tags.empty" }}</p>
+  {{ end }}
+</div>
+{{- end }}
+{{ define "tag_row" -}}
+{{ if .Renaming -}}
+<tr id="tag-row-{{ .ID }}" class="tag-row tag-row-editing">
+  <td colspan="3">
+    <form
+      method="post"
+      action="/tags/{{ .ID }}"
+      hx-post="/tags/{{ .ID }}"
+      hx-target="#tags-list"
+      hx-swap="outerHTML">
+      <label for="tag-rename-{{ .ID }}">{{ T "tags.rename_label" "name" .Name }}</label>
+      <input
+        id="tag-rename-{{ .ID }}"
+        name="name"
+        type="text"
+        autocomplete="off"
+        autofocus
+        value="{{ .RenameValue }}"{{ if .RenameError }}
+        aria-invalid="true"
+        aria-describedby="tag-rename-error-{{ .ID }}"
+        class="needs-attention"{{ end }}>
+      {{ if .RenameError }}
+      <small id="tag-rename-error-{{ .ID }}" class="field-error">{{ .RenameError }}</small>
+      {{ end }}
+      <div class="form-actions">
+        <button type="submit" class="btn-compact">{{ template "icon-save" }}{{ T "form.save" }}</button>
+        <a
+          href="/tags"
+          role="button"
+          class="secondary outline btn-compact"
+          hx-get="/tags"
+          hx-select="#tags-list"
+          hx-target="#tags-list"
+          hx-swap="outerHTML">{{ T "form.cancel" }}</a>
+      </div>
+    </form>
+  </td>
+</tr>
+{{- else -}}
+<tr id="tag-row-{{ .ID }}" class="tag-row">
+  <td class="tag-name">{{ .Name }}</td>
+  <td class="tag-count">{{ .Count }}</td>
+  <td class="tag-actions">
+    <a
+      href="/tags/{{ .ID }}/rename"
+      role="button"
+      class="secondary outline btn-compact"
+      aria-label="{{ T "tags.rename_aria" "name" .Name }}"
+      hx-get="/tags/{{ .ID }}/rename"
+      hx-target="#tag-row-{{ .ID }}"
+      hx-swap="outerHTML"{{ if eq .Focus "rename" }}
+      autofocus{{ end }}>{{ template "icon-edit" }}{{ T "tags.rename" }}</a>
+    <form
+      method="post"
+      action="/tags/{{ .ID }}/delete"
+      hx-post="/tags/{{ .ID }}/delete"
+      hx-confirm="{{ T "tags.delete_confirm" "name" .Name "n" .Count }}"
+      hx-target="#tags-list"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "tags.delete_aria" "name" .Name }}">{{ template "icon-delete" }}{{ T "tags.delete" }}</button>
+    </form>
+  </td>
+</tr>
+{{- end }}
+{{- end }}
+{{ define "tags_response" -}}
+{{ template "tags_list" . }}
+{{ template "tags_status" . }}
+{{- if .IncludeAdd }}
+{{ template "tag_add_form" . }}
+{{- end }}
+{{- end }}
+{{ define "expense_tags" -}}
+{{- if .Tags }}
+<ul class="tag-chips" role="list" aria-label="{{ T "expense.tags_aria" "names" .TagsNames }}">
+  {{- range .Tags }}
+  <li class="tag-chip">{{ . }}</li>
+  {{- end }}
+</ul>
+{{- end }}
+{{- end }}

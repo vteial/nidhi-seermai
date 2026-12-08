@@ -23,6 +23,8 @@ type trashRowView struct {
 	DeletedDateShort string
 	Note             string
 	PaymentKey       string
+	Tags             []string
+	TagsNames        string
 }
 
 type trashPageView struct {
@@ -59,6 +61,7 @@ func (h *Handler) handleTrashGet(e *core.RequestEvent) error {
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	rows := make([]trashRowView, 0, len(res.Entries))
 	for _, entry := range res.Entries {
+		tagNames, tagsJoined := tagNamesFromEntry(entry.Tags)
 		rows = append(rows, trashRowView{
 			ID:               entry.ID,
 			CategoryName:     entry.CategoryName,
@@ -67,6 +70,8 @@ func (h *Handler) handleTrashGet(e *core.RequestEvent) error {
 			DeletedDateShort: formatTrashDeletedDate(tr, h.loc, entry.DeletedAt),
 			Note:             entry.Note,
 			PaymentKey:       paymentMethodKey(entry.PaymentMethod),
+			Tags:             tagNames,
+			TagsNames:        tagsJoined,
 		})
 	}
 

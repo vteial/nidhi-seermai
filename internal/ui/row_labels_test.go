@@ -209,8 +209,9 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 				method: http.MethodGet, url: "/expenses/" + eSwap.ID + "/edit", cookie: cookie,
 				headers: map[string]string{"HX-Request": "true"}, status: http.StatusOK,
 				check: func(t testing.TB, _ *http.Response, body string) {
-					mustContain(t, body, tr.T("form.save"), tr.T("form.cancel"))
-					mustNotContain(t, body, "aria-label")
+					actions := extractTagBySubstr(t, body, "<div", "</div>", `class="form-actions"`)
+					mustContain(t, actions, tr.T("form.save"), tr.T("form.cancel"))
+					mustNotContain(t, actions, "aria-label")
 				},
 			})
 

@@ -112,6 +112,30 @@
     {{ end }}
   </div>
 
+  <div class="tags-field">
+    <label for="tags">{{ T "form.tags_label" }}</label>
+    <input
+      id="tags"
+      name="tags"
+      type="text"
+      autocomplete="off"
+      list="tags-suggestions"
+      placeholder="{{ T "form.tags_placeholder" }}"
+      aria-describedby="tags-hint{{ if .Errors.Tags }} tags-error{{ end }}"
+      value="{{ .TagsRaw }}"{{ if .Errors.Tags }}
+      aria-invalid="true"
+      class="needs-attention"{{ end }}>
+    <datalist id="tags-suggestions" aria-label="{{ T "form.tags_suggestions" }}">
+      {{ range .TagSuggestions }}
+      <option value="{{ . }}"></option>
+      {{ end }}
+    </datalist>
+    {{ if .Errors.Tags }}
+    <small id="tags-error" class="field-error">{{ if .Errors.TagsMax }}{{ T .Errors.Tags "max" .Errors.TagsMax }}{{ else }}{{ T .Errors.Tags }}{{ end }}</small>
+    {{ end }}
+    <small id="tags-hint" class="field-hint">{{ T "form.tags_hint" }}</small>
+  </div>
+
   <div>
     <label for="receipt">{{ T "form.receipt" }}</label>
     <input

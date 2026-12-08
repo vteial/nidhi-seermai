@@ -17,8 +17,8 @@ var (
 	iconDefineRE = regexp.MustCompile(`\{\{-?\s*define\s+"icon-([A-Za-z0-9_-]+)"`)
 )
 
-// maxIcons is the cap from decision 29 (UI-DESIGN.md section 2.1).
-const maxIcons = 20
+// maxIcons is the cap from decision 29, raised to 21 in decision 37 (UI-DESIGN.md section 2.1).
+const maxIcons = 21
 
 func iconSet(t *testing.T) map[string]bool {
 	t.Helper()
@@ -121,6 +121,20 @@ func TestEveryIconIsDecorativeSVG(t *testing.T) {
 				t.Errorf("icon %q output has surrounding whitespace: %q", name, out)
 			}
 		})
+	}
+}
+
+func TestCategoriesAndTagsIconsAreDistinct(t *testing.T) {
+	tmpl := iconTemplates(t)
+	var catBuf, tagBuf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&catBuf, "icon-categories", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := tmpl.ExecuteTemplate(&tagBuf, "icon-tags", nil); err != nil {
+		t.Fatal(err)
+	}
+	if catBuf.String() == tagBuf.String() {
+		t.Errorf("icon-categories and icon-tags rendered identical SVGs: %s", catBuf.String())
 	}
 }
 

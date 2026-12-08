@@ -165,7 +165,11 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 		if err != nil {
 			return h.internalError(e, err)
 		}
-		return h.renderer.renderPartial(e, http.StatusOK, "expense_form", h.emptyForm(svc, cats, focusAmount))
+		tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		return h.renderer.renderPartial(e, http.StatusOK, "expense_form", h.emptyForm(svc, cats, tags, focusAmount))
 	}
 
 	if err := e.Request.ParseForm(); err != nil {
@@ -174,6 +178,10 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 	text := e.Request.FormValue("text")
 
 	cats, err := svc.Categories(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
@@ -190,16 +198,17 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 	})
 
 	if errors.Is(perr, parser.ErrTextTooLong) {
-		return h.renderParseTooLong(e, svc, sess.AccountID, cats, text)
+		return h.renderParseTooLong(e, svc, sess.AccountID, cats, tags, text)
 	}
 
 	var form expenseFormData
 	if perr != nil {
 		// Never fail the user on parser problems; log without the typed text.
 		h.logger.Error("quick-add parse failed", "err", perr)
-		form = h.emptyForm(svc, cats, focusAmount)
+		form = h.emptyForm(svc, cats, tags, focusAmount)
 	} else {
 		form = formFromProposal(prop, text, cats)
+		form.TagSuggestions = tags
 		form.AttachHint = true
 	}
 
@@ -212,7 +221,7 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 
 // renderParseTooLong shows the keyed error next to the quick-add input and leaves
 // the expense form region untouched (htmx) or default (plain).
-func (h *Handler) renderParseTooLong(e *core.RequestEvent, svc *ledger.Service, accountID string, cats []ledger.Category, text string) error {
+func (h *Handler) renderParseTooLong(e *core.RequestEvent, svc *ledger.Service, accountID string, cats []ledger.Category, tags []string, text string) error {
 	qa := h.quickAddFor(cats, text, "quickadd.error.too_long", true)
 	if isHTMX(e.Request) {
 		// Swap only the out-of-band quick-add form; the target region stays as it is.
@@ -220,15 +229,16 @@ func (h *Handler) renderParseTooLong(e *core.RequestEvent, svc *ledger.Service, 
 		e.Response.Header().Set("HX-Reswap", "none")
 		return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "quick_add_form", qa)
 	}
-	return h.renderAddPage(e, http.StatusUnprocessableEntity, svc, accountID, h.emptyForm(svc, cats, focusNone), qa)
+	return h.renderAddPage(e, http.StatusUnprocessableEntity, svc, accountID, h.emptyForm(svc, cats, tags, focusNone), qa)
 }
 
-func (h *Handler) emptyForm(svc *ledger.Service, cats []ledger.Category, focus string) expenseFormData {
+func (h *Handler) emptyForm(svc *ledger.Service, cats []ledger.Category, tags []string, focus string) expenseFormData {
 	return expenseFormData{
-		Values:     ledger.Input{OccurredOn: svc.Today()},
-		Categories: cats,
-		Focus:      focus,
-		AttachHint: h.parser != nil,
+		Values:         ledger.Input{OccurredOn: svc.Today()},
+		TagSuggestions: tags,
+		Categories:     cats,
+		Focus:          focus,
+		AttachHint:     h.parser != nil,
 	}
 }
 

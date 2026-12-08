@@ -679,36 +679,36 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `nav.tags` | Tags | குறிச்சொற்கள் | More-menu item. | owner-approved, build pending |
-| `tags.title` | Tags — Oorangadi | குறிச்சொற்கள் — ஊரங்காடி | Page title, same pattern as the other titles. | owner-approved, build pending |
-| `tags.heading` | Tags | குறிச்சொற்கள் |  | owner-approved, build pending |
-| `tags.hint` | Tags group expenses by purpose, such as a trip or a project. An expense can have up to 5 tags. | குறிச்சொற்கள் செலவுகளை நோக்கத்தின்படி தொகுக்கின்றன, எடுத்துக்காட்டாக ஒரு பயணம் அல்லது ஒரு திட்டம். ஒரு செலவில் 5 குறிச்சொற்கள் வரை இருக்கலாம். | Limit 5 is TG-2. | owner-approved, build pending |
-| `tags.add_heading` | New tag | புதிய குறிச்சொல் |  | owner-approved, build pending |
-| `tags.name_label` | Tag name | குறிச்சொல்லின் பெயர் | Label of the add field. | owner-approved, build pending |
-| `tags.add_button` | Add | சேர் | Decision 8. | owner-approved, build pending |
-| `tags.list_heading` | Your tags | உங்கள் குறிச்சொற்கள் |  | owner-approved, build pending |
-| `tags.col_name` | Name | பெயர் | Table column. | owner-approved, build pending |
-| `tags.col_count` | Expenses | செலவுகள் | Column showing how many non-deleted expenses use the tag. | owner-approved, build pending |
-| `tags.empty` | No tags yet. Add one here, or type tags when you add an expense. | இன்னும் குறிச்சொற்கள் இல்லை. இங்கே ஒன்றைச் சேர்க்கவும், அல்லது செலவைச் சேர்க்கும்போது குறிச்சொற்களை உள்ளிடவும். | Shown when the account has none. | owner-approved, build pending |
-| `tags.rename` | Rename | மறுபெயரிடு | Button. | owner-approved, build pending |
-| `tags.delete` | Delete | நீக்கு | Button. | owner-approved, build pending |
-| `tags.rename_label` | New name for {name} | {name} குறிச்சொல்லின் புதிய பெயர் | Label of the inline rename field. | owner-approved, build pending |
-| `tags.delete_confirm` | Delete {name}? It will be removed from {n} expense(s). | {name} குறிச்சொல்லை நீக்கவா? இது {n} செலவுகளிலிருந்து நீக்கப்படும். | TG-8 text. The owner chose "expense(s)" in English so no plural handling is needed. | owner-approved, build pending |
-| `tags.added_status` | Added tag: {name}. | குறிச்சொல் சேர்க்கப்பட்டது: {name}. |  | owner-approved, build pending |
-| `tags.renamed_status` | Renamed {old} to {new}. | {old} என்பது {new} என மறுபெயரிடப்பட்டது. | Same pattern as the category row. | owner-approved, build pending |
-| `tags.deleted_status` | Deleted tag: {name}. | குறிச்சொல் நீக்கப்பட்டது: {name}. |  | owner-approved, build pending |
-| `tags.rename_aria` | Rename {name} | {name} குறிச்சொல்லை மறுபெயரிடு | aria-label on the Rename button of a tag row. Visible text stays `tags.rename`. | owner-approved, build pending |
-| `tags.delete_aria` | Delete {name} | {name} குறிச்சொல்லை நீக்கு | aria-label on the Delete button of a tag row. Visible text stays `tags.delete`. | owner-approved, build pending |
-| `form.tags_label` | Tags | குறிச்சொற்கள் | Label of the Tags field on Add and Edit. | owner-approved, build pending |
-| `form.tags_hint` | Separate with commas. Up to 5. | காற்புள்ளியால் பிரிக்கவும். அதிகபட்சம் 5. | Under the field. | owner-approved, build pending |
-| `form.tags_placeholder` | e.g. trip, office | எ.கா. பயணம், அலுவலகம் | Example only. | owner-approved, build pending |
-| `form.tags_suggestions` | Your tags | உங்கள் குறிச்சொற்கள் | Label of the suggestions list, for screen readers. | owner-approved, build pending |
-| `expense.tags_aria` | Tags: {names} | குறிச்சொற்கள்: {names} | aria-label on the chips of a row. `{names}` are the stored tag names, which stay as typed. | owner-approved, build pending |
-| `error.tag.required` | Enter a tag name. | குறிச்சொல்லின் பெயரை உள்ளிடவும். |  | owner-approved, build pending |
-| `error.tag.too_long` | Use {max} characters or fewer for each tag. | ஒவ்வொரு குறிச்சொல்லிலும் {max} எழுத்துகளுக்குள் உள்ளிடவும். | Limit 30 (TG-1). | owner-approved, build pending |
-| `error.tag.too_many` | Use {max} tags or fewer on one expense. | ஒரு செலவில் {max} குறிச்சொற்களுக்கு மிகாமல் உள்ளிடவும். | Limit 5 (TG-2). | owner-approved, build pending |
-| `error.tag.invalid_char` | A tag name cannot contain a comma or a semicolon. | குறிச்சொல்லின் பெயரில் காற்புள்ளி அல்லது அரைப்புள்ளி இருக்கக் கூடாது. | TG-1. Shown on the Tags page add and rename fields. In the Tags field of an entry the comma splits names. | owner-approved, build pending |
-| `error.tag.duplicate` | A tag with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு குறிச்சொல் உள்ளது. | The check ignores capitals. | owner-approved, build pending |
+| `nav.tags` | Tags | குறிச்சொற்கள் | More-menu item. | approved 2026-12-08 |
+| `tags.title` | Tags — Oorangadi | குறிச்சொற்கள் — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-08 |
+| `tags.heading` | Tags | குறிச்சொற்கள் |  | approved 2026-12-08 |
+| `tags.hint` | Tags group expenses by purpose, such as a trip or a project. An expense can have up to 5 tags. | குறிச்சொற்கள் செலவுகளை நோக்கத்தின்படி தொகுக்கின்றன, எடுத்துக்காட்டாக ஒரு பயணம் அல்லது ஒரு திட்டம். ஒரு செலவில் 5 குறிச்சொற்கள் வரை இருக்கலாம். | Limit 5 is TG-2. | approved 2026-12-08 |
+| `tags.add_heading` | New tag | புதிய குறிச்சொல் |  | approved 2026-12-08 |
+| `tags.name_label` | Tag name | குறிச்சொல்லின் பெயர் | Label of the add field. | approved 2026-12-08 |
+| `tags.add_button` | Add | சேர் | Decision 8. | approved 2026-12-08 |
+| `tags.list_heading` | Your tags | உங்கள் குறிச்சொற்கள் |  | approved 2026-12-08 |
+| `tags.col_name` | Name | பெயர் | Table column. | approved 2026-12-08 |
+| `tags.col_count` | Expenses | செலவுகள் | Column showing how many non-deleted expenses use the tag. | approved 2026-12-08 |
+| `tags.empty` | No tags yet. Add one here, or type tags when you add an expense. | இன்னும் குறிச்சொற்கள் இல்லை. இங்கே ஒன்றைச் சேர்க்கவும், அல்லது செலவைச் சேர்க்கும்போது குறிச்சொற்களை உள்ளிடவும். | Shown when the account has none. | approved 2026-12-08 |
+| `tags.rename` | Rename | மறுபெயரிடு | Button. | approved 2026-12-08 |
+| `tags.delete` | Delete | நீக்கு | Button. | approved 2026-12-08 |
+| `tags.rename_label` | New name for {name} | {name} குறிச்சொல்லின் புதிய பெயர் | Label of the inline rename field. | approved 2026-12-08 |
+| `tags.delete_confirm` | Delete {name}? It will be removed from {n} expense(s). | {name} குறிச்சொல்லை நீக்கவா? இது {n} செலவுகளிலிருந்து நீக்கப்படும். | TG-8 text. The owner chose "expense(s)" in English so no plural handling is needed. | approved 2026-12-08 |
+| `tags.added_status` | Added tag: {name}. | குறிச்சொல் சேர்க்கப்பட்டது: {name}. |  | approved 2026-12-08 |
+| `tags.renamed_status` | Renamed {old} to {new}. | {old} என்பது {new} என மறுபெயரிடப்பட்டது. | Same pattern as the category row. | approved 2026-12-08 |
+| `tags.deleted_status` | Deleted tag: {name}. | குறிச்சொல் நீக்கப்பட்டது: {name}. |  | approved 2026-12-08 |
+| `tags.rename_aria` | Rename {name} | {name} குறிச்சொல்லை மறுபெயரிடு | aria-label on the Rename button of a tag row. Visible text stays `tags.rename`. | approved 2026-12-08 |
+| `tags.delete_aria` | Delete {name} | {name} குறிச்சொல்லை நீக்கு | aria-label on the Delete button of a tag row. Visible text stays `tags.delete`. | approved 2026-12-08 |
+| `form.tags_label` | Tags | குறிச்சொற்கள் | Label of the Tags field on Add and Edit. | approved 2026-12-08 |
+| `form.tags_hint` | Separate with commas. Up to 5. | காற்புள்ளியால் பிரிக்கவும். அதிகபட்சம் 5. | Under the field. | approved 2026-12-08 |
+| `form.tags_placeholder` | e.g. trip, office | எ.கா. பயணம், அலுவலகம் | Example only. | approved 2026-12-08 |
+| `form.tags_suggestions` | Your tags | உங்கள் குறிச்சொற்கள் | Label of the suggestions list, for screen readers. | approved 2026-12-08 |
+| `expense.tags_aria` | Tags: {names} | குறிச்சொற்கள்: {names} | aria-label on the chips of a row. `{names}` are the stored tag names, which stay as typed. | approved 2026-12-08 |
+| `error.tag.required` | Enter a tag name. | குறிச்சொல்லின் பெயரை உள்ளிடவும். |  | approved 2026-12-08 |
+| `error.tag.too_long` | Use {max} characters or fewer for each tag. | ஒவ்வொரு குறிச்சொல்லிலும் {max} எழுத்துகளுக்குள் உள்ளிடவும். | Limit 30 (TG-1). | approved 2026-12-08 |
+| `error.tag.too_many` | Use {max} tags or fewer on one expense. | ஒரு செலவில் {max} குறிச்சொற்களுக்கு மிகாமல் உள்ளிடவும். | Limit 5 (TG-2). | approved 2026-12-08 |
+| `error.tag.invalid_char` | A tag name cannot contain a comma or a semicolon. | குறிச்சொல்லின் பெயரில் காற்புள்ளி அல்லது அரைப்புள்ளி இருக்கக் கூடாது. | TG-1. Shown on the Tags page add and rename fields. In the Tags field of an entry the comma splits names. | approved 2026-12-08 |
+| `error.tag.duplicate` | A tag with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு குறிச்சொல் உள்ளது. | The check ignores capitals. | approved 2026-12-08 |
 
 ## Coverage
 
