@@ -10,8 +10,9 @@ Usage:
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --force
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only
 
-Creates ~30 expenses (3 soft-deleted), 11 bills (+ one settled bill), paid history
-linked to bills, and an archived category with two entries.
+Creates ~30 expenses (3 soft-deleted), 12 bills (+ one settled bill), paid history
+linked to bills (including 14 for Phone and a trashed payment for Rent), and an
+archived category with two entries.
 
 Options:
     --base        Base URL of the running server (must be 127.0.0.1 or localhost).
@@ -488,7 +489,7 @@ def count_bills(base: str, token: str, account_id: str) -> int:
 
 
 def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_map: dict, today: date) -> dict:
-    """Create the 11 bills, paid history, the settled bill and the archived category."""
+    """Create the 12 bills, paid history, the settled bill and the archived category."""
     d = timedelta
 
     def create_bill(name, amount_minor, category, cycle, due, note="", payment_method="",
@@ -526,11 +527,12 @@ def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_ma
         }
         if payment_method:
             payload["payment_method"] = payment_method
-        post(f"{base}/api/collections/ledger_entries/records", payload, token)
+        return post(f"{base}/api/collections/ledger_entries/records", payload, token)["id"]
 
     now_utc = datetime.now(tz=timezone.utc).strftime(UTC_FMT)
     rent_due = today - d(days=5)
     loan_due = month_end_31(today)
+    phone_due = today + d(days=15)
 
     # Amounts are integer paise literals. Names are 40 characters or fewer.
     rent_id = create_bill("Rent", 1800000, "Bills & Utilities", "monthly", rent_due,
@@ -553,13 +555,24 @@ def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_ma
                 note="Paused subscription", active=False)
     create_bill("Mom's phone & DTH", 65000, "Entertainment", "monthly", today + d(days=12),
                 note="Recharge for mom's phone & the DTH box", payment_method="upi")
+    phone_id = create_bill("Phone", 49900, "Bills & Utilities", "monthly", phone_due,
+                           note="Monthly mobile plan", payment_method="upi")
     create_bill("Old gym (cancelled)", 120000, "Health", "monthly", today + d(days=3),
                 note="Cancelled, soft-deleted", payment_method="upi", deleted_at=now_utc)
 
-    # Paid history: two Rent payments in the previous two months.
+    # Paid history: two active Rent payments plus a third (3 months back) soft-deleted into Trash.
     for back in (1, 2):
         create_entry(1800000, "Bills & Utilities", months_back_date(rent_due, back),
                      "Rent paid", rent_id, "upi")
+    trashed_rent_id = create_entry(1800000, "Bills & Utilities", months_back_date(rent_due, 3),
+                                   "Rent paid", rent_id, "upi")
+    patch(f"{base}/api/collections/ledger_entries/records/{trashed_rent_id}",
+          {"deleted_at": now_utc}, token)
+
+    # Paid history for Phone: 14 monthly payments so History shows 12 rows + Load more (2 on page 2).
+    for back in range(1, 15):
+        occurred = min(months_back_date(phone_due, back), today)
+        create_entry(49900, "Bills & Utilities", occurred, "Phone paid", phone_id, "upi")
 
     # Settled one-time bill: inactive, due 10 days ago, with one linked entry.
     passport_day = today - d(days=10)
@@ -740,22 +753,25 @@ def main() -> None:
     if not args.bills_only:
         for ym in sorted(per_month.keys()):
             print(f"  {ym}: {per_month[ym]} entries created")
-        print(f"  Soft-deleted (trash): {trash_count}")
-    print("Bills (11 created, plus Passport fee):")
+        print(f"  Soft-deleted (trash): {trash_count + 1} ({trash_count} expenses, 1 Rent payment)")
+    else:
+        print("  Soft-deleted (trash): +1 (Rent payment)")
+    print("Bills (12 created, plus Passport fee):")
     print(f"  Overdue 2: Rent (due {info['rent_due']}), Old broadband (95 days)")
     print("  Due today 1: Internet. Due in 6 days 1: Home insurance (₹1,25,000.50)")
     print("  Boundary: Gym (7 days, Upcoming, not on the Dashboard)")
-    print(f"  Upcoming: Domain renewal, Month-end loan ({info['loan_due']}), Mom's phone & DTH")
+    print(f"  Upcoming: Domain renewal, Month-end loan ({info['loan_due']}), Mom's phone & DTH, Phone")
     print("  One-time: Water tax. Paused: Magazine. Soft-deleted: Old gym (cancelled)")
-    print("  Settled: Passport fee (1 linked entry). Rent: 2 linked paid entries")
+    print("  Settled: Passport fee (1). Rent: 2 active + 1 trashed. Phone: 14 linked")
     print("  Archived category: Old hobby (2 entries)")
     print("Try this:")
     print("  Dashboard: Due soon lists overdue first, no Gym")
     print("  Bills page: Overdue / Due soon / Upcoming / Paused; no deleted bill")
+    print("  History: Phone shows 12 rows and Load more; Rent shows 2 (a third is in the Trash)")
     print("  Mark paid on Rent: date moves one cycle; on Month-end loan: lands on the 31st rule")
     print("  Skip on Old broadband: date advances, no entry; still overdue")
     print("  Ledger: filter by the archived category Old hobby")
-    print("  Backup zip: recurring_bills.csv has 12 rows, bill_id on 3 entries")
+    print("  Backup zip: recurring_bills.csv has 13 rows, bill_id on 18 entries")
     print()
 
 

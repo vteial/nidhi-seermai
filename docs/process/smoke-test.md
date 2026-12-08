@@ -13,7 +13,7 @@ From the **main checkout** (no cd into a worktree needed):
 just try <PR number|branch|main>   # fetches, creates a sibling worktree, builds, starts server
 ```
 
-In a second terminal (optional — fills ~30 invented expenses so the Ledger, Load more, and Trash views have rows, plus 11 invented bills (overdue, due soon, upcoming, one-time, paused, one soft-deleted), paid history linked to a bill, a settled one-time bill and an archived category with two entries, so the Dashboard, Bills page, Mark paid, Skip, the archived Ledger filter and the backup zip have data):
+In a second terminal (optional — fills ~30 invented expenses so the Ledger, Load more, and Trash views have rows, plus 12 invented bills (overdue, due soon, upcoming, one-time, paused, one soft-deleted), paid history linked to bills (14 for Phone to test Load more, 2 active and 1 trashed for Rent), a settled one-time bill and an archived category with two entries, so the Dashboard, Bills page, Bill history, Mark paid, Skip, the archived Ledger filter and the backup zip have data):
 
 ```sh
 just try-seed                      # uses port 8091 by default; pass port=NNNN to match a custom port
@@ -40,7 +40,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | App user | `user@example.invalid` | `passpass` | 8091 |
 | Admin (PocketBase `/_/`) | `admin@example.invalid` | `passpass` | 8091 |
 
-`just try-seed` fills about 30 invented expenses spread over three months (current + previous two), including entries that exercise Load more (>25 in one month), lakh-sized amounts, unicode notes, and notes containing `%` and `_`. Three entries are soft-deleted so the Trash view has rows.
+`just try-seed` fills about 30 invented expenses spread over three months (current + previous two), including entries that exercise Load more (>25 in one month), lakh-sized amounts, unicode notes, and notes containing `%` and `_`. Three expenses and one Rent payment are soft-deleted so the Trash view has rows (and Rent's History omits the trashed payment).
 
 ## Rules for this file
 
@@ -255,7 +255,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 117 | Add a bill and a paid entry for it (or run `just try-seed` and add a bill), delete a second bill, then on Settings download the backup zip and unzip it | `recurring_bills.csv` opens in a spreadsheet with the ₹ amounts as plain numbers (for example `1234.56`), and the deleted bill is present with `deleted_at` filled. `ledger_entries.csv` has a last column `bill_id` that holds the bill's id on the paid entry. `manifest.json` shows `format_version` 2 and a `bills` count that matches the rows in `recurring_bills.csv`. The Settings page itself is unchanged. | B5a, RB-8 |
+| 117 | Add a bill and a paid entry for it and delete a second bill (or run `just try-seed`, which already seeds 13 bills including a deleted one and 18 linked entries), then on Settings download the backup zip and unzip it | `recurring_bills.csv` opens in a spreadsheet with the ₹ amounts as plain numbers (for example `1234.56`), and the deleted bill is present with `deleted_at` filled. `ledger_entries.csv` has a last column `bill_id` that holds the bill's id on the paid entry. `manifest.json` shows `format_version` 2 and a `bills` count that matches the rows in `recurring_bills.csv`. The Settings page itself is unchanged. | B5a, RB-8 |
 
 ### Bills: Mark paid and Skip (B3)
 
@@ -320,10 +320,10 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 151 | On `/bills`, click **History** on a bill with no payments (for example Gym) | Opens `/bills/{id}` with page title `<name> — Oorangadi`, Back to Bills link, bill facts and badge, Payments recorded `0`, Total paid `₹0`, no Last paid card, and "No payments recorded yet." | RB-14, RB-15, RB-17, RB-18 |
 | 152 | Pay a recurring bill twice with different amounts through **Mark paid**, then open its **History** | Both payments appear newest first in read-only Ledger row style (no Edit/Delete/Receipt/Undo); Payments recorded reads `2`, Total paid equals the sum, and Last paid shows the newer payment date | RB-15, RB-16, RB-17 |
 | 153 | Edit one of those paying expenses in `/ledger` (change the amount), then reopen `/bills/{id}` | The row shows the updated amount and Total paid reflects the new sum | RB-16, RB-17 |
-| 154 | Delete one of those paying expenses into Trash, reopen `/bills/{id}`, then Restore it from Trash and reopen `/bills/{id}` | While in Trash, the row is omitted and Payments recorded / Total paid drop (and Last paid updates if it was the newest); after Restore, the row and totals return | RB-16, RB-17, RB-20 |
+| 154 | Delete one of those paying expenses into Trash, reopen `/bills/{id}`, then Restore it from Trash and reopen `/bills/{id}` (with `just try-seed`, Rent already has 2 active payments and 1 trashed `Rent paid` entry in Trash you can Restore to see 3) | While in Trash, the row is omitted and Payments recorded / Total paid drop (and Last paid updates if it was the newest); after Restore, the row and totals return | RB-16, RB-17, RB-20 |
 | 155 | Pay a one-time bill once and open its **History**; also open a paused bill's **History** | The paid one-time bill shows the **Settled** badge, its payment row and summary, and no Mark paid or Skip buttons; the paused bill shows **Paused** and no Mark paid or Skip buttons | RB-14, RB-15, RB-19 |
 | 156 | On an active recurring bill's `/bills/{id}`, click **Skip this cycle** and confirm (first check Cancel/dismiss does nothing) | Confirmation asks the same question with the next due date; confirming advances the due date, shows "Skipped: ...", stays on `/bills/{id}`, and adds no history row | RB-19, non-goal |
-| 157 | Seed with `just try-seed` and mark a bill paid enough times to exceed 12 payments, then open `/bills/{id}` and click **Load more** | First 12 rows load while Payments recorded, Total paid and Last paid cover all payments; clicking Load more appends the remaining rows in place and disappears when done | RB-17, RB-18 |
+| 157 | Seed with `just try-seed`, open **Phone**'s History (`/bills/{id}`) and click **Load more** | First 12 rows load while Payments recorded (`14`), Total paid (`₹6,986`) and Last paid cover all 14 payments; clicking Load more appends the remaining 2 rows in place and disappears | RB-17, RB-18 |
 | 158 | Check `/bills/{id}` in English, Tamil and bilingual mode at 1280px and 390px in Light and Dark themes | Facts, summary cards, badges, buttons and history rows fit cleanly with no English fallback on Tamil labels, no clipping and no sideways scroll | RB-15, FR-UI8, FR-UI9, FR-UI10 |
 | 159 | On `/bills` with VoiceOver on in Safari, Tab through the **History** links (active, paused and settled rows) in English and Tamil | VoiceOver reads "Payment history: <name>" (Tamil: `செலுத்தியவற்றின் வரலாறு: <name>`) while visible text stays "History" / `வரலாறு` | RB-19, accessibility |
 | 160 | Open `/bills/<deleted-bill-id>`, `/bills/unknown999`, or another account's bill id | Answers 404 with "That bill was not found." (`error.bill.not_found`) and reveals neither the bill name nor any payments | RB-14, RB-20 |
