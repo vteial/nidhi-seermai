@@ -55,6 +55,7 @@
 27. Batch T18 (7 strings: the bill detail page and payment history, OOR-016) approved as written on 2026-12-08. The register now has 347 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 28. Batch T19 (3 strings: receipt downscale hint and errors, OOR-018) approved as written on 2026-12-08. The register now has 350 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 29. Batch T20 (4 strings: the receipt viewer dialog, OOR-019) and the term G81 (தாவல், browser tab) approved as written on 2026-12-08. The register now has 354 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+30. The term G82 (குறிச்சொல், Tag; plural குறிச்சொற்கள்) approved on 2026-12-08, chosen over டேக், அடையாளம் and முத்திரை. It is the same kind of choice as G81 (a Tamil word over a loanword). The register row count is unchanged. The Tamil batch for the tags screens (T21, milestone G2) is not drafted yet.
 
 ## Open questions for the owner
 
@@ -503,6 +504,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | G79 | Skip | **தவிர்** | — | approved 2026-12-06 |
 | G80 | Pause / Resume | **இடைநிறுத்து / மீண்டும் தொடங்கு** | நிறுத்து / தொடர் | approved 2026-12-06 |
 | G81 | Tab (browser tab) | **தாவல்** | டேப் | approved 2026-12-08 (with batch T20) |
+| G82 | Tag (a free-form label on an expense; plural குறிச்சொற்கள்) | **குறிச்சொல்** | டேக், அடையாளம், முத்திரை | approved 2026-12-08 (for the tags feature, `V1X-TAGS.md`) |
 
 ### T11 — Dashboard and navigation (B4)
 
