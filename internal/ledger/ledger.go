@@ -66,6 +66,10 @@ type Input struct {
 	// recurring bill belonging to the same account. Update preserves any
 	// existing link.
 	BillID string
+
+	// Tags lists optional tag names (0..5 after deduplication). Unknown names are
+	// created in the same transaction as the entry.
+	Tags []string
 }
 
 // Entry represents an expense row belonging to an account.
@@ -82,6 +86,7 @@ type Entry struct {
 	Note          string
 	ReceiptName   string // stored filename; empty when the entry has no receipt
 	BillID        string // linked recurring bill id, empty when unlinked
+	Tags          []Tag
 	Created       string
 	DeletedAt     string
 }
@@ -97,6 +102,7 @@ type Category struct {
 type ListFilter struct {
 	Month      string // YYYY-MM; defaults to current month in APP_TZ when empty
 	CategoryID string // optional
+	TagID      string // optional
 	Query      string // optional case-insensitive substring match on note
 }
 
@@ -162,6 +168,7 @@ type validatedInput struct {
 	note         string
 	receipt      *filesystem.File // validated, renamed copy; nil when none given
 	billID       string
+	tagNames     []string
 }
 
 func (s *Service) validateInput(accountID string, in Input) (validatedInput, error) {
@@ -257,6 +264,13 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 		}
 	}
 
+	// 8. Tags (optional; 0..5 unique names per entry, validated per TG-1/TG-2).
+	if tagNames, tagReason := normalizeEntryTagNames(in.Tags); tagReason != "" {
+		errs = append(errs, FieldError{Field: "tags", Reason: tagReason})
+	} else {
+		out.tagNames = tagNames
+	}
+
 	if len(errs) > 0 {
 		return validatedInput{}, &ValidationError{Fields: errs}
 	}
@@ -265,6 +279,7 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 }
 
 // Create validates and inserts a new V1 expense (direction=out, currency=INR, source=manual).
+// Any unknown tags are created in the same transaction as the entry (TG-3).
 func (s *Service) Create(ctx context.Context, accountID, userID string, in Input) (Entry, error) {
 	if err := ctx.Err(); err != nil {
 		return Entry{}, err
@@ -275,46 +290,74 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 		return Entry{}, err
 	}
 
-	col, err := s.app.FindCollectionByNameOrId("ledger_entries")
+	var created Entry
+	err = s.app.RunInTransaction(func(tx core.App) error {
+		col, err := tx.FindCollectionByNameOrId("ledger_entries")
+		if err != nil {
+			return fmt.Errorf("find ledger_entries collection: %w", err)
+		}
+
+		rec := core.NewRecord(col)
+		rec.Set("account", accountID)
+		rec.Set("direction", "out")
+		rec.Set("amount_minor", v.amountMinor)
+		rec.Set("currency", "INR")
+		rec.Set("category", v.categoryID)
+		rec.Set("occurred_on", v.storedDate)
+		rec.Set("payment_method", v.payment)
+		rec.Set("note", v.note)
+		rec.Set("source", "manual")
+		rec.Set("created_by", userID)
+		if v.billID != "" {
+			rec.Set("bill", v.billID)
+		}
+
+		if v.receipt != nil {
+			rec.Set("receipt", v.receipt)
+		}
+
+		if text, ok := validAISourceText(in.AISourceText); ok {
+			rec.Set("ai_source_text", text)
+			if in.AIConfidencePct >= 0 && in.AIConfidencePct <= 100 {
+				// Percent to a 0..1 number with two decimals; this is metadata, not money.
+				rec.Set("ai_confidence", float64(in.AIConfidencePct)/100)
+			}
+		}
+
+		if err := tx.Save(rec); err != nil {
+			if isReceiptFieldError(err) {
+				return receiptTypeError()
+			}
+			return fmt.Errorf("save ledger entry: %w", err)
+		}
+
+		var tags []Tag
+		if len(v.tagNames) > 0 {
+			tags, err = resolveOrCreateTags(tx, accountID, v.tagNames)
+			if err != nil {
+				return err
+			}
+			tagIDs := make([]string, len(tags))
+			for i, t := range tags {
+				tagIDs[i] = t.ID
+			}
+			if err := verifyTagOwnership(tx, accountID, tagIDs); err != nil {
+				return err
+			}
+			rec.Set("tags", tagIDs)
+			if err := tx.Save(rec); err != nil {
+				return fmt.Errorf("link entry tags: %w", err)
+			}
+			sortTags(tags)
+		}
+
+		created = recordToEntry(rec, v.categoryName, tags)
+		return nil
+	})
 	if err != nil {
-		return Entry{}, fmt.Errorf("find ledger_entries collection: %w", err)
+		return Entry{}, unwrapServiceError(err)
 	}
-
-	rec := core.NewRecord(col)
-	rec.Set("account", accountID)
-	rec.Set("direction", "out")
-	rec.Set("amount_minor", v.amountMinor)
-	rec.Set("currency", "INR")
-	rec.Set("category", v.categoryID)
-	rec.Set("occurred_on", v.storedDate)
-	rec.Set("payment_method", v.payment)
-	rec.Set("note", v.note)
-	rec.Set("source", "manual")
-	rec.Set("created_by", userID)
-	if v.billID != "" {
-		rec.Set("bill", v.billID)
-	}
-
-	if v.receipt != nil {
-		rec.Set("receipt", v.receipt)
-	}
-
-	if text, ok := validAISourceText(in.AISourceText); ok {
-		rec.Set("ai_source_text", text)
-		if in.AIConfidencePct >= 0 && in.AIConfidencePct <= 100 {
-			// Percent to a 0..1 number with two decimals; this is metadata, not money.
-			rec.Set("ai_confidence", float64(in.AIConfidencePct)/100)
-		}
-	}
-
-	if err := s.app.Save(rec); err != nil {
-		if isReceiptFieldError(err) {
-			return Entry{}, receiptTypeError()
-		}
-		return Entry{}, fmt.Errorf("save ledger entry: %w", err)
-	}
-
-	return recordToEntry(rec, v.categoryName), nil
+	return created, nil
 }
 
 // validAISourceText trims the quick-add text and reports whether it can be
@@ -337,7 +380,7 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (Entry, error) 
 	err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.id = {:id}
@@ -355,7 +398,11 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (Entry, error) 
 		return Entry{}, fmt.Errorf("get ledger entry: %w", err)
 	}
 
-	return row.toEntry(), nil
+	entries := []Entry{row.toEntry()}
+	if err := attachEntryTags(s.app, accountID, []entryRow{row}, entries); err != nil {
+		return Entry{}, err
+	}
+	return entries[0], nil
 }
 
 // Update validates and updates an active expense belonging to accountID.
@@ -364,8 +411,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 		return Entry{}, err
 	}
 
-	rec, err := s.findActiveRecord(accountID, id)
-	if err != nil {
+	if _, err := findActiveLedgerRecord(s.app, accountID, id); err != nil {
 		return Entry{}, err
 	}
 
@@ -377,26 +423,57 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 		return Entry{}, err
 	}
 
-	rec.Set("amount_minor", v.amountMinor)
-	rec.Set("category", v.categoryID)
-	rec.Set("occurred_on", v.storedDate)
-	rec.Set("payment_method", v.payment)
-	rec.Set("note", v.note)
-	switch {
-	case v.receipt != nil:
-		rec.Set("receipt", v.receipt) // replacement wins over RemoveReceipt
-	case in.RemoveReceipt:
-		rec.Set("receipt", nil)
-	}
-
-	if err := s.app.Save(rec); err != nil {
-		if isReceiptFieldError(err) {
-			return Entry{}, receiptTypeError()
+	var updated Entry
+	err = s.app.RunInTransaction(func(tx core.App) error {
+		rec, err := findActiveLedgerRecord(tx, accountID, id)
+		if err != nil {
+			return err
 		}
-		return Entry{}, fmt.Errorf("update ledger entry: %w", err)
-	}
 
-	return recordToEntry(rec, v.categoryName), nil
+		var tags []Tag
+		tagIDs := []string{}
+		if len(v.tagNames) > 0 {
+			tags, err = resolveOrCreateTags(tx, accountID, v.tagNames)
+			if err != nil {
+				return err
+			}
+			tagIDs = make([]string, len(tags))
+			for i, t := range tags {
+				tagIDs[i] = t.ID
+			}
+			if err := verifyTagOwnership(tx, accountID, tagIDs); err != nil {
+				return err
+			}
+			sortTags(tags)
+		}
+
+		rec.Set("amount_minor", v.amountMinor)
+		rec.Set("category", v.categoryID)
+		rec.Set("occurred_on", v.storedDate)
+		rec.Set("payment_method", v.payment)
+		rec.Set("note", v.note)
+		rec.Set("tags", tagIDs)
+		switch {
+		case v.receipt != nil:
+			rec.Set("receipt", v.receipt) // replacement wins over RemoveReceipt
+		case in.RemoveReceipt:
+			rec.Set("receipt", nil)
+		}
+
+		if err := tx.Save(rec); err != nil {
+			if isReceiptFieldError(err) {
+				return receiptTypeError()
+			}
+			return fmt.Errorf("update ledger entry: %w", err)
+		}
+
+		updated = recordToEntry(rec, v.categoryName, tags)
+		return nil
+	})
+	if err != nil {
+		return Entry{}, unwrapServiceError(err)
+	}
+	return updated, nil
 }
 
 // SoftDelete marks an active expense as deleted by setting deleted_at to now.
@@ -410,7 +487,7 @@ func (s *Service) SoftDelete(ctx context.Context, accountID, id string) (Entry, 
 		return Entry{}, err
 	}
 
-	rec, err := s.findActiveRecord(accountID, id)
+	rec, err := findActiveLedgerRecord(s.app, accountID, id)
 	if err != nil {
 		return Entry{}, err
 	}
@@ -485,6 +562,11 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 		params["category"] = catID
 	}
 
+	if tagID := strings.TrimSpace(filter.TagID); tagID != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag}) AND EXISTS (SELECT 1 FROM tags t WHERE t.id = {:tag} AND t.account = le.account)")
+		params["tag"] = tagID
+	}
+
 	if q := strings.TrimSpace(filter.Query); q != "" {
 		where = append(where, `LOWER(le.note) LIKE {:q} ESCAPE '\'`)
 		params["q"] = "%" + strings.ToLower(escapeLike(q)) + "%"
@@ -530,7 +612,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE ` + pageWhere + `
@@ -555,6 +637,9 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	for i, r := range rows {
 		entries[i] = r.toEntry()
 	}
+	if err := attachEntryTags(s.app, accountID, rows, entries); err != nil {
+		return ListResult{}, err
+	}
 
 	return ListResult{
 		Entries:    entries,
@@ -577,7 +662,7 @@ func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]En
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.account = {:account}
@@ -594,6 +679,9 @@ func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]En
 	entries := make([]Entry, len(rows))
 	for i, r := range rows {
 		entries[i] = r.toEntry()
+	}
+	if err := attachEntryTags(s.app, accountID, rows, entries); err != nil {
+		return nil, err
 	}
 	return entries, nil
 }
@@ -682,7 +770,11 @@ func (s *Service) Categories(ctx context.Context, accountID string) ([]Category,
 }
 
 func (s *Service) findActiveRecord(accountID, id string) (*core.Record, error) {
-	rec, err := s.app.FindFirstRecordByFilter(
+	return findActiveLedgerRecord(s.app, accountID, id)
+}
+
+func findActiveLedgerRecord(app core.App, accountID, id string) (*core.Record, error) {
+	rec, err := app.FindFirstRecordByFilter(
 		"ledger_entries",
 		"id = {:id} && account = {:account} && deleted_at = ''",
 		dbx.Params{"id": id, "account": accountID},
@@ -706,6 +798,7 @@ type entryRow struct {
 	Note          string `db:"note"`
 	Receipt       string `db:"receipt"`
 	BillID        string `db:"bill"`
+	TagsJSON      string `db:"tags"`
 	Created       string `db:"created"`
 	DeletedAt     string `db:"deleted_at"`
 }
@@ -733,7 +826,7 @@ func (r entryRow) toEntry() Entry {
 	}
 }
 
-func recordToEntry(rec *core.Record, categoryName string) Entry {
+func recordToEntry(rec *core.Record, categoryName string, tags []Tag) Entry {
 	occ := rec.GetString("occurred_on")
 	if len(occ) >= 10 {
 		occ = occ[:10]
@@ -751,6 +844,7 @@ func recordToEntry(rec *core.Record, categoryName string) Entry {
 		Note:          rec.GetString("note"),
 		ReceiptName:   rec.GetString("receipt"),
 		BillID:        rec.GetString("bill"),
+		Tags:          tags,
 		Created:       rec.GetString("created"),
 		DeletedAt:     rec.GetString("deleted_at"),
 	}
