@@ -104,8 +104,10 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 					if !iconThenLabel(body, `<button`, `</button>`, tr.T("expense.delete")) {
 						t.Errorf("Delete: icon then %q not found", tr.T("expense.delete"))
 					}
-					if strings.Contains(body, "aria-label") {
-						t.Error("row buttons must not gain an aria-label")
+					for _, s := range svgRE.FindAllString(body, -1) {
+						if strings.Contains(s, "aria-label") {
+							t.Error("decorative row icons must not gain an aria-label")
+						}
 					}
 					if len(svgRE.FindAllString(body, -1)) != 2 {
 						t.Errorf("row should hold exactly 2 icons (Edit, Delete)")

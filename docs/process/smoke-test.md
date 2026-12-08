@@ -287,3 +287,15 @@ Run by the owner on the real machines. Agents never run these.
 | 143 | Roll back: run `just deploy private <previous tag>` (or follow the rollback steps in `docs/process/deploy.md`) | The older version runs and `just deploy-status` shows it. If the newer version had migrated the data, restore the backup first | OOR-011 |
 | 144 | Run `just deploy-stop`, then `just deploy-status` | The agent is unloaded, `/healthz` has no answer and nothing listens on 9090. `just deploy private` starts it again | OOR-011 |
 | 145 | On the MacBook run `just deploy staging` (it stays in the foreground), open `http://127.0.0.1:8190/healthz`, then press Ctrl+C | `/healthz` returns 200 and Ctrl+C stops the app | OOR-011 |
+
+### Row labels for screen readers (OOR-015)
+
+Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 146 | With VoiceOver on, open `/ledger` and Tab through the row buttons (Edit, Delete, and Receipt on a row with a receipt), first in English and then in Tamil | VoiceOver reads each button with its row's amount, category and short date (e.g. "Edit ₹250 Food & Dining, 4 Dec" / Tamil equivalent), not bare "Edit" or "Delete"; two rows with the same amount and category on different days read different dates | OOR-015, accessibility |
+| 147 | On `/add`, Tab through the Recent list row buttons (Edit, Delete, Receipt) in English and Tamil; delete a row via htmx and Tab to the Undo button | Recent rows read the same row-specific Edit, Delete and Receipt labels; the deleted-row banner's Undo button reads "Undo delete: <amount> <category>, <date>" (and the Tamil equivalent) | OOR-015, accessibility |
+| 148 | Open More → Trash and Tab through the Restore buttons in English and Tamil | Each Restore button reads "Restore <amount> <category>, <date>" (and the Tamil equivalent) | OOR-015, accessibility |
+| 149 | Open More → Categories and Tab through Rename, Archive, and (after archiving a category) Restore in English and Tamil; check the "Other" row | Rename, Archive and Restore each name their category ("Rename <name>", "Archive <name>", "Restore <name>" and Tamil equivalents); "Other" has no Rename or Archive button | OOR-015, accessibility |
+| 150 | Check `/ledger`, `/add`, `/trash` and `/categories` at 390px in Light and Dark themes (English and Tamil) | Visible button text (`Edit`, `Delete`, `Undo`, `Receipt`, `Restore`, `Rename`, `Archive` and approved Tamil words), icons and layout are unchanged, with no clipping or sideways scroll | OOR-015, FR-UI9, FR-UI10 |

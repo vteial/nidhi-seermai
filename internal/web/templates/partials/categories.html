@@ -102,13 +102,14 @@
       hx-post="/categories/{{ .ID }}/restore"
       hx-target="#categories-list"
       hx-swap="outerHTML">
-      <button type="submit" class="secondary outline btn-compact"{{ if eq .Focus "restore" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "categories.unarchive" }}</button>
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "categories.unarchive_aria" "name" .Name }}"{{ if eq .Focus "restore" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "categories.unarchive" }}</button>
     </form>
     {{- else }}
     <a
       href="/categories/{{ .ID }}/rename"
       role="button"
       class="secondary outline btn-compact"
+      aria-label="{{ T "categories.rename_aria" "name" .Name }}"
       hx-get="/categories/{{ .ID }}/rename"
       hx-target="#category-row-{{ .ID }}"
       hx-swap="outerHTML"{{ if eq .Focus "rename" }}
@@ -120,7 +121,7 @@
       hx-confirm="{{ T "categories.archive_confirm" "name" .Name }}"
       hx-target="#categories-list"
       hx-swap="outerHTML">
-      <button type="submit" class="secondary outline btn-compact">{{ T "categories.archive" }}</button>
+      <button type="submit" aria-label="{{ T "categories.archive_aria" "name" .Name }}" class="secondary outline btn-compact">{{ T "categories.archive" }}</button>
     </form>
     {{- end }}
   </td>
