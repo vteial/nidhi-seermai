@@ -4,6 +4,54 @@
   --oor-max-width: 48rem;
 }
 
+/* Jade palette (from Pico 2.1.1 pico.jade.min.css; Blades defaults to blue).
+   Uses Pico's selector structure instead of light-dark() so Settings theme
+   overrides force light and dark against the OS setting in Chromium and WebKit. */
+:root:not([data-theme="dark"]),
+[data-theme="light"] {
+  --pico-text-selection-color: rgba(0, 166, 110, 0.25);
+  --pico-primary: #007a50;
+  --pico-primary-background: #007a50;
+  --pico-primary-border: var(--pico-primary-background);
+  --pico-primary-underline: rgba(0, 122, 80, 0.5);
+  --pico-primary-hover: #005f3d;
+  --pico-primary-hover-background: #006d46;
+  --pico-primary-hover-border: var(--pico-primary-hover-background);
+  --pico-primary-hover-underline: var(--pico-primary-hover);
+  --pico-primary-focus: rgba(0, 166, 110, 0.5);
+  --pico-primary-inverse: #fff;
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --pico-text-selection-color: rgba(0, 180, 120, 0.1875);
+    --pico-primary: #00b478;
+    --pico-primary-background: #007a50;
+    --pico-primary-border: var(--pico-primary-background);
+    --pico-primary-underline: rgba(0, 180, 120, 0.5);
+    --pico-primary-hover: #00cc88;
+    --pico-primary-hover-background: #00895a;
+    --pico-primary-hover-border: var(--pico-primary-hover-background);
+    --pico-primary-hover-underline: var(--pico-primary-hover);
+    --pico-primary-focus: rgba(0, 180, 120, 0.375);
+    --pico-primary-inverse: #fff;
+  }
+}
+
+[data-theme="dark"] {
+  --pico-text-selection-color: rgba(0, 180, 120, 0.1875);
+  --pico-primary: #00b478;
+  --pico-primary-background: #007a50;
+  --pico-primary-border: var(--pico-primary-background);
+  --pico-primary-underline: rgba(0, 180, 120, 0.5);
+  --pico-primary-hover: #00cc88;
+  --pico-primary-hover-background: #00895a;
+  --pico-primary-hover-border: var(--pico-primary-hover-background);
+  --pico-primary-hover-underline: var(--pico-primary-hover);
+  --pico-primary-focus: rgba(0, 180, 120, 0.375);
+  --pico-primary-inverse: #fff;
+}
+
 .app-header,
 .app-main,
 .app-footer {
@@ -36,7 +84,7 @@
 }
 
 .app-header nav details.dropdown {
-  margin-bottom: 0;
+  margin: 0;
 }
 
 .app-header nav details.dropdown summary {
@@ -1031,4 +1079,3 @@ dialog.receipt-dialog > article > footer.receipt-dialog-footer [role="button"] {
     flex: 1 1 auto;
   }
 }
-

@@ -12,10 +12,11 @@
 - English first. Tamil is the last V1 step (M7a), so every user-visible string goes through the message table from the first template (section 6).
 - Phone-friendly from day one. Receipt capture uses the phone camera.
 
-## 2. Styling: Pico CSS
+## 2. Styling: Blades CSS (Pico core fork)
 
-- **Pico CSS v2.1.x**, the regular (not classless) minified file in the **jade** color theme (Pico's precompiled `pico.jade.min.css`), vendored at `internal/web/static/pico.min.css`. Record the exact version and the MIT license text beside it (`internal/web/static/PICO-LICENSE`). No CDN, no runtime network.
-- **`internal/web/static/app.css`**: the only project stylesheet. It overrides Pico CSS variables (`--pico-*`) and adds the few app-specific rules below. No other CSS framework or utility library.
+- **Blades CSS (`@sveti/blades` `3.1.4`)**, the Pico core fork (`css/pico.min.css`, 71,584 bytes, regular class-supporting minified CSS keeping the `--pico-*` variables), vendored at `internal/web/static/pico.min.css`. Record the exact version, source URL and SHA-256 in `internal/web/static/VENDOR.md`, with the MIT licence texts beside it (`internal/web/static/BLADES-LICENSE` and `internal/web/static/PICO-LICENSE`). No CDN, no runtime network.
+- **Minimum browsers:** **Safari 17.5** (on iPhone, iPad and Mac) and **Chrome 123**, because Blades' Pico core defines colours with CSS `light-dark()`. The previous floor on Pico CSS v2.1.1 was **Safari 15.4**.
+- **`internal/web/static/app.css`**: the only project stylesheet. It sets the jade palette (`--pico-primary*` and `--pico-text-selection-color` for light and dark using Pico's selector structure so manual theme overrides force light and dark against the OS setting), overrides `--pico-*` variables where needed, and adds the few app-specific rules below. No other CSS framework or utility library.
 - **htmx**: vendored single file `internal/web/static/htmx.min.js`, pinned version recorded beside it.
 - **Icons:** limited set, see section 2.1 (decision 29). Text labels stay everywhere.
 - App-specific rules (keep this list short):
