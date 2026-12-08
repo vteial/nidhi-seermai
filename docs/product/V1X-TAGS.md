@@ -75,9 +75,10 @@ The nav does not change (Tags sits in More). The icon set is at its 20-icon cap 
 
 | Id | Item | Depends on |
 |---|---|---|
-| G0 | This document approved (2026-12-08); spec decision 37; the glossary term "Tag" and the Tamil batch for G2 still to approve | owner |
-| G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags (create on the fly, rename, delete, counts) and for entry validation; `ListFilter` tag filter and the by-tag query; tests (account isolation, Trash, paging, uniqueness, 5-tag limit); no UI | G0 |
-| G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon; strings | G1 |
+| G0a | This document approved (2026-12-08); spec decision 37 | owner |
+| G0b | The glossary term "Tag" and the Tamil batch for G2 approved (still open) | owner |
+| G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags (create on the fly, rename, delete, counts) and for entry validation; `ListFilter` tag filter and the by-tag query; tests (account isolation, Trash, paging, uniqueness, 5-tag limit); no UI | G0a |
+| G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon; strings | G1, G0b |
 | G3 | Ledger tag filter, Total and Export link follow it; strings | G2 |
 | G4 | Quick add `+tag` token; strings | G2 |
 | G5 | CSV export and import tags column; backup format 3; seed; smoke rows; docs | G3 |
@@ -87,4 +88,4 @@ G3 and G4 touch different files and can build in parallel after G2; the other st
 
 ## 8. Decisions (owner, 2026-12-08)
 
-The draft was approved as proposed, so every PROPOSED default stands: tags are created on the fly (TG-3); the quick-add token is `+tag` (TG-10); no totals by tag (section 2); 5 tags per entry and 30 characters per name (TG-1, TG-2); a tag delete has no Undo, only the confirmation with the count (TG-8); CSV export and import carry tags in v1.4.0 (TG-11); the icon cap rises from 20 to 21 for a Tags icon (section 4); the release is `v1.4.0`, after `v1.3.0` (the receipts and CSS base release, decisions 38 and 39). The owner did not state what tags are mainly for (question 1 of the draft); that does not change the design, and the seed data will use trips and projects. Recorded as spec decision 37. G0 is complete when the glossary term "Tag" and the Tamil batch for G2 are approved.
+The draft was approved as proposed, so every PROPOSED default stands: tags are created on the fly (TG-3); the quick-add token is `+tag` (TG-10); no totals by tag (section 2); 5 tags per entry and 30 characters per name (TG-1, TG-2); a tag delete has no Undo, only the confirmation with the count (TG-8); CSV export and import carry tags in v1.4.0 (TG-11); the icon cap rises from 20 to 21 for a Tags icon (section 4); the release is `v1.4.0`, after `v1.3.0` (the receipts and CSS base release, decisions 38 and 39). The owner did not state what tags are mainly for (question 1 of the draft); that does not change the design, and the seed data will use trips and projects. Recorded as spec decision 37. G0b is complete when the glossary term "Tag" and the Tamil batch for G2 are approved; G2 waits for it, G1 does not.
