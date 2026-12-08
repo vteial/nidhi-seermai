@@ -139,7 +139,7 @@ Tailscale 1.86 or later is needed (the iMac ran 1.104.5 when this was set up).
 
 1. **Sign-in lockout is shared.** Behind `tailscale serve` the login limiter sees `127.0.0.1` for every request, so 5 wrong passwords from any tailnet device lock sign-in for 15 minutes for everyone (`internal/ui/ratelimit.go` ignores proxy headers by design).
 2. **Cookies no longer cross over.** Oorangadi has its own hostname (`oorangadi.tail1a4155.ts.net`), so its cookies are not sent to arivagam-lab.
-3. **Verified behind the Service (2026-12-07, owner):** the `Secure` flag is set, sign-in gives no 403, and adding an expense and uploading a receipt work from a Mac and an iPad Mini. A reboot test of the launchd agent and a second deploy with a second backup are still not done.
+3. **Verified behind the Service (2026-12-07, owner):** the `Secure` flag is set, sign-in gives no 403, and adding an expense and uploading a receipt work from a Mac and an iPad Mini. A second deploy made a second backup (owner saw one backup folder per deploy on 2026-12-08). The reboot test of the launchd agent is still not done.
 4. `git tag` existence is checked in your local clone after `git fetch --tags origin`; the script does not query the remote a second time.
 
 ## Testing the script
