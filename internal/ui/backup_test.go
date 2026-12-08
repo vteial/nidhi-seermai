@@ -4,6 +4,9 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"image"
+	"image/color"
+	"image/png"
 	"io"
 	"io/fs"
 	"net/http"
@@ -21,7 +24,21 @@ import (
 	"github.com/vteial/oorangadi/internal/web"
 )
 
-var backupPNG = append([]byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"), make([]byte, 80)...)
+func makeBackupPNG() []byte {
+	img := image.NewNRGBA(image.Rect(0, 0, 20, 20))
+	for y := range 20 {
+		for x := range 20 {
+			img.SetNRGBA(x, y, color.NRGBA{R: 40, G: 110, B: 180, A: 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		panic(err)
+	}
+	return buf.Bytes()
+}
+
+var backupPNG = makeBackupPNG()
 
 func seedBackupData(t testing.TB, app core.App, user *core.Record) (accountID string) {
 	t.Helper()
@@ -94,7 +111,7 @@ func TestBackupHeadersAndBody(t *testing.T) {
 	today := time.Now().In(ist(t)).Format("2006-01-02")
 	run(t, app, "backup", call{
 		method: http.MethodGet, url: "/settings/backup.zip", tok: tok, status: http.StatusOK,
-		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
+		check: func(t testing.TB, app *tests.TestApp, res *http.Response, body string) {
 			if got := res.Header.Get("Content-Type"); got != "application/zip" {
 				t.Errorf("Content-Type = %q", got)
 			}
@@ -114,12 +131,23 @@ func TestBackupHeadersAndBody(t *testing.T) {
 					t.Errorf("zip lacks %s", name)
 				}
 			}
+			svc := ledger.New(app, ist(t))
 			receipts := 0
 			for name, b := range files {
 				if strings.HasPrefix(name, "receipts/") {
 					receipts++
-					if !bytes.Equal(b, backupPNG) {
-						t.Errorf("receipt %s differs from the stored file", name)
+					parts := strings.Split(name, "/")
+					if len(parts) != 3 {
+						t.Fatalf("unexpected receipt zip path %q", name)
+					}
+					rc, ct, storedName, err := svc.OpenReceipt(context.Background(), user.GetString("account"), parts[1])
+					if err != nil {
+						t.Fatalf("OpenReceipt(%s): %v", parts[1], err)
+					}
+					storedBytes, _ := io.ReadAll(rc)
+					_ = rc.Close()
+					if ct != "image/jpeg" || !strings.HasSuffix(storedName, ".jpg") || !bytes.Equal(b, storedBytes) {
+						t.Errorf("receipt %s (ct=%q stored=%q) differs from stored JPEG", name, ct, storedName)
 					}
 				}
 				for _, bad := range []string{"SECRET-B", "Zeta Only In B", "example.invalid"} {

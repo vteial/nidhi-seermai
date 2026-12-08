@@ -3,6 +3,12 @@ package ui_test
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
+	"hash/crc32"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"io/fs"
 	"mime/multipart"
@@ -21,11 +27,55 @@ import (
 	"github.com/vteial/oorangadi/internal/web"
 )
 
-// Generated test bytes only: enough of each header for content sniffing.
+func genSolidPNG(w, h int, c color.NRGBA) []byte {
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			img.SetNRGBA(x, y, c)
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		panic(err)
+	}
+	return buf.Bytes()
+}
+
+func genSolidJPG(w, h int, c color.NRGBA) []byte {
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			img.SetNRGBA(x, y, c)
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 85}); err != nil {
+		panic(err)
+	}
+	return buf.Bytes()
+}
+
+func genPNGHeaderOnly(w, h uint32) []byte {
+	var ihdr [17]byte
+	copy(ihdr[0:4], "IHDR")
+	binary.BigEndian.PutUint32(ihdr[4:8], w)
+	binary.BigEndian.PutUint32(ihdr[8:12], h)
+	ihdr[12] = 8
+	ihdr[13] = 2
+	crc := crc32.ChecksumIEEE(ihdr[:])
+	var out bytes.Buffer
+	out.WriteString("\x89PNG\r\n\x1a\n")
+	_ = binary.Write(&out, binary.BigEndian, uint32(13))
+	out.Write(ihdr[:])
+	_ = binary.Write(&out, binary.BigEndian, crc)
+	return out.Bytes()
+}
+
+// Generated test bytes only: valid PNG/JPEG images plus PDF header.
 var (
-	testPNG = append([]byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"), make([]byte, 40)...)
+	testPNG = genSolidPNG(40, 30, color.NRGBA{R: 25, G: 135, B: 84, A: 255})
 	testPDF = append([]byte("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"), make([]byte, 40)...)
-	testJPG = append([]byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00"), make([]byte, 40)...)
+	testJPG = genSolidJPG(40, 30, color.NRGBA{R: 25, G: 135, B: 84, A: 255})
 )
 
 type filePart struct {
@@ -164,8 +214,8 @@ func TestReceiptMultipartCreate(t *testing.T) {
 		check: func(t testing.TB, app *tests.TestApp, _ *http.Response, resp string) {
 			rec := newestEntry(t, app)
 			name := rec.GetString("receipt")
-			if !regexp.MustCompile(`^receipt_[a-z0-9]{16}\.png$`).MatchString(name) {
-				t.Errorf("stored name = %q, want receipt_<random>.png (never the client name)", name)
+			if !regexp.MustCompile(`^receipt_[a-z0-9]{16}\.jpg$`).MatchString(name) {
+				t.Errorf("stored name = %q, want receipt_<random>.jpg (never the client name)", name)
 			}
 			if !strings.Contains(resp, "/expenses/"+rec.Id+"/receipt") {
 				t.Errorf("response does not link /expenses/%s/receipt", rec.Id)
@@ -222,6 +272,11 @@ func TestReceiptCreateWithoutFile(t *testing.T) {
 }
 
 func TestReceiptErrorsKeepTypedValues(t *testing.T) {
+	over5PDF := append(append([]byte{}, testPDF...), make([]byte, 5*1024*1024+1-len(testPDF))...)
+	over25Photo := append(append([]byte{}, testPNG...), make([]byte, 25*1024*1024+1-len(testPNG))...)
+	over26Body := append(append([]byte{}, testPNG...), make([]byte, 26*1024*1024+1024)...)
+	corruptPNG := append([]byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"), []byte("corrupt-png-bytes")...)
+
 	cases := []struct {
 		name string
 		file *filePart
@@ -229,9 +284,12 @@ func TestReceiptErrorsKeepTypedValues(t *testing.T) {
 	}{
 		{"svg", &filePart{"logo.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)}, "Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again."},
 		{"text renamed png", &filePart{"x.png", []byte("plain text, not a picture")}, "Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF."},
+		{"corrupt png", &filePart{"bad.png", corruptPNG}, "Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF."},
 		{"empty named file", &filePart{"empty.png", nil}, "That file is empty. Choose the file again."},
-		{"5 MiB plus 1", &filePart{"big.png", append(append([]byte{}, testPNG...), make([]byte, 5*1024*1024+1-len(testPNG))...)}, "That file is over 5 MB. Choose a smaller file."},
-		{"body over the 6 MiB cap", &filePart{"huge.png", append(append([]byte{}, testPNG...), make([]byte, 7*1024*1024)...)}, "That file is over 5 MB. Choose a smaller file."},
+		{"too many pixels", &filePart{"huge-px.png", genPNGHeaderOnly(8000, 5001)}, "That photo is too large to process. Choose a smaller photo."},
+		{"pdf 5 MiB plus 1", &filePart{"big.pdf", over5PDF}, "That file is over 5 MB. Choose a smaller file."},
+		{"photo 25 MiB plus 1", &filePart{"big.png", over25Photo}, "That file is over 25 MB. Choose a smaller file."},
+		{"body over the 26 MiB cap", &filePart{"huge.png", over26Body}, "That file is over 25 MB. Choose a smaller file."},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -308,14 +366,15 @@ func TestReceiptRouteServesThroughTheSession(t *testing.T) {
 	run(t, app, "inline", call{
 		method: http.MethodGet, url: path, tok: tok, status: http.StatusOK,
 		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, resp string) {
-			if resp != string(testPNG) {
-				t.Errorf("body differs: got %d bytes, want %d", len(resp), len(testPNG))
+			img, err := jpeg.Decode(strings.NewReader(resp))
+			if err != nil || img.Bounds().Dx() != 40 || img.Bounds().Dy() != 30 {
+				t.Errorf("inline receipt not decoded as 40x30 JPEG: bounds=%v err=%v", img, err)
 			}
 			want := map[string]string{
-				"Content-Type":           "image/png",
+				"Content-Type":           "image/jpeg",
 				"Cache-Control":          "private, no-store",
 				"X-Content-Type-Options": "nosniff",
-				"Content-Disposition":    `inline; filename="receipt-2026-12-03.png"`,
+				"Content-Disposition":    `inline; filename="receipt-2026-12-03.jpg"`,
 			}
 			for k, v := range want {
 				if got := res.Header.Get(k); got != v {
@@ -331,7 +390,7 @@ func TestReceiptRouteServesThroughTheSession(t *testing.T) {
 	run(t, app, "download", call{
 		method: http.MethodGet, url: path + "?download=1", tok: tok, status: http.StatusOK,
 		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, _ string) {
-			if got := res.Header.Get("Content-Disposition"); got != `attachment; filename="receipt-2026-12-03.png"` {
+			if got := res.Header.Get("Content-Disposition"); got != `attachment; filename="receipt-2026-12-03.jpg"` {
 				t.Errorf("Content-Disposition = %q", got)
 			}
 		},
@@ -490,7 +549,7 @@ func TestReceiptFormsAndAddHint(t *testing.T) {
 		want: []string{
 			`enctype="multipart/form-data"`, `hx-encoding="multipart/form-data"`,
 			`id="receipt"`, `name="receipt"`, `type="file"`, `accept="image/*,application/pdf"`, `capture="environment"`,
-			`Photo or PDF, up to 5 MB.`, `Attach the file after filling the form.`,
+			`Photo up to 25 MB (resized automatically) or PDF up to 5 MB.`, `Attach the file after filling the form.`,
 		},
 		check: func(t testing.TB, _ *tests.TestApp, _ *http.Response, body string) {
 			if n := count(autofocusRe, body); n != 1 {
@@ -511,6 +570,101 @@ func TestReceiptFormsAndAddHint(t *testing.T) {
 		method: http.MethodGet, url: "/add", tok: tok2, status: http.StatusOK,
 		want: []string{`type="file"`}, notWant: []string{`Attach the file after filling the form.`},
 	})
+}
+
+func TestReceiptUpdate26MiBCapAndErrors(t *testing.T) {
+	app, user, tok := newQuickAddApp(t, "rules", discardLogger())
+	acc := user.GetString("account")
+	catID := getSeededCategoryID(t, app, acc, "Food & Dining")
+	e := seedEntryWithReceipt(t, app, acc, user.Id, catID, testPNG)
+	oldKey := receiptKeyOf(t, app, e.ID)
+	fields := expenseFields(catID)
+
+	// Errors keep old receipt and typed values and show the right {max} or pixel message.
+	over5PDF := append(append([]byte{}, testPDF...), make([]byte, 5*1024*1024+1-len(testPDF))...)
+	over26Body := append(append([]byte{}, testJPG...), make([]byte, 26*1024*1024+1024)...)
+	for _, tc := range []struct {
+		name string
+		file *filePart
+		want string
+	}{
+		{"pdf over 5 MiB", &filePart{"big.pdf", over5PDF}, "That file is over 5 MB. Choose a smaller file."},
+		{"body over 26 MiB cap", &filePart{"huge.jpg", over26Body}, "That file is over 25 MB. Choose a smaller file."},
+		{"over 40M pixels", &filePart{"bomb.png", genPNGHeaderOnly(8000, 5001)}, "That photo is too large to process. Choose a smaller photo."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body, ct := multipartForm(t, fields, tc.file)
+			run(t, app, tc.name, call{
+				method: http.MethodPut, url: "/expenses/" + e.ID, tok: tok, htmx: true, body: body, ctype: ct,
+				status: http.StatusUnprocessableEntity,
+				want:   []string{tc.want, `value="typed note"`, `id="edit-receipt-error-` + e.ID + `"`},
+				check: func(t testing.TB, app *tests.TestApp, _ *http.Response, _ string) {
+					if receiptKeyOf(t, app, e.ID) != oldKey || !storageHas(t, app, oldKey) {
+						t.Errorf("failed update dropped old receipt")
+					}
+				},
+			})
+		})
+	}
+
+	// Valid 25 MiB photo upload succeeds through PUT /expenses/{id}.
+	photo25 := make([]byte, ledger.MaxPhotoReceiptBytes)
+	copy(photo25, testJPG)
+	body, ct := multipartForm(t, fields, &filePart{"phone-25mb.jpg", photo25})
+	run(t, app, "25 MiB photo update succeeds", call{
+		method: http.MethodPut, url: "/expenses/" + e.ID, tok: tok, htmx: true, body: body, ctype: ct,
+		status: http.StatusOK,
+		want:   []string{`/expenses/` + e.ID + `/receipt`},
+		check: func(t testing.TB, app *tests.TestApp, _ *http.Response, _ string) {
+			newKey := receiptKeyOf(t, app, e.ID)
+			if newKey == "" || newKey == oldKey || !strings.HasSuffix(newKey, ".jpg") {
+				t.Errorf("expected replacement .jpg, got %q (old %q)", newKey, oldKey)
+			}
+			storageGone(t, app, oldKey)
+			if !storageHas(t, app, newKey) {
+				t.Errorf("replacement missing from storage")
+			}
+		},
+	})
+}
+
+func TestReceiptDownscaleTamilMessages(t *testing.T) {
+	app, user, tok := newQuickAddApp(t, "rules", discardLogger())
+	acc := user.GetString("account")
+	catID := getSeededCategoryID(t, app, acc, "Food & Dining")
+	e := seedEntryWithReceipt(t, app, acc, user.Id, catID, testPNG)
+	taTok := tok + "; lang=ta"
+
+	const (
+		taHint   = "புகைப்படம் 25 MB வரை (தானாக அளவு குறைக்கப்படும்) அல்லது PDF 5 MB வரை."
+		taOver5  = "அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும்."
+		taOver25 = "அந்தக் கோப்பு 25 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும்."
+		taPixels = "அந்தப் புகைப்படம் செயலாக்க முடியாத அளவுக்குப் பெரியது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும்."
+	)
+
+	run(t, app, "tamil add hint", call{method: http.MethodGet, url: "/add", tok: taTok, status: http.StatusOK, want: []string{taHint}})
+	run(t, app, "tamil edit hint", call{method: http.MethodGet, url: "/expenses/" + e.ID + "/edit", tok: taTok, htmx: true, status: http.StatusOK, want: []string{taHint}})
+
+	fields := expenseFields(catID)
+	cases := []struct {
+		name string
+		file *filePart
+		want string
+	}{
+		{"pdf over 5", &filePart{"big.pdf", append(append([]byte{}, testPDF...), make([]byte, 5*1024*1024+1-len(testPDF))...)}, taOver5},
+		{"photo over 25", &filePart{"big.png", append(append([]byte{}, testPNG...), make([]byte, 25*1024*1024+1-len(testPNG))...)}, taOver25},
+		{"over 40M pixels", &filePart{"bomb.png", genPNGHeaderOnly(8000, 5001)}, taPixels},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body, ct := multipartForm(t, fields, tc.file)
+			run(t, app, tc.name, call{
+				method: http.MethodPost, url: "/expenses", tok: taTok, htmx: true, body: body, ctype: ct,
+				status: http.StatusUnprocessableEntity,
+				want:   []string{tc.want},
+			})
+		})
+	}
 }
 
 func TestReceiptTemplatesAreCSPSafe(t *testing.T) {

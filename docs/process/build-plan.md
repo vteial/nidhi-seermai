@@ -95,12 +95,12 @@ Source of truth: `docs/product/V1X-RECURRING-BILLS.md` sections 3.4 and 7.1 (dec
 
 ## v1.3.0 — Receipts and the CSS base
 
-Source of truth: `docs/product/V1X-RECEIPTS.md` (decisions 38 and 39). Nothing is built.
+Source of truth: `docs/product/V1X-RECEIPTS.md` (decisions 38 and 39).
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
-| [ ] | R0 | Requirements approved (done 2026-12-08); Tamil batch T19 approved | owner |
-| [ ] | R1 | OOR-018: receipt downscale (photos to at most 2000 px JPEG, EXIF removed, 25 MiB upload) | R0 |
+| [x] | R0 | Requirements approved (done 2026-12-08); Tamil batch T19 approved | owner |
+| [x] | R1 | OOR-018: receipt downscale (photos to at most 2000 px JPEG, EXIF removed, 25 MiB upload) | R0 |
 | [ ] | R2 | OOR-019: receipt viewer modal (Tamil batch T20 first) | R1 |
 | [ ] | R3 | OOR-020 spike: Blades file comparison report (no merge) | R0 |
 | [ ] | R4 | OOR-020: CSS swap from Pico 2.1.1 to Blades; the owner's visual pass | R2, R3 |

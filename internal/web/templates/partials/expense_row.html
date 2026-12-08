@@ -174,12 +174,12 @@
         aria-invalid="true"
         class="needs-attention"{{ end }}>
       {{ if .Errors.Receipt }}
-      <small id="edit-receipt-error-{{ .ID }}" class="field-error">{{ T .Errors.Receipt }}</small>
+      <small id="edit-receipt-error-{{ .ID }}" class="field-error">{{ if .Errors.ReceiptMaxMB }}{{ T .Errors.Receipt "max" .Errors.ReceiptMaxMB }}{{ else }}{{ T .Errors.Receipt }}{{ end }}</small>
       {{ end }}
       {{ if .ReceiptRetry }}
       <small class="field-error">{{ T "form.receipt_choose_again" }}</small>
       {{ end }}
-      <small id="edit-receipt-hint-{{ .ID }}" class="field-hint">{{ T "form.receipt_hint" }} {{ T "form.receipt_camera" }}</small>
+      <small id="edit-receipt-hint-{{ .ID }}" class="field-hint">{{ T "form.receipt_hint_resize" }} {{ T "form.receipt_camera" }}</small>
     </div>
 
     <div class="form-actions">

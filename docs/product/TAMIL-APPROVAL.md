@@ -175,7 +175,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `error.date.invalid` | Enter a valid date. | சரியான தேதியை உள்ளிடவும். |  | approved 2026-12-05 |
 | `error.payment_method.invalid` | Choose a valid payment method. | சரியான கட்டண முறையைத் தேர்ந்தெடுக்கவும். | Uses G19 (decided 2026-12-05: கட்டண முறை). | approved 2026-12-05 |
 | `error.note.too_long` | Note must be 500 characters or fewer. | குறிப்பு 500 எழுத்துகளுக்கு மிகாமல் இருக்க வேண்டும். |  | approved 2026-12-05 |
-| `error.receipt.too_large` | That file is over 5 MB. Choose a smaller file. | அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | MB stays Latin. | approved 2026-12-05 |
+| `error.receipt.too_large` | That file is over 5 MB. Choose a smaller file. | அந்தக் கோப்பு 5 MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | MB stays Latin. | retired |
 | `error.receipt.empty` | That file is empty. Choose the file again. | அந்தக் கோப்பு காலியாக உள்ளது. கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். |  | approved 2026-12-05 |
 | `error.receipt.type` | Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again. | புகைப்படம் (JPEG, PNG, WebP, GIF, HEIC, AVIF) அல்லது PDF-ஐப் பயன்படுத்தவும். கோப்பை மீண்டும் தேர்ந்தெடுக்கவும். | File type names stay Latin. | approved 2026-12-05 |
 | `quickadd.error.too_long` | Please keep it to 500 characters or fewer. | 500 எழுத்துகளுக்கு மிகாமல் உள்ளிடவும். |  | approved 2026-12-05 |
@@ -304,7 +304,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `quickadd.suggestions_label` | Category suggestions | வகை பரிந்துரைகள் | Read aloud by screen readers. | approved 2026-12-05 |
 | `form.check_this` | Check this: not sure | இதைச் சரிபார்க்கவும்: உறுதியாகத் தெரியவில்லை | Shown next to a field the quick-add parser was unsure about. | approved 2026-12-05 |
 | `form.receipt` | Receipt (optional) | ரசீது (விருப்பமானது) | G25; "optional" as in the approved form.payment_method_blank. | approved 2026-12-05 |
-| `form.receipt_hint` | Photo or PDF, up to 5 MB. | புகைப்படம் அல்லது PDF, 5 MB வரை. | G43. | approved 2026-12-05 |
+| `form.receipt_hint` | Photo or PDF, up to 5 MB. | புகைப்படம் அல்லது PDF, 5 MB வரை. | G43. | retired |
 | `form.receipt_camera` | On a phone, this can open the camera. | கைபேசியில் இது கேமராவைத் திறக்கக்கூடும். | G44. "கைபேசி" = mobile phone. | approved 2026-12-05 |
 | `form.receipt_attach_after` | Attach the file after filling the form. | படிவத்தை நிரப்பிய பிறகு கோப்பை இணைக்கவும். | Uses G47. | approved 2026-12-05 |
 | `form.receipt_remove` | Remove the receipt | ரசீதை நீக்கு | Checkbox label; G11. | approved 2026-12-05 |
@@ -653,9 +653,9 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `form.receipt_hint_resize` | Photo up to 25 MB (resized automatically) or PDF up to 5 MB. | புகைப்படம் 25 MB வரை (தானாக அளவு குறைக்கப்படும்) அல்லது PDF 5 MB வரை. | Hint under the receipt field. Replaces `form.receipt_hint`. | owner-approved, build pending |
-| `error.receipt.over_max` | That file is over {max} MB. Choose a smaller file. | அந்தக் கோப்பு {max} MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | Same words as the approved `error.receipt.too_large`, with the limit as a placeholder. Replaces it. | owner-approved, build pending |
-| `error.receipt.pixels` | That photo is too large to process. Choose a smaller photo. | அந்தப் புகைப்படம் செயலாக்க முடியாத அளவுக்குப் பெரியது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும். | A photo with more than 40 million pixels (RC-2). New. | owner-approved, build pending |
+| `form.receipt_hint_resize` | Photo up to 25 MB (resized automatically) or PDF up to 5 MB. | புகைப்படம் 25 MB வரை (தானாக அளவு குறைக்கப்படும்) அல்லது PDF 5 MB வரை. | Hint under the receipt field. Replaces `form.receipt_hint`. | approved 2026-12-08 |
+| `error.receipt.over_max` | That file is over {max} MB. Choose a smaller file. | அந்தக் கோப்பு {max} MB-ஐ விடப் பெரியது. சிறிய கோப்பைத் தேர்ந்தெடுக்கவும். | Same words as the approved `error.receipt.too_large`, with the limit as a placeholder. Replaces it. | approved 2026-12-08 |
+| `error.receipt.pixels` | That photo is too large to process. Choose a smaller photo. | அந்தப் புகைப்படம் செயலாக்க முடியாத அளவுக்குப் பெரியது. சிறிய புகைப்படத்தைத் தேர்ந்தெடுக்கவும். | A photo with more than 40 million pixels (RC-2). New. | approved 2026-12-08 |
 
 ## Coverage
 

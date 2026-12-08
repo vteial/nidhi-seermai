@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	// maxRequestBytes caps a create or update body: the 5 MiB receipt plus form fields.
-	maxRequestBytes = 6 << 20
+	// maxRequestBytes caps a create or update body: the 25 MiB photo receipt plus form fields (RC-6).
+	maxRequestBytes = 26 << 20
 	// multipartMemory is how much of a multipart body stays in memory; larger parts go to temp files.
 	multipartMemory = 1 << 20
 	// recoverPrefixBytes is how much of the body is kept so typed values survive a failed parse.
@@ -31,6 +31,8 @@ type expenseSubmission struct {
 	In ledger.Input
 	// ReceiptErrKey is set when the body could not be accepted (over the cap or unreadable).
 	ReceiptErrKey string
+	// ReceiptErrMaxMB is the {max} parameter for error.receipt.over_max (0 when unused).
+	ReceiptErrMaxMB int
 	// FileSent reports that the browser sent a receipt file with this request.
 	FileSent bool
 	cleanup  func()
@@ -85,7 +87,8 @@ func (h *Handler) readExpenseForm(e *core.RequestEvent) *expenseSubmission {
 	if err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			sub.ReceiptErrKey = "error.receipt.too_large"
+			sub.ReceiptErrKey = "error.receipt.over_max"
+			sub.ReceiptErrMaxMB = 25
 		} else {
 			sub.ReceiptErrKey = "error.receipt.type"
 		}

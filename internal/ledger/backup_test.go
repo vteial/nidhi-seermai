@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/color"
 	"io"
 	"reflect"
 	"regexp"
@@ -111,17 +112,36 @@ func storeReceipt(t *testing.T, f fixture, account, user, date, note string, dat
 	})
 }
 
+func readStoredReceiptBytes(t testing.TB, f fixture, id string) []byte {
+	t.Helper()
+	fsys, err := f.app.NewFilesystem()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fsys.Close()
+	rc, err := fsys.GetReader(fileKey(t, f, id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rc.Close()
+	b, err := io.ReadAll(rc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
 func seedBackupAccount(t *testing.T, f fixture) (receipts map[string][]byte) {
 	t.Helper()
 	receipts = map[string][]byte{}
 	ctx := context.Background()
 
-	png1 := padded(pngHead, 300)
-	png2 := append(padded(pngHead, 64), []byte("second receipt bytes")...)
+	png1 := makeSolidPNG(t, 40, 30, color.NRGBA{R: 10, G: 120, B: 80, A: 255})
+	png2 := makeSolidPNG(t, 50, 30, color.NRGBA{R: 200, G: 60, B: 40, A: 255})
 	e1 := storeReceipt(t, f, f.accountA, f.userA, "2026-12-03", "with receipt", png1)
 	e2 := storeReceipt(t, f, f.accountA, f.userA, "2026-12-01", "trashed receipt", png2)
-	receipts[e1.ID] = png1
-	receipts[e2.ID] = png2
+	receipts[e1.ID] = readStoredReceiptBytes(t, f, e1.ID)
+	receipts[e2.ID] = readStoredReceiptBytes(t, f, e2.ID)
 	if _, err := f.svc.SoftDelete(ctx, f.accountA, e2.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +167,7 @@ func seedBackupAccount(t *testing.T, f fixture) (receipts map[string][]byte) {
 	_ = catCol
 	mustCreate(t, f, other, f.userB, ledger.Input{
 		Amount: "9", CategoryID: f.catB, OccurredOn: "2026-12-03", Note: "SECRET-B-NOTE",
-		Receipt: newFile(t, append(padded(pngHead, 40), []byte("SECRET-B-RECEIPT")...), "b.png"),
+		Receipt: newFile(t, makeSolidPNG(t, 20, 20, color.NRGBA{R: 99, G: 11, B: 22, A: 255}), "b.png"),
 	})
 	return receipts
 }
@@ -393,8 +413,8 @@ func TestBackupHasNoCredentials(t *testing.T) {
 
 func TestBackupMissingReceiptIsSkippedAndListed(t *testing.T) {
 	f := newFixture(t, csvFixedNow)
-	e := storeReceipt(t, f, f.accountA, f.userA, "2026-12-03", "gone", padded(pngHead, 100))
-	keep := storeReceipt(t, f, f.accountA, f.userA, "2026-12-02", "kept", padded(pngHead, 120))
+	e := storeReceipt(t, f, f.accountA, f.userA, "2026-12-03", "gone", makeSolidPNG(t, 20, 20, color.NRGBA{R: 1, G: 2, B: 3, A: 255}))
+	keep := storeReceipt(t, f, f.accountA, f.userA, "2026-12-02", "kept", makeSolidPNG(t, 24, 24, color.NRGBA{R: 4, G: 5, B: 6, A: 255}))
 	key := fileKey(t, f, e.ID)
 	fsys, err := f.app.NewFilesystem()
 	if err != nil {
