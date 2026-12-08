@@ -16,11 +16,12 @@
       {{- if .HasReceipt }}
       <a
         href="/expenses/{{ .ID }}/receipt"
-        target="_blank"
-        rel="noopener noreferrer"
         role="button"
         class="secondary outline btn-compact"
-        aria-label="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">{{ T "expense.receipt_link" }}</a>
+        aria-label="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}"
+        hx-get="/expenses/{{ .ID }}/receipt/view"
+        hx-target="#receipt-dialog-host"
+        hx-swap="innerHTML">{{ T "expense.receipt_link" }}</a>
       {{- end }}
       <a
         href="/expenses/{{ .ID }}/edit"
@@ -151,8 +152,9 @@
       <p>
         <a
           href="/expenses/{{ .ID }}/receipt"
-          target="_blank"
-          rel="noopener noreferrer">{{ T "expense.receipt_view" }}</a>
+          hx-get="/expenses/{{ .ID }}/receipt/view"
+          hx-target="#receipt-dialog-host"
+          hx-swap="innerHTML">{{ T "expense.receipt_view" }}</a>
       </p>
       <label for="edit-remove-receipt-{{ .ID }}">
         <input

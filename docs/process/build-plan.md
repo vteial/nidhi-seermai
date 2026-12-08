@@ -101,7 +101,7 @@ Source of truth: `docs/product/V1X-RECEIPTS.md` (decisions 38 and 39).
 |---|---|---|---|
 | [x] | R0 | Requirements approved (done 2026-12-08); Tamil batch T19 approved | owner |
 | [x] | R1 | OOR-018: receipt downscale (photos to at most 2000 px JPEG, EXIF removed, 25 MiB upload) | R0 |
-| [ ] | R2 | OOR-019: receipt viewer modal (Tamil batch T20 first) | R1 |
+| [x] | R2 | OOR-019: receipt viewer modal (Tamil batch T20 first) | R1 |
 | [ ] | R3 | OOR-020 spike: Blades file comparison report (no merge) | R0 |
 | [ ] | R4 | OOR-020: CSS swap from Pico 2.1.1 to Blades; the owner's visual pass | R2, R3 |
 | [ ] | R5 | `v1.3.0` release | R1, R2, R4 |

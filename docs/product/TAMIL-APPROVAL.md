@@ -665,10 +665,10 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `receipt.close` | Close | மூடு | Close button of the dialog. Same verb as "மூட" in `quickadd.shortcuts`. | owner-approved, build pending |
-| `receipt.open_new_tab` | Open in a new tab | புதிய தாவலில் திற | Footer link of the dialog (RV-2, RV-6). Uses G81. | owner-approved, build pending |
-| `receipt.download` | Download | பதிவிறக்கு | Footer link of the dialog (`?download=1`). G48. | owner-approved, build pending |
-| `receipt.frame_title` | Receipt file | ரசீது கோப்பு | `title` of the PDF frame, for screen readers (RV-5). G25 and கோப்பு (G42). | owner-approved, build pending |
+| `receipt.close` | Close | மூடு | Close button of the dialog. Same verb as "மூட" in `quickadd.shortcuts`. | approved 2026-12-08 |
+| `receipt.open_new_tab` | Open in a new tab | புதிய தாவலில் திற | Footer link of the dialog (RV-2, RV-6). Uses G81. | approved 2026-12-08 |
+| `receipt.download` | Download | பதிவிறக்கு | Footer link of the dialog (`?download=1`). G48. | approved 2026-12-08 |
+| `receipt.frame_title` | Receipt file | ரசீது கோப்பு | `title` of the PDF frame, for screen readers (RV-5). G25 and கோப்பு (G42). | approved 2026-12-08 |
 
 ## Coverage
 

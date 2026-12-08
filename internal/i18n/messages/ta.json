@@ -346,5 +346,9 @@
   "bills.summary_total": "செலுத்திய மொத்தம்",
   "bills.summary_last": "கடைசியாகச் செலுத்தியது",
   "bills.history_link": "வரலாறு",
-  "bills.history_aria": "செலுத்தியவற்றின் வரலாறு: {name}"
+  "bills.history_aria": "செலுத்தியவற்றின் வரலாறு: {name}",
+  "receipt.close": "மூடு",
+  "receipt.open_new_tab": "புதிய தாவலில் திற",
+  "receipt.download": "பதிவிறக்கு",
+  "receipt.frame_title": "ரசீது கோப்பு"
 }

@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 166 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 175 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -58,12 +58,12 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.0.0` | 1 to 108 (rows 89 to 92 are the M7b hardening rows) |
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
-| `v1.3.0` | 161 to 166 (receipt downscale); receipt modal and CSS base rows added by those PRs (the CSS swap is accepted by the core set plus the Bills and Dashboard rows) |
+| `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); CSS base rows added by R4 (the CSS swap is accepted by the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | tags rows, added by the tags PRs |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
-**VoiceOver rows** (108, 146 to 150, 159) need Safari with VoiceOver on (Cmd+F5). Run them when the labels or those pages change, not for every release.
+**VoiceOver rows** (108, 146 to 150, 159, 175) need Safari with VoiceOver on (Cmd+F5). Run them when the labels or those pages change, not for every release.
 
 **Deploy rows** (135 to 145) are for the owner's two Macs: run them after a change to `scripts/deploy.sh` or the first time on a new machine.
 
@@ -126,7 +126,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 33 | On `/add`, fill the form, choose a small photo or PDF in "Receipt (optional)" and Save | "Saved" message; the Recent row shows a "Receipt" link | FR-A1, FR-A3 |
-| 34 | Click the "Receipt" link; then sign out and open the same address | A new tab shows the photo or PDF; after signing out the address goes to the login page | FR-A2, NFR-4 |
+| 34 | Click the "Receipt" link; then sign out and open `/expenses/{id}/receipt` | The modal dialog shows the photo or PDF (and clicking Open in a new tab opens it); after signing out the address goes to the login page | FR-A2, NFR-4 |
 | 35 | In `/ledger`, Edit that row, choose another file and Save | The row's link now opens the new file | FR-A2 |
 | 36 | Edit the row, check "View receipt" opens the file, tick "Remove the receipt" and Save | The "Receipt" link disappears from the row | FR-A2 |
 | 37 | On `/add`, try a PDF over 5 MB (or a photo over 25 MB), then a `.txt` file renamed to `.png` | A message under the file input ("over 5 MB", "over 25 MB" or "Use a photo ... or a PDF"), the field is highlighted, and the amount, date, category and note you typed are still there; nothing is saved | FR-A3, FR-UI6 |
@@ -340,3 +340,16 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 165 | Try uploading a PDF over 5 MB (and verify a PDF under 5 MB succeeds) | Over-5 MB PDF is refused with "That file is over 5 MB. Choose a smaller file." (`error.receipt.over_max` with `5`); under-5 MB PDF saves unchanged as a `.pdf` | RC-1, RC-7 |
 | 166 | Download a stored photo receipt (`?download=1` or from a downloaded backup zip) and inspect its metadata (for example Preview Inspector or `exiftool`) and `manifest.json` | File extension is `.jpg`; EXIF camera and GPS tags are absent; `receipts/<id>/<name>.jpg` in the backup zip has the exact byte size and SHA-256 recorded in `manifest.json` | RC-5, RC-9 |
 
+### Receipt viewer modal (OOR-019)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 167 | On `/ledger` and on `/add` under Recent, click **Receipt** on an entry with a photo receipt | Modal dialog opens on the same page with heading "Receipt: `<amount>` `<category>`, `<date>`", Close button, fitted photo, "Open in a new tab", and "Download"; page behind does not scroll | RV-1, RV-2, RV-3 |
+| 168 | Edit an entry with a receipt (via `/ledger` Edit or `/expenses/{id}/edit`) and click **View receipt** | Same modal opens on top of the page; closing it leaves typed form edits untouched | RV-1, RV-3 |
+| 169 | Open the modal three times and dismiss once by **Close**, once by **Esc**, and once by clicking outside the box | Each method closes and removes the dialog, re-enables page scroll, and returns focus to the clicked Receipt link; opening again fetches a fresh dialog | RV-3 |
+| 170 | Click **Receipt** on a PDF entry | Modal displays the PDF inside an inline frame (no download prompt; on iPhone Safari at least the first page shows, and footer links remain visible) | RV-2, RV-4, RV-6 |
+| 171 | Inside an open modal click **Open in a new tab**, then in another modal click **Download** | "Open in a new tab" opens `/expenses/{id}/receipt` in a new tab; "Download" downloads `receipt-<date>.<ext>` without leaving the page | RV-2, RV-6 |
+| 172 | Turn off JavaScript (or middle-click / Ctrl-click a **Receipt** link) and open a row's **Receipt** link | Opens `/expenses/{id}/receipt` directly in the same tab (or new tab on middle-click) and shows the receipt | RV-1 |
+| 173 | On `/ledger` delete the receipt-bearing expense in another tab (or remove its receipt) and click the stale **Receipt** link | Navigates cleanly to `/expenses/{id}/receipt` showing the 404 "That expense was not found." message (not an empty modal or silent failure) | RV-2 |
+| 174 | Open photo and PDF modals in English, Tamil and bilingual mode at ~390 px in light and dark themes (and check Trash and Dashboard) | Heading, Close button, image/PDF height (`70vh`), and "Open in a new tab" / "Download" buttons wrap cleanly with no English fallback on Tamil labels, no clipping, and no sideways scroll; Trash and Dashboard still show no receipt links | RV-4, RV-7, RV-8, FR-UI8, FR-UI9, FR-UI10 |
+| 175 | With VoiceOver on in Safari (desktop or iPhone), open the modal and Tab through all controls (Close, Open in a new tab, Download); check image alt and PDF frame title | Dialog is announced with heading "Receipt: `<amount>` `<category>`, `<date>`" (Tamil equivalent in `ta`); photo reads same alt text; PDF frame reads "Receipt file" (`ரசீது கோப்பு`); all controls work by keyboard and Escape returns focus to the opener link | RV-3, RV-5, accessibility |
