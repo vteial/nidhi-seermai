@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the oorangadi project".
 
-Last updated: 2026-12-08 (v1.3.0 deployed and verified on the iMac).
+Last updated: 2026-12-08 (OOR-021 and the tags data layer merged; decision 40 recorded).
 
 ## Where we are
 
@@ -33,7 +33,7 @@ Last updated: 2026-12-08 (v1.3.0 deployed and verified on the iMac).
 | OOR-020 | Spike (R3) and the CSS base swap from Pico 2.1.1 to Blades `pico.min.css` 3.1.4 (spec decision 39); browser minimum now Safari 17.5 and Chrome 123 | done, merged (#80, #81) |
 | **Release v1.3.0** | tagged by the owner on 2026-12-08 at `7a3320c`; `just release-check` and `just release-verify` both passed; the owner redeployed the iMac to it on 2026-12-08 (`just deploy-status`: `ref=v1.3.0 sha=7a3320c`, healthz ok, listener our binary) | **done** |
 
-The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 39; the V1.x requirements are `docs/product/V1X-RECURRING-BILLS.md` the v1.3.0 receipts and CSS base plan is `docs/product/V1X-RECEIPTS.md` and the v1.4.0 tags plan is `docs/product/V1X-TAGS.md`). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (354 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
+The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 40; the V1.x requirements are `docs/product/V1X-RECURRING-BILLS.md` the v1.3.0 receipts and CSS base plan is `docs/product/V1X-RECEIPTS.md` and the v1.4.0 tags plan is `docs/product/V1X-TAGS.md`). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (354 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
 
 ## Strategy
 
@@ -84,9 +84,9 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 
 1. **Housekeeping after v1.3.0:** done. The iMac runs `v1.3.0` (owner-run `just deploy-status`, 2026-12-08), and the GitHub Release `v1.3.0` is published. The iMac reboot test is still open (item 2).
 2. **Deploys (first real runs done 2026-12-07):** the MacBook runs staging (`just deploy staging`, port 8190) and the iMac runs private prod (`just deploy private`, port 9090; `v1.1.0` on 2026-12-07, redeployed to `v1.2.0` and then `v1.3.0` by the owner on 2026-12-08) at `https://oorangadi.tail1a4155.ts.net/` as a Tailscale Service (spec decision 35; the iMac carries `tag:server`; no `BASE_PATH`). Sign-in over the tailnet and the `Secure` session cookie were checked on the iMac. Done: a second deploy makes a second backup (the owner saw three backup folders, one per deploy: `v1.1.0`, `v1.2.0` and `v1.3.0`, under `~/prod-home/_shared/backups/oorangadi`; folder names only, restore contents not checked), a receipt upload from an iPad Mini, and Arivagam moved to its own Service (owner report; recorded in its own repo). Still open (owner, smoke rows 135 to 145): a reboot test (proves start at login). The deploy selftest shows 6 failures on the iMac because the live app holds port 9090 (OOR-014, backlog).
-3. **Owner checks:** VoiceOver (Safari, Cmd+F5) on the Categories rows (smoke row 108), the row labels (rows 146 to 150) and the History link (row 159); any gap becomes an OOR item. The Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted) was dismissed on 2026-12-08 as tolerable risk. Decide whether the installed app's `start_url` should be the Dashboard (it is still `/add`).
-4. **v1.3.0 receipts and the CSS base (released; spec decisions 38 and 39, `docs/product/V1X-RECEIPTS.md`):** smoke rows 161 to 180 are the new rows. Backlog items from this work: the misspelled `--pico-card-sectionning-background-color` in `app.css` (the rupee prefix has no background today; the owner decides) and the Dependabot alert.
-5. **v1.4.0 tags (planned, spec decision 37, `docs/product/V1X-TAGS.md`, milestones G0a, G0b and G1 to G6):** free-form tags on expenses, a Tags page, a Ledger tag filter, quick add `+tag`, CSV and backup format 3. G0a (requirements) is done. G0b, the Tamil glossary term "Tag" and the Tamil batch for G2, still needs the owner's approval (the owner decides glossary terms one at a time); it blocks G2 but not G1. Nothing is built.
+3. **Owner checks:** VoiceOver (Safari, Cmd+F5) on the Categories rows (smoke row 108), the row labels (rows 146 to 150) and the History link (row 159); any gap becomes an OOR item. The Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted) was dismissed on 2026-12-08 as tolerable risk. The installed app's `start_url` is now the Dashboard `/` (spec decision 40, OOR-021, merged in #88); it ships in `v1.4.0`, and smoke row 181 (reinstall the app, launch it) is the owner's check after that deploy.
+4. **v1.3.0 receipts and the CSS base (released; spec decisions 38 and 39, `docs/product/V1X-RECEIPTS.md`):** smoke rows 161 to 180 are the new rows. The misspelled rupee prefix variable was fixed in OOR-021 (#88; smoke row 182, checked by the owner). Open backlog item: OOR-022, `Service.Trash` leaves `Entry.BillID` empty on trashed entries.
+5. **v1.4.0 tags (planned, spec decision 37, `docs/product/V1X-TAGS.md`, milestones G0a, G0b and G1 to G6):** free-form tags on expenses, a Tags page, a Ledger tag filter, quick add `+tag`, CSV and backup format 3. G0a (requirements) and G1 (the `tags` collection, the `ledger_entries.tags` migration, the ledger service and the by-tag query, no UI; PR #86) are done. G0b, the Tamil glossary term "Tag" and the Tamil batch for G2, still needs the owner's approval (the owner decides glossary terms one at a time); it blocks G2. G2 to G6 are not started.
 6. **Later candidates, not scheduled:** saved filters (needs a date range in the Ledger first), in-app restore, undo of a payment (needs a migration). Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Hosted data (for example PocketBase on Fly) is a later decision.
 
 ## Notes for whoever resumes
