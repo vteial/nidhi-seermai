@@ -330,5 +330,13 @@
   "dashboard.month_top": "முக்கிய வகைகள்",
   "dashboard.view_summary": "முழு மாதத்தையும் பார்",
   "dashboard.recent_empty": "இன்னும் பதிவுகள் இல்லை.",
-  "dashboard.view_ledger": "பதிவுகளைப் பார்"
+  "dashboard.view_ledger": "பதிவுகளைப் பார்",
+  "expense.edit_aria": "{amount} {category}, {date} செலவைத் திருத்து",
+  "expense.delete_aria": "{amount} {category}, {date} செலவை நீக்கு",
+  "expense.undo_aria": "நீக்கியதைச் செயல்தவிர்: {amount} {category}, {date}",
+  "expense.receipt_aria": "ரசீது: {amount} {category}, {date}",
+  "trash.restore_aria": "{amount} {category}, {date} செலவை மீட்டெடு",
+  "categories.rename_aria": "{name} வகையை மறுபெயரிடு",
+  "categories.archive_aria": "{name} வகையைக் காப்பகப்படுத்து",
+  "categories.unarchive_aria": "{name} வகையை மீட்டெடு"
 }

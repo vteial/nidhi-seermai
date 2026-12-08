@@ -330,5 +330,13 @@
   "dashboard.month_top": "Top categories",
   "dashboard.view_summary": "View the full month",
   "dashboard.recent_empty": "No entries yet.",
-  "dashboard.view_ledger": "View the ledger"
+  "dashboard.view_ledger": "View the ledger",
+  "expense.edit_aria": "Edit {amount} {category}, {date}",
+  "expense.delete_aria": "Delete {amount} {category}, {date}",
+  "expense.undo_aria": "Undo delete: {amount} {category}, {date}",
+  "expense.receipt_aria": "Receipt: {amount} {category}, {date}",
+  "trash.restore_aria": "Restore {amount} {category}, {date}",
+  "categories.rename_aria": "Rename {name}",
+  "categories.archive_aria": "Archive {name}",
+  "categories.unarchive_aria": "Restore {name}"
 }

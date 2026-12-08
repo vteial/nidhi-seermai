@@ -619,14 +619,14 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `expense.edit_aria` | Edit {amount} {category}, {date} | {amount} {category}, {date} செலவைத் திருத்து | aria-label on the Edit button of an expense row (Ledger and the Add page's Recent list). Visible text stays `expense.edit`. | owner-approved, build pending |
-| `expense.delete_aria` | Delete {amount} {category}, {date} | {amount} {category}, {date} செலவை நீக்கு | aria-label on the Delete button of an expense row. Visible text stays `expense.delete`. | owner-approved, build pending |
-| `expense.undo_aria` | Undo delete: {amount} {category}, {date} | நீக்கியதைச் செயல்தவிர்: {amount} {category}, {date} | aria-label on the Undo button after an expense is deleted. Visible text stays `expense.undo`. The Tamil starts with what is undone, because "செயல்தவிர்" alone would not say what. | owner-approved, build pending |
-| `expense.receipt_aria` | Receipt: {amount} {category}, {date} | ரசீது: {amount} {category}, {date} | aria-label on the Receipt link of an expense row. Visible text stays `expense.receipt_link`. | owner-approved, build pending |
-| `trash.restore_aria` | Restore {amount} {category}, {date} | {amount} {category}, {date} செலவை மீட்டெடு | aria-label on the Restore button of a Trash row. Visible text stays `trash.restore`. | owner-approved, build pending |
-| `categories.rename_aria` | Rename {name} | {name} வகையை மறுபெயரிடு | aria-label on the Rename button of a category row. Visible text stays `categories.rename`. | owner-approved, build pending |
-| `categories.archive_aria` | Archive {name} | {name} வகையைக் காப்பகப்படுத்து | aria-label on the Archive button of a category row. Visible text stays `categories.archive`. | owner-approved, build pending |
-| `categories.unarchive_aria` | Restore {name} | {name} வகையை மீட்டெடு | aria-label on the Restore button of an archived category row. Visible text stays `categories.unarchive`. | owner-approved, build pending |
+| `expense.edit_aria` | Edit {amount} {category}, {date} | {amount} {category}, {date} செலவைத் திருத்து | aria-label on the Edit button of an expense row (Ledger and the Add page's Recent list). Visible text stays `expense.edit`. | approved 2026-12-08 |
+| `expense.delete_aria` | Delete {amount} {category}, {date} | {amount} {category}, {date} செலவை நீக்கு | aria-label on the Delete button of an expense row. Visible text stays `expense.delete`. | approved 2026-12-08 |
+| `expense.undo_aria` | Undo delete: {amount} {category}, {date} | நீக்கியதைச் செயல்தவிர்: {amount} {category}, {date} | aria-label on the Undo button after an expense is deleted. Visible text stays `expense.undo`. The Tamil starts with what is undone, because "செயல்தவிர்" alone would not say what. | approved 2026-12-08 |
+| `expense.receipt_aria` | Receipt: {amount} {category}, {date} | ரசீது: {amount} {category}, {date} | aria-label on the Receipt link of an expense row. Visible text stays `expense.receipt_link`. | approved 2026-12-08 |
+| `trash.restore_aria` | Restore {amount} {category}, {date} | {amount} {category}, {date} செலவை மீட்டெடு | aria-label on the Restore button of a Trash row. Visible text stays `trash.restore`. | approved 2026-12-08 |
+| `categories.rename_aria` | Rename {name} | {name} வகையை மறுபெயரிடு | aria-label on the Rename button of a category row. Visible text stays `categories.rename`. | approved 2026-12-08 |
+| `categories.archive_aria` | Archive {name} | {name} வகையைக் காப்பகப்படுத்து | aria-label on the Archive button of a category row. Visible text stays `categories.archive`. | approved 2026-12-08 |
+| `categories.unarchive_aria` | Restore {name} | {name} வகையை மீட்டெடு | aria-label on the Restore button of an archived category row. Visible text stays `categories.unarchive`. | approved 2026-12-08 |
 
 ### T18 — Bill detail page and payment history (OOR-016)
 

@@ -17,7 +17,7 @@
         hx-post="/expenses/{{ .ID }}/restore?from=trash"
         hx-target="#trash-row-{{ .ID }}"
         hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact">{{ template "icon-restore" }}{{ T "trash.restore" }}</button>
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "trash.restore_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">{{ template "icon-restore" }}{{ T "trash.restore" }}</button>
       </form>
     </span>
   </div>

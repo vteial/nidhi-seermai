@@ -19,18 +19,21 @@
         target="_blank"
         rel="noopener noreferrer"
         role="button"
-        class="secondary outline btn-compact">{{ T "expense.receipt_link" }}</a>
+        class="secondary outline btn-compact"
+        aria-label="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">{{ T "expense.receipt_link" }}</a>
       {{- end }}
       <a
         href="/expenses/{{ .ID }}/edit"
         role="button"
         class="secondary outline btn-compact"
+        aria-label="{{ T "expense.edit_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}"
         hx-get="/expenses/{{ .ID }}/edit"
         hx-target="#expense-row-{{ .ID }}"
         hx-swap="outerHTML">{{ template "icon-edit" }}{{ T "expense.edit" }}</a>
       <button
         type="button"
         class="secondary outline btn-compact"
+        aria-label="{{ T "expense.delete_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}"
         hx-delete="/expenses/{{ .ID }}"
         hx-confirm="{{ T "expense.delete_confirm" }}"
         hx-target="#expense-row-{{ .ID }}"
@@ -202,7 +205,7 @@
     hx-post="/expenses/{{ .ID }}/restore"
     hx-target="#expense-row-{{ .ID }}"
     hx-swap="outerHTML">
-    <button type="submit" class="secondary outline btn-compact">{{ template "icon-undo" }}{{ T "expense.undo" }}</button>
+    <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "expense.undo_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">{{ template "icon-undo" }}{{ T "expense.undo" }}</button>
   </form>
 </div>
 {{- end }}
