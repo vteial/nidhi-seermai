@@ -51,6 +51,7 @@
 24. Batch T15 (4 strings, row button labels on the Bills page) approved as written on 2026-12-06. The register now has 329 rows.
 
 25. Batch T16 (3 strings: the stale-bill error and the Mark paid and Skip button labels) approved as written on 2026-12-06. The register now has 332 rows.
+26. Batch T17 (8 strings: row button labels on the Ledger, Trash and Categories pages, for screen readers) approved as written on 2026-12-08. The register now has 340 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 
 ## Open questions for the owner
 
@@ -611,20 +612,20 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 
 ### T17 — Row button labels on the Ledger, Trash and Categories pages (screen readers)
 
-8 rows, **proposed, not yet approved**. None of these keys is in `en.json` yet. Same idea as T15 on the Bills page: each row button gets an `aria-label` that names the row, so a screen-reader user who tabs through the buttons does not hear "Edit, Edit, Edit". The visible text, icons and layout do not change. Each English label starts with the visible word. Each Tamil label contains the visible Tamil word, with the row first, as in T15. No new glossary terms: செலவு (G01), வகை (G18), ரசீது (G25) and the verbs are already approved. Machine-drafted, not checked by a native speaker: read every row critically.
+8 rows, **approved as written by the owner on 2026-12-08**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. The Tamil text is not edited. None of these keys is in `en.json` yet. Same idea as T15 on the Bills page: each row button gets an `aria-label` that names the row, so a screen-reader user who tabs through the buttons does not hear "Edit, Edit, Edit". The visible text, icons and layout do not change. Each English label starts with the visible word. Each Tamil label contains the visible Tamil word, with the row first, as in T15. No new glossary terms: செலவு (G01), வகை (G18), ரசீது (G25) and the verbs are already approved. Machine-drafted, not checked by a native speaker: read every row critically.
 
 Placeholders. For an expense row, `{amount}` is the amount as shown on the row (for example ₹1,200), `{category}` the category name and `{date}` the short date (as in `add.saved_status`), so two rows with the same amount and category on different days sound different. For a category row, `{name}` is the stored category name.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `expense.edit_aria` | Edit {amount} {category}, {date} | {amount} {category}, {date} செலவைத் திருத்து | aria-label on the Edit button of an expense row (Ledger and the Add page's Recent list). Visible text stays `expense.edit`. | proposed |
-| `expense.delete_aria` | Delete {amount} {category}, {date} | {amount} {category}, {date} செலவை நீக்கு | aria-label on the Delete button of an expense row. Visible text stays `expense.delete`. | proposed |
-| `expense.undo_aria` | Undo delete: {amount} {category}, {date} | நீக்கியதைச் செயல்தவிர்: {amount} {category}, {date} | aria-label on the Undo button after an expense is deleted. Visible text stays `expense.undo`. The Tamil starts with what is undone, because "செயல்தவிர்" alone would not say what. | proposed |
-| `expense.receipt_aria` | Receipt: {amount} {category}, {date} | ரசீது: {amount} {category}, {date} | aria-label on the Receipt link of an expense row. Visible text stays `expense.receipt_link`. | proposed |
-| `trash.restore_aria` | Restore {amount} {category}, {date} | {amount} {category}, {date} செலவை மீட்டெடு | aria-label on the Restore button of a Trash row. Visible text stays `trash.restore`. | proposed |
-| `categories.rename_aria` | Rename {name} | {name} வகையை மறுபெயரிடு | aria-label on the Rename button of a category row. Visible text stays `categories.rename`. | proposed |
-| `categories.archive_aria` | Archive {name} | {name} வகையைக் காப்பகப்படுத்து | aria-label on the Archive button of a category row. Visible text stays `categories.archive`. | proposed |
-| `categories.unarchive_aria` | Restore {name} | {name} வகையை மீட்டெடு | aria-label on the Restore button of an archived category row. Visible text stays `categories.unarchive`. | proposed |
+| `expense.edit_aria` | Edit {amount} {category}, {date} | {amount} {category}, {date} செலவைத் திருத்து | aria-label on the Edit button of an expense row (Ledger and the Add page's Recent list). Visible text stays `expense.edit`. | owner-approved, build pending |
+| `expense.delete_aria` | Delete {amount} {category}, {date} | {amount} {category}, {date} செலவை நீக்கு | aria-label on the Delete button of an expense row. Visible text stays `expense.delete`. | owner-approved, build pending |
+| `expense.undo_aria` | Undo delete: {amount} {category}, {date} | நீக்கியதைச் செயல்தவிர்: {amount} {category}, {date} | aria-label on the Undo button after an expense is deleted. Visible text stays `expense.undo`. The Tamil starts with what is undone, because "செயல்தவிர்" alone would not say what. | owner-approved, build pending |
+| `expense.receipt_aria` | Receipt: {amount} {category}, {date} | ரசீது: {amount} {category}, {date} | aria-label on the Receipt link of an expense row. Visible text stays `expense.receipt_link`. | owner-approved, build pending |
+| `trash.restore_aria` | Restore {amount} {category}, {date} | {amount} {category}, {date} செலவை மீட்டெடு | aria-label on the Restore button of a Trash row. Visible text stays `trash.restore`. | owner-approved, build pending |
+| `categories.rename_aria` | Rename {name} | {name} வகையை மறுபெயரிடு | aria-label on the Rename button of a category row. Visible text stays `categories.rename`. | owner-approved, build pending |
+| `categories.archive_aria` | Archive {name} | {name} வகையைக் காப்பகப்படுத்து | aria-label on the Archive button of a category row. Visible text stays `categories.archive`. | owner-approved, build pending |
+| `categories.unarchive_aria` | Restore {name} | {name} வகையை மீட்டெடு | aria-label on the Restore button of an archived category row. Visible text stays `categories.unarchive`. | owner-approved, build pending |
 
 ## Coverage
 
@@ -646,5 +647,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T14 | 1 | 1 | 1 |
 | T15 | 4 | 4 | 4 |
 | T16 | 3 | 3 | 3 |
-| T17 | 8 | 8 | 0 |
-| **Total** | **340** | **340** | **332** |
+| T17 | 8 | 8 | 8 |
+| **Total** | **340** | **340** | **340** |
