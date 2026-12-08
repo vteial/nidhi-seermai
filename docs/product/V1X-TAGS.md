@@ -2,7 +2,7 @@
 
 # Oorangadi v1.3.0 — Tags (requirements, draft)
 
-> Status: **draft for owner approval** (2026-12-08). Items marked **PROPOSED** are the Operator's defaults, chosen because the owner has not answered the four planning questions yet; each can be changed before approval. Origin: spec decision 12 (tags deferred to V1.1), decision 17, and the "Projects (jobs) as a grouping" idea in `docs/process/backlog.md`. The V1 spec and `V1X-RECURRING-BILLS.md` stay authoritative for everything not changed here. This document moves into spec §11 (decision 37) only when the owner approves it in a docs PR.
+> Status: **approved by the owner on 2026-12-08 as proposed** (spec decision 37). Items marked **PROPOSED** are the Operator's defaults, approved as written. Origin: spec decision 12 (tags deferred to V1.1), decision 17, and the "Projects (jobs) as a grouping" idea in `docs/process/backlog.md`. The V1 spec and `V1X-RECURRING-BILLS.md` stay authoritative for everything not changed here.
 
 ## 1. Goal
 
@@ -75,7 +75,7 @@ The nav does not change (Tags sits in More). The icon set is at its 20-icon cap 
 
 | Id | Item | Depends on |
 |---|---|---|
-| G0 | This document approved; spec decision 37; the glossary term "Tag" and Tamil batch for G2 approved | owner |
+| G0 | This document approved (2026-12-08); spec decision 37; the glossary term "Tag" and the Tamil batch for G2 still to approve | owner |
 | G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags (create on the fly, rename, delete, counts) and for entry validation; `ListFilter` tag filter and the by-tag query; tests (account isolation, Trash, paging, uniqueness, 5-tag limit); no UI | G0 |
 | G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon; strings | G1 |
 | G3 | Ledger tag filter, Total and Export link follow it; strings | G2 |
@@ -85,14 +85,6 @@ The nav does not change (Tags sits in More). The icon set is at its 20-icon cap 
 
 G3 and G4 touch different files and can build in parallel after G2; the other steps are in order. Each milestone that adds strings waits for its Tamil batch to be approved.
 
-## 8. Open questions for the owner
+## 8. Decisions (owner, 2026-12-08)
 
-1. **Purpose.** Trips and projects, reimbursable expenses, tax, something else? (It does not change the design, but it decides what the first real tags and the seed data should look like.)
-2. **On the fly (TG-3)** or a managed list only? Proposed: on the fly.
-3. **Quick-add token `+tag` (TG-10).** Right?
-4. **No by-tag totals now** (section 2). Right?
-5. **Limits:** 5 tags per entry and 30 characters per name (TG-1, TG-2). Change?
-6. **Tag delete without Undo (TG-8).** Acceptable with the confirmation count?
-7. **CSV import and export carry tags (TG-11).** In v1.3.0, or later?
-8. **Icon cap:** raise from 20 to 21 for a Tags icon?
-9. **Version:** `v1.3.0`, after `v1.2.0`.
+The draft was approved as proposed, so every PROPOSED default stands: tags are created on the fly (TG-3); the quick-add token is `+tag` (TG-10); no totals by tag (section 2); 5 tags per entry and 30 characters per name (TG-1, TG-2); a tag delete has no Undo, only the confirmation with the count (TG-8); CSV export and import carry tags in v1.3.0 (TG-11); the icon cap rises from 20 to 21 for a Tags icon (section 4); the release is `v1.3.0`, after `v1.2.0`. The owner did not state what tags are mainly for (question 1 of the draft); that does not change the design, and the seed data will use trips and projects. Recorded as spec decision 37. G0 is complete when the glossary term "Tag" and the Tamil batch for G2 are approved.
