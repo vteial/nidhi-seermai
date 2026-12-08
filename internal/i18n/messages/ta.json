@@ -338,5 +338,12 @@
   "trash.restore_aria": "{amount} {category}, {date} செலவை மீட்டெடு",
   "categories.rename_aria": "{name} வகையை மறுபெயரிடு",
   "categories.archive_aria": "{name} வகையைக் காப்பகப்படுத்து",
-  "categories.unarchive_aria": "{name} வகையை மீட்டெடு"
+  "categories.unarchive_aria": "{name} வகையை மீட்டெடு",
+  "bills.detail_title": "{name} — ஊரங்காடி",
+  "bills.back": "பில்களுக்குத் திரும்பு",
+  "bills.summary_count": "பதிவான பணம் செலுத்தல்கள்",
+  "bills.summary_total": "செலுத்திய மொத்தம்",
+  "bills.summary_last": "கடைசியாகச் செலுத்தியது",
+  "bills.history_link": "வரலாறு",
+  "bills.history_aria": "செலுத்தியவற்றின் வரலாறு: {name}"
 }

@@ -140,6 +140,7 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.POST("/categories/{id}/restore", h.handleCategoryRestore)
 	r.GET("/bills", h.handleBillsGet)
 	r.POST("/bills", h.handleBillCreate)
+	r.GET("/bills/{id}", h.handleBillDetailGet)
 	r.GET("/bills/{id}/edit", h.handleBillEditGet)
 	r.POST("/bills/{id}", h.handleBillUpdate)
 	r.POST("/bills/{id}/pause", h.handleBillPause)

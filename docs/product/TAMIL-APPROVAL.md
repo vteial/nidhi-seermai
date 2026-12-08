@@ -636,13 +636,13 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `bills.detail_title` | {name} — Oorangadi | {name} — ஊரங்காடி | Page title, same pattern as the other titles. | owner-approved, build pending |
-| `bills.back` | Back to Bills | பில்களுக்குத் திரும்பு | Link at the top of the detail page. | owner-approved, build pending |
-| `bills.summary_count` | Payments recorded | பதிவான பணம் செலுத்தல்கள் | Summary label; the number is shown beside it. The words follow `bills.history_empty`. | owner-approved, build pending |
-| `bills.summary_total` | Total paid | செலுத்திய மொத்தம் | Summary label; the amount is shown beside it. | owner-approved, build pending |
-| `bills.summary_last` | Last paid | கடைசியாகச் செலுத்தியது | Summary label; the date is shown beside it. Shown only when there is a payment. | owner-approved, build pending |
-| `bills.history_link` | History | வரலாறு | Visible link on each Bills row. | owner-approved, build pending |
-| `bills.history_aria` | Payment history: {name} | செலுத்தியவற்றின் வரலாறு: {name} | aria-label on the History link; the visible text stays `bills.history_link`. Contains the visible word. | owner-approved, build pending |
+| `bills.detail_title` | {name} — Oorangadi | {name} — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-08 |
+| `bills.back` | Back to Bills | பில்களுக்குத் திரும்பு | Link at the top of the detail page. | approved 2026-12-08 |
+| `bills.summary_count` | Payments recorded | பதிவான பணம் செலுத்தல்கள் | Summary label; the number is shown beside it. The words follow `bills.history_empty`. | approved 2026-12-08 |
+| `bills.summary_total` | Total paid | செலுத்திய மொத்தம் | Summary label; the amount is shown beside it. | approved 2026-12-08 |
+| `bills.summary_last` | Last paid | கடைசியாகச் செலுத்தியது | Summary label; the date is shown beside it. Shown only when there is a payment. | approved 2026-12-08 |
+| `bills.history_link` | History | வரலாறு | Visible link on each Bills row. | approved 2026-12-08 |
+| `bills.history_aria` | Payment history: {name} | செலுத்தியவற்றின் வரலாறு: {name} | aria-label on the History link; the visible text stays `bills.history_link`. Contains the visible word. | approved 2026-12-08 |
 
 ## Coverage
 

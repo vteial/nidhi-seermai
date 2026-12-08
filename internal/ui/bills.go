@@ -978,6 +978,7 @@ func (h *Handler) handleBillSkip(e *core.RequestEvent) error {
 	ctx := e.Request.Context()
 	tr := h.billTranslator(e)
 	submittedDue := e.Request.FormValue("due")
+	fromDetail := e.Request.FormValue("return") == "detail"
 
 	var advanced bills.Bill
 	err := e.App.RunInTransaction(func(txApp core.App) error {
@@ -993,6 +994,9 @@ func (h *Handler) handleBillSkip(e *core.RequestEvent) error {
 			return h.billNotFound(e)
 		}
 		if errors.Is(err, bills.ErrInactive) {
+			if fromDetail {
+				return h.renderBillDetailStatus(e, sess.AccountID, id, http.StatusUnprocessableEntity, tr.T("error.bill.inactive_pay"), true)
+			}
 			view, _, loadErr := h.loadBillsView(e, sess.AccountID)
 			if loadErr != nil {
 				return h.internalError(e, loadErr)
@@ -1002,6 +1006,9 @@ func (h *Handler) handleBillSkip(e *core.RequestEvent) error {
 			return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
 		}
 		if errors.Is(err, bills.ErrStale) {
+			if fromDetail {
+				return h.renderBillDetailStatus(e, sess.AccountID, id, http.StatusUnprocessableEntity, tr.T("bills.stale"), true)
+			}
 			view, _, loadErr := h.loadBillsView(e, sess.AccountID)
 			if loadErr != nil {
 				return h.internalError(e, loadErr)
@@ -1011,6 +1018,14 @@ func (h *Handler) handleBillSkip(e *core.RequestEvent) error {
 			return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
 		}
 		return h.internalError(e, err)
+	}
+
+	if fromDetail {
+		if !isHTMX(e.Request) {
+			return e.Redirect(http.StatusSeeOther, "/bills/"+id)
+		}
+		status := tr.T("bills.skipped_status", "name", advanced.Name, "date", formatDateShort(tr, advanced.DueDateString()))
+		return h.renderBillDetailStatus(e, sess.AccountID, id, http.StatusOK, status, false)
 	}
 
 	if !isHTMX(e.Request) {

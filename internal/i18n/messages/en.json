@@ -338,5 +338,12 @@
   "trash.restore_aria": "Restore {amount} {category}, {date}",
   "categories.rename_aria": "Rename {name}",
   "categories.archive_aria": "Archive {name}",
-  "categories.unarchive_aria": "Restore {name}"
+  "categories.unarchive_aria": "Restore {name}",
+  "bills.detail_title": "{name} — Oorangadi",
+  "bills.back": "Back to Bills",
+  "bills.summary_count": "Payments recorded",
+  "bills.summary_total": "Total paid",
+  "bills.summary_last": "Last paid",
+  "bills.history_link": "History",
+  "bills.history_aria": "Payment history: {name}"
 }
