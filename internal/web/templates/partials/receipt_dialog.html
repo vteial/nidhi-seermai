@@ -1,0 +1,35 @@
+{{ define "receipt_dialog" -}}
+<dialog class="receipt-dialog" aria-labelledby="receipt-dialog-title">
+  <article class="receipt-dialog-card">
+    <header class="receipt-dialog-header">
+      <h2 id="receipt-dialog-title">{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}</h2>
+      <button type="button" class="secondary outline btn-compact receipt-dialog-close" data-receipt-close>{{ T "receipt.close" }}</button>
+    </header>
+    <div class="receipt-dialog-body">
+      {{- if .IsPDF }}
+      <iframe
+        class="receipt-dialog-frame"
+        src="/expenses/{{ .ID }}/receipt"
+        title="{{ T "receipt.frame_title" }}"></iframe>
+      {{- else }}
+      <img
+        class="receipt-dialog-image"
+        src="/expenses/{{ .ID }}/receipt"
+        alt="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">
+      {{- end }}
+    </div>
+    <footer class="receipt-dialog-footer">
+      <a
+        href="/expenses/{{ .ID }}/receipt"
+        target="_blank"
+        rel="noopener noreferrer"
+        role="button"
+        class="secondary outline btn-compact">{{ T "receipt.open_new_tab" }}</a>
+      <a
+        href="/expenses/{{ .ID }}/receipt?download=1"
+        role="button"
+        class="secondary outline btn-compact">{{ T "receipt.download" }}</a>
+    </footer>
+  </article>
+</dialog>
+{{- end }}

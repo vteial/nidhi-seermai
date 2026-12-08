@@ -24,6 +24,7 @@ import (
 	"github.com/pocketbase/pocketbase/tests"
 	"github.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/oorangadi/internal/ui"
 	"github.com/vteial/oorangadi/internal/web"
 )
 
@@ -71,11 +72,12 @@ func genPNGHeaderOnly(w, h uint32) []byte {
 	return out.Bytes()
 }
 
-// Generated test bytes only: valid PNG/JPEG images plus PDF header.
+// Generated test bytes only: valid PNG/JPEG images plus PDF and HEIC headers.
 var (
-	testPNG = genSolidPNG(40, 30, color.NRGBA{R: 25, G: 135, B: 84, A: 255})
-	testPDF = append([]byte("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"), make([]byte, 40)...)
-	testJPG = genSolidJPG(40, 30, color.NRGBA{R: 25, G: 135, B: 84, A: 255})
+	testPNG  = genSolidPNG(40, 30, color.NRGBA{R: 25, G: 135, B: 84, A: 255})
+	testPDF  = append([]byte("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"), make([]byte, 40)...)
+	testJPG  = genSolidJPG(40, 30, color.NRGBA{R: 25, G: 135, B: 84, A: 255})
+	testHEIC = append([]byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic"), make([]byte, 40)...)
 )
 
 type filePart struct {
@@ -209,16 +211,17 @@ func TestReceiptMultipartCreate(t *testing.T) {
 		status: http.StatusOK,
 		want: []string{
 			`Saved: ₹12.50 Food &amp; Dining`,
-			`>Receipt</a>`, `target="_blank"`, `rel="noopener noreferrer"`,
+			`>Receipt</a>`, `hx-target="#receipt-dialog-host"`, `hx-swap="innerHTML"`,
 		},
+		notWant: []string{`target="_blank"`, `rel="noopener noreferrer"`},
 		check: func(t testing.TB, app *tests.TestApp, _ *http.Response, resp string) {
 			rec := newestEntry(t, app)
 			name := rec.GetString("receipt")
 			if !regexp.MustCompile(`^receipt_[a-z0-9]{16}\.jpg$`).MatchString(name) {
 				t.Errorf("stored name = %q, want receipt_<random>.jpg (never the client name)", name)
 			}
-			if !strings.Contains(resp, "/expenses/"+rec.Id+"/receipt") {
-				t.Errorf("response does not link /expenses/%s/receipt", rec.Id)
+			if !strings.Contains(resp, "/expenses/"+rec.Id+"/receipt") || !strings.Contains(resp, `hx-get="/expenses/`+rec.Id+`/receipt/view"`) {
+				t.Errorf("response does not link modal route for /expenses/%s/receipt", rec.Id)
 			}
 			if !storageHas(t, app, receiptKeyOf(t, app, rec.Id)) {
 				t.Errorf("file not in storage")
@@ -430,9 +433,18 @@ func TestReceiptLinkOnLedgerAndAddRows(t *testing.T) {
 	acc := user.GetString("account")
 	e := seedEntryWithReceipt(t, app, acc, user.Id, getSeededCategoryID(t, app, acc, "Food & Dining"), testPNG)
 	link := `href="/expenses/` + e.ID + `/receipt"`
+	hxView := `hx-get="/expenses/` + e.ID + `/receipt/view"`
 
-	run(t, app, "ledger", call{method: http.MethodGet, url: "/ledger?month=2026-12", tok: tok, status: http.StatusOK, want: []string{link, `rel="noopener noreferrer"`}})
-	run(t, app, "add recent", call{method: http.MethodGet, url: "/add", tok: tok, status: http.StatusOK, want: []string{link}})
+	run(t, app, "ledger", call{
+		method: http.MethodGet, url: "/ledger?month=2026-12", tok: tok, status: http.StatusOK,
+		want:    []string{link, hxView, `hx-target="#receipt-dialog-host"`, `hx-swap="innerHTML"`, `<div id="receipt-dialog-host"></div>`},
+		notWant: []string{`target="_blank"`},
+	})
+	run(t, app, "add recent", call{
+		method: http.MethodGet, url: "/add", tok: tok, status: http.StatusOK,
+		want:    []string{link, hxView, `hx-target="#receipt-dialog-host"`, `hx-swap="innerHTML"`, `<div id="receipt-dialog-host"></div>`},
+		notWant: []string{`target="_blank"`},
+	})
 }
 
 func TestReceiptEditReplaceAndRemove(t *testing.T) {
@@ -452,10 +464,11 @@ func TestReceiptEditReplaceAndRemove(t *testing.T) {
 		method: http.MethodGet, url: "/expenses/" + e.ID + "/edit", tok: tok, htmx: true, status: http.StatusOK,
 		want: []string{
 			`View receipt`, `name="remove_receipt"`, `Remove the receipt`, `href="/expenses/` + e.ID + `/receipt"`,
-			`target="_blank"`, `rel="noopener noreferrer"`, `enctype="multipart/form-data"`, `hx-encoding="multipart/form-data"`,
+			`hx-get="/expenses/` + e.ID + `/receipt/view"`, `hx-target="#receipt-dialog-host"`, `hx-swap="innerHTML"`,
+			`enctype="multipart/form-data"`, `hx-encoding="multipart/form-data"`,
 			`type="file"`, `accept="image/*,application/pdf"`, `capture="environment"`,
 		},
-		notWant: []string{`Attach the file after filling the form.`},
+		notWant: []string{`target="_blank"`, `rel="noopener noreferrer"`, `Attach the file after filling the form.`},
 	})
 	run(t, app, "edit form without receipt", call{
 		method: http.MethodGet, url: "/expenses/" + plain.ID + "/edit", tok: tok, htmx: true, status: http.StatusOK,
@@ -669,8 +682,10 @@ func TestReceiptDownscaleTamilMessages(t *testing.T) {
 
 func TestReceiptTemplatesAreCSPSafe(t *testing.T) {
 	for _, name := range []string{
+		"templates/layout.html",
 		"templates/partials/expense_form.html",
 		"templates/partials/expense_row.html",
+		"templates/partials/receipt_dialog.html",
 		"templates/pages/add.html",
 		"templates/pages/edit.html",
 	} {
@@ -692,5 +707,190 @@ func TestReceiptTemplatesAreCSPSafe(t *testing.T) {
 		if strings.Contains(s, "/api/files") {
 			t.Errorf("%s links /api/files", name)
 		}
+	}
+}
+
+func TestReceiptViewModalImage(t *testing.T) {
+	app, user, tok := newQuickAddApp(t, "rules", discardLogger())
+	acc := user.GetString("account")
+	catID := getSeededCategoryID(t, app, acc, "Food & Dining")
+	e := seedEntryWithReceipt(t, app, acc, user.Id, catID, testPNG)
+	viewPath := "/expenses/" + e.ID + "/receipt/view"
+	rcptPath := "/expenses/" + e.ID + "/receipt"
+
+	run(t, app, "image modal fragment english", call{
+		method: http.MethodGet, url: viewPath, tok: tok, htmx: true, status: http.StatusOK,
+		want: []string{
+			`<dialog class="receipt-dialog" aria-labelledby="receipt-dialog-title">`,
+			`<h2 id="receipt-dialog-title">Receipt: ₹99 Food &amp; Dining, 3 Dec</h2>`,
+			`data-receipt-close>Close</button>`,
+			`<img`, `src="` + rcptPath + `"`, `alt="Receipt: ₹99 Food &amp; Dining, 3 Dec"`,
+			`href="` + rcptPath + `"`, `target="_blank"`, `rel="noopener noreferrer"`, `>Open in a new tab</a>`,
+			`href="` + rcptPath + `?download=1"`, `>Download</a>`,
+		},
+		notWant: []string{`<!doctype html>`, `<iframe`},
+		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, _ string) {
+			if got := res.Header.Get("Cache-Control"); got != "private, no-store" {
+				t.Errorf("Cache-Control = %q, want private, no-store", got)
+			}
+			if got := res.Header.Get("Content-Security-Policy"); got != ui.ContentSecurityPolicyForTest {
+				t.Errorf("CSP = %q, want %q", got, ui.ContentSecurityPolicyForTest)
+			}
+		},
+	})
+
+	run(t, app, "image modal fragment tamil", call{
+		method: http.MethodGet, url: viewPath, tok: tok + "; lang=ta", htmx: true, status: http.StatusOK,
+		want: []string{
+			`aria-labelledby="receipt-dialog-title"`,
+			`ரசீது: ₹99`,
+			`>மூடு</button>`,
+			`>புதிய தாவலில் திற</a>`,
+			`>பதிவிறக்கு</a>`,
+		},
+		notWant: []string{`<!doctype html>`, `<iframe`},
+	})
+}
+
+func TestReceiptViewModalPDFAndHEIC(t *testing.T) {
+	app, user, tok := newQuickAddApp(t, "rules", discardLogger())
+	acc := user.GetString("account")
+	catID := getSeededCategoryID(t, app, acc, "Food & Dining")
+	svc := ledger.New(app, fixedNow().Location())
+
+	// Upload a PDF under a misleading .jpg filename: modal type must follow content, not name.
+	pdfFile, err := filesystem.NewFileFromBytes(testPDF, "misleading-name.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdfEntry, err := svc.Create(context.Background(), acc, user.Id, ledger.Input{
+		Amount: "450", CategoryID: catID, OccurredOn: "2026-12-03", Receipt: pdfFile,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pdfViewPath := "/expenses/" + pdfEntry.ID + "/receipt/view"
+	pdfRcptPath := "/expenses/" + pdfEntry.ID + "/receipt"
+	run(t, app, "pdf modal fragment english", call{
+		method: http.MethodGet, url: pdfViewPath, tok: tok, htmx: true, status: http.StatusOK,
+		want: []string{
+			`<dialog class="receipt-dialog" aria-labelledby="receipt-dialog-title">`,
+			`<iframe`, `src="` + pdfRcptPath + `"`, `title="Receipt file"`,
+			`href="` + pdfRcptPath + `"`, `target="_blank"`, `rel="noopener noreferrer"`,
+			`href="` + pdfRcptPath + `?download=1"`,
+		},
+		notWant: []string{`<img`, `<!doctype html>`},
+		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, _ string) {
+			if got := res.Header.Get("Cache-Control"); got != "private, no-store" {
+				t.Errorf("Cache-Control = %q, want private, no-store", got)
+			}
+			if got := res.Header.Get("Content-Security-Policy"); got != ui.ContentSecurityPolicyForTest {
+				t.Errorf("CSP = %q, want %q", got, ui.ContentSecurityPolicyForTest)
+			}
+		},
+	})
+
+	run(t, app, "pdf modal fragment tamil", call{
+		method: http.MethodGet, url: pdfViewPath, tok: tok + "; lang=ta", htmx: true, status: http.StatusOK,
+		want: []string{`title="ரசீது கோப்பு"`, `<iframe`},
+	})
+
+	// HEIC: renders <img> plus always-visible footer links (RV-6).
+	heicFile, err := filesystem.NewFileFromBytes(testHEIC, "phone.heic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	heicEntry, err := svc.Create(context.Background(), acc, user.Id, ledger.Input{
+		Amount: "199", CategoryID: catID, OccurredOn: "2026-12-03", Receipt: heicFile,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	heicRcptPath := "/expenses/" + heicEntry.ID + "/receipt"
+	run(t, app, "heic modal renders img and footer links", call{
+		method: http.MethodGet, url: "/expenses/" + heicEntry.ID + "/receipt/view", tok: tok, htmx: true, status: http.StatusOK,
+		want: []string{
+			`<img`, `src="` + heicRcptPath + `"`, `alt="Receipt: ₹199 Food &amp; Dining, 3 Dec"`,
+			`href="` + heicRcptPath + `"`, `href="` + heicRcptPath + `?download=1"`,
+		},
+		notWant: []string{`<iframe`},
+	})
+}
+
+func TestReceiptViewModalAccessAndNotFound(t *testing.T) {
+	app, user, tok := newQuickAddApp(t, "rules", discardLogger())
+	acc := user.GetString("account")
+	catID := getSeededCategoryID(t, app, acc, "Food & Dining")
+	e := seedEntryWithReceipt(t, app, acc, user.Id, catID, testPNG)
+	viewPath := "/expenses/" + e.ID + "/receipt/view"
+
+	run(t, app, "signed out plain redirects to login", call{
+		method: http.MethodGet, url: viewPath, status: http.StatusSeeOther,
+		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, _ string) {
+			if loc := res.Header.Get("Location"); !strings.HasPrefix(loc, "/login") {
+				t.Errorf("Location = %q, want /login prefix", loc)
+			}
+		},
+	})
+
+	run(t, app, "signed out htmx returns HX-Redirect", call{
+		method: http.MethodGet, url: viewPath, htmx: true, status: http.StatusUnauthorized,
+		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, _ string) {
+			if got := res.Header.Get("HX-Redirect"); got != "/login" {
+				t.Errorf("HX-Redirect = %q, want /login", got)
+			}
+		},
+	})
+
+	run(t, app, "unknown id", call{method: http.MethodGet, url: "/expenses/doesnotexist1/receipt/view", tok: tok, htmx: true, status: http.StatusNotFound})
+
+	plain, err := ledger.New(app, fixedNow().Location()).Create(context.Background(), acc, user.Id, ledger.Input{
+		Amount: "5", CategoryID: catID, OccurredOn: "2026-12-03", Note: "plain",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(t, app, "expense without receipt", call{method: http.MethodGet, url: "/expenses/" + plain.ID + "/receipt/view", tok: tok, htmx: true, status: http.StatusNotFound})
+
+	_, tokB := createSecondAccountUser(t, app)
+	run(t, app, "other account", call{method: http.MethodGet, url: viewPath, tok: tokB, htmx: true, status: http.StatusNotFound})
+
+	// Dashboard never shows receipt links (RV-7).
+	run(t, app, "dashboard hides receipt links", call{
+		method: http.MethodGet, url: "/", tok: tok, status: http.StatusOK,
+		want: []string{`with receipt`}, notWant: []string{`/receipt`},
+	})
+
+	// Trashed expense is not found on /receipt/view and Trash shows no receipt links (RV-7); restore brings it back.
+	run(t, app, "delete", call{method: http.MethodDelete, url: "/expenses/" + e.ID, tok: tok, htmx: true, status: http.StatusOK})
+	run(t, app, "trashed expense view is 404", call{method: http.MethodGet, url: viewPath, tok: tok, htmx: true, status: http.StatusNotFound})
+	run(t, app, "trash shows no receipt link", call{
+		method: http.MethodGet, url: "/trash", tok: tok, status: http.StatusOK,
+		want: []string{`with receipt`}, notWant: []string{`/receipt`},
+	})
+	run(t, app, "restore", call{method: http.MethodPost, url: "/expenses/" + e.ID + "/restore", tok: tok, htmx: true, status: http.StatusOK})
+	run(t, app, "view works after restore", call{method: http.MethodGet, url: viewPath, tok: tok, htmx: true, status: http.StatusOK, want: []string{`<dialog`}})
+}
+
+func TestReceiptModalHostAndRowLinks(t *testing.T) {
+	app, user, tok := newQuickAddApp(t, "rules", discardLogger())
+	acc := user.GetString("account")
+	catID := getSeededCategoryID(t, app, acc, "Food & Dining")
+	e := seedEntryWithReceipt(t, app, acc, user.Id, catID, testPNG)
+	rcptHref := `href="/expenses/` + e.ID + `/receipt"`
+	hxView := `hx-get="/expenses/` + e.ID + `/receipt/view"`
+
+	for _, pageURL := range []string{"/ledger?month=2026-12", "/add", "/expenses/" + e.ID + "/edit"} {
+		run(t, app, "full page "+pageURL, call{
+			method: http.MethodGet, url: pageURL, tok: tok, status: http.StatusOK,
+			want:    []string{`<div id="receipt-dialog-host"></div>`, rcptHref, hxView, `hx-target="#receipt-dialog-host"`, `hx-swap="innerHTML"`},
+			notWant: []string{`target="_blank"`},
+			check: func(t testing.TB, _ *tests.TestApp, res *http.Response, _ string) {
+				if got := res.Header.Get("Content-Security-Policy"); got != ui.ContentSecurityPolicyForTest {
+					t.Errorf("CSP on %s = %q, want %q", pageURL, got, ui.ContentSecurityPolicyForTest)
+				}
+			},
+		})
 	}
 }

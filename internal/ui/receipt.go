@@ -13,6 +13,7 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/filesystem"
+	"github.com/vteial/oorangadi/internal/i18n"
 	"github.com/vteial/oorangadi/internal/ledger"
 )
 
@@ -192,4 +193,52 @@ func (h *Handler) handleReceiptGet(e *core.RequestEvent) error {
 		h.logger.Warn("receipt stream interrupted", "err", err)
 	}
 	return nil
+}
+
+type receiptDialogView struct {
+	ID              string
+	AmountFormatted string
+	CategoryName    string
+	DateShort       string
+	IsPDF           bool
+}
+
+// handleReceiptViewGet returns the receipt viewer modal dialog fragment (RV-2).
+func (h *Handler) handleReceiptViewGet(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	id := e.Request.PathValue("id")
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+
+	entry, err := svc.Get(ctx, sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		return h.internalError(e, err)
+	}
+	rc, contentType, _, err := svc.OpenReceipt(ctx, sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		return h.internalError(e, err)
+	}
+	_ = rc.Close()
+
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	rv := toRowView(tr, entry, true)
+
+	e.Response.Header().Set("Cache-Control", "private, no-store")
+	return h.renderer.renderPartial(e, http.StatusOK, "receipt_dialog", receiptDialogView{
+		ID:              entry.ID,
+		AmountFormatted: rv.AmountFormatted,
+		CategoryName:    rv.CategoryName,
+		DateShort:       rv.DateShort,
+		IsPDF:           contentType == "application/pdf",
+	})
 }

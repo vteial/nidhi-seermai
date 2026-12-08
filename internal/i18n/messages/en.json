@@ -346,5 +346,9 @@
   "bills.summary_total": "Total paid",
   "bills.summary_last": "Last paid",
   "bills.history_link": "History",
-  "bills.history_aria": "Payment history: {name}"
+  "bills.history_aria": "Payment history: {name}",
+  "receipt.close": "Close",
+  "receipt.open_new_tab": "Open in a new tab",
+  "receipt.download": "Download",
+  "receipt.frame_title": "Receipt file"
 }
