@@ -113,7 +113,7 @@ Source of truth: `docs/product/V1X-TAGS.md` (decision 37). Nothing is built.
 | Done | Id | Item | Depends on |
 |---|---|---|---|
 | [x] | G0a | Requirements approved (2026-12-08; spec decision 37; relabelled v1.4.0) | owner |
-| [ ] | G0b | The Tamil glossary term "Tag" and the Tamil batch for G2 approved (the owner decides glossary terms one at a time) | owner |
+| [x] | G0b | The Tamil glossary term "Tag" and the Tamil batch for G2 approved (the owner decides glossary terms one at a time) | owner |
 | [x] | G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags; by-tag query; no UI (no strings, so it does not wait for G0b) | G0a |
 | [ ] | G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon | G1, G0b |
 | [ ] | G3 | Ledger tag filter; total and export link follow it | G2 |

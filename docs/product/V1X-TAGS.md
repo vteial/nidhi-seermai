@@ -76,7 +76,7 @@ The nav does not change (Tags sits in More). The icon set is at its 20-icon cap 
 | Id | Item | Depends on |
 |---|---|---|
 | G0a | This document approved (2026-12-08); spec decision 37 | owner |
-| G0b | The glossary term "Tag" (approved 2026-12-08: G82 குறிச்சொல்) and the Tamil batch for G2 approved (batch still open) | owner |
+| G0b | The glossary term "Tag" (approved 2026-12-08: G82 குறிச்சொல்) and the Tamil batch for G2 (T21, 30 rows) approved on 2026-12-08 | owner |
 | G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags (create on the fly, rename, delete, counts) and for entry validation; `ListFilter` tag filter and the by-tag query; tests (account isolation, Trash, paging, uniqueness, 5-tag limit); no UI | G0a |
 | G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon; strings | G1, G0b |
 | G3 | Ledger tag filter, Total and Export link follow it; strings | G2 |
