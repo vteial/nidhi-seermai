@@ -161,7 +161,7 @@ func TestBrandManifest(t *testing.T) {
 	}
 	for k, v := range map[string]string{
 		"name": "Oorangadi", "short_name": "Oorangadi", "description": "Every rupee, in its place.",
-		"start_url": "/add", "scope": "/", "display": "standalone",
+		"start_url": "/", "scope": "/", "display": "standalone",
 		"background_color": "#ffffff", "theme_color": "#007a50",
 	} {
 		if m[k] != v {
