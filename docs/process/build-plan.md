@@ -120,7 +120,7 @@ Source of truth: `docs/product/V1X-TAGS.md` (decision 37). Nothing is built.
 | [x] | G4 | Quick add `+tag` token | G2 |
 | [x] | G5 | CSV export and import tags column; backup format 3; seed; smoke rows | G3 |
 | [x] | OOR-021 | Installed-app `start_url` set to `/` (Dashboard) and `--pico-card-sectioning-background-color` typo fixed for the rupee prefix (decision 40) | owner |
-| [ ] | G6 | `v1.4.0` release | G3, G4, G5 |
+| [x] | G6 | `v1.4.0` release (the release steps in `docs/process/release.md`; the tag is the owner's step) | G3, G4, G5 |
 
 ## Sequencing
 
