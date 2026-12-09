@@ -123,6 +123,22 @@ Source of truth: `docs/product/V1X-TAGS.md` (decision 37). Nothing is built.
 | [x] | G6 | `v1.4.0` release (the release steps in `docs/process/release.md`; the tag is the owner's step) | G3, G4, G5 |
 | [x] | OOR-022 | `Service.Trash` selects `le.bill` so `Entry.BillID` is filled on trashed entries | — |
 
+## v1.5.0 — Date range and saved filters, undo a payment, charts
+
+Source of truth: `docs/product/V1X-FILTERS-UNDO-CHARTS.md` (decision 41). Nothing is built.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [x] | F0a | Requirements approved (2026-12-09; spec decision 41) | owner |
+| [ ] | F0b | The Tamil terms "saved filter" and "range" approved (decided one at a time) | owner |
+| [ ] | F1 | Ledger date range (From and To; total, Load more and export follow) | F0a, F0b |
+| [ ] | F2 | `saved_filters` collection and service; Ledger Save, Apply and Delete | F1 |
+| [ ] | F3 | `paid_due` migration; Mark paid records it; Undo payment | F0a, F0b |
+| [ ] | F4 | Summary charts (By category, Last 12 months) | F0a, F0b |
+| [ ] | F5 | Backup format 4 (`saved_filters.csv`, `paid_due`), docs, seed, smoke rows | F2, F3 |
+| [ ] | F6 | Deploy self-test fix (OOR-014) | — |
+| [ ] | F7 | `v1.5.0` release (the steps in `docs/process/release.md`; the owner tags) | F1 to F6 |
+
 ## Sequencing
 
 ```

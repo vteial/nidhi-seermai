@@ -2,7 +2,7 @@
 
 # Oorangadi v1.5.0 — Date range and saved filters, undo a payment, Summary charts, self-test fix (requirements, draft)
 
-> Status: **draft, awaiting the owner's answers to section 8.** Items marked **PROPOSED** are the Operator's defaults; they become decisions only when the owner approves them in a docs PR (spec decision 41). Origin: the owner's request of 2026-12-09 to plan the v1.5.0 release from the backlog rows "Saved filters / Smart Lists", "Undo a payment", "Summary charts" and OOR-014. The V1 spec, `V1X-RECURRING-BILLS.md` and `V1X-TAGS.md` stay authoritative for everything not changed here.
+> Status: **approved by the owner on 2026-12-09 as proposed** (spec decision 41; the four questions of section 8 are answered there). Items marked **PROPOSED** are the Operator's defaults, approved as written. Origin: the owner's request of 2026-12-09 to plan the v1.5.0 release from the backlog rows "Saved filters / Smart Lists", "Undo a payment", "Summary charts" and OOR-014. The V1 spec, `V1X-RECURRING-BILLS.md` and `V1X-TAGS.md` stay authoritative for everything not changed here.
 
 ## 1. Goal
 
@@ -99,9 +99,13 @@ The nav does not change. No new icon is needed (**PROPOSED**: text buttons only,
 
 F1 then F2 are in order. F3, F4 and F6 touch different files and can build in parallel with F1 and F2. F2 and F3 both add a migration file; they must not share one, and the second to merge rebases. Each milestone that adds strings waits for its Tamil batch.
 
-## 8. Questions for the owner
+## 8. Decisions (owner, 2026-12-09)
 
-1. **Saved filters: are relative periods wanted?** (This month, Last 30 days, This year) The proposal says yes; the alternative is fixed ranges only, which is simpler and never changes meaning.
-2. **Undo: is "Trash plus unlink" right?** UP-3 sends the expense to the Trash and clears its bill link, so a later Restore gives a plain expense. The alternative is to delete the link only and keep the expense as an ordinary one with no Trash step.
-3. **Charts: both charts, or only the 12-month trend?** The category bars repeat what the table says.
-4. **Release size:** this is five pieces plus a fix. If you want a faster release, F3 (the only migration besides saved filters) and F4 could ship as `v1.5.0` and F1 and F2 as `v1.6.0`.
+The draft was approved as proposed, so every PROPOSED default stands, and the four questions were answered:
+
+1. **Relative saved periods: yes.** This month, Last month, Last 30 days, Last 90 days and This year move with the calendar (SF-2).
+2. **Undo is "Trash plus unlink"** (UP-3): the expense goes to the Trash with its bill link and `paid_due` cleared, and a later Restore gives a plain expense.
+3. **Both charts** are built: By category and Last 12 months (CH-1).
+4. **One release:** F1 to F6 all ship as `v1.5.0` (F7).
+
+Recorded as spec decision 41. Still open before the strings milestones: the Tamil terms **saved filter** and **range** (F0, decided one at a time).
