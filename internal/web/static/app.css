@@ -1453,3 +1453,17 @@ dialog.receipt-dialog > article > footer.receipt-dialog-footer [role="button"] {
   fill: var(--pico-color);
   font-weight: 700;
 }
+@media (max-width: 639px) {
+  .summary-trend-max {
+    font-size: 18px;
+  }
+  .summary-trend-label {
+    font-size: 18.5px;
+  }
+  .summary-trend-year {
+    font-size: 18px;
+  }
+  .summary-trend-label-mobile-hide {
+    display: none;
+  }
+}

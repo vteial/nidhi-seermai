@@ -46,6 +46,7 @@ type summaryTrendBarView struct {
 	CenterX         int
 	Selected        bool
 	InRange         bool
+	HideOnMobile    bool
 }
 
 type summaryPageView struct {
@@ -174,6 +175,7 @@ func buildTrendBars(tr *i18n.Translator, totals []ledger.MonthTotal, selectedMon
 			}
 		}
 
+		selected := mt.Month == selectedMonth
 		bars = append(bars, summaryTrendBarView{
 			Month:           mt.Month,
 			MonthLabel:      formatMonthLabel(tr, mt.Month),
@@ -186,8 +188,9 @@ func buildTrendBars(tr *i18n.Translator, totals []ledger.MonthTotal, selectedMon
 			BarWidth:        trendBarWidth,
 			BarHeight:       barHeight,
 			CenterX:         centerX,
-			Selected:        mt.Month == selectedMonth,
+			Selected:        selected,
 			InRange:         mt.Month >= minMonth && mt.Month <= maxMonth,
+			HideOnMobile:    i%3 != 0 && !selected,
 		})
 	}
 	return bars, money.Format(maxMinor, money.List), true

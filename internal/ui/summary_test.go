@@ -202,6 +202,22 @@ func TestSummaryTrendChart(t *testing.T) {
 			t.Errorf("missing selected label class")
 		}
 
+		// All 12 month labels remain in the DOM; skipped bars use CSS-only mobile hiding while
+		// bar 0 and the selected bar stay visible.
+		labelRe := regexp.MustCompile(`<text\s+class="([^"]*summary-trend-label[^"]*)"[^>]*>([^<]+)</text>`)
+		labelMatches := labelRe.FindAllStringSubmatch(chartSection, -1)
+		if len(labelMatches) != 12 {
+			t.Fatalf("month <text> label count = %d, want 12", len(labelMatches))
+		}
+		for i, lm := range labelMatches {
+			cls := lm[1]
+			hidden := strings.Contains(cls, "summary-trend-label-mobile-hide")
+			wantHidden := i%3 != 0 && i != 11
+			if hidden != wantHidden {
+				t.Errorf("month label[%d] (%s) hidden=%v, want %v (class=%q)", i, lm[2], hidden, wantHidden, cls)
+			}
+		}
+
 		// Links exist ONLY for the 4 months within [prev3Month, curMonth], never for out-of-range months.
 		linkRe := regexp.MustCompile(`href="/summary\?month=(\d{4}-\d{2})"`)
 		linkMatches := linkRe.FindAllStringSubmatch(chartSection, -1)
