@@ -46,11 +46,11 @@ Make the Ledger useful beyond one month at a time (a date range, and saved filte
 
 ### 3.4 Summary charts (CH)
 
-- **CH-1 (MUST)** The Summary page keeps its numbers and table exactly as today and adds two server-rendered SVG charts above or beside them: **By category** (horizontal bars for the selected month, sorted by amount, one bar per category with a total) and **Last 12 months** (vertical bars of monthly totals ending at the selected month, a month with no entries shows an empty slot).
+- **CH-1 (MUST)** The Summary page keeps its numbers and table exactly as today and adds one server-rendered SVG chart: **Last 12 months** (vertical bars of monthly totals ending at the selected month, a month with no entries shows an empty slot), placed under the total and above the category list. The By category view stays as it is: the existing list already draws a bar and a percentage for each category (see the amendment in section 8).
 - **CH-2 (MUST)** Charts use the theme's CSS variables only (light and dark), no external library, no script, no network. Colour is never the only carrier: each bar has its amount as text, and the 12-month chart labels each month. At 390 px the charts stack and nothing scrolls sideways.
-- **CH-3 (MUST)** Accessibility: each chart is `role="img"` with an `aria-label` that names the chart, and the same data stays available as text (the category table already exists; the 12-month figures are listed in a visually quiet table or list for screen readers). Chart text uses the app's money format and, in Tamil mode, the approved Tamil labels.
+- **CH-3 (MUST)** Accessibility: the chart is `role="img"` with an `aria-label` that names it, and the same data stays available as text (the 12-month figures are listed in a visually quiet table for screen readers, with the caption and column headings of batch T28). Chart text uses the app's money format and, in Tamil mode, the approved Tamil labels.
 - **CH-4 (MUST)** The 12-month query counts only direction `out` and non-deleted entries and is scoped by `account`; it runs as one grouped query, not twelve.
-- **CH-5 (MAY, PROPOSED)** Clicking a category bar opens the Ledger for that month and category (a plain link).
+- **CH-5 (already built)** Each category row on Summary already links to the Ledger for that month and category; nothing to build.
 
 ### 3.5 Self-test fix (ST)
 
@@ -105,9 +105,11 @@ The draft was approved as proposed, so every PROPOSED default stands, and the fo
 
 1. **Relative saved periods: yes.** This month, Last month, Last 30 days, Last 90 days and This year move with the calendar (SF-2).
 2. **Undo is "Trash plus unlink"** (UP-3): the expense goes to the Trash with its bill link and `paid_due` cleared, and a later Restore gives a plain expense.
-3. **Both charts** are built: By category and Last 12 months (CH-1).
+3. **Both charts** were approved first: By category and Last 12 months (CH-1). Amended below.
 4. **One release:** F1 to F6 all ship as `v1.5.0` (F7).
 
 Recorded as spec decision 41.
 
 Clarified on 2026-12-09 while drafting the saved-filter strings: SF-2 offered relative periods but SF-4 had no way to pick one. SF-4 now has a Period select on the Save control, and the unused `none` period is gone from the data model. The Tamil terms were decided on 2026-12-09, one at a time: **saved filter** = சேமித்த வடிகட்டி (G83) and **date range** = தேதி வரம்பு (G84). The Tamil batches follow the milestones.
+
+Amended on 2026-12-09 while drafting the chart strings: the Summary page already shows a bar and a percentage for every category and links each row to the Ledger, so a second category chart would repeat it. The owner chose **A, the trend chart only**: F4 builds Last 12 months (CH-1, CH-2, CH-3, CH-4) and CH-5 needs no work. The category list is unchanged.

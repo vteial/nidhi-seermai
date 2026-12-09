@@ -59,7 +59,7 @@ Nidhi Seermai (`vteial/nidhi-seermai`, private, shelved June 2026) is an earlier
 | Tags | Free-form chips, tag filter, rename and delete | Done: spec decision 37, `V1X-TAGS.md` | v1.4.0 |
 | Saved filters | Not present | Planned: spec decision 41 | v1.5.0 |
 | Monthly budget per category | Per-project `budget_cents` and a utilization bar | One optional monthly limit per category, shown as a bar on Summary. Needs a spec decision (V1 non-goal today). Owner decision 2026-12-06: moved to V2+. | V2+ |
-| Summary charts | Category donut, project breakdown, 6 to 12 month trend (Chart.js) | Planned: spec decision 41. Two server-rendered SVG charts (By category, Last 12 months), no chart library, no JS build step | v1.5.0 |
+| Summary charts | Category donut, project breakdown, 6 to 12 month trend (Chart.js) | Planned: spec decision 41. One server-rendered SVG chart (Last 12 months; the category list already has bars), no chart library, no JS build step | v1.5.0 |
 | Projects (jobs) as a grouping | First-class projects with status and per-project totals | Likely a tag or an optional `project` field on the ledger; decide with V2 (shop jobs, events, suppliers) | V2 |
 | Calendar of due and logged dates | Month grid with payment density | Only worth it once recurring bills exist (they shipped in `v1.1.0`) | Not scheduled |
 | Rule-based insights | Burn change, payment clusters, long-running subscriptions | Deterministic server code; low priority | V2+ |
