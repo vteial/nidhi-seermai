@@ -380,5 +380,7 @@
   "error.tag.too_long": "Use {max} characters or fewer for each tag.",
   "error.tag.too_many": "Use {max} tags or fewer on one expense.",
   "error.tag.invalid_char": "A tag name cannot contain a comma or a semicolon.",
-  "error.tag.duplicate": "A tag with this name already exists."
+  "error.tag.duplicate": "A tag with this name already exists.",
+  "ledger.filter_tag": "Tag",
+  "ledger.filter_tag_all": "All"
 }

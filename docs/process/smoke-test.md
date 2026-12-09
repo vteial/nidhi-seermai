@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 191 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 196 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -59,7 +59,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
-| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); remaining tags rows added by G3–G5 PRs |
+| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); remaining tags rows added by G4–G5 PRs |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -384,3 +384,13 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 189 | With `Trip` on 2 active expenses and 1 trashed expense, open `/tags`, check the count and click **Delete**; confirm the prompt and check `/ledger` and `/trash` | Expenses column reads `2` (non-deleted count); confirmation reads "Delete Trip? It will be removed from 2 expense(s)."; confirming deletes `Trip` with no Undo, leaves all 3 expenses intact without `Trip`, and restoring the trashed expense does not bring `Trip` back | TG-5, TG-8, decision 37 |
 | 190 | Switch to Tamil in Settings and check **More** (with dropdown open), `/tags` (list, add error, inline rename), `/add`, `/ledger` (inline Edit and chips), `/`, and `/trash` at 1280 px and 390 px in light and dark themes | `குறிச்சொற்கள்` fits in More without clipping; `/tags` column headings (`பெயர்`, `செலவுகள்`) align above names and counts at 390 px; chips, hints, errors and confirmations render in Tamil with zero English fallback and zero sideways scroll | FR-UI8, FR-UI9, FR-UI10 |
 | 191 | **VoiceOver, once per major release.** With VoiceOver on in Safari (desktop or iPhone), inspect `/tags` buttons, the `/add` Tags suggestions list, and tagged rows on `/ledger` in English and Tamil | Rename reads "Rename `<name>`" (`tags.rename_aria`), Delete reads "Delete `<name>`" (`tags.delete_aria`), the `<datalist>` is labelled "Your tags" (`form.tags_suggestions`), and each row's chip list announces "Tags: `<names>`" (`expense.tags_aria`) | TG-8, accessibility |
+
+### Ledger tag filter (OOR-024 / G3)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 192 | On `/ledger`, open the **Tag** select (`All` and your tags listed by name), pick one tag, and click **Filter**; then combine with **Month**, **Category**, and **Search** (and test a filter with no matching rows) | Only active entries with that tag show; **Total this filter** equals their sum; Month, Category, Tag, and Search keep their selected values; an unmatched filter shows `No expenses match this filter.` (`ledger.empty`) and `₹0` | TG-6 |
+| 193 | With a tag filter active (and combined with Category/Search), click **Export CSV**; also verify a soft-deleted (Trash) expense with that tag is excluded | The **Export CSV** link carries `tag=<id>` (with month/category/query); the downloaded CSV holds only the matching non-deleted entries and omits Trash entries | TG-6, TG-7 |
+| 194 | With >25 active expenses sharing one tag in one month, filter `/ledger` by that tag and click **Load more** | Page 1 shows 25 rows while **Total this filter** covers all matching active entries; clicking **Load more** appends the remaining rows in place and disappears | TG-7 |
+| 195 | Open `/ledger?tag=<id>` (and `/export.csv?tag=<id>`) with a deleted tag id or an unknown/other-account tag id | No error and no foreign tag names or entries appear; the **Tag** select shows `All`, `/ledger` shows all active entries for the month, and **Export CSV** exports all entries for the filter | TG-6, TG-9 |
+| 196 | Switch to Tamil in Settings and check `/ledger` with a tag selected (filter bar, Total, Export CSV link, empty state, and Load more) at 1280 px and 390 px in light and dark themes | Label reads `குறிச்சொல்` and first option `அனைத்தும்` with zero English fallback on UI labels; Month, Category, and Tag sit cleanly on row 1 with Search and Filter aligned below at 1280 px, and all controls stack cleanly at 390 px with no clipping or sideways scroll | TG-6, FR-UI8, FR-UI9, FR-UI10 |

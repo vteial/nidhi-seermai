@@ -101,6 +101,8 @@ type ledgerPageView struct {
 	SelectedMonth    string
 	Categories       []ledger.Category
 	SelectedCategory string
+	Tags             []ledger.TagCount
+	SelectedTag      string
 	Query            string
 	Results          ledgerResultsView
 }
@@ -265,6 +267,17 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 	cursor := q.Get("cursor")
 	lastDate := q.Get("last_date")
 
+	var tags []ledger.TagCount
+	var tagsLoaded bool
+	if filter.TagID != "" {
+		var err error
+		filter.TagID, tags, err = normalizeTagFilter(ctx, svc, sess.AccountID, filter.TagID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		tagsLoaded = true
+	}
+
 	res, filter, cursor, err := listWithFallback(ctx, svc, sess.AccountID, filter, cursor, ledger.DefaultPageSize)
 	if err != nil {
 		return h.internalError(e, err)
@@ -278,14 +291,14 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 
 	loadMoreURL := ""
 	if res.NextCursor != "" {
-		loadMoreURL = buildLoadMoreURL(res.Month, filter.CategoryID, filter.Query, res.NextCursor, pageLastDate)
+		loadMoreURL = buildLoadMoreURL(res.Month, filter.CategoryID, filter.TagID, filter.Query, res.NextCursor, pageLastDate)
 	}
 
 	resultsView := ledgerResultsView{
 		TotalFormatted: money.Format(res.TotalMinor, money.List),
 		Groups:         groups,
 		LoadMoreURL:    loadMoreURL,
-		ExportURL:      exportURL(res.Month, filter.CategoryID, filter.Query),
+		ExportURL:      exportURL(res.Month, filter.CategoryID, filter.TagID, filter.Query),
 	}
 
 	// htmx "Load more" appends the next page of rows + updated button.
@@ -323,6 +336,12 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 	if err != nil {
 		return h.internalError(e, err)
 	}
+	if !tagsLoaded {
+		tags, err = svc.ListTags(ctx, sess.AccountID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+	}
 
 	return h.renderer.render(e, http.StatusOK, "ledger", pageData{
 		TitleKey:  "ledger.title",
@@ -333,6 +352,8 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 			SelectedMonth:    res.Month,
 			Categories:       cats,
 			SelectedCategory: filter.CategoryID,
+			Tags:             tags,
+			SelectedTag:      filter.TagID,
 			Query:            filter.Query,
 			Results:          resultsView,
 		},
@@ -604,8 +625,32 @@ func listFilterFromValues(q url.Values) ledger.ListFilter {
 	return ledger.ListFilter{
 		Month:      q.Get("month"),
 		CategoryID: q.Get("category"),
+		TagID:      strings.TrimSpace(q.Get("tag")),
 		Query:      q.Get("q"),
 	}
+}
+
+func hasTagID(tags []ledger.TagCount, id string) bool {
+	for _, t := range tags {
+		if t.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// normalizeTagFilter resolves rawTag against accountID's tags. Unknown,
+// deleted, or another account's tag ID normalizes to "" ("All") (TG-9).
+func normalizeTagFilter(ctx context.Context, svc *ledger.Service, accountID, rawTag string) (string, []ledger.TagCount, error) {
+	tags, err := svc.ListTags(ctx, accountID)
+	if err != nil {
+		return "", nil, err
+	}
+	id := strings.TrimSpace(rawTag)
+	if id != "" && hasTagID(tags, id) {
+		return id, tags, nil
+	}
+	return "", tags, nil
 }
 
 func listWithFallback(ctx context.Context, svc *ledger.Service, accountID string, filter ledger.ListFilter, cursor string, limit int) (ledger.ListResult, ledger.ListFilter, string, error) {
@@ -649,6 +694,12 @@ func ledgerTotalForRequest(ctx context.Context, svc *ledger.Service, accountID s
 	filter, onAdd := ledgerFilterFromCurrentURL(r)
 	if onAdd {
 		return "", false, true, nil
+	}
+	if filter.TagID != "" {
+		filter.TagID, _, err = normalizeTagFilter(ctx, svc, accountID, filter.TagID)
+		if err != nil {
+			return "", false, false, err
+		}
 	}
 	res, _, _, err := listWithFallback(ctx, svc, accountID, filter, "", 1)
 	if err != nil {
@@ -867,11 +918,14 @@ func formatMonthLabel(tr *i18n.Translator, monthStr string) string {
 	)
 }
 
-func buildLoadMoreURL(month, category, q, cursor, lastDate string) string {
+func buildLoadMoreURL(month, category, tag, q, cursor, lastDate string) string {
 	v := url.Values{}
 	v.Set("month", month)
 	if category != "" {
 		v.Set("category", category)
+	}
+	if tag != "" {
+		v.Set("tag", tag)
 	}
 	if q != "" {
 		v.Set("q", q)

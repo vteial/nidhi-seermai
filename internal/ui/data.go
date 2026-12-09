@@ -323,6 +323,15 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 		}
 	}
 
+	tagID := strings.TrimSpace(q.Get("tag"))
+	if tagID != "" {
+		var err error
+		tagID, _, err = normalizeTagFilter(e.Request.Context(), svc, sess.AccountID, tagID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+	}
+
 	hd := e.Response.Header()
 	hd.Set("Content-Type", "text/csv; charset=utf-8")
 	hd.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="oorangadi-%s-%s.csv"`, month, svc.Today()))
@@ -333,6 +342,7 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 	_, err := svc.ExportCSV(e.Request.Context(), sess.AccountID, ledger.ExportFilter{
 		Month:      month,
 		CategoryID: q.Get("category"),
+		TagID:      tagID,
 		Query:      q.Get("q"),
 	}, e.Response)
 	if err != nil {
@@ -356,11 +366,14 @@ func (h *Handler) handleImportSampleGet(e *core.RequestEvent) error {
 }
 
 // exportURL builds the link to /export.csv for the filter shown on the ledger.
-func exportURL(month, category, q string) string {
+func exportURL(month, category, tag, q string) string {
 	v := url.Values{}
 	v.Set("month", month)
 	if category != "" {
 		v.Set("category", category)
+	}
+	if tag != "" {
+		v.Set("tag", tag)
 	}
 	if q != "" {
 		v.Set("q", q)
