@@ -2,7 +2,7 @@ package ledger
 
 // CSV format (one definition, used by export, import and the sample file)
 //
-//	Header row, exactly:  date,amount,category,payment_method,note
+//	Header row, exactly:  date,amount,category,payment_method,note,tags
 //
 //	date            YYYY-MM-DD.
 //	amount          rupees with exactly two decimals, no grouping, no symbol
@@ -10,13 +10,14 @@ package ledger
 //	category        the category NAME (not the id).
 //	payment_method  blank, cash, card, upi or other.
 //	note            free text.
+//	tags            optional; tag names separated by "; ".
 //
 // Export writes UTF-8 with a leading BOM (so Excel opens Tamil text
 // correctly), comma separators, CRLF line endings and standard quoting.
 //
-// Spreadsheet formula safety: on export, a category or note cell whose first
-// character is one of = + - @ TAB CR gets a single quote (') prefix. A cell
-// that begins with one or more quotes followed by such a character gets one
+// Spreadsheet formula safety: on export, a category, note or tags cell whose
+// first character is one of = + - @ TAB CR gets a single quote (') prefix. A
+// cell that begins with one or more quotes followed by such a character gets one
 // more quote, so the rule stays reversible. On import, one leading quote is
 // removed ONLY when the text after the run of leading quotes starts with one of
 // those five characters. A note such as 'hello is never altered. Amounts are
@@ -24,13 +25,15 @@ package ledger
 //
 // Import accepts an optional BOM; header names matched case-insensitively in
 // any order; required columns date, amount and category; optional
-// payment_method and note; extra columns ignored; blank lines skipped. Dates are
-// YYYY-MM-DD or day-first D/M/YYYY, D-M-YYYY and D.M.YYYY (four-digit years
-// only). Amounts go through internal/money.Parse. Categories are matched
-// case-insensitively, by exact name, against the account's ACTIVE categories;
-// an unknown or archived category is a row error and categories are never
-// created. The CSV is untrusted: PreviewCSV and ImportCSV validate everything
-// server-side, and ImportCSV re-validates the whole file itself.
+// payment_method, note and tags; extra columns ignored; blank lines skipped.
+// Dates are YYYY-MM-DD or day-first D/M/YYYY, D-M-YYYY and D.M.YYYY
+// (four-digit years only). Amounts go through internal/money.Parse. Categories
+// are matched case-insensitively, by exact name, against the account's ACTIVE
+// categories; an unknown or archived category is a row error and categories are
+// never created. Tags are split on ";", trimmed, deduplicated ignoring capitals
+// and validated with TG-1/TG-2; unknown tags are created on Confirm in the same
+// transaction. The CSV is untrusted: PreviewCSV and ImportCSV validate
+// everything server-side, and ImportCSV re-validates the whole file itself.
 
 import (
 	"bytes"
@@ -68,7 +71,7 @@ const (
 )
 
 // CSVHeader is the exact header row of the CSV format.
-var CSVHeader = []string{"date", "amount", "category", "payment_method", "note"}
+var CSVHeader = []string{"date", "amount", "category", "payment_method", "note", "tags"}
 
 // File-level reasons (the whole file is rejected).
 const (
@@ -91,7 +94,7 @@ const (
 
 // RowError is one keyed validation failure on one CSV column.
 type RowError struct {
-	Field       string // date, amount, category, payment_method or note
+	Field       string // date, amount, category, payment_method, note or tags
 	Reason      Reason
 	MoneyReason money.Reason // set for amount errors
 }
@@ -107,6 +110,7 @@ type ImportRow struct {
 	CategoryName  string // the account's category name; the CSV text when unmatched
 	PaymentMethod string
 	Note          string
+	Tags          []string
 	RawAmount     string
 }
 
@@ -116,6 +120,7 @@ type ImportPreview struct {
 	OK         int
 	Errors     int
 	Duplicates int
+	NewTags    int
 	// Ready holds the rows with status ok, in file order.
 	Ready []ImportRow
 }
@@ -123,6 +128,7 @@ type ImportPreview struct {
 // ImportResult reports what ImportCSV did.
 type ImportResult struct {
 	Created          int
+	TagsCreated      int
 	SkippedDuplicate int
 	SkippedError     int
 	// EarliestMonth is the YYYY-MM of the earliest created row ("" if none).
@@ -162,13 +168,14 @@ func newCSVWriterHeader(w io.Writer, header []string) (*csvWriter, error) {
 	return &csvWriter{w: w, cw: cw}, nil
 }
 
-func (c *csvWriter) row(date string, minor int64, category, payment, note string) error {
+func (c *csvWriter) row(date string, minor int64, category, payment, note, tags string) error {
 	return c.cw.Write([]string{
 		date,
 		money.FormValue(minor),
 		escapeCell(category),
 		payment,
 		escapeCell(note),
+		escapeCell(tags),
 	})
 }
 
@@ -219,13 +226,14 @@ func WriteSampleCSV(w io.Writer) error {
 		category string
 		payment  string
 		note     string
+		tags     string
 	}{
-		{"2026-01-05", 25000, "Food & Dining", "upi", "Lunch, with team"},
-		{"2026-01-04", 120000, "Transport", "cash", "Monthly bus pass"},
-		{"2026-01-03", 45050, "Groceries", "", ""},
+		{"2026-01-05", 25000, "Food & Dining", "upi", "Lunch, with team", "office; trip"},
+		{"2026-01-04", 120000, "Transport", "cash", "Monthly bus pass", ""},
+		{"2026-01-03", 45050, "Groceries", "", "", ""},
 	}
 	for _, r := range rows {
-		if err := out.row(r.date, r.minor, r.category, r.payment, r.note); err != nil {
+		if err := out.row(r.date, r.minor, r.category, r.payment, r.note, r.tags); err != nil {
 			return err
 		}
 	}
@@ -242,6 +250,89 @@ type exportRow struct {
 	CategoryName  string `db:"category_name"`
 	PaymentMethod string `db:"payment_method"`
 	Note          string `db:"note"`
+	TagsJSON      string `db:"tags"`
+}
+
+// loadEntryTagMap resolves rawJSONs (each a JSON array of tag IDs) against
+// accountID's tags table and returns one sorted Tag slice per entry.
+func loadEntryTagMap(app core.App, accountID string, rawJSONs []string) ([][]Tag, error) {
+	out := make([][]Tag, len(rawJSONs))
+	if len(rawJSONs) == 0 {
+		return out, nil
+	}
+	rowTagIDs := make([][]string, len(rawJSONs))
+	seen := map[string]struct{}{}
+	var uniqueIDs []string
+	for i, raw := range rawJSONs {
+		ids := parseTagIDsJSON(raw)
+		rowTagIDs[i] = ids
+		for _, id := range ids {
+			if _, ok := seen[id]; !ok {
+				seen[id] = struct{}{}
+				uniqueIDs = append(uniqueIDs, id)
+			}
+		}
+	}
+	if len(uniqueIDs) == 0 {
+		return out, nil
+	}
+
+	byID := make(map[string]Tag, len(uniqueIDs))
+	const chunk = 400
+	for i := 0; i < len(uniqueIDs); i += chunk {
+		part := uniqueIDs[i:min(i+chunk, len(uniqueIDs))]
+		iface := make([]any, len(part))
+		for j, id := range part {
+			iface[j] = id
+		}
+		var tagRows []struct {
+			ID   string `db:"id"`
+			Name string `db:"name"`
+		}
+		if err := app.DB().Select("id", "name").From("tags").
+			Where(dbx.And(dbx.HashExp{"account": accountID}, dbx.In("id", iface...))).
+			All(&tagRows); err != nil {
+			return nil, fmt.Errorf("load entry tags: %w", err)
+		}
+		for _, tr := range tagRows {
+			byID[tr.ID] = Tag{ID: tr.ID, Name: tr.Name}
+		}
+	}
+
+	for i, ids := range rowTagIDs {
+		if len(ids) == 0 {
+			continue
+		}
+		var tags []Tag
+		rowSeen := make(map[string]struct{}, len(ids))
+		for _, id := range ids {
+			if _, dup := rowSeen[id]; dup {
+				continue
+			}
+			rowSeen[id] = struct{}{}
+			if t, ok := byID[id]; ok {
+				tags = append(tags, t)
+			}
+		}
+		if len(tags) > 0 {
+			sortTags(tags)
+			out[i] = tags
+		}
+	}
+	return out, nil
+}
+
+func formatCSVTags(tags []Tag) (namesJoined, idsJoined string) {
+	if len(tags) == 0 {
+		return "", ""
+	}
+	names := make([]string, len(tags))
+	ids := make([]string, len(tags))
+	for i, t := range tags {
+		names[i] = t.Name
+		ids[i] = t.ID
+	}
+	return strings.Join(names, "; "), strings.Join(ids, "; ")
 }
 
 // ExportCSV streams the account's active (not soft-deleted) expenses matching
@@ -314,7 +405,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 		var rows []exportRow
 		if err := s.app.DB().NewQuery(`
 			SELECT le.id, le.created, le.occurred_on, le.amount_minor,
-			       COALESCE(c.name, '') AS category_name, le.payment_method, le.note
+			       COALESCE(c.name, '') AS category_name, le.payment_method, le.note, le.tags
 			FROM ledger_entries le
 			LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 			WHERE ` + pageWhere + `
@@ -323,12 +414,21 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 		`).Bind(p).All(&rows); err != nil {
 			return count, fmt.Errorf("export ledger entries: %w", err)
 		}
-		for _, r := range rows {
+		rawTagJSONs := make([]string, len(rows))
+		for i, r := range rows {
+			rawTagJSONs[i] = r.TagsJSON
+		}
+		rowTags, err := loadEntryTagMap(s.app, accountID, rawTagJSONs)
+		if err != nil {
+			return count, err
+		}
+		for i, r := range rows {
 			date := r.OccurredOn
 			if len(date) >= 10 {
 				date = date[:10]
 			}
-			if err := out.row(date, r.AmountMinor, r.CategoryName, r.PaymentMethod, r.Note); err != nil {
+			tagNames, _ := formatCSVTags(rowTags[i])
+			if err := out.row(date, r.AmountMinor, r.CategoryName, r.PaymentMethod, r.Note, tagNames); err != nil {
 				return count, fmt.Errorf("write csv row: %w", err)
 			}
 			count++
@@ -347,8 +447,8 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 // --- parsing ----------------------------------------------------------------
 
 type rawRow struct {
-	line                                     int
-	date, amount, category, payment, noteRaw string
+	line                                              int
+	date, amount, category, payment, noteRaw, tagsRaw string
 }
 
 type rawCSV struct {
@@ -434,6 +534,7 @@ func parseRawCSV(r io.Reader) (*rawCSV, error) {
 			category: cell("category"),
 			payment:  cell("payment_method"),
 			noteRaw:  cell("note"),
+			tagsRaw:  cell("tags"),
 		})
 	}
 	if header == nil {
@@ -572,10 +673,51 @@ func (s *Service) existingKeys(accountID string, dates []string) (map[string]boo
 	return keys, nil
 }
 
+func (s *Service) loadTagIndex(accountID string) (map[string]Tag, error) {
+	var rows []struct {
+		ID   string `db:"id"`
+		Name string `db:"name"`
+	}
+	if err := s.app.DB().NewQuery(`SELECT id, name FROM tags WHERE account = {:account}`).
+		Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
+		return nil, fmt.Errorf("list tags: %w", err)
+	}
+	byFold := make(map[string]Tag, len(rows))
+	for _, r := range rows {
+		k := foldName(r.Name)
+		if _, ok := byFold[k]; !ok {
+			byFold[k] = Tag{ID: r.ID, Name: r.Name}
+		}
+	}
+	return byFold, nil
+}
+
+func parseCSVTags(raw string) ([]string, Reason) {
+	s := strings.TrimSpace(unescapeCell(strings.TrimSpace(raw)))
+	if s == "" {
+		return nil, ""
+	}
+	parts := strings.Split(s, ";")
+	rawList := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			rawList = append(rawList, trimmed)
+		}
+	}
+	if len(rawList) == 0 {
+		return nil, ""
+	}
+	return normalizeEntryTagNames(rawList)
+}
+
 // classify validates every row against the account and marks duplicates.
 // It performs reads only.
 func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error) {
 	active, archived, err := s.loadCategoryIndex(accountID)
+	if err != nil {
+		return ImportPreview{}, err
+	}
+	tagIndex, err := s.loadTagIndex(accountID)
 	if err != nil {
 		return ImportPreview{}, err
 	}
@@ -636,6 +778,21 @@ func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error)
 			row.Note = note
 		}
 
+		// tags
+		if tagNames, tagReason := parseCSVTags(rr.tagsRaw); tagReason != "" {
+			row.Errors = append(row.Errors, RowError{Field: "tags", Reason: tagReason})
+		} else if len(tagNames) > 0 {
+			resolved := make([]string, len(tagNames))
+			for i, tn := range tagNames {
+				if existing, ok := tagIndex[foldName(tn)]; ok {
+					resolved[i] = existing.Name
+				} else {
+					resolved[i] = tn
+				}
+			}
+			row.Tags = resolved
+		}
+
 		if len(row.Errors) > 0 {
 			row.Status = StatusError
 			pv.Errors++
@@ -665,6 +822,7 @@ func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error)
 		}
 	}
 	seen := map[string]bool{}
+	newTagsSeen := map[string]struct{}{}
 	for i := range pv.Rows {
 		r := &pv.Rows[i]
 		if r.Status != StatusOK {
@@ -676,6 +834,15 @@ func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error)
 			pv.Duplicates++
 		} else {
 			pv.OK++
+			for _, tn := range r.Tags {
+				k := foldName(tn)
+				if _, ok := tagIndex[k]; !ok {
+					if _, counted := newTagsSeen[k]; !counted {
+						newTagsSeen[k] = struct{}{}
+						pv.NewTags++
+					}
+				}
+			}
 			pv.Ready = append(pv.Ready, *r)
 		}
 		seen[key] = true
@@ -732,6 +899,12 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 			result.SkippedDuplicate = pv.Duplicates
 		}
 
+		var tagsBefore int
+		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM tags WHERE account = {:account}`).
+			Bind(dbx.Params{"account": accountID}).Row(&tagsBefore); err != nil {
+			return fmt.Errorf("count tags before import: %w", err)
+		}
+
 		col, err := txApp.FindCollectionByNameOrId("ledger_entries")
 		if err != nil {
 			return fmt.Errorf("find ledger_entries collection: %w", err)
@@ -743,13 +916,14 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 				continue
 			}
 			// Same validation as Create (category scoped to the account and
-			// not archived, money through internal/money).
+			// not archived, money through internal/money, tags through TG-1/TG-2).
 			v, err := ts.validateInput(accountID, Input{
 				Amount:        money.FormValue(row.AmountMinor),
 				CategoryID:    row.CategoryID,
 				OccurredOn:    row.Date,
 				PaymentMethod: row.PaymentMethod,
 				Note:          row.Note,
+				Tags:          row.Tags,
 			})
 			if err != nil {
 				var ve *ValidationError
@@ -770,6 +944,20 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 			rec.Set("note", v.note)
 			rec.Set("source", "manual")
 			rec.Set("created_by", userID)
+			if len(v.tagNames) > 0 {
+				tags, err := resolveOrCreateTags(txApp, accountID, v.tagNames)
+				if err != nil {
+					return err
+				}
+				tagIDs := make([]string, len(tags))
+				for i, t := range tags {
+					tagIDs[i] = t.ID
+				}
+				if err := verifyTagOwnership(txApp, accountID, tagIDs); err != nil {
+					return err
+				}
+				rec.Set("tags", tagIDs)
+			}
 			// Earlier rows get later timestamps (1 ms apart) so file order is
 			// ledger order within a day.
 			dt, _ := types.ParseDateTime(base.Add(-time.Duration(n) * time.Millisecond))
@@ -783,6 +971,13 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 				result.EarliestMonth = row.Date[:7]
 			}
 		}
+
+		var tagsAfter int
+		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM tags WHERE account = {:account}`).
+			Bind(dbx.Params{"account": accountID}).Row(&tagsAfter); err != nil {
+			return fmt.Errorf("count tags after import: %w", err)
+		}
+		result.TagsCreated = tagsAfter - tagsBefore
 		return nil
 	})
 	if err != nil {

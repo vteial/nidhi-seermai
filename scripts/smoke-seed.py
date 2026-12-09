@@ -10,9 +10,11 @@ Usage:
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --force
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only
 
-Creates ~30 expenses (3 soft-deleted), 12 bills (+ one settled bill), paid history
-linked to bills (including 14 for Phone and a trashed payment for Rent), and an
-archived category with two entries.
+Creates ~60 expenses (3 soft-deleted), 5 tags attached to ~40% of entries
+(some with two tags, two trashed entries tagged, and "office" on 26 active
+current-month entries so Load more with a tag filter can be tested), 12 bills
+(+ one settled bill), paid history linked to bills (including 14 for Phone and
+a trashed payment for Rent), and an archived category with two entries.
 
 Options:
     --base        Base URL of the running server (must be 127.0.0.1 or localhost).
@@ -74,11 +76,40 @@ def patch(url: str, body: dict, token: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Expenses (original ~30 entries over three months, 3 soft-deleted)
+# Tags (V1.4.0)
 # ---------------------------------------------------------------------------
 
-def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, today: date):
-    """Create the invented expense entries; return (created_ids, per_month, trash_ids)."""
+SEED_TAG_NAMES = ["trip", "office", "reimbursable", "kids", "festival"]
+
+
+def ensure_tags(base: str, token: str, account_id: str) -> dict[str, str]:
+    """Ensure the five invented tags exist for account_id; return folded-name -> id."""
+    resp = get(
+        f"{base}/api/collections/tags/records"
+        f"?perPage=200&filter=account%3D%27{account_id}%27",
+        token,
+    )
+    tag_map: dict[str, str] = {
+        r["name"].casefold(): r["id"] for r in resp.get("items", [])
+    }
+    for name in SEED_TAG_NAMES:
+        key = name.casefold()
+        if key not in tag_map:
+            created = post(
+                f"{base}/api/collections/tags/records",
+                {"account": account_id, "name": name},
+                token,
+            )
+            tag_map[key] = created["id"]
+    return tag_map
+
+
+# ---------------------------------------------------------------------------
+# Expenses (invented entries over three months, 3 soft-deleted)
+# ---------------------------------------------------------------------------
+
+def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tag, today: date):
+    """Create the invented expense entries; return (created_ids, per_month, trash_ids, tag_counts)."""
     # Build ~32 invented expenses spread over three months (Asia/Kolkata).
 
     def month_start(months_back: int) -> date:
@@ -121,6 +152,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Food & Dining"),
             payment_method="upi",
             note="Lunch with colleagues",
+            tags=tag("office", "reimbursable"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m2_start + timedelta(days=5))),
@@ -128,6 +160,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Transport"),
             payment_method="cash",
             note="Auto fare",
+            tags=tag("trip"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m2_start + timedelta(days=10))),
@@ -164,6 +197,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Shopping"),
             payment_method="card",
             note="Laptop purchase",
+            tags=tag("office", "reimbursable"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m1_start + timedelta(days=6))),
@@ -171,6 +205,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Transport"),
             payment_method="cash",
             note="Bus pass top-up",
+            tags=tag("trip"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m1_start + timedelta(days=8))),
@@ -200,6 +235,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Food & Dining"),
             payment_method="upi",
             note="Morning tea and snacks",
+            tags=tag("office"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m0_start + timedelta(days=0))),
@@ -228,6 +264,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Transport"),
             payment_method="upi",
             note="Metro card recharge",
+            tags=tag("office", "trip"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m0_start + timedelta(days=4))),
@@ -298,6 +335,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Transport"),
             payment_method="cash",
             note="Cab to airport",
+            tags=tag("office", "reimbursable"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m0_start + timedelta(days=13))),
@@ -319,6 +357,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Health"),
             payment_method="card",
             note="Eye check-up and glasses",
+            tags=tag("kids"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m0_start + timedelta(days=16))),
@@ -340,6 +379,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Shopping"),
             payment_method="card",
             note="Festive clothes",
+            tags=tag("festival", "kids"),
         ),
         dict(
             occurred_on=fmt_date(clamp(m0_start + timedelta(days=19))),
@@ -354,7 +394,20 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             category=cat("Food & Dining"),
             payment_method="upi",
             note="Weekend brunch",
+            tags=tag("office"),
         ),
+        # ----- extra current-month "office" entries so >25 entries share one tag -----
+        *[
+            dict(
+                occurred_on=fmt_date(clamp(m0_start + timedelta(days=i % 20))),
+                amount_minor=15000 + (i * 2500),
+                category=cat("Food & Dining" if i % 2 == 0 else "Transport"),
+                payment_method="upi" if i % 2 == 0 else "cash",
+                note=f"Client visit item {i + 1}",
+                tags=tag("office", "reimbursable") if i in (0, 5) else tag("office"),
+            )
+            for i in range(22)
+        ],
         dict(
             occurred_on=fmt_date(clamp(m0_start + timedelta(days=21))),
             amount_minor=56000,
@@ -395,6 +448,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
     # Create entries.
     created_ids: list[str] = []
     per_month: dict[str, int] = {}
+    tagged_entries = 0
 
     for e in entries:
         payload = {
@@ -411,6 +465,9 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
         # Only include payment_method when it's non-blank (blank = field not set).
         if e.get("payment_method"):
             payload["payment_method"] = e["payment_method"]
+        if e.get("tags"):
+            payload["tags"] = e["tags"]
+            tagged_entries += 1
         resp = post(f"{base}/api/collections/ledger_entries/records", payload, token)
         record_id: str = resp["id"]
         created_ids.append(record_id)
@@ -418,7 +475,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
         ym = e["occurred_on"][:7]
         per_month[ym] = per_month.get(ym, 0) + 1
 
-    print(f"Created {len(created_ids)} entries.")
+    print(f"Created {len(created_ids)} entries ({tagged_entries} tagged).")
 
     # Soft-delete 3 entries (PATCH deleted_at to now ISO string).
     now_iso = datetime.now(tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S.000Z")
@@ -431,7 +488,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tod
             token,
         )
 
-    return created_ids, per_month, trash_ids
+    return created_ids, per_month, trash_ids, tagged_entries
 
 
 # ---------------------------------------------------------------------------
@@ -740,8 +797,16 @@ def main() -> None:
     today = today_ist()
 
     trash_count = 0
+    tagged_count = 0
     if not args.bills_only:
-        created_ids, per_month, trash_ids = seed_expenses(base, token, user_id, account_id, cat, today)
+        tag_map = ensure_tags(base, token, account_id)
+
+        def tag(*names: str) -> list[str]:
+            return [tag_map[n.casefold()] for n in names]
+
+        created_ids, per_month, trash_ids, tagged_count = seed_expenses(
+            base, token, user_id, account_id, cat, tag, today
+        )
         trash_count = len(trash_ids)
 
     info = seed_bills(base, token, user_id, account_id, cat, cat_map, today)
@@ -753,6 +818,7 @@ def main() -> None:
     if not args.bills_only:
         for ym in sorted(per_month.keys()):
             print(f"  {ym}: {per_month[ym]} entries created")
+        print(f"  Tags (5): {', '.join(SEED_TAG_NAMES)} ({tagged_count} entries tagged; 26 active 'office' this month; 2 trashed tagged)")
         print(f"  Soft-deleted (trash): {trash_count + 1} ({trash_count} expenses, 1 Rent payment)")
     else:
         print("  Soft-deleted (trash): +1 (Rent payment)")
@@ -770,8 +836,8 @@ def main() -> None:
     print("  History: Phone shows 12 rows and Load more; Rent shows 2 (a third is in the Trash)")
     print("  Mark paid on Rent: date moves one cycle; on Month-end loan: lands on the 31st rule")
     print("  Skip on Old broadband: date advances, no entry; still overdue")
-    print("  Ledger: filter by the archived category Old hobby")
-    print("  Backup zip: recurring_bills.csv has 13 rows, bill_id on 18 entries")
+    print("  Ledger: filter by the archived category Old hobby; filter by 'office' for Load more (26 rows)")
+    print("  Backup zip: format_version 3, tags.csv (5 rows), recurring_bills.csv (13 rows), bill_id on 18 entries")
     print()
 
 

@@ -13,7 +13,7 @@ From the **main checkout** (no cd into a worktree needed):
 just try <PR number|branch|main>   # fetches, creates a sibling worktree, builds, starts server
 ```
 
-In a second terminal (optional — fills ~30 invented expenses so the Ledger, Load more, and Trash views have rows, plus 12 invented bills (overdue, due soon, upcoming, one-time, paused, one soft-deleted), paid history linked to bills (14 for Phone to test Load more, 2 active and 1 trashed for Rent), a settled one-time bill and an archived category with two entries, so the Dashboard, Bills page, Bill history, Mark paid, Skip, the archived Ledger filter and the backup zip have data):
+In a second terminal (optional — fills ~60 invented expenses so the Ledger, Load more, and Trash views have rows, plus 5 tags attached to ~40% of entries including 2 trashed entries and 26 active current-month `office` entries so Load more with a tag filter can be tested, plus 12 invented bills (overdue, due soon, upcoming, one-time, paused, one soft-deleted), paid history linked to bills (14 for Phone to test Load more, 2 active and 1 trashed for Rent), a settled one-time bill and an archived category with two entries, so the Dashboard, Bills page, Bill history, Mark paid, Skip, the archived/tag Ledger filters and the backup zip have data):
 
 ```sh
 just try-seed                      # uses port 8091 by default; pass port=NNNN to match a custom port
@@ -40,11 +40,11 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | App user | `user@example.invalid` | `passpass` | 8091 |
 | Admin (PocketBase `/_/`) | `admin@example.invalid` | `passpass` | 8091 |
 
-`just try-seed` fills about 30 invented expenses spread over three months (current + previous two), including entries that exercise Load more (>25 in one month), lakh-sized amounts, unicode notes, and notes containing `%` and `_`. Three expenses and one Rent payment are soft-deleted so the Trash view has rows (and Rent's History omits the trashed payment).
+`just try-seed` fills about 60 invented expenses spread over three months (current + previous two), including entries that exercise Load more (>25 in one month, and >25 active `office`-tagged entries in the current month), lakh-sized amounts, unicode notes, notes containing `%` and `_`, and 5 tags (`trip`, `office`, `reimbursable`, `kids`, `festival`) across ~40% of entries (some with two tags). Three expenses (two tagged) and one Rent payment are soft-deleted so the Trash view has rows (and Rent's History omits the trashed payment).
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 202 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 210 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -59,7 +59,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
-| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); remaining tags rows added by G5 PR |
+| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -137,7 +137,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### CSV import and export (M6a)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 41 | After `just try-seed`, open `/ledger`, pick a month and a category, click "Export CSV", then open the file in Excel, Numbers or Google Sheets | Opens without a prompt; Tamil text and the rupee amounts show correctly; columns are date, amount, category, payment_method, note; the row count matches the ledger; amounts have two decimals | FR-16 |
+| 41 | After `just try-seed`, open `/ledger`, pick a month and a category, click "Export CSV", then open the file in Excel, Numbers or Google Sheets | Opens without a prompt; Tamil text and the rupee amounts show correctly; columns are date, amount, category, payment_method, note, tags; the row count matches the ledger; amounts have two decimals | FR-16 |
 | 42 | Change the month or category filter on `/ledger` and click "Export CSV" again | The file matches the new filter (the link follows the filter on screen) | FR-16, FR-10 |
 | 43 | Open More -> Import / Export and click "Export everything" | The file has every active expense of every month; trashed entries are not in it | FR-16, FR-S1 |
 | 44 | Run `just try-clean <branch>`, then `just try <branch>` again (a fresh database), create no entries, open Import / Export, choose the file from row 43 and click Preview | Preview shows all rows as New, no errors; the table lists the first 100 rows and scrolls inside its own box | FR-17 |
@@ -152,8 +152,8 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Backup (M6b)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 53 | After `just try-seed`, open Settings | A Backup section below Theme and Language shows the counts (expenses, in the Trash, categories, receipts) and a "Download backup" button | FR-B1 |
-| 54 | Click "Download backup" and unzip the file | `oorangadi-backup-<today>.zip` contains `ledger_entries.csv`, `categories.csv`, `README.txt`, `manifest.json` and, if any entry has one, a `receipts/` folder | FR-B1 |
+| 53 | After `just try-seed`, open Settings | A Backup section below Theme and Language shows the counts (expenses, in the Trash, categories, tags, receipts) and a "Download backup" button | FR-B1 |
+| 54 | Click "Download backup" and unzip the file | `oorangadi-backup-<today>.zip` contains `ledger_entries.csv`, `categories.csv`, `tags.csv`, `recurring_bills.csv`, `README.txt`, `manifest.json` and, if any entry has one, a `receipts/` folder | FR-B1 |
 | 55 | Compare the counts in `manifest.json` with Settings, the Ledger (all months) and the Trash | Entries, in-trash and categories match; the entry count equals Ledger plus Trash | FR-B1, FR-S1 |
 | 56 | Attach a receipt to an entry, download again, open the file from `receipts/<entry id>/` | It is the same picture or PDF as in the app | FR-A1, FR-B1 |
 | 57 | In a terminal run `shasum -a 256` on that receipt and compare with the `sha256` for it in `manifest.json` | The two values are the same | FR-B1 |
@@ -256,7 +256,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 117 | Add a bill and a paid entry for it and delete a second bill (or run `just try-seed`, which already seeds 13 bills including a deleted one and 18 linked entries), then on Settings download the backup zip and unzip it | `recurring_bills.csv` opens in a spreadsheet with the ₹ amounts as plain numbers (for example `1234.56`), and the deleted bill is present with `deleted_at` filled. `ledger_entries.csv` has a last column `bill_id` that holds the bill's id on the paid entry. `manifest.json` shows `format_version` 2 and a `bills` count that matches the rows in `recurring_bills.csv`. The Settings page itself is unchanged. | B5a, RB-8 |
+| 117 | Add a bill and a paid entry for it and delete a second bill (or run `just try-seed`, which already seeds 13 bills including a deleted one and 18 linked entries), then on Settings download the backup zip and unzip it | `recurring_bills.csv` opens in a spreadsheet with the ₹ amounts as plain numbers (for example `1234.56`), and the deleted bill is present with `deleted_at` filled. `ledger_entries.csv` includes a `bill_id` column that holds the bill's id on the paid entry (followed by `tags` and `tag_ids` in format 3). `manifest.json` shows `format_version` 3 (2 in v1.1.0) and a `bills` count that matches the rows in `recurring_bills.csv`. | B5a, RB-8 |
 
 ### Bills: Mark paid and Skip (B3)
 
@@ -405,3 +405,16 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 200 | Enter `250 taxi +a +b +c +d +e +f` in the quick-add box and press Enter | Tags field holds `a, b, c, d, e` (the first five) and Note holds `taxi +f` | TG-10, TG-2 |
 | 201 | Check `/add`'s quick-add hint line in English and in Tamil at 1280 px and 390 px in light and dark themes | Hint reads `Enter fills the form below. Tokens: #category ^date @payment +tag` in English and `Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag` in Tamil, with no clipping or sideways scroll | TG-10, FR-UI8, FR-UI9, FR-UI10 |
 | 202 | Set `AI_MODE=none` (rules parser off) and open `/add` / submit `/parse` with `+office +trip` | Quick-add box stays hidden, `/parse` leaves the Tags field empty and writes nothing, and the manual Tags field works unchanged. Covered by automated tests only; no manual check needed | TG-10, FR-AI5 |
+
+### CSV tags, backup format 3 and seed (OOR-026 / G5)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 203 | On `/ledger` (and `/data` "Export everything"), click Export CSV for entries with multiple tags, no tags, and a tag starting with `=` | The 6th column `tags` holds sorted tag names joined by `; `, empty for untagged rows, and a leading `'` on `=`-starting tags; the first five columns and tag-filtered export work as before | TG-11 |
+| 204 | On `/data`, download `/import-sample.csv`, upload it for Preview, then Confirm import | Sample file has 6 columns including `tags` (one row has `office; trip`); preview lists Tags column and `New tags this import will create: 2`; Confirm creates 3 rows and 2 tags | TG-11 |
+| 205 | Preview a CSV with a `tags` column mixing existing tags (different capitals), new tags, duplicate tags in one row (`trip; TRIP`), and a duplicate expense row; check More → Tags before Confirm, then Confirm | Preview shows the Tags column and `New tags this import will create: {n}` (duplicates folded, existing tags matched); More → Tags shows nothing created before Confirm; Confirm creates unknown tags in the same transaction; result page shows `Tags created: {n}`; duplicate detection still ignores tags | TG-11, TG-1, TG-2 |
+| 206 | Upload a five-column CSV (`date,amount,category,payment_method,note` with no `tags` column) and Confirm | Previews and imports unchanged with empty Tags cells, no `New tags` line, and `Tags created: 0` | TG-11 |
+| 207 | Preview a CSV containing one valid row plus rows with 6 distinct tags, a 31-character tag, and a comma inside a tag (`"a, b"`), then Confirm | Each bad row is marked Error with field `Tags` and the matching reason (`at most 5 tags`, `longer than 30 characters`, `character that is not allowed`); Confirm imports only the valid row and creates no tags from the error rows | TG-11, TG-1, TG-2 |
+| 208 | On `/settings`, check the Backup card and download the backup zip; unzip and inspect `tags.csv`, `ledger_entries.csv`, `README.txt`, and `manifest.json` | Settings text mentions categories and tags as CSV files and shows `Tags: {n}`; zip includes `tags.csv` (`id,name,created`, ordered by name then id), `ledger_entries.csv` with `tags` and `tag_ids` appended last (trashed entries keep their tags), updated `README.txt`, and `manifest.json` with `format_version` 3, `counts.tags`, and valid SHA-256 checksums | TG-12 |
+| 209 | Switch to Tamil in Settings and inspect `/data` (hints, preview with `New tags` and tag errors, result with `Tags created`) and `/settings` Backup at 1280 px and 390 px in light and dark themes | All new strings and counts render in Tamil with zero English fallback on UI labels, badges wrap, preview table scrolls inside its own box, and no page scrolls sideways | TG-11, TG-12, FR-UI8, FR-UI9, FR-UI10 |
+| 210 | On a fresh database run `just try-seed`, then check `/tags`, `/ledger` filtered by `office` (click Load more), `/trash`, and the downloaded backup zip | 5 tags (`trip`, `office`, `reimbursable`, `kids`, `festival`), ~40% of entries tagged (some with 2 tags), 2 trashed entries tagged, 26 active current-month `office` entries so Load more loads page 2, and `tags.csv` has 5 rows | OOR-026, TG-7, TG-12 |

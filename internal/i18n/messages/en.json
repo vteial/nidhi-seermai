@@ -163,7 +163,7 @@
   "data.export.all": "Export everything",
   "data.import.heading": "Import",
   "data.import.file_label": "CSV file",
-  "data.import.hint_columns": "Columns: date, amount, category, payment_method, note. The first three are required. Other columns are ignored.",
+  "data.import.hint_columns": "Columns: date, amount, category, payment_method, note, tags. The first three are required. Other columns are ignored.",
   "data.import.hint_date": "Dates: YYYY-MM-DD, or day first as 31/12/2026, 31-12-2026 or 31.12.2026.",
   "data.import.hint_amount": "Amounts: for example 1250.00, 1,250 or 1.2k. Zero, negative amounts and more than 2 decimals are rejected.",
   "data.import.hint_category": "Category: the name of one of your active categories (capitals do not matter). An import never creates categories. Payment method: blank, cash, card, upi or other.",
@@ -225,7 +225,7 @@
   "import.result.view_ledger": "View {month} in the Ledger",
   "import.result.back": "Back to Import / Export",
   "settings.backup.heading": "Backup",
-  "settings.backup.contents": "The backup is a zip file with your expenses (including the ones in the Trash) and categories as CSV files, your receipt files, and a manifest with counts and checksums.",
+  "settings.backup.contents": "The backup is a zip file with your expenses (including the ones in the Trash), categories and tags as CSV files, your receipt files, and a manifest with counts and checksums.",
   "settings.backup.restore": "Version 1 has no restore button. To restore, stop the app and copy a saved pb_data folder back. The zip is not encrypted and holds private receipts, so keep it somewhere safe.",
   "settings.backup.counts_label": "What the backup will contain",
   "settings.backup.count_entries": "Expenses: {n}",
@@ -382,5 +382,14 @@
   "error.tag.invalid_char": "A tag name cannot contain a comma or a semicolon.",
   "error.tag.duplicate": "A tag with this name already exists.",
   "ledger.filter_tag": "Tag",
-  "ledger.filter_tag_all": "All"
+  "ledger.filter_tag_all": "All",
+  "data.import.hint_tags": "Tags (optional column): names separated by a semicolon, up to 5 per row and 30 characters each. Tags that do not exist yet are created when you confirm the import.",
+  "import.col.tags": "Tags",
+  "import.field.tags": "Tags",
+  "import.row_error.tags_too_many": "A row can have at most 5 tags.",
+  "import.row_error.tag_too_long": "A tag name is longer than 30 characters.",
+  "import.row_error.tag_invalid": "A tag name has a character that is not allowed, such as a comma.",
+  "import.preview.new_tags": "New tags this import will create: {n}",
+  "import.result.tags_created": "Tags created: {n}",
+  "settings.backup.count_tags": "Tags: {n}"
 }

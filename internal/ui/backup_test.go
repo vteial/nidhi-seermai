@@ -46,11 +46,14 @@ func seedBackupData(t testing.TB, app core.App, user *core.Record) (accountID st
 	food := getSeededCategoryID(t, app, acc, "Food & Dining")
 	svc := ledger.New(app, ist(t))
 	ctx := context.Background()
+	if _, err := svc.CreateTag(ctx, acc, "Trip"); err != nil {
+		t.Fatal(err)
+	}
 	file, err := filesystem.NewFileFromBytes(backupPNG, "r.png")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Create(ctx, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", Note: "mine", Receipt: file}); err != nil {
+	if _, err := svc.Create(ctx, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", Note: "mine", Receipt: file, Tags: []string{"Trip"}}); err != nil {
 		t.Fatal(err)
 	}
 	gone, err := svc.Create(ctx, acc, user.Id, ledger.Input{Amount: "40", CategoryID: food, OccurredOn: "2026-12-03", Note: "trashed"})
@@ -126,7 +129,7 @@ func TestBackupHeadersAndBody(t *testing.T) {
 				t.Errorf("nosniff = %q", got)
 			}
 			files := openZip(t, body)
-			for _, name := range []string{"ledger_entries.csv", "categories.csv", "README.txt", "manifest.json"} {
+			for _, name := range []string{"ledger_entries.csv", "categories.csv", "tags.csv", "recurring_bills.csv", "README.txt", "manifest.json"} {
 				if _, ok := files[name]; !ok {
 					t.Errorf("zip lacks %s", name)
 				}
@@ -163,7 +166,9 @@ func TestBackupHeadersAndBody(t *testing.T) {
 			if !strings.Contains(csv, "mine") || !strings.Contains(csv, "trashed") {
 				t.Errorf("entries csv lacks the account's rows (trash included): %q", csv)
 			}
-			if !strings.Contains(string(files["manifest.json"]), `"entries_in_trash": 1`) {
+			if !strings.Contains(string(files["manifest.json"]), `"entries_in_trash": 1`) ||
+				!strings.Contains(string(files["manifest.json"]), `"format_version": 3`) ||
+				!strings.Contains(string(files["manifest.json"]), `"tags": 1`) {
 				t.Errorf("manifest: %s", files["manifest.json"])
 			}
 		},
@@ -216,7 +221,8 @@ func TestSettingsShowsBackupSection(t *testing.T) {
 		method: http.MethodGet, url: "/settings", tok: tok, status: http.StatusOK,
 		want: []string{
 			"<h2>Backup</h2>", `href="/settings/backup.zip"`, "Download backup",
-			"Expenses: 2", "In the Trash: 1", "Categories: 10", "Receipts: 1",
+			"Expenses: 2", "In the Trash: 1", "Categories: 10", "Tags: 1", "Receipts: 1",
+			"categories and tags as CSV files",
 			"not encrypted", "copy a saved pb_data folder",
 			"<h2>Theme</h2>", "data-theme-control", `id="settings-lang"`,
 		},

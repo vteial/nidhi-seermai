@@ -26,6 +26,7 @@ import (
 
 const csvBOM = "\xEF\xBB\xBF"
 const csvHeader = "date,amount,category,payment_method,note"
+const csvExportHeader = "date,amount,category,payment_method,note,tags"
 
 func ist(t testing.TB) *time.Location {
 	t.Helper()
@@ -111,7 +112,7 @@ func TestExportCSVHandler(t *testing.T) {
 
 	parse := func(t testing.TB, body string) [][]string {
 		t.Helper()
-		if !strings.HasPrefix(body, csvBOM+csvHeader+"\r\n") {
+		if !strings.HasPrefix(body, csvBOM+csvExportHeader+"\r\n") {
 			t.Fatalf("body does not start with BOM+header: %q", body[:min(60, len(body))])
 		}
 		recs, err := csv.NewReader(strings.NewReader(strings.TrimPrefix(body, csvBOM))).ReadAll()
@@ -143,7 +144,7 @@ func TestExportCSVHandler(t *testing.T) {
 		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
 			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="oorangadi-2020-12-`+datePart+`\.csv"$`))
 			rows := parse(t, body)
-			if len(rows) != 1 || strings.Join(rows[0], "|") != "2020-12-04|250.00|Food & Dining|upi|dosai" {
+			if len(rows) != 1 || strings.Join(rows[0], "|") != "2020-12-04|250.00|Food & Dining|upi|dosai|" {
 				t.Errorf("rows = %q", rows)
 			}
 		},
@@ -205,7 +206,7 @@ func TestExportOnlyOwnAccount(t *testing.T) {
 	run(t, app, "other account export", call{
 		method: http.MethodGet, tok: tokB, status: http.StatusOK, url: "/export.csv?month=all&category=" + food,
 		check: func(t testing.TB, _ *tests.TestApp, _ *http.Response, body string) {
-			if body != csvBOM+csvHeader+"\r\n" {
+			if body != csvBOM+csvExportHeader+"\r\n" {
 				t.Errorf("another account's export = %q, want header only", body)
 			}
 		},
@@ -220,7 +221,7 @@ func TestImportSampleHandler(t *testing.T) {
 			if got := res.Header.Get("Content-Type"); got != "text/csv; charset=utf-8" {
 				t.Errorf("Content-Type = %q", got)
 			}
-			if !strings.HasPrefix(body, csvBOM+csvHeader+"\r\n") || strings.Count(body, "\r\n") != 4 {
+			if !strings.HasPrefix(body, csvBOM+csvExportHeader+"\r\n") || strings.Count(body, "\r\n") != 4 {
 				t.Errorf("sample = %q", body)
 			}
 		},
@@ -238,7 +239,8 @@ func TestDataPageAndNav(t *testing.T) {
 			`accept=".csv,text/csv"`,
 			`enctype="multipart/form-data"`,
 			`action="/import"`,
-			"date, amount, category, payment_method, note",
+			"date, amount, category, payment_method, note, tags",
+			"Tags (optional column)",
 			"never changes or deletes existing ones",
 			`href="/data" aria-current="page"`,
 		},
@@ -366,7 +368,7 @@ func TestImportConfirmCreatesRows(t *testing.T) {
 		})
 	}
 	post("confirm without duplicates", map[string]string{"csv_text": text},
-		[]string{"Import finished", "Created: 2", "Skipped duplicates: 1", "Skipped rows with errors: 1",
+		[]string{"Import finished", "Created: 2", "Tags created: 0", "Skipped duplicates: 1", "Skipped rows with errors: 1",
 			`href="/ledger?month=2026-11"`, "View Nov 2026 in the Ledger", `href="/data"`, "skips rows that already exist"},
 		"import.result")
 	if got := entryCount(t, app); got != before+2 {
@@ -526,7 +528,7 @@ func TestDataHandlerKeysExistInEn(t *testing.T) {
 	}
 	// Dynamic keys built from a status or field name.
 	for _, k := range []string{"import.status.ok", "import.status.duplicate", "import.status.error",
-		"import.field.date", "import.field.amount", "import.field.category", "import.field.payment_method", "import.field.note"} {
+		"import.field.date", "import.field.amount", "import.field.category", "import.field.payment_method", "import.field.note", "import.field.tags"} {
 		if _, ok := en[k]; !ok {
 			t.Errorf("key %q missing from en.json", k)
 		}
@@ -562,5 +564,65 @@ func TestImportPreviewExplainsEveryRowReason(t *testing.T) {
 			"This category is archived.", "The payment method must be blank", "The note is longer than 500 characters.",
 		},
 		notWant: []string{"import.row_error", "import.field", "error.amount"},
+	})
+}
+
+func TestImportTagsPreviewAndConfirmUI(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	svc := ledger.New(app, ist(t))
+	if _, err := svc.CreateTag(context.Background(), acc, "Office"); err != nil {
+		t.Fatal(err)
+	}
+	beforeEntries := entryCount(t, app)
+
+	csvBody := csvBOM + csvExportHeader + "\r\n" +
+		"2026-12-04,250,Food & Dining,upi,team lunch,office; trip\r\n" +
+		"2026-12-05,10,Other,,too many,a; b; c; d; e; f\r\n" +
+		"2026-12-05,10,Other,,too long," + strings.Repeat("t", 31) + "\r\n" +
+		"2026-12-05,10,Other,,comma tag,\"x, y\"\r\n"
+
+	// Preview shows Tags column, New tags count (1: trip), and the three tag errors; writes nothing.
+	body, ct := uploadBody(t, nil, "file", "tags.csv", []byte(csvBody))
+	run(t, app, "preview with tags", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct, status: http.StatusOK,
+		want: []string{
+			`<th scope="col">Tags</th>`,
+			"<td>Office, trip</td>",
+			"New tags this import will create: 1",
+			"Tags: A row can have at most 5 tags.",
+			"Tags: A tag name is longer than 30 characters.",
+			"Tags: A tag name has a character that is not allowed, such as a comma.",
+		},
+		notWant: []string{"import.col.tags", "import.preview.new_tags", "import.row_error"},
+	})
+	if tags, _ := svc.ListTags(context.Background(), acc); len(tags) != 1 {
+		t.Fatalf("preview created tags: %+v", tags)
+	}
+	if got := entryCount(t, app); got != beforeEntries {
+		t.Fatalf("preview created entries: %d -> %d", beforeEntries, got)
+	}
+
+	// Confirm creates the entry and the 1 new tag; result page shows Tags created: 1.
+	confirmBody, confirmCT := uploadBody(t, map[string]string{"csv_text": csvBody}, "", "", nil)
+	run(t, app, "confirm with tags", call{
+		method: http.MethodPost, url: "/import/confirm", tok: tok, body: confirmBody, ctype: confirmCT, status: http.StatusOK,
+		want: []string{
+			"Created: 1",
+			"Tags created: 1",
+			"Skipped rows with errors: 3",
+		},
+		notWant: []string{"import.result.tags_created"},
+	})
+	if tags, _ := svc.ListTags(context.Background(), acc); len(tags) != 2 {
+		t.Fatalf("confirm tags = %+v, want 2", tags)
+	}
+
+	// Five-column preview hides the New tags line when NewTags == 0.
+	fiveBody, fiveCT := uploadBody(t, nil, "file", "five.csv", []byte(csvHeader+"\n2026-12-06,25,Other,,plain\n"))
+	run(t, app, "five col preview no new tags line", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: fiveBody, ctype: fiveCT, status: http.StatusOK,
+		want:    []string{"New: 1", `<th scope="col">Tags</th>`},
+		notWant: []string{"New tags this import will create"},
 	})
 }

@@ -147,7 +147,7 @@ func tagSelectHTML(t testing.TB, body string) string {
 
 func parseExportRows(t testing.TB, body string) [][]string {
 	t.Helper()
-	if !strings.HasPrefix(body, csvBOM+csvHeader+"\r\n") {
+	if !strings.HasPrefix(body, csvBOM+csvExportHeader+"\r\n") {
 		t.Fatalf("csv missing BOM+header: %q", body[:min(80, len(body))])
 	}
 	recs, err := csv.NewReader(strings.NewReader(strings.TrimPrefix(body, csvBOM))).ReadAll()

@@ -25,11 +25,13 @@ Settings -> Backup -> Download backup gives `oorangadi-backup-<date>.zip`:
 
 | File | Content |
 |---|---|
-| `ledger_entries.csv` | Every expense, including the ones in the Trash (`deleted_at` is set for those), with ids, receipt paths and timestamps |
+| `ledger_entries.csv` | Every expense, including the ones in the Trash (`deleted_at` is set for those), with ids, receipt paths, timestamps, `bill_id`, `tags` and `tag_ids` |
 | `categories.csv` | Every category, archived ones included |
+| `tags.csv` | Every tag of the account (`id,name,created`) |
+| `recurring_bills.csv` | Every recurring bill, deleted ones included |
 | `receipts/<entry id>/<file>` | The receipt files |
 | `README.txt` | Short notes |
-| `manifest.json` | Format version, schema version, counts, size and sha256 of every other file, and any missing receipts |
+| `manifest.json` | Format version (`3`), schema version, counts (including `tags` and `bills`), size and sha256 of every other file, and any missing receipts |
 
 The zip has no users, passwords, tokens or e-mail addresses. It is **not encrypted** and holds private receipts, so keep it somewhere safe.
 
@@ -38,7 +40,7 @@ The zip has no users, passwords, tokens or e-mail addresses. It is **not encrypt
 ```sh
 unzip oorangadi-backup-2026-12-05.zip -d check
 cat check/manifest.json
-shasum -a 256 check/ledger_entries.csv check/categories.csv check/README.txt
+shasum -a 256 check/ledger_entries.csv check/categories.csv check/tags.csv check/recurring_bills.csv check/README.txt
 # Run only if the backup contains receipts (check/receipts/ is omitted when none exist):
 shasum -a 256 check/receipts/*/*
 ```
@@ -67,7 +69,7 @@ Compare each hash and size with the `files` list in `manifest.json`. `counts.ent
 ## What the zip can and cannot restore in V1
 
 - It cannot be uploaded back. There is no in-app restore or zip import in V1.
-- It is the full record of expenses, categories and receipts for reading, spreadsheets and archiving. The zip also includes `recurring_bills.csv` (every recurring bill, deleted ones included) and a `bill_id` column in `ledger_entries.csv` that links each paid entry to its bill. The CSV files can be rebuilt into a database by a script, using `id`, `category_id` and `bill_id` to keep links.
-- Zips made before this change are `format_version` 1 and have no bills.
-- The M6a import (Import / Export) accepts the first five columns (`date,amount,category,payment_method,note`) of `ledger_entries.csv`, but it creates new entries, brings Trash rows back as normal entries (remove them from the file first if you do not want that), and ignores receipts and ids. It is not a restore.
+- It is the full record of expenses, categories, tags, recurring bills and receipts for reading, spreadsheets and archiving. `ledger_entries.csv` includes `bill_id` (linking each paid entry to its bill), `tags` (names joined by `; `) and `tag_ids` (ids joined by `; `). The zip also includes `tags.csv` and `recurring_bills.csv` (every recurring bill, deleted ones included). The CSV files can be rebuilt into a database by a script, using `id`, `category_id`, `bill_id` and `tag_ids` to keep links.
+- Zips made before format 3 are `format_version` 1 (no bills, no tags) or `format_version` 2 (no tags).
+- The M6a import (Import / Export) accepts the first five columns (`date,amount,category,payment_method,note`) and optional sixth column (`tags`) of `ledger_entries.csv`, but it creates new entries, brings Trash rows back as normal entries (remove them from the file first if you do not want that), and ignores receipts and ids. It is not a restore.
 
