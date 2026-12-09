@@ -327,12 +327,32 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 	svc := h.ledgerService(e.App)
 	q := e.Request.URL.Query()
 
-	// Same month rule as the ledger: absent or invalid means the current month.
-	month := strings.TrimSpace(q.Get("month"))
-	if month != ledger.ExportMonthAll {
-		if t, err := time.Parse(ledger.MonthLayout, month); err != nil || t.Format(ledger.MonthLayout) != month {
-			month = svc.CurrentMonth()
+	from := strings.TrimSpace(q.Get("from"))
+	to := strings.TrimSpace(q.Get("to"))
+	var month string
+	var filenameScope string
+	if from != "" || to != "" {
+		if err := ledger.ValidateDateRange(from, to); err != nil {
+			tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+			return e.String(http.StatusUnprocessableEntity, tr.T(rangeErrorKey(err)))
 		}
+		switch {
+		case from != "" && to != "":
+			filenameScope = from + "-to-" + to
+		case from != "":
+			filenameScope = "from-" + from
+		default:
+			filenameScope = "to-" + to
+		}
+	} else {
+		// Same month rule as the ledger: absent or invalid means the current month.
+		month = strings.TrimSpace(q.Get("month"))
+		if month != ledger.ExportMonthAll {
+			if t, err := time.Parse(ledger.MonthLayout, month); err != nil || t.Format(ledger.MonthLayout) != month {
+				month = svc.CurrentMonth()
+			}
+		}
+		filenameScope = month
 	}
 
 	tagID := strings.TrimSpace(q.Get("tag"))
@@ -346,13 +366,15 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 
 	hd := e.Response.Header()
 	hd.Set("Content-Type", "text/csv; charset=utf-8")
-	hd.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="oorangadi-%s-%s.csv"`, month, svc.Today()))
+	hd.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="oorangadi-%s-%s.csv"`, filenameScope, svc.Today()))
 	hd.Set("Cache-Control", "no-store")
 	hd.Set("X-Content-Type-Options", "nosniff")
 	e.Response.WriteHeader(http.StatusOK)
 
 	_, err := svc.ExportCSV(e.Request.Context(), sess.AccountID, ledger.ExportFilter{
 		Month:      month,
+		From:       from,
+		To:         to,
 		CategoryID: q.Get("category"),
 		TagID:      tagID,
 		Query:      q.Get("q"),
@@ -378,17 +400,8 @@ func (h *Handler) handleImportSampleGet(e *core.RequestEvent) error {
 }
 
 // exportURL builds the link to /export.csv for the filter shown on the ledger.
-func exportURL(month, category, tag, q string) string {
+func exportURL(month, from, to, category, tag, q string) string {
 	v := url.Values{}
-	v.Set("month", month)
-	if category != "" {
-		v.Set("category", category)
-	}
-	if tag != "" {
-		v.Set("tag", tag)
-	}
-	if q != "" {
-		v.Set("q", q)
-	}
+	applyFilterParams(v, month, from, to, category, tag, q)
 	return "/export.csv?" + v.Encode()
 }

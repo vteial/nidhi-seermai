@@ -96,9 +96,24 @@ type ledgerResultsView struct {
 	ExportURL string
 }
 
+type ledgerRangeView struct {
+	From        string
+	To          string
+	ErrorKey    string
+	InvalidFrom bool
+	InvalidTo   bool
+	OOB         bool
+}
+
+type ledgerResultsWithRangeView struct {
+	Results ledgerResultsView
+	Range   ledgerRangeView
+}
+
 type ledgerPageView struct {
 	Months           []monthOptionView
 	SelectedMonth    string
+	Range            ledgerRangeView
 	Categories       []ledger.Category
 	SelectedCategory string
 	Tags             []ledger.TagCount
@@ -267,6 +282,17 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 	cursor := q.Get("cursor")
 	lastDate := q.Get("last_date")
 
+	if rangeErr := ledger.ValidateDateRange(filter.From, filter.To); rangeErr != nil {
+		rangeView := ledgerRangeViewFromError(q.Get("from"), q.Get("to"), rangeErr)
+		if isHTMX(e.Request) && e.Request.Header.Get("HX-Target") == "ledger-results" {
+			e.Response.Header().Set("HX-Retarget", "#ledger-range-fields")
+			e.Response.Header().Set("HX-Reswap", "outerHTML")
+			e.Response.Header().Set("HX-Push-Url", "false")
+			return h.renderer.renderPartial(e, http.StatusUnprocessableEntity, "ledger_range_fields", rangeView)
+		}
+		return h.renderLedgerWithRangeError(e, ctx, svc, sess.AccountID, filter, rangeView)
+	}
+
 	var tags []ledger.TagCount
 	var tagsLoaded bool
 	if filter.TagID != "" {
@@ -291,14 +317,14 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 
 	loadMoreURL := ""
 	if res.NextCursor != "" {
-		loadMoreURL = buildLoadMoreURL(res.Month, filter.CategoryID, filter.TagID, filter.Query, res.NextCursor, pageLastDate)
+		loadMoreURL = buildLoadMoreURL(res.Month, filter.From, filter.To, filter.CategoryID, filter.TagID, filter.Query, res.NextCursor, pageLastDate)
 	}
 
 	resultsView := ledgerResultsView{
 		TotalFormatted: money.Format(res.TotalMinor, money.List),
 		Groups:         groups,
 		LoadMoreURL:    loadMoreURL,
-		ExportURL:      exportURL(res.Month, filter.CategoryID, filter.TagID, filter.Query),
+		ExportURL:      exportURL(res.Month, filter.From, filter.To, filter.CategoryID, filter.TagID, filter.Query),
 	}
 
 	// htmx "Load more" appends the next page of rows + updated button.
@@ -306,12 +332,83 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 		return h.renderer.renderPartial(e, http.StatusOK, "ledger_page_rows", resultsView)
 	}
 
-	// htmx filter submit swaps #ledger-results.
+	// htmx filter submit swaps #ledger-results and clears any previous range error via OOB.
 	if isHTMX(e.Request) && e.Request.Header.Get("HX-Target") == "ledger-results" {
-		return h.renderer.renderPartial(e, http.StatusOK, "ledger_results", resultsView)
+		return h.renderer.renderPartial(e, http.StatusOK, "ledger_results_with_range", ledgerResultsWithRangeView{
+			Results: resultsView,
+			Range: ledgerRangeView{
+				From: filter.From,
+				To:   filter.To,
+				OOB:  true,
+			},
+		})
 	}
 
-	months, err := svc.Months(ctx, sess.AccountID)
+	return h.renderLedgerPage(e, ctx, svc, sess.AccountID, http.StatusOK, tr, res, filter, ledgerRangeView{
+		From: filter.From,
+		To:   filter.To,
+	}, resultsView, tags, tagsLoaded)
+}
+
+func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, submitted ledger.ListFilter, rangeView ledgerRangeView) error {
+	fallbackFilter := previousLedgerFilter(e.Request)
+	usePrev := (fallbackFilter.Month != "" || fallbackFilter.From != "" || fallbackFilter.To != "" || fallbackFilter.CategoryID != "" || fallbackFilter.TagID != "" || fallbackFilter.Query != "") &&
+		ledger.ValidateDateRange(fallbackFilter.From, fallbackFilter.To) == nil
+	if !usePrev {
+		fallbackFilter = submitted
+		fallbackFilter.From = ""
+		fallbackFilter.To = ""
+	}
+
+	var tags []ledger.TagCount
+	var tagsLoaded bool
+	if fallbackFilter.TagID != "" {
+		var err error
+		fallbackFilter.TagID, tags, err = normalizeTagFilter(ctx, svc, accountID, fallbackFilter.TagID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		tagsLoaded = true
+	}
+
+	res, fallbackFilter, _, err := listWithFallback(ctx, svc, accountID, fallbackFilter, "", ledger.DefaultPageSize)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+
+	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	groups, pageLastDate := groupRowsByDate(tr, res.Entries, "")
+	loadMoreURL := ""
+	if res.NextCursor != "" {
+		loadMoreURL = buildLoadMoreURL(res.Month, fallbackFilter.From, fallbackFilter.To, fallbackFilter.CategoryID, fallbackFilter.TagID, fallbackFilter.Query, res.NextCursor, pageLastDate)
+	}
+	resultsView := ledgerResultsView{
+		TotalFormatted: money.Format(res.TotalMinor, money.List),
+		Groups:         groups,
+		LoadMoreURL:    loadMoreURL,
+		ExportURL:      exportURL(res.Month, fallbackFilter.From, fallbackFilter.To, fallbackFilter.CategoryID, fallbackFilter.TagID, fallbackFilter.Query),
+	}
+
+	// Keep the user's submitted non-range controls in the form while rendering the valid fallback list.
+	displayFilter := submitted
+	if displayFilter.TagID != "" {
+		if !tagsLoaded {
+			var tagErr error
+			displayFilter.TagID, tags, tagErr = normalizeTagFilter(ctx, svc, accountID, displayFilter.TagID)
+			if tagErr != nil {
+				return h.internalError(e, tagErr)
+			}
+			tagsLoaded = true
+		} else if !hasTagID(tags, displayFilter.TagID) {
+			displayFilter.TagID = ""
+		}
+	}
+
+	return h.renderLedgerPage(e, ctx, svc, accountID, http.StatusUnprocessableEntity, tr, res, displayFilter, rangeView, resultsView, tags, tagsLoaded)
+}
+
+func (h *Handler) renderLedgerPage(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, status int, tr *i18n.Translator, res ledger.ListResult, filter ledger.ListFilter, rangeView ledgerRangeView, resultsView ledgerResultsView, tags []ledger.TagCount, tagsLoaded bool) error {
+	months, err := svc.Months(ctx, accountID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
@@ -332,24 +429,25 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 
 	// The filter lists archived categories too (active first), so entries in
 	// an archived category can still be filtered. Forms keep active only.
-	cats, err := svc.ListAllCategories(ctx, sess.AccountID)
+	cats, err := svc.ListAllCategories(ctx, accountID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
 	if !tagsLoaded {
-		tags, err = svc.ListTags(ctx, sess.AccountID)
+		tags, err = svc.ListTags(ctx, accountID)
 		if err != nil {
 			return h.internalError(e, err)
 		}
 	}
 
-	return h.renderer.render(e, http.StatusOK, "ledger", pageData{
+	return h.renderer.render(e, status, "ledger", pageData{
 		TitleKey:  "ledger.title",
 		ShowNav:   true,
 		ActiveNav: "ledger",
 		Ledger: ledgerPageView{
 			Months:           monthOpts,
 			SelectedMonth:    res.Month,
+			Range:            rangeView,
 			Categories:       cats,
 			SelectedCategory: filter.CategoryID,
 			Tags:             tags,
@@ -624,10 +722,67 @@ func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
 func listFilterFromValues(q url.Values) ledger.ListFilter {
 	return ledger.ListFilter{
 		Month:      q.Get("month"),
+		From:       strings.TrimSpace(q.Get("from")),
+		To:         strings.TrimSpace(q.Get("to")),
 		CategoryID: q.Get("category"),
 		TagID:      strings.TrimSpace(q.Get("tag")),
 		Query:      q.Get("q"),
 	}
+}
+
+func rangeErrorKey(err error) string {
+	switch {
+	case errors.Is(err, ledger.ErrRangeFromInvalid):
+		return "error.range.from_invalid"
+	case errors.Is(err, ledger.ErrRangeToInvalid):
+		return "error.range.to_invalid"
+	case errors.Is(err, ledger.ErrRangeOrder):
+		return "error.range.order"
+	case errors.Is(err, ledger.ErrRangeTooWide):
+		return "error.range.too_wide"
+	default:
+		return ""
+	}
+}
+
+func ledgerRangeViewFromError(from, to string, err error) ledgerRangeView {
+	rv := ledgerRangeView{
+		From:     from,
+		To:       to,
+		ErrorKey: rangeErrorKey(err),
+	}
+	switch {
+	case errors.Is(err, ledger.ErrRangeFromInvalid):
+		rv.InvalidFrom = true
+	case errors.Is(err, ledger.ErrRangeToInvalid):
+		rv.InvalidTo = true
+	case errors.Is(err, ledger.ErrRangeOrder), errors.Is(err, ledger.ErrRangeTooWide):
+		rv.InvalidFrom = true
+		rv.InvalidTo = true
+	}
+	return rv
+}
+
+func previousLedgerFilter(r *http.Request) ledger.ListFilter {
+	for _, raw := range []string{r.Header.Get("HX-Current-URL"), r.Header.Get("Referer")} {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		u, err := url.Parse(raw)
+		if err != nil || u.Path != "/ledger" {
+			continue
+		}
+		if u.Host != "" && r.Host != "" && !strings.EqualFold(u.Host, r.Host) {
+			continue
+		}
+		q, err := url.ParseQuery(u.RawQuery)
+		if err != nil {
+			continue
+		}
+		return listFilterFromValues(q)
+	}
+	return ledger.ListFilter{}
 }
 
 func hasTagID(tags []ledger.TagCount, id string) bool {
@@ -655,9 +810,23 @@ func normalizeTagFilter(ctx context.Context, svc *ledger.Service, accountID, raw
 
 func listWithFallback(ctx context.Context, svc *ledger.Service, accountID string, filter ledger.ListFilter, cursor string, limit int) (ledger.ListResult, ledger.ListFilter, string, error) {
 	res, err := svc.List(ctx, accountID, filter, cursor, limit)
-	if err != nil && (errors.Is(err, ledger.ErrMonthInvalid) || errors.Is(err, ledger.ErrCursorInvalid)) {
+	if err == nil {
+		return res, filter, cursor, nil
+	}
+	if rangeErrorKey(err) != "" {
+		filter.From = ""
+		filter.To = ""
+		cursor = ""
+		res, err = svc.List(ctx, accountID, filter, "", limit)
+		if err == nil {
+			return res, filter, cursor, nil
+		}
+	}
+	if errors.Is(err, ledger.ErrMonthInvalid) || errors.Is(err, ledger.ErrCursorInvalid) {
 		// Fall back to the current month without cursor on bogus query parameters.
-		filter.Month = svc.CurrentMonth()
+		if errors.Is(err, ledger.ErrMonthInvalid) {
+			filter.Month = svc.CurrentMonth()
+		}
 		cursor = ""
 		res, err = svc.List(ctx, accountID, filter, "", limit)
 	}
@@ -918,9 +1087,17 @@ func formatMonthLabel(tr *i18n.Translator, monthStr string) string {
 	)
 }
 
-func buildLoadMoreURL(month, category, tag, q, cursor, lastDate string) string {
-	v := url.Values{}
-	v.Set("month", month)
+func applyFilterParams(v url.Values, month, from, to, category, tag, q string) {
+	if from != "" || to != "" {
+		if from != "" {
+			v.Set("from", from)
+		}
+		if to != "" {
+			v.Set("to", to)
+		}
+	} else {
+		v.Set("month", month)
+	}
 	if category != "" {
 		v.Set("category", category)
 	}
@@ -930,6 +1107,11 @@ func buildLoadMoreURL(month, category, tag, q, cursor, lastDate string) string {
 	if q != "" {
 		v.Set("q", q)
 	}
+}
+
+func buildLoadMoreURL(month, from, to, category, tag, q, cursor, lastDate string) string {
+	v := url.Values{}
+	applyFilterParams(v, month, from, to, category, tag, q)
 	v.Set("cursor", cursor)
 	if lastDate != "" {
 		v.Set("last_date", lastDate)

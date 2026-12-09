@@ -39,6 +39,12 @@ const (
 	ReasonTagNameInvalid   Reason = "tag_name_invalid"
 	ReasonTagNameDuplicate Reason = "tag_name_duplicate"
 	ReasonTagsTooMany      Reason = "tags_too_many"
+
+	// Date range filter (decision 41).
+	ReasonRangeFromInvalid Reason = "range_from_invalid"
+	ReasonRangeToInvalid   Reason = "range_to_invalid"
+	ReasonRangeOrder       Reason = "range_order"
+	ReasonRangeTooWide     Reason = "range_too_wide"
 )
 
 // Error is a typed service error with a machine-readable Reason.
@@ -77,6 +83,11 @@ var (
 	ErrTagNameInvalid   = &Error{Reason: ReasonTagNameInvalid}
 	ErrTagNameDuplicate = &Error{Reason: ReasonTagNameDuplicate}
 	ErrTagsTooMany      = &Error{Reason: ReasonTagsTooMany}
+
+	ErrRangeFromInvalid = &Error{Reason: ReasonRangeFromInvalid}
+	ErrRangeToInvalid   = &Error{Reason: ReasonRangeToInvalid}
+	ErrRangeOrder       = &Error{Reason: ReasonRangeOrder}
+	ErrRangeTooWide     = &Error{Reason: ReasonRangeTooWide}
 )
 
 // FieldError describes a single validation failure on an expense input field.

@@ -770,14 +770,14 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.filter_range` | Date range | தேதி வரம்பு | G84. Legend of the From and To group on the filter bar. | owner-approved, build pending |
-| `ledger.filter_from` | From | தொடக்கத் தேதி | Label of the From date. "Start date" in Tamil, so a screen reader hears what the field is. | owner-approved, build pending |
-| `ledger.filter_to` | To | முடிவுத் தேதி | Label of the To date. "End date" in Tamil. | owner-approved, build pending |
-| `ledger.range_hint` | Enter From or To to use a date range. The month is then ignored. | தேதி வரம்பைப் பயன்படுத்த தொடக்கத் தேதி அல்லது முடிவுத் தேதியை உள்ளிடவும். அப்போது மாதம் புறக்கணிக்கப்படும். | Under the From and To fields. | owner-approved, build pending |
-| `error.range.from_invalid` | The From date is not valid. | தொடக்கத் தேதி சரியானதல்ல. | Same pattern as `import.row_error.date_invalid`. | owner-approved, build pending |
-| `error.range.to_invalid` | The To date is not valid. | முடிவுத் தேதி சரியானதல்ல. |  | owner-approved, build pending |
-| `error.range.order` | The From date must not be after the To date. | தொடக்கத் தேதி முடிவுத் தேதிக்குப் பிறகு இருக்கக் கூடாது. |  | owner-approved, build pending |
-| `error.range.too_wide` | A date range can be at most 3 years. | தேதி வரம்பு அதிகபட்சம் 3 ஆண்டுகள் இருக்கலாம். | DR-3. | owner-approved, build pending |
+| `ledger.filter_range` | Date range | தேதி வரம்பு | G84. Legend of the From and To group on the filter bar. | approved 2026-12-09 |
+| `ledger.filter_from` | From | தொடக்கத் தேதி | Label of the From date. "Start date" in Tamil, so a screen reader hears what the field is. | approved 2026-12-09 |
+| `ledger.filter_to` | To | முடிவுத் தேதி | Label of the To date. "End date" in Tamil. | approved 2026-12-09 |
+| `ledger.range_hint` | Enter From or To to use a date range. The month is then ignored. | தேதி வரம்பைப் பயன்படுத்த தொடக்கத் தேதி அல்லது முடிவுத் தேதியை உள்ளிடவும். அப்போது மாதம் புறக்கணிக்கப்படும். | Under the From and To fields. | approved 2026-12-09 |
+| `error.range.from_invalid` | The From date is not valid. | தொடக்கத் தேதி சரியானதல்ல. | Same pattern as `import.row_error.date_invalid`. | approved 2026-12-09 |
+| `error.range.to_invalid` | The To date is not valid. | முடிவுத் தேதி சரியானதல்ல. |  | approved 2026-12-09 |
+| `error.range.order` | The From date must not be after the To date. | தொடக்கத் தேதி முடிவுத் தேதிக்குப் பிறகு இருக்கக் கூடாது. |  | approved 2026-12-09 |
+| `error.range.too_wide` | A date range can be at most 3 years. | தேதி வரம்பு அதிகபட்சம் 3 ஆண்டுகள் இருக்கலாம். | DR-3. | approved 2026-12-09 |
 
 ## Coverage
 
