@@ -73,13 +73,26 @@ if [ -n "${OORANGADI_PROD_HOME:-}" ]; then
         warn "OORANGADI_PROD_HOME ($PH) is outside the system temp folder: used as the prod home, but test hooks are ignored"
     fi
 fi
+valid_port() {
+    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
 if [ "$TEST_MODE" -eq 0 ]; then
-    for v in OORANGADI_FAKE_HW_MODEL OORANGADI_FAKE_HOSTNAME OORANGADI_SKIP_LAUNCHD OORANGADI_TEST_NO_EXEC; do
+    for v in OORANGADI_FAKE_HW_MODEL OORANGADI_FAKE_HOSTNAME OORANGADI_SKIP_LAUNCHD OORANGADI_TEST_NO_EXEC OORANGADI_TEST_PRIVATE_PORT OORANGADI_TEST_STAGING_PORT; do
         if [ -n "${!v:-}" ]; then
             warn "$v is set but ignored: test hooks work only when OORANGADI_PROD_HOME is a folder under the system temp directory that is not the real ${REAL_PROD_HOME}"
             unset "$v"
         fi
     done
+else
+    if [ -n "${OORANGADI_TEST_PRIVATE_PORT:-}" ]; then
+        valid_port "$OORANGADI_TEST_PRIVATE_PORT" || die "OORANGADI_TEST_PRIVATE_PORT must be a port number 1..65535 (got '$OORANGADI_TEST_PRIVATE_PORT')"
+        PRIVATE_PORT="$OORANGADI_TEST_PRIVATE_PORT"
+    fi
+    if [ -n "${OORANGADI_TEST_STAGING_PORT:-}" ]; then
+        valid_port "$OORANGADI_TEST_STAGING_PORT" || die "OORANGADI_TEST_STAGING_PORT must be a port number 1..65535 (got '$OORANGADI_TEST_STAGING_PORT')"
+        STAGING_PORT="$OORANGADI_TEST_STAGING_PORT"
+    fi
 fi
 ROOT="$PH/oorangadi"
 APP="$ROOT/app"

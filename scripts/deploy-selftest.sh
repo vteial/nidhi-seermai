@@ -5,7 +5,8 @@
 # Safety: everything happens under one temp folder. Prod home is a temp folder (OORANGADI_PROD_HOME),
 # the repo is cloned into the temp folder (with a local bare "origin"), launchctl is never called
 # (OORANGADI_SKIP_LAUNCHD=1), tailscale is never called, and ~/prod-home is never touched.
-# Needs ports 8190 free (the staging port). Test emails use .invalid or the reserved .test TLD.
+# Needs no fixed ports: picks two free ports and exports OORANGADI_TEST_STAGING_PORT / OORANGADI_TEST_PRIVATE_PORT.
+# Test emails use .invalid or the reserved .test TLD.
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -30,12 +31,51 @@ expect() { # description, condition-exit-code (0 = pass), detail
     if [ "$2" -eq 0 ]; then ok "$1"; else bad "$1" "${3:-}"; fi
 }
 
-if [ -n "$(lsof -nP -iTCP:8190 -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then
-    echo "port 8190 is busy (a staging app is running?). Stop it and run again." >&2
+pick_free_ports() {
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -c '
+import socket
+picked, socks = [], []
+try:
+    while len(picked) < 2:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.bind(("127.0.0.1", 0))
+        p = s.getsockname()[1]
+        if p in (8190, 9090) or p in picked:
+            s.close()
+            continue
+        socks.append(s)
+        picked.append(p)
+    print(picked[0], picked[1])
+finally:
+    for s in socks:
+        s.close()
+'
+        return $?
+    fi
+    local p found="" count=0
+    for p in $(seq 18190 18300); do
+        [ "$p" = "8190" ] || [ "$p" = "9090" ] && continue
+        if [ -z "$(lsof -nP -iTCP:"$p" -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then
+            found="${found:+$found }$p"
+            count=$((count + 1))
+            [ "$count" -eq 2 ] && { printf '%s\n' "$found"; return 0; }
+        fi
+    done
+    return 1
+}
+
+read -r TEST_STAGING_PORT TEST_PRIVATE_PORT <<EOF
+$(pick_free_ports)
+EOF
+if [ -z "${TEST_STAGING_PORT:-}" ] || [ -z "${TEST_PRIVATE_PORT:-}" ]; then
+    echo "could not pick two free test ports" >&2
     exit 1
 fi
+export OORANGADI_TEST_STAGING_PORT="$TEST_STAGING_PORT"
+export OORANGADI_TEST_PRIVATE_PORT="$TEST_PRIVATE_PORT"
 
-echo "selftest: temp folder $T"
+echo "selftest: temp folder $T (ports staging=$TEST_STAGING_PORT private=$TEST_PRIVATE_PORT)"
 git clone -q --bare "$REPO" "$T/origin.git" || exit 1
 OM="$(git -C "$REPO" rev-parse refs/remotes/origin/main 2>/dev/null || git -C "$REPO" rev-parse main)"
 git -C "$T/origin.git" update-ref refs/heads/main "$OM"
@@ -113,6 +153,9 @@ alias_case 'HOME/prod-home/' "$FH/prod-home/"
 alias_case 'a symlink to the real folder' "$T/reallink"
 o="$(env HOME="$FH" OORANGADI_PROD_HOME="$T/plain-temp-home" OORANGADI_FAKE_HW_MODEL=iMac20,1 OORANGADI_FAKE_HOSTNAME=fake-imac bash "$DEPLOY" deploy private --dry-run 2>&1)"; rc=$?
 expect "control: a plain temp folder is still a test home (fake iMac honoured)" "$([ "$rc" -eq 0 ] && [[ "$o" == *fake-imac* ]] && echo 0 || echo 1)" "$o"
+o="$(env HOME="$FH" OORANGADI_PROD_HOME="$T/reallink" bash "$DEPLOY" deploy staging --dry-run 2>&1)"
+[[ "$o" == *"OORANGADI_TEST_PRIVATE_PORT is set but ignored"* && "$o" == *"OORANGADI_TEST_STAGING_PORT is set but ignored"* ]]
+expect "port test hooks are ignored with a warning outside test mode" "$?" "$o"
 
 echo "--- dry run"
 H="$T/h2"; mkdir -p "$H"
@@ -144,7 +187,7 @@ is_empty "$R/data"; [ $? -ne 0 ]; expect "the app wrote its data under data/" "$
 env PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" GOFLAGS="-p=7" "$R/run/start.sh" >"$T/start.log" 2>&1 &
 pid=$!; BGPIDS="$BGPIDS $pid"
 up=1
-for _ in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:8190/healthz >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
+for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
 expect "start.sh brings the real app up" "$up" "$(tail -n 5 "$T/start.log")"
 kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
 [ ! -e "$T/leak-data" ]; expect "the real app did not use the caller's PB_DATA_DIR" "$?"
@@ -197,7 +240,7 @@ cp "$T/stubbin" "$R/run/oorangadi"
 env PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" GOFLAGS="-p=7" ADMIN_PASSWORD_LEAK=x "$R/run/start.sh" >"$T/start2.log" 2>&1 &
 pid=$!; BGPIDS="$BGPIDS $pid"
 up=1
-for _ in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:8190/healthz >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
+for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
 expect "stub app is up through start.sh" "$up" "$(tail -n 5 "$T/start2.log")"
 DUMP="$R/run/env-dump.txt"
 [ -s "$DUMP" ]; expect "the stub wrote its environment to a file" "$?"
@@ -218,9 +261,9 @@ sleep 1
 kill -0 "$pid" 2>/dev/null; expect "the staging process is gone after stop" "$([ $? -ne 0 ] && echo 0 || echo 1)"
 wait "$pid" 2>/dev/null
 if command -v python3 >/dev/null 2>&1; then
-    python3 -m http.server 8190 --bind 127.0.0.1 >/dev/null 2>&1 &
+    python3 -m http.server "$TEST_STAGING_PORT" --bind 127.0.0.1 >/dev/null 2>&1 &
     fpid=$!; BGPIDS="$BGPIDS $fpid"
-    for _ in $(seq 1 20); do curl -fsS -m 2 http://127.0.0.1:8190/ >/dev/null 2>&1 && break; sleep 0.5; done
+    for _ in $(seq 1 20); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/" >/dev/null 2>&1 && break; sleep 0.5; done
     out="$(D "$H" "$MAC" deploy staging --dry-run 2>&1)"; rc=$?
     expect "a port held by another process is refused" "$([ "$rc" -ne 0 ] && [[ "$out" == *"another process"* ]] && echo 0 || echo 1)" "$out"
     out="$(D "$H" "$MAC" status 2>&1)"
@@ -231,9 +274,38 @@ else
 fi
 
 echo "--- private refusals"
+LATEST_TAG=""
+for t in $(git -C "$T/work" tag --merged refs/remotes/origin/main -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname 2>/dev/null); do
+    printf '%s' "$t" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' || continue
+    [ "$(git -C "$T/work" cat-file -t "refs/tags/$t")" = "tag" ] || continue
+    LATEST_TAG="$t"; break
+done
+[ -n "$LATEST_TAG" ]; expect "setup: clone has an annotated tag on origin/main ($LATEST_TAG)" "$?"
 HP="$T/hp"; mkdir -p "$HP"
 out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
-expect "private default ref is the latest annotated tag on origin/main (v1.1.0)" "$([ "$rc" -eq 0 ] && [[ "$out" == *"ref: v1.1.0"* ]] && echo 0 || echo 1)" "$out"
+expect "private default ref is the latest annotated tag on origin/main ($LATEST_TAG)" "$([ "$rc" -eq 0 ] && [ -n "$LATEST_TAG" ] && [[ "$out" == *"ref: $LATEST_TAG"* ]] && echo 0 || echo 1)" "$out"
+[[ "$out" == *"port $TEST_PRIVATE_PORT is free"* ]]
+expect "private dry-run uses the test private port ($TEST_PRIVATE_PORT)" "$?" "$out"
+
+if [ -n "$(lsof -nP -iTCP:9090 -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then
+    echo "SKIP  port 9090 is busy; skipping the busy-9090 independence test"
+else
+    mkdir -p "$T/dummy9090"
+    cp "$T/stubbin" "$T/dummy9090/stubbin"
+    env BIND=127.0.0.1 PORT=9090 "$T/dummy9090/stubbin" >/dev/null 2>&1 &
+    dpid=$!; BGPIDS="$BGPIDS $dpid"
+    d_up=1
+    for _ in $(seq 1 20); do
+        if [ -n "$(lsof -nP -iTCP:9090 -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then d_up=0; break; fi
+        sleep 0.2
+    done
+    expect "setup: dummy listener bound real port 9090" "$d_up"
+    HI="$T/hp-busy9090"; mkdir -p "$HI"
+    out="$(D "$HI" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
+    expect "private dry-run passes while real port 9090 is busy" "$([ "$rc" -eq 0 ] && [[ "$out" == *"port $TEST_PRIVATE_PORT is free"* ]] && echo 0 || echo 1)" "$out"
+    kill -TERM "$dpid" 2>/dev/null || true
+    wait "$dpid" 2>/dev/null || true
+fi
 out="$(D "$HP" "$IMAC" deploy private feat/some-branch 2>&1)"; rc=$?
 expect "private refuses a branch name" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
 out="$(D "$HP" "$IMAC" deploy private "$OM" 2>&1)"; rc=$?
@@ -257,34 +329,35 @@ out="$(D "$HP" "$IMAC" deploy private main --dry-run 2>&1)"; rc=$?
 expect "private 'main' succeeds with local main behind and deploys origin/main" "$([ "$rc" -eq 0 ] && [[ "$out" == *"ref: main -> $OM2"* ]] && echo 0 || echo 1)" "$out"
 
 echo "--- private placeholders and managed files"
-if [ -n "$(lsof -nP -iTCP:9090 -sTCP:LISTEN -t 2>/dev/null | head -n 1)" ]; then
-    echo "SKIP  port 9090 is busy; skipping the private placeholder and plist tests"
-else
-    out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
-    expect "private refuses placeholder credentials on first run" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
-    case "$out" in *"placeholder"*) r=0 ;; *) r=1 ;; esac
-    expect "the refusal says to edit env/.env" "$r"
-    [ "$(stat -f %Lp "$HP/oorangadi/env/.env" 2>/dev/null || stat -c %a "$HP/oorangadi/env/.env")" = "600" ]; expect "private env/.env is mode 600" "$?"
-    [ ! -e "$HP/oorangadi/run/oorangadi" ] && [ ! -e "$HP/oorangadi/run/oorangadi.new" ]; expect "nothing was swapped in and no temp binary is left" "$?"
-    sed -i.bak -e 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=selftest-admin@selftest.test/' \
-        -e 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=selftest-admin-secret/' \
-        -e 's/^USER_EMAIL=.*/USER_EMAIL=selftest-user@selftest.test/' \
-        -e 's/^USER_PASSWORD=.*/USER_PASSWORD=selftest-user-secret/' "$HP/oorangadi/env/.env"
-    rm -f "$HP/oorangadi/env/.env.bak"
-    out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
-    expect "private deploy of v1.1.0 completes once credentials are real" "$rc" "$out"
-    P="$HP/_shared/launchd/local.oorangadi.plist"
-    [ -f "$P" ] && plutil -lint "$P" >/dev/null 2>&1; expect "plist rendered and passes plutil -lint" "$?"
-    if grep -qi "password\|EnvironmentVariables" "$P"; then r=1; else r=0; fi
-    expect "plist holds no credentials and no environment" "$r"
-    grep -q "<key>KeepAlive</key>" "$P" && grep -q "<key>RunAtLoad</key>" "$P" && grep -q "$HP/oorangadi/run/start.sh" "$P"; expect "plist runs start.sh with RunAtLoad and KeepAlive" "$?"
-    grep -q "^target=private" "$HP/oorangadi/run/DEPLOYED" && grep -q "^ref=v1.1.0" "$HP/oorangadi/run/DEPLOYED"; expect "private DEPLOYED records ref v1.1.0" "$?"
-    echo "selftest-data" > "$HP/oorangadi/data/selftest.txt"
-    out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
-    expect "private backup makes a verified -manual copy (launchd skipped)" "$([ "$rc" -eq 0 ] && ls "$HP/_shared/backups/oorangadi" | grep -q -- '-manual$' && echo 0 || echo 1)" "$out"
-    out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
-    expect "private default ref now picks v9.9.9 and is refused (AppVersion mismatch)" "$([ "$rc" -ne 0 ] && [[ "$out" == *v9.9.9* ]] && echo 0 || echo 1)" "$out"
-fi
+out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
+expect "private refuses placeholder credentials on first run" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
+case "$out" in *"placeholder"*) r=0 ;; *) r=1 ;; esac
+expect "the refusal says to edit env/.env" "$r"
+[ "$(stat -f %Lp "$HP/oorangadi/env/.env" 2>/dev/null || stat -c %a "$HP/oorangadi/env/.env")" = "600" ]; expect "private env/.env is mode 600" "$?"
+grep -qx "PORT=$TEST_PRIVATE_PORT" "$HP/oorangadi/env/.env"; expect "private env/.env records test private port ($TEST_PRIVATE_PORT)" "$?"
+[ ! -e "$HP/oorangadi/run/oorangadi" ] && [ ! -e "$HP/oorangadi/run/oorangadi.new" ]; expect "nothing was swapped in and no temp binary is left" "$?"
+sed -i.bak -e 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=selftest-admin@selftest.test/' \
+    -e 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=selftest-admin-secret/' \
+    -e 's/^USER_EMAIL=.*/USER_EMAIL=selftest-user@selftest.test/' \
+    -e 's/^USER_PASSWORD=.*/USER_PASSWORD=selftest-user-secret/' "$HP/oorangadi/env/.env"
+rm -f "$HP/oorangadi/env/.env.bak"
+out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
+expect "private deploy of v1.1.0 completes once credentials are real" "$rc" "$out"
+P="$HP/_shared/launchd/local.oorangadi.plist"
+[ -f "$P" ] && plutil -lint "$P" >/dev/null 2>&1; expect "plist rendered and passes plutil -lint" "$?"
+if grep -qi "password\|EnvironmentVariables" "$P"; then r=1; else r=0; fi
+expect "plist holds no credentials and no environment" "$r"
+grep -q "<key>KeepAlive</key>" "$P" && grep -q "<key>RunAtLoad</key>" "$P" && grep -q "$HP/oorangadi/run/start.sh" "$P"; expect "plist runs start.sh with RunAtLoad and KeepAlive" "$?"
+grep -q "^target=private" "$HP/oorangadi/run/DEPLOYED" && grep -q "^ref=v1.1.0" "$HP/oorangadi/run/DEPLOYED"; expect "private DEPLOYED records ref v1.1.0" "$?"
+echo "selftest-data" > "$HP/oorangadi/data/selftest.txt"
+out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
+expect "private backup makes a verified -manual copy (launchd skipped)" "$([ "$rc" -eq 0 ] && ls "$HP/_shared/backups/oorangadi" | grep -q -- '-manual$' && echo 0 || echo 1)" "$out"
+out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
+expect "private default ref now picks v9.9.9 and is refused (AppVersion mismatch)" "$([ "$rc" -ne 0 ] && [[ "$out" == *v9.9.9* ]] && echo 0 || echo 1)" "$out"
+sed -i.bak -e "s/^PORT=.*/PORT=9099/" "$HP/oorangadi/env/.env"
+rm -f "$HP/oorangadi/env/.env.bak"
+out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
+expect "private refuses env/.env PORT differing from effective private port ($TEST_PRIVATE_PORT)" "$([ "$rc" -ne 0 ] && [[ "$out" == *"sets PORT=9099; the private target uses $TEST_PRIVATE_PORT"* ]] && echo 0 || echo 1)" "$out"
 
 echo
 echo "selftest: $PASS passed, $FAIL failed"
