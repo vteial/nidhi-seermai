@@ -4,7 +4,7 @@
 
 All project documentation, **grouped by purpose**. Start here, then jump to what you need.
 
-> **Stage:** V1 released as `v1.0.0`; V1.x as `v1.1.0` (recurring bills and the Dashboard), `v1.2.0` (bill history, screen-reader labels, the deploy tooling) and `v1.3.0` (receipt photos resized on upload, a receipt viewer dialog, the Blades CSS base). The authoritative artifact is the V1
+> **Stage:** V1 released as `v1.0.0`; V1.x as `v1.1.0` (recurring bills and the Dashboard), `v1.2.0` (bill history, screen-reader labels, the deploy tooling) `v1.3.0` (receipt photos resized on upload, a receipt viewer dialog, the Blades CSS base) and `v1.4.0` (tags). The authoritative artifact is the V1
 > requirements spec under `product/` (plus `product/V1X-RECURRING-BILLS.md`); the build order is `process/build-plan.md`.
 
 ---
@@ -40,6 +40,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | [releases/v1.1.0.md](releases/v1.1.0.md) | Release notes for v1.1.0: recurring bills, the Dashboard, backup format 2, known limits. |
 | [releases/v1.2.0.md](releases/v1.2.0.md) | Release notes for v1.2.0: bill detail and payment history, row labels, deploy tooling, known limits. |
 | [releases/v1.3.0.md](releases/v1.3.0.md) | Release notes for v1.3.0: receipt photos resized on upload, the receipt viewer dialog, the Blades CSS base, the new browser minimum, known limits. |
+| [releases/v1.4.0.md](releases/v1.4.0.md) | Release notes for v1.4.0: tags on expenses, the Tags page, the Ledger tag filter, quick add `+tag`, CSV and backup with tags (backup format 3), the database migration, known limits. |
 | [process/deploy.md](process/deploy.md) | Run Oorangadi on your own Macs: staging on the MacBook, private prod on the iMac, the machine guard, backups, rollback, Tailscale steps and known limits. |
 | [process/build-plan.md](process/build-plan.md) | The V1 milestone plan (M0 to M7) with Definitions of Done and sequencing. Ticked inside each milestone's PR. |
 | [AGENTS.md](../AGENTS.md) | Roles, process, gates and invariants for agents and humans (repo root). |
