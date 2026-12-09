@@ -265,8 +265,12 @@ func parse(text string, cats []Category, existingTagNames []string, now time.Tim
 			}
 
 		case '+':
-			raw, ok := parseTagToken(w)
-			if !ok {
+			raw, startsLetter, valid := parseTagToken(w)
+			if !startsLetter {
+				// Non-letter +tokens (e.g. +250, +500) fall through to existing steps unchanged.
+				continue
+			}
+			if !valid {
 				noteOnly[i] = true
 				continue
 			}
@@ -444,27 +448,27 @@ func buildTagLookup(names []string) map[string]string {
 	return out
 }
 
-// parseTagToken checks whether w is a valid +tag token per TG-10 and TG-1:
-// starts with '+', followed by a Unicode letter, 1..30 runes, no ';', ',', or
-// control characters.
-func parseTagToken(w string) (string, bool) {
+// parseTagToken inspects a '+'-prefixed word. startsLetter reports whether
+// the rune after '+' is a Unicode letter; valid reports whether it also
+// satisfies TG-1 rules (1..30 runes, no ';', ',', or control characters).
+func parseTagToken(w string) (raw string, startsLetter bool, valid bool) {
 	if len(w) < 2 || w[0] != '+' {
-		return "", false
+		return "", false, false
 	}
-	raw := w[1:]
+	raw = w[1:]
 	first, _ := utf8.DecodeRuneInString(raw)
 	if !unicode.IsLetter(first) {
-		return "", false
+		return "", false, false
 	}
 	if utf8.RuneCountInString(raw) > maxTagNameLength {
-		return "", false
+		return "", true, false
 	}
 	for _, r := range raw {
 		if r == ';' || r == ',' || unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
-			return "", false
+			return "", true, false
 		}
 	}
-	return raw, true
+	return raw, true, true
 }
 
 // foldName returns a key equal for names differing only in capitals, matching

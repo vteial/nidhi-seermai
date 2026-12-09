@@ -40,20 +40,44 @@
     "baseline_text": "250 taxi"
   },
   {
-    "name": "+500 with amount stays in note",
-    "text": "250 taxi +500",
-    "want_tags": null,
-    "want_note": "taxi +500",
+    "name": "six tags where sixth is a payment word stays in note",
+    "text": "250 taxi +one +two +three +four +five +cash",
+    "want_tags": ["one", "two", "three", "four", "five"],
+    "want_note": "taxi +cash",
     "want_amount": 25000,
     "baseline_text": "250 taxi"
   },
   {
-    "name": "+500 without other amount is not parsed as amount",
-    "text": "coffee +500",
+    "name": "+250 taxi falls through as amount 250",
+    "text": "+250 taxi",
     "want_tags": null,
-    "want_note": "coffee +500",
-    "want_amount": 0,
-    "baseline_text": "coffee"
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "taxi +250 falls through as amount 250",
+    "text": "taxi +250",
+    "want_tags": null,
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "taxi 250"
+  },
+  {
+    "name": "+500 lunch falls through as amount 500",
+    "text": "+500 lunch",
+    "want_tags": null,
+    "want_note": "lunch",
+    "want_amount": 50000,
+    "baseline_text": "500 lunch"
+  },
+  {
+    "name": "250 taxi +500 matches main behaviour",
+    "text": "250 taxi +500",
+    "want_tags": null,
+    "want_note": "taxi +500",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi 500"
   },
   {
     "name": "capital-insensitive match reuses stored spelling",
