@@ -144,8 +144,8 @@ Tailscale 1.86 or later is needed (the iMac ran 1.104.5 when this was set up).
 
 ## Testing the script
 
-`bash scripts/deploy-selftest.sh` (by hand, not in `just gates`) clones the repo into a temp folder, uses a temp prod home, fake machine models and a stub binary, and skips `launchctl`.
+`bash scripts/deploy-selftest.sh` (by hand, not in `just gates`) clones the repo into a temp folder, uses a temp prod home, fake machine models and a stub binary, and skips `launchctl`. It picks two free local ports and exports `OORANGADI_TEST_STAGING_PORT` and `OORANGADI_TEST_PRIVATE_PORT`, so it no longer needs ports 8190 or 9090 to be free (only the extra busy-9090 independence test is skipped if 9090 is already held).
 
-Test hooks (`OORANGADI_FAKE_HW_MODEL`, `OORANGADI_FAKE_HOSTNAME`, `OORANGADI_SKIP_LAUNCHD`, `OORANGADI_TEST_NO_EXEC`) are honoured only when `OORANGADI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
+Test hooks (`OORANGADI_FAKE_HW_MODEL`, `OORANGADI_FAKE_HOSTNAME`, `OORANGADI_SKIP_LAUNCHD`, `OORANGADI_TEST_NO_EXEC`, `OORANGADI_TEST_PRIVATE_PORT`, `OORANGADI_TEST_STAGING_PORT`) are honoured only when `OORANGADI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
 
 Process ownership ("is the listener our binary?") compares the listener's executable path, read from the kernel's text mapping with `lsof -a -p <pid> -d txt`, with `ps -o comm=` as a fallback. It does not parse `ps -o command=`, which depends on argv and on what `ps` is allowed to show.
