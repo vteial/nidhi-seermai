@@ -137,7 +137,8 @@ Source of truth: `docs/product/V1X-FILTERS-UNDO-CHARTS.md` (decision 41). Nothin
 | [x] | F4 | Summary chart: Last 12 months (the category list already has bars) | F0a, F0b |
 | [x] | F5 | Backup format 4 (`saved_filters.csv`, `paid_due`), docs, seed, smoke rows | F2, F3 |
 | [x] | F6 | Deploy self-test fix (OOR-014) | — |
-| [ ] | F7 | `v1.5.0` release (the steps in `docs/process/release.md`; the owner tags) | F1 to F6 |
+| [ ] | P1 | Parchment theme and header theme switch (OOR-033; spec decision 42) | F0a |
+| [ ] | F7 | `v1.5.0` release (the steps in `docs/process/release.md`; the owner tags) | F1 to F6, P1 |
 
 ## Sequencing
 

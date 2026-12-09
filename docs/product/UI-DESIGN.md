@@ -16,7 +16,7 @@
 
 - **Blades CSS (`@sveti/blades` `3.1.4`)**, the Pico core fork (`css/pico.min.css`, 71,584 bytes, regular class-supporting minified CSS keeping the `--pico-*` variables), vendored at `internal/web/static/pico.min.css`. Record the exact version, source URL and SHA-256 in `internal/web/static/VENDOR.md`, with the MIT licence texts beside it (`internal/web/static/BLADES-LICENSE` and `internal/web/static/PICO-LICENSE`). No CDN, no runtime network.
 - **Minimum browsers:** **Safari 17.5** (on iPhone, iPad and Mac) and **Chrome 123**, because Blades' Pico core defines colours with CSS `light-dark()`. The previous floor on Pico CSS v2.1.1 was **Safari 15.4**.
-- **`internal/web/static/app.css`**: the only project stylesheet. It sets the jade palette (`--pico-primary*` and `--pico-text-selection-color` for light and dark using Pico's selector structure so manual theme overrides force light and dark against the OS setting), overrides `--pico-*` variables where needed, and adds the few app-specific rules below. No other CSS framework or utility library.
+- **`internal/web/static/app.css`**: the only project stylesheet. It sets the Parchment palette (decision 42; `--pico-*` colour variables and `--pico-text-selection-color` for light and dark, using Pico's selector structure so manual theme overrides force light and dark against the OS setting), overrides `--pico-*` variables where needed, and adds the few app-specific rules below. No other CSS framework or utility library.
 - **htmx**: vendored single file `internal/web/static/htmx.min.js`, pinned version recorded beside it.
 - **Icons:** limited set, see section 2.1 (decision 29). Text labels stay everywhere.
 - App-specific rules (keep this list short):
@@ -30,7 +30,7 @@
 - **Scope:** nav and key actions only. Every icon sits beside its visible text label, in both languages. There are no icon-only controls, except the existing Edit and Delete row buttons, which keep their `aria-label` from the message table.
 - **Set (21 icons max, decision 37):** nav Dashboard, Add, Ledger, More; actions Save, Clear, Edit, Delete, Undo, Restore, Export, Import, Download backup; Settings theme (Auto, Light, Dark may share one sun/moon icon). OOR-005 adds the More menu items: Settings, Import / Export (`arrow-left-right`, distinct from the Export and Import action icons), Trash (reuses the Delete icon) and Sign out (`log-out`). Decision 37 raises the cap from 20 to 21 for the Tags icon (`tags`, distinct from the Categories `tag` icon). The dropdown is `dir="rtl"`, so the icon must sit on the same side of the label as in the nav in both languages.
 - **Source:** Lucide (ISC license), copied once as inline SVG into one Go template partial (`icon "<name>"`). The license text and exact version are recorded in `internal/web/static/VENDOR.md`. No icon font, no sprite file fetched at runtime, no CDN, no JS. The CSP does not change.
-- **Markup:** `<svg aria-hidden="true" focusable="false">` with `stroke="currentColor"`, so icons follow the jade accent and both themes. Size `1.1em`, aligned to the text baseline through one `.icon` rule in `app.css`.
+- **Markup:** `<svg aria-hidden="true" focusable="false">` with `stroke="currentColor"`, so icons follow the accent and both themes. Size `1.1em`, aligned to the text baseline through one `.icon` rule in `app.css`.
 - **No new strings.** Icons use existing labels. Tamil needs no approval row.
 - **Phone (under 640px):** the nav may show the icon above a shortened label only if the Tamil label still fits without clipping; otherwise icons are hidden below 640px and the nav stays text-only. The Executor checks this in Tamil at 390px.
 - **Not in V1:** icons in table cells, empty states, error messages, category rows, or decoration.
@@ -38,8 +38,8 @@
 ## 3. Theme
 
 - Automatic light/dark from `prefers-color-scheme` (Pico's default behaviour).
-- Manual override: a three-state toggle (Auto, Light, Dark) in **More**. It sets `data-theme` on `<html>` from `localStorage` (`oorangadi.theme`). A tiny inline script in `<head>` applies it before first paint to avoid a flash. No other client-side JS in V1 except htmx.
-- One accent color, set through `--pico-primary` family variables in `app.css`. Decided: **jade** (Pico's green-teal palette), which also suits a money app. Pico has no palette named teal; jade and cyan are the nearest.
+- Manual override: a three-state menu (Auto, Light, Dark) behind an icon button in the header, after **More** (decision 42; before v1.5.0 it was a Settings fieldset). It sets `data-theme` on `<html>` from `localStorage` (`oorangadi.theme`). A tiny inline script in `<head>` applies it before first paint to avoid a flash. No other client-side JS in V1 except htmx.
+- **Parchment** is the palette (decision 42): cream light, warm dark and an orange accent, set through the `--pico-*` variables in `app.css`. The values live in the owner's shared palette file and are copied, never typed from memory. Before v1.5.0 the accent was jade (decisions in section 8, item 1).
 - Contrast of at least 4.5:1 for body text in both themes.
 
 ## 4. Layout
@@ -59,7 +59,7 @@
 ```
 
 - Phone (under 640px): the nav collapses to a single row of the primary links (Dashboard, Add, Ledger) plus a **More** `<details>` dropdown. Content is full width with 1rem side padding.
-- **More** contains: Summary, Bills, Settings (theme, language, Backup), Categories, Tags, Import / Export, Trash, Sign out (v1.1.0; in v1.0.0 Summary was a primary link and Bills did not exist; Tags added in v1.4.0).
+- **More** contains: Summary, Bills, Settings (language, Backup), Categories, Tags, Import / Export, Trash, Sign out (v1.1.0; in v1.0.0 Summary was a primary link and Bills did not exist; Tags added in v1.4.0).
 - The top-left product name links to the Dashboard, the home page at `/` (v1.1.0; in v1.0.0 `/` redirected to the Add page). The Dashboard has three read-only cards: Due soon, This month, Recent (`V1X-RECURRING-BILLS.md` section 4.1). The icon set is at its 21-icon cap (decision 37).
 
 ## 5. Wireframes
@@ -179,7 +179,7 @@ Each row links to the Ledger filtered to that category and month.
 ## 8. Decisions and open questions
 
 Decided by the owner on 2026-12-04:
-1. **Accent color:** jade.
+1. **Accent color:** jade (replaced by Parchment on 2026-12-09, decision 42).
 2. **Tamil numerals:** no. Western digits in both languages.
 3. **Tamil scope:** the whole UI, including error messages, not only labels and navigation.
 
