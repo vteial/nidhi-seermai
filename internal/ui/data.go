@@ -35,6 +35,7 @@ type importRowView struct {
 	Category   string
 	PaymentKey string
 	Note       string
+	Tags       string
 	StatusKey  string
 	Status     string
 }
@@ -55,6 +56,7 @@ type importPreviewView struct {
 	OK             int
 	Duplicates     int
 	Errors         int
+	NewTags        int
 	Shown          int
 	Truncated      bool
 	Rows           []importRowView
@@ -66,6 +68,7 @@ type importPreviewView struct {
 
 type importResultView struct {
 	Created           int
+	TagsCreated       int
 	SkippedDuplicates int
 	SkippedErrors     int
 	HasLedger         bool
@@ -210,6 +213,7 @@ func (h *Handler) handleImportConfirmPost(e *core.RequestEvent) error {
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	rv := importResultView{
 		Created:           res.Created,
+		TagsCreated:       res.TagsCreated,
 		SkippedDuplicates: res.SkippedDuplicate,
 		SkippedErrors:     res.SkippedError,
 	}
@@ -234,6 +238,7 @@ func buildPreviewView(tr *i18n.Translator, pv ledger.ImportPreview, text string)
 		OK:         pv.OK,
 		Duplicates: pv.Duplicates,
 		Errors:     pv.Errors,
+		NewTags:    pv.NewTags,
 	}
 	for i, r := range pv.Rows {
 		if i < previewRowLimit {
@@ -257,6 +262,7 @@ func toImportRowView(tr *i18n.Translator, r ledger.ImportRow) importRowView {
 		Category:   r.CategoryName,
 		PaymentKey: paymentMethodKey(r.PaymentMethod),
 		Note:       r.Note,
+		Tags:       strings.Join(r.Tags, ", "),
 		Status:     string(r.Status),
 		StatusKey:  "import.status." + string(r.Status),
 	}
@@ -301,6 +307,12 @@ func rowErrorKey(e ledger.RowError) string {
 		return "import.row_error.payment_method_invalid"
 	case ledger.ReasonNoteTooLong:
 		return "import.row_error.note_too_long"
+	case ledger.ReasonTagsTooMany:
+		return "import.row_error.tags_too_many"
+	case ledger.ReasonTagNameTooLong:
+		return "import.row_error.tag_too_long"
+	case ledger.ReasonTagNameInvalid:
+		return "import.row_error.tag_invalid"
 	}
 	return "import.row_error.unknown"
 }

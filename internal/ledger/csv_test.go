@@ -52,7 +52,7 @@ func parseExport(t *testing.T, s string) [][]string {
 	if err != nil {
 		t.Fatalf("parse export: %v", err)
 	}
-	if len(recs) == 0 || strings.Join(recs[0], ",") != "date,amount,category,payment_method,note" {
+	if len(recs) == 0 || strings.Join(recs[0], ",") != "date,amount,category,payment_method,note,tags" {
 		t.Fatalf("unexpected header: %v", recs)
 	}
 	return recs[1:]
@@ -170,7 +170,7 @@ func TestExportMatchesListForSameFilter(t *testing.T) {
 				t.Fatalf("export count = %d (rows %d), list entries = %d", n, len(rows), len(entries))
 			}
 			for i, e := range entries {
-				want := []string{e.OccurredOn, money.FormValue(e.AmountMinor), e.CategoryName, e.PaymentMethod, e.Note}
+				want := []string{e.OccurredOn, money.FormValue(e.AmountMinor), e.CategoryName, e.PaymentMethod, e.Note, ""}
 				got := rows[i]
 				// Undo the formula prefix for comparison.
 				if rest := strings.TrimLeft(got[4], "'"); strings.HasPrefix(got[4], "'") && rest != "" && strings.ContainsRune("=+-@", rune(rest[0])) {
@@ -211,20 +211,20 @@ func TestExportMatchesListForSameFilter(t *testing.T) {
 func TestExportEmptyHasBOMAndHeader(t *testing.T) {
 	f := newFixture(t, csvFixedNow)
 	out, n := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
-	if n != 0 || out != bom+"date,amount,category,payment_method,note\r\n" {
+	if n != 0 || out != bom+"date,amount,category,payment_method,note,tags\r\n" {
 		t.Fatalf("empty export = %q (n=%d)", out, n)
 	}
 }
 
 func TestExportFormatQuotingAndText(t *testing.T) {
 	f := newFixture(t, csvFixedNow)
-	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "1250", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: `a, "b"` + "\nc"})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "1250", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", PaymentMethod: "upi", Note: `a, "b"` + "\nc", Tags: []string{"trip", "office"}})
 	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "5", CategoryID: f.otherCatA, OccurredOn: "2026-12-03", Note: "பால் 🥛 ரூ"})
 	out, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
 
-	want := bom + "date,amount,category,payment_method,note\r\n" +
-		"2026-12-04,1250.00,Food & Dining,upi,\"a, \"\"b\"\"\r\nc\"\r\n" +
-		"2026-12-03,5.00,Other,,பால் 🥛 ரூ\r\n"
+	want := bom + "date,amount,category,payment_method,note,tags\r\n" +
+		"2026-12-04,1250.00,Food & Dining,upi,\"a, \"\"b\"\"\r\nc\",office; trip\r\n" +
+		"2026-12-03,5.00,Other,,பால் 🥛 ரூ,\r\n"
 	if out != want {
 		t.Fatalf("export =\n%q\nwant\n%q", out, want)
 	}
@@ -683,12 +683,12 @@ func TestSampleCSVMatchesFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := buf.String()
-	if !strings.HasPrefix(s, bom+"date,amount,category,payment_method,note\r\n") {
+	if !strings.HasPrefix(s, bom+"date,amount,category,payment_method,note,tags\r\n") {
 		t.Fatalf("sample = %q", s)
 	}
 	pv := previewOf(t, f, f.accountA, s)
-	if len(pv.Rows) != 3 || pv.OK != 3 {
-		t.Fatalf("sample preview = %+v, want 3 ok rows", pv)
+	if len(pv.Rows) != 3 || pv.OK != 3 || pv.NewTags != 2 {
+		t.Fatalf("sample preview = %+v, want 3 ok rows and 2 new tags", pv)
 	}
 }
 
@@ -770,7 +770,7 @@ func TestExportTagFilter(t *testing.T) {
 
 	// 5. Foreign account tag ID returns 0 rows and no foreign data.
 	out, n = exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all", TagID: tripB.ID})
-	if n != 0 || out != bom+"date,amount,category,payment_method,note\r\n" {
+	if n != 0 || out != bom+"date,amount,category,payment_method,note,tags\r\n" {
 		t.Fatalf("foreign tag export = %q (n=%d), want header only", out, n)
 	}
 
@@ -782,5 +782,151 @@ func TestExportTagFilter(t *testing.T) {
 	}
 	if strings.Contains(out, "trashed trip") || strings.Contains(out, "account B trip") {
 		t.Fatalf("export leaked trashed or foreign row:\n%s", out)
+	}
+}
+
+func TestExportTagsFormulaSafeAndSorted(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{
+		Amount: "100", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "formula tag",
+		Tags: []string{"=cmd", "alpha"},
+	})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{
+		Amount: "200", CategoryID: f.foodCatA, OccurredOn: "2026-12-03", Note: "quoted tag",
+		Tags: []string{"'hello"},
+	})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{
+		Amount: "300", CategoryID: f.foodCatA, OccurredOn: "2026-12-02", Note: "plain",
+	})
+	out, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	rows := parseExport(t, out)
+	if len(rows) != 3 {
+		t.Fatalf("rows = %d, want 3", len(rows))
+	}
+	if rows[0][5] != "'=cmd; alpha" {
+		t.Errorf("formula tag cell = %q, want '=cmd; alpha", rows[0][5])
+	}
+	if rows[1][5] != "'hello" {
+		t.Errorf("quoted tag cell = %q, want 'hello", rows[1][5])
+	}
+	if rows[2][5] != "" {
+		t.Errorf("untagged cell = %q, want empty", rows[2][5])
+	}
+
+	// Round-trip into an empty account preserves exact tags and cells.
+	accB, userB := newEmptyAccount(t, f, "Food & Dining", "Other")
+	res, err := f.svc.ImportCSV(context.Background(), accB, userB, strings.NewReader(out), true)
+	if err != nil || res.Created != 3 || res.TagsCreated != 3 {
+		t.Fatalf("round-trip import = %+v, err=%v", res, err)
+	}
+	out2, _ := exportString(t, f, accB, ledger.ExportFilter{Month: "all"})
+	if out2 != out {
+		t.Fatalf("round-trip export mismatch:\ngot:\n%s\nwant:\n%s", out2, out)
+	}
+}
+
+func TestImportTagsPreviewConfirmErrorsAndScoping(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	// Existing tag on account A (reused ignoring capitals) and foreign tag on account B.
+	if _, err := f.svc.CreateTag(context.Background(), f.accountA, "Office"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CreateTag(context.Background(), f.accountB, "SecretBTag"); err != nil {
+		t.Fatal(err)
+	}
+	// Existing entry in A without tags, to verify duplicate detection ignores tags.
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{
+		Amount: "50", CategoryID: f.otherCatA, OccurredOn: "2026-12-01", PaymentMethod: "cash", Note: "existing",
+	})
+
+	longTag := strings.Repeat("x", 31)
+	csvBody := bom + "date,amount,category,payment_method,note,tags\r\n" +
+		"2026-12-04,100,Food & Dining,upi,ok one,\"  office ; ; trip ; TRIP ; SecretBTag  \"\r\n" + // 2: ok (Office reused, trip+SecretBTag new, TRIP collapsed)
+		"2026-12-04,200,Food & Dining,upi,ok two,kids; festival; TRIP\r\n" + // 3: ok (kids+festival new, TRIP matches row 2)
+		"2026-12-01,50.00,Other,cash,existing,dup-only-tag\r\n" + // 4: duplicate (tags ignored in dup check)
+		"2026-12-05,10,Other,,too many,a; b; c; d; e; f\r\n" + // 5: error tags_too_many
+		"2026-12-05,10,Other,,too long," + longTag + "\r\n" + // 6: error tag_too_long
+		"2026-12-05,10,Other,,comma tag,\"bad, tag\"\r\n" + // 7: error tag_invalid (comma)
+		"2026-12-05,10,Other,,ctrl tag,\"bad\x01tag\"\r\n" // 8: error tag_invalid (control char)
+
+	pv := previewOf(t, f, f.accountA, csvBody)
+	if pv.OK != 2 || pv.Duplicates != 1 || pv.Errors != 4 || pv.NewTags != 4 {
+		t.Fatalf("preview = %+v, want OK=2 Dup=1 Err=4 NewTags=4", pv)
+	}
+	// Preview must create NOTHING.
+	tagsA, err := f.svc.ListTags(context.Background(), f.accountA)
+	if err != nil || len(tagsA) != 1 || tagsA[0].Name != "Office" {
+		t.Fatalf("preview created tags in A: %+v, err=%v", tagsA, err)
+	}
+	if got := strings.Join(pv.Rows[0].Tags, "|"); got != "Office|trip|SecretBTag" {
+		t.Errorf("row 1 tags = %q, want Office|trip|SecretBTag", got)
+	}
+
+	// Verify the three error reasons and Field="tags".
+	wantErrs := map[int]ledger.Reason{
+		5: ledger.ReasonTagsTooMany,
+		6: ledger.ReasonTagNameTooLong,
+		7: ledger.ReasonTagNameInvalid,
+		8: ledger.ReasonTagNameInvalid,
+	}
+	for _, r := range pv.Rows {
+		if wantR, ok := wantErrs[r.Line]; ok {
+			if r.Status != ledger.StatusError || len(r.Errors) != 1 || r.Errors[0].Field != "tags" || r.Errors[0].Reason != wantR {
+				t.Errorf("line %d errors = %+v, want Field=tags Reason=%s", r.Line, r.Errors, wantR)
+			}
+		}
+	}
+
+	// Confirm without duplicates creates the 2 OK rows and 4 new tags (trip, SecretBTag in A, kids, festival); error & dup tags are NOT created.
+	res, err := f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(csvBody), false)
+	if err != nil {
+		t.Fatalf("ImportCSV: %v", err)
+	}
+	if res.Created != 2 || res.TagsCreated != 4 || res.SkippedDuplicate != 1 || res.SkippedError != 4 {
+		t.Fatalf("ImportResult = %+v, want Created=2 TagsCreated=4 SkippedDup=1 SkippedErr=4", res)
+	}
+	tagsA, _ = f.svc.ListTags(context.Background(), f.accountA)
+	if len(tagsA) != 5 {
+		t.Fatalf("account A tags = %+v, want 5", tagsA)
+	}
+	// Foreign account B's tags are untouched and never linked into A.
+	tagsB, _ := f.svc.ListTags(context.Background(), f.accountB)
+	if len(tagsB) != 1 || tagsB[0].Name != "SecretBTag" {
+		t.Fatalf("account B tags changed: %+v", tagsB)
+	}
+	entriesA, _ := listAll(t, f, f.accountA, ledger.ListFilter{Month: "2026-12"})
+	for _, e := range entriesA {
+		for _, tg := range e.Tags {
+			if tg.ID == tagsB[0].ID {
+				t.Fatalf("entry in A linked foreign tag ID %s from B", tg.ID)
+			}
+		}
+	}
+}
+
+func TestImportWithTagsIsAllOrNothingRollback(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	calls := 0
+	f.app.OnRecordCreateExecute("ledger_entries").BindFunc(func(e *core.RecordEvent) error {
+		calls++
+		if calls == 2 {
+			return errors.New("forced failure")
+		}
+		return e.Next()
+	})
+	body := "date,amount,category,payment_method,note,tags\n" +
+		"2026-12-04,10,Other,,one,alpha\n" +
+		"2026-12-04,20,Other,,two,beta\n"
+	beforeEntries := countEntries(t, f.app)
+	beforeTags, _ := f.app.CountRecords("tags")
+	res, err := f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(body), false)
+	if err == nil {
+		t.Fatalf("expected error, got %+v", res)
+	}
+	if afterEntries := countEntries(t, f.app); afterEntries != beforeEntries {
+		t.Errorf("entries after rollback = %d, want %d", afterEntries, beforeEntries)
+	}
+	if afterTags, _ := f.app.CountRecords("tags"); afterTags != beforeTags {
+		t.Errorf("tags after rollback = %d, want %d (tags must roll back with entries)", afterTags, beforeTags)
 	}
 }
