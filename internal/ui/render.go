@@ -11,7 +11,7 @@ import (
 )
 
 // AppVersion is displayed in the footer (rendered through the footer.version i18n key).
-const AppVersion = "v1.4.0"
+const AppVersion = "v1.5.0"
 
 type pageData struct {
 	Lang      string
