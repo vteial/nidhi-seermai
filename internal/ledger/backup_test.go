@@ -41,6 +41,7 @@ type testManifest struct {
 		Tags           int `json:"tags"`
 		Receipts       int `json:"receipts"`
 		Bills          int `json:"bills"`
+		SavedFilters   int `json:"saved_filters"`
 	} `json:"counts"`
 	Files []struct {
 		Path   string `json:"path"`
@@ -179,12 +180,12 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 
 	// File list and order.
-	wantFirst := []string{"ledger_entries.csv", "categories.csv", "tags.csv", "recurring_bills.csv"}
-	if len(res.order) < 6 || res.order[0] != wantFirst[0] || res.order[1] != wantFirst[1] || res.order[2] != wantFirst[2] || res.order[3] != wantFirst[3] ||
+	wantFirst := []string{"ledger_entries.csv", "categories.csv", "tags.csv", "recurring_bills.csv", "saved_filters.csv"}
+	if len(res.order) < 7 || res.order[0] != wantFirst[0] || res.order[1] != wantFirst[1] || res.order[2] != wantFirst[2] || res.order[3] != wantFirst[3] || res.order[4] != wantFirst[4] ||
 		res.order[len(res.order)-2] != "README.txt" || res.order[len(res.order)-1] != "manifest.json" {
 		t.Fatalf("order = %v", res.order)
 	}
-	middle := res.order[4 : len(res.order)-2]
+	middle := res.order[5 : len(res.order)-2]
 	if len(middle) != len(receipts) {
 		t.Fatalf("receipt entries = %v, want %d", middle, len(receipts))
 	}
@@ -269,7 +270,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 			rec.GetString("payment_method"), wantNote, rec.Id, rec.GetString("category"), wantReceipt,
 			rfc(rec.GetString("deleted_at")), rfc(rec.GetString("created")), rfc(rec.GetString("updated")),
 			rec.GetString("source"), rec.GetString("ai_source_text"), wantAI, rec.GetString("bill"),
-			"", "",
+			"", "", rec.GetString("paid_due"),
 		}
 		if strings.Join(r, "\x1f") != strings.Join(want, "\x1f") {
 			t.Errorf("row %d =\n%q\nwant\n%q", i, r, want)
@@ -288,7 +289,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("entries count = %d / %d, want %d", res.manifest.Counts.Entries, res.sum.Entries, len(dbRecs))
 	}
 	// The AI row keeps its two-decimal confidence and the formula guard on AI text.
-	if !strings.Contains(string(res.files["ledger_entries.csv"]), ",0.80,,,\r\n") {
+	if !strings.Contains(string(res.files["ledger_entries.csv"]), ",0.80,,,,\r\n") {
 		t.Errorf("ai_confidence not exported with two decimals")
 	}
 	for _, n := range []string{"'=1+1", "'+91 98", "'-x", "'@home"} {
@@ -360,7 +361,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := res.manifest
-	if m.FormatVersion != 3 || m.App != "oorangadi" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
+	if m.FormatVersion != 4 || m.App != "oorangadi" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
 		m.CreatedAt != "2026-12-05T13:30:16Z" || m.SchemaVersion != latest.File || m.SchemaVersion == "" || m.SchemaVersion == "unknown" {
 		t.Errorf("manifest = %+v (latest migration %q)", m, latest.File)
 	}
@@ -368,13 +369,15 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("missing receipts = %v", m.MissingReceipts)
 	}
 	raw := string(res.files["manifest.json"])
-	if !strings.HasPrefix(raw, "{\n  \"format_version\": 3,\n  \"app\": \"oorangadi\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
+	if !strings.HasPrefix(raw, "{\n  \"format_version\": 4,\n  \"app\": \"oorangadi\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
 		t.Errorf("manifest key order or indentation unexpected:\n%s", raw[:min(200, len(raw))])
 	}
 	if !strings.Contains(string(res.files["README.txt"]), "NOT encrypted") ||
 		!strings.Contains(string(res.files["README.txt"]), "pb_data") ||
 		!strings.Contains(string(res.files["README.txt"]), "tags.csv") ||
-		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 3") {
+		!strings.Contains(string(res.files["README.txt"]), "saved_filters.csv") ||
+		!strings.Contains(string(res.files["README.txt"]), "paid_due") ||
+		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 4") {
 		t.Errorf("README missing required statements:\n%s", res.files["README.txt"])
 	}
 
@@ -450,7 +453,7 @@ func TestBackupEmptyAccount(t *testing.T) {
 	f := newFixture(t, csvFixedNow)
 	acc, _ := newEmptyAccount(t, f)
 	res := runBackup(t, f, acc)
-	if len(res.order) != 6 {
+	if len(res.order) != 7 {
 		t.Fatalf("order = %v", res.order)
 	}
 	if got := string(res.files["ledger_entries.csv"]); got != bom+strings.Join(ledger.BackupEntriesHeader, ",")+"\r\n" {
@@ -465,7 +468,10 @@ func TestBackupEmptyAccount(t *testing.T) {
 	if got := string(res.files["recurring_bills.csv"]); got != bom+strings.Join(ledger.BackupBillsHeader, ",")+"\r\n" {
 		t.Errorf("recurring_bills csv = %q", got)
 	}
-	if res.manifest.Counts != (testManifest{}).Counts || len(res.manifest.Files) != 5 {
+	if got := string(res.files["saved_filters.csv"]); got != bom+strings.Join(ledger.BackupSavedFiltersHeader, ",")+"\r\n" {
+		t.Errorf("saved_filters csv = %q", got)
+	}
+	if res.manifest.Counts != (testManifest{}).Counts || len(res.manifest.Files) != 6 {
 		t.Errorf("manifest = %+v", res.manifest)
 	}
 }
@@ -566,7 +572,8 @@ func TestCountBackup(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 	if got.Entries != res.manifest.Counts.Entries || got.EntriesInTrash != res.manifest.Counts.EntriesInTrash ||
 		got.Categories != res.manifest.Counts.Categories || got.Tags != res.manifest.Counts.Tags ||
-		got.Receipts != res.manifest.Counts.Receipts || got.Bills != res.manifest.Counts.Bills {
+		got.Receipts != res.manifest.Counts.Receipts || got.Bills != res.manifest.Counts.Bills ||
+		got.SavedFilters != res.manifest.Counts.SavedFilters {
 		t.Errorf("CountBackup = %+v, manifest = %+v", got, res.manifest.Counts)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -682,7 +689,7 @@ func TestBackupBillsCSV(t *testing.T) {
 		t.Errorf("another account's bill is in the zip")
 	}
 	// Manifest.
-	if res.manifest.Counts.Bills != 3 || res.sum.Bills != 3 || res.manifest.FormatVersion != 3 {
+	if res.manifest.Counts.Bills != 3 || res.sum.Bills != 3 || res.manifest.FormatVersion != 4 {
 		t.Errorf("manifest = %+v", res.manifest)
 	}
 	found := false
@@ -723,12 +730,12 @@ func TestBackupEntriesBillIDColumn(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 	recs := parseCSVFile(t, res.files["ledger_entries.csv"])
 	hdr := recs[0]
-	if hdr[len(hdr)-3] != "bill_id" || hdr[len(hdr)-2] != "tags" || hdr[len(hdr)-1] != "tag_ids" ||
+	if hdr[len(hdr)-4] != "bill_id" || hdr[len(hdr)-3] != "tags" || hdr[len(hdr)-2] != "tag_ids" || hdr[len(hdr)-1] != "paid_due" ||
 		strings.Join(hdr[:5], ",") != "date,amount,category,payment_method,note" {
 		t.Fatalf("header = %v", hdr)
 	}
 	idCol := -1
-	billCol := len(hdr) - 3
+	billCol := len(hdr) - 4
 	for i, h := range hdr {
 		if h == "id" {
 			idCol = i
@@ -860,8 +867,8 @@ func TestBackupTagsCSVAndEntryColumns(t *testing.T) {
 
 	res := runBackup(t, f, f.accountA)
 
-	// Manifest format_version 3, counts.tags, and tags.csv checksum.
-	if res.manifest.FormatVersion != 3 || res.manifest.Counts.Tags != 3 || res.sum.Tags != 3 {
+	// Manifest format_version 4, counts.tags, and tags.csv checksum.
+	if res.manifest.FormatVersion != 4 || res.manifest.Counts.Tags != 3 || res.sum.Tags != 3 {
 		t.Fatalf("manifest = %+v, sum = %+v", res.manifest, res.sum)
 	}
 	cnt, err := f.svc.CountBackup(context.Background(), f.accountA)
@@ -911,10 +918,10 @@ func TestBackupTagsCSVAndEntryColumns(t *testing.T) {
 		t.Errorf("tags.csv leaked foreign tag")
 	}
 
-	// ledger_entries.csv: tags and tag_ids appended last, sorted identically, trashed kept.
+	// ledger_entries.csv: tags, tag_ids, and paid_due appended last, sorted identically, trashed kept.
 	entryRecs := parseCSVFile(t, res.files["ledger_entries.csv"])
 	hdr := entryRecs[0]
-	if hdr[len(hdr)-2] != "tags" || hdr[len(hdr)-1] != "tag_ids" {
+	if hdr[len(hdr)-3] != "tags" || hdr[len(hdr)-2] != "tag_ids" || hdr[len(hdr)-1] != "paid_due" {
 		t.Fatalf("ledger_entries.csv tail headers = %v", hdr)
 	}
 	byID := map[string][]string{}
@@ -932,5 +939,178 @@ func TestBackupTagsCSVAndEntryColumns(t *testing.T) {
 	uRow := byID[untagged.ID]
 	if uRow[15] != "" || uRow[16] != "" {
 		t.Errorf("untagged entry tags=%q tag_ids=%q", uRow[15], uRow[16])
+	}
+}
+
+func TestBackupSavedFiltersCSVAndPaidDue(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	ctx := context.Background()
+
+	tagOffice, err := f.svc.CreateTag(ctx, f.accountA, "office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CreateTag(ctx, f.accountB, "secret-tag"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Create saved filters out of alphabetical order, with formula-like name/query, and one on account B.
+	sfZebra, err := f.svc.CreateSavedFilter(ctx, f.accountA, ledger.SavedFilterInput{
+		Name:       "Zebra range",
+		Period:     ledger.PeriodRange,
+		FromDate:   "2026-10-01",
+		ToDate:     "2026-12-05",
+		CategoryID: f.foodCatA,
+		TagID:      tagOffice.ID,
+		Query:      "+lunch",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sfAlpha, err := f.svc.CreateSavedFilter(ctx, f.accountA, ledger.SavedFilterInput{
+		Name:   "alpha month",
+		Period: ledger.PeriodThisMonth,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sfFormula, err := f.svc.CreateSavedFilter(ctx, f.accountA, ledger.SavedFilterInput{
+		Name:   "=formula",
+		Period: ledger.PeriodLast90,
+		Query:  "-discount",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CreateSavedFilter(ctx, f.accountB, ledger.SavedFilterInput{
+		Name:   "SECRET-B-FILTER",
+		Period: ledger.PeriodThisYear,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Entries: active paid_due, active unlinked, and trashed with cleared paid_due.
+	rent, _, _ := seedBills(t, f)
+	paid, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "1234.56",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-12-04",
+		Note:       "paid bill",
+		BillID:     rent.Id,
+		PaidDue:    "2026-11-10",
+		Tags:       []string{"office"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain := mustCreate(t, f, f.accountA, f.userA, ledger.Input{
+		Amount:     "50",
+		CategoryID: f.otherCatA,
+		OccurredOn: "2026-12-03",
+		Note:       "plain",
+	})
+	trashed, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "200",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-12-02",
+		Note:       "trashed bill",
+		BillID:     rent.Id,
+		PaidDue:    "2026-10-10",
+		Tags:       []string{"office"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Simulate Undo payment clearing bill and paid_due on soft delete, keeping tags.
+	tRec, err := f.app.FindRecordById("ledger_entries", trashed.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tRec.Set("deleted_at", "2026-12-05 10:00:00.000Z")
+	tRec.Set("bill", "")
+	tRec.Set("paid_due", "")
+	if err := f.app.Save(tRec); err != nil {
+		t.Fatal(err)
+	}
+
+	res := runBackup(t, f, f.accountA)
+
+	// Manifest counts, format version 4, and saved_filters.csv checksum.
+	if res.manifest.FormatVersion != 4 || res.manifest.Counts.SavedFilters != 3 || res.sum.SavedFilters != 3 {
+		t.Fatalf("manifest = %+v, sum = %+v", res.manifest, res.sum)
+	}
+	cnt, err := f.svc.CountBackup(ctx, f.accountA)
+	if err != nil || cnt.SavedFilters != 3 {
+		t.Fatalf("CountBackup = %+v, err=%v", cnt, err)
+	}
+	if cntB, err := f.svc.CountBackup(ctx, f.accountB); err != nil || cntB.SavedFilters != 1 {
+		t.Fatalf("account B CountBackup = %+v, err=%v", cntB, err)
+	}
+	foundSF := false
+	for _, mf := range res.manifest.Files {
+		if mf.Path == "saved_filters.csv" {
+			foundSF = true
+			sum := sha256.Sum256(res.files[mf.Path])
+			if mf.Bytes != int64(len(res.files[mf.Path])) || mf.SHA256 != hex.EncodeToString(sum[:]) {
+				t.Errorf("saved_filters.csv manifest entry wrong: %+v", mf)
+			}
+		}
+	}
+	if !foundSF {
+		t.Errorf("saved_filters.csv missing from manifest.Files")
+	}
+
+	// saved_filters.csv: header, foldName then id order, escapeCell, RFC 3339 created, no account B filters.
+	sfRecs := parseCSVFile(t, res.files["saved_filters.csv"])
+	if strings.Join(sfRecs[0], ",") != "id,name,period,from_date,to_date,category,tag,q,created" {
+		t.Fatalf("saved_filters.csv header = %v", sfRecs[0])
+	}
+	if len(sfRecs) != 4 {
+		t.Fatalf("saved_filters.csv rows = %d, want 4", len(sfRecs))
+	}
+	wantRows := [][]string{
+		{sfFormula.ID, "'=formula", "last_90", "", "", "", "", "'-discount"},
+		{sfAlpha.ID, "alpha month", "this_month", "", "", "", "", ""},
+		{sfZebra.ID, "Zebra range", "range", "2026-10-01", "2026-12-05", f.foodCatA, tagOffice.ID, "'+lunch"},
+	}
+	for i, w := range wantRows {
+		r := sfRecs[i+1]
+		if len(r) != 9 {
+			t.Fatalf("saved_filters.csv row %d width = %d", i, len(r))
+		}
+		for col := range w {
+			if r[col] != w[col] {
+				t.Errorf("row %d col %d = %q, want %q", i, col, r[col], w[col])
+			}
+		}
+		if _, err := time.Parse(time.RFC3339, r[8]); err != nil {
+			t.Errorf("row %d created %q not RFC3339: %v", i, r[8], err)
+		}
+	}
+	if strings.Contains(string(res.files["saved_filters.csv"]), "SECRET-B-FILTER") {
+		t.Errorf("saved_filters.csv leaked foreign filter")
+	}
+
+	// ledger_entries.csv: paid_due last, round-trips for paid entry, empty for unlinked and trashed entries, trash keeps columns.
+	entryRecs := parseCSVFile(t, res.files["ledger_entries.csv"])
+	hdr := entryRecs[0]
+	if hdr[len(hdr)-1] != "paid_due" {
+		t.Fatalf("last column = %q, want paid_due", hdr[len(hdr)-1])
+	}
+	byID := map[string][]string{}
+	for _, r := range entryRecs[1:] {
+		if len(r) != len(hdr) {
+			t.Fatalf("row width = %d, want %d", len(r), len(hdr))
+		}
+		byID[r[5]] = r
+	}
+	if got := byID[paid.ID]; got[14] != rent.Id || got[15] != "office" || got[16] != tagOffice.ID || got[17] != "2026-11-10" {
+		t.Errorf("paid row tail = %q", got[14:])
+	}
+	if got := byID[plain.ID]; got[14] != "" || got[17] != "" {
+		t.Errorf("plain row bill=%q paid_due=%q", got[14], got[17])
+	}
+	if got := byID[trashed.ID]; got[8] == "" || got[14] != "" || got[15] != "office" || got[16] != tagOffice.ID || got[17] != "" {
+		t.Errorf("trashed row = %q", got)
 	}
 }

@@ -135,7 +135,7 @@ Source of truth: `docs/product/V1X-FILTERS-UNDO-CHARTS.md` (decision 41). Nothin
 | [x] | F2 | `saved_filters` collection and service; Ledger Save, Apply and Delete | F1 |
 | [x] | F3 | `paid_due` migration; Mark paid records it; Undo payment | F0a, F0b |
 | [x] | F4 | Summary chart: Last 12 months (the category list already has bars) | F0a, F0b |
-| [ ] | F5 | Backup format 4 (`saved_filters.csv`, `paid_due`), docs, seed, smoke rows | F2, F3 |
+| [x] | F5 | Backup format 4 (`saved_filters.csv`, `paid_due`), docs, seed, smoke rows | F2, F3 |
 | [x] | F6 | Deploy self-test fix (OOR-014) | — |
 | [ ] | F7 | `v1.5.0` release (the steps in `docs/process/release.md`; the owner tags) | F1 to F6 |
 

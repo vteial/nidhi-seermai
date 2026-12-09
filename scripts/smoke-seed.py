@@ -12,9 +12,12 @@ Usage:
 
 Creates ~60 expenses (3 soft-deleted), 5 tags attached to ~40% of entries
 (some with two tags, two trashed entries tagged, and "office" on 26 active
-current-month entries so Load more with a tag filter can be tested), 12 bills
+current-month entries so Load more with a tag filter can be tested), 3 saved
+filters ("Office this month", "Last 90 days", "Trip <year>"), 12 bills
 (+ one settled bill), paid history linked to bills (including 14 for Phone and
-a trashed payment for Rent), and an archived category with two entries.
+a trashed payment for Rent, with paid_due set on the newest active payment of
+Phone and Rent so Undo payment can be tested), and an archived category with
+two entries.
 
 Options:
     --base        Base URL of the running server (must be 127.0.0.1 or localhost).
@@ -618,18 +621,33 @@ def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_ma
                 note="Cancelled, soft-deleted", payment_method="upi", deleted_at=now_utc)
 
     # Paid history: two active Rent payments plus a third (3 months back) soft-deleted into Trash.
+    rent_newest_id = ""
     for back in (1, 2):
-        create_entry(1800000, "Bills & Utilities", months_back_date(rent_due, back),
-                     "Rent paid", rent_id, "upi")
+        eid = create_entry(1800000, "Bills & Utilities", months_back_date(rent_due, back),
+                           "Rent paid", rent_id, "upi")
+        if back == 1:
+            rent_newest_id = eid
     trashed_rent_id = create_entry(1800000, "Bills & Utilities", months_back_date(rent_due, 3),
                                    "Rent paid", rent_id, "upi")
     patch(f"{base}/api/collections/ledger_entries/records/{trashed_rent_id}",
           {"deleted_at": now_utc}, token)
 
     # Paid history for Phone: 14 monthly payments so History shows 12 rows + Load more (2 on page 2).
+    phone_newest_id = ""
     for back in range(1, 15):
         occurred = min(months_back_date(phone_due, back), today)
-        create_entry(49900, "Bills & Utilities", occurred, "Phone paid", phone_id, "upi")
+        eid = create_entry(49900, "Bills & Utilities", occurred, "Phone paid", phone_id, "upi")
+        if back == 1:
+            phone_newest_id = eid
+
+    # Make Undo payment testable on the newest active payment of Rent and Phone:
+    # Advance(paid_due) lands on each bill's current due_date; older payments stay without paid_due.
+    rent_paid_due = months_back_date(rent_due, 1).strftime("%Y-%m-%d")
+    phone_paid_due = months_back_date(phone_due, 1).strftime("%Y-%m-%d")
+    patch(f"{base}/api/collections/ledger_entries/records/{rent_newest_id}",
+          {"paid_due": rent_paid_due}, token)
+    patch(f"{base}/api/collections/ledger_entries/records/{phone_newest_id}",
+          {"paid_due": phone_paid_due}, token)
 
     # Settled one-time bill: inactive, due 10 days ago, with one linked entry.
     passport_day = today - d(days=10)
@@ -654,7 +672,73 @@ def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_ma
         }, token)
     patch(f"{base}/api/collections/categories/records/{hobby_id}", {"archived": True}, token)
 
-    return {"rent_due": rent_due, "loan_due": loan_due}
+    return {
+        "rent_due": rent_due,
+        "loan_due": loan_due,
+        "rent_paid_due": rent_paid_due,
+        "phone_paid_due": phone_paid_due,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Saved filters (V1.5.0)
+# ---------------------------------------------------------------------------
+
+def seed_saved_filters(base: str, token: str, account_id: str, tag, today: date) -> list[str]:
+    """Create three saved filters for account_id (skipping duplicates by folded name)."""
+    resp = get(
+        f"{base}/api/collections/saved_filters/records"
+        f"?perPage=200&filter=account%3D%27{account_id}%27",
+        token,
+    )
+    existing = {r["name"].casefold() for r in resp.get("items", [])}
+
+    y, m = today.year, today.month - 2
+    while m <= 0:
+        m += 12
+        y -= 1
+    m2_start = date(y, m, 1)
+
+    filters = [
+        {
+            "account": account_id,
+            "name": "Office this month",
+            "period": "this_month",
+            "from_date": "",
+            "to_date": "",
+            "category": "",
+            "tag": tag("office")[0],
+            "q": "",
+        },
+        {
+            "account": account_id,
+            "name": "Last 90 days",
+            "period": "last_90",
+            "from_date": "",
+            "to_date": "",
+            "category": "",
+            "tag": "",
+            "q": "",
+        },
+        {
+            "account": account_id,
+            "name": f"Trip {today.year}",
+            "period": "range",
+            "from_date": m2_start.strftime("%Y-%m-%d"),
+            "to_date": today.strftime("%Y-%m-%d"),
+            "category": "",
+            "tag": tag("trip")[0],
+            "q": "",
+        },
+    ]
+
+    names: list[str] = []
+    for f in filters:
+        if f["name"].casefold() not in existing:
+            post(f"{base}/api/collections/saved_filters/records", f, token)
+            existing.add(f["name"].casefold())
+        names.append(f["name"])
+    return names
 
 
 # ---------------------------------------------------------------------------
@@ -798,6 +882,7 @@ def main() -> None:
 
     trash_count = 0
     tagged_count = 0
+    saved_filter_names: list[str] = []
     if not args.bills_only:
         tag_map = ensure_tags(base, token, account_id)
 
@@ -808,6 +893,7 @@ def main() -> None:
             base, token, user_id, account_id, cat, tag, today
         )
         trash_count = len(trash_ids)
+        saved_filter_names = seed_saved_filters(base, token, account_id, tag, today)
 
     info = seed_bills(base, token, user_id, account_id, cat, cat_map, today)
 
@@ -819,6 +905,7 @@ def main() -> None:
         for ym in sorted(per_month.keys()):
             print(f"  {ym}: {per_month[ym]} entries created")
         print(f"  Tags (5): {', '.join(SEED_TAG_NAMES)} ({tagged_count} entries tagged; 26 active 'office' this month; 2 trashed tagged)")
+        print(f"  Saved filters ({len(saved_filter_names)}): {', '.join(saved_filter_names)}")
         print(f"  Soft-deleted (trash): {trash_count + 1} ({trash_count} expenses, 1 Rent payment)")
     else:
         print("  Soft-deleted (trash): +1 (Rent payment)")
@@ -828,16 +915,18 @@ def main() -> None:
     print("  Boundary: Gym (7 days, Upcoming, not on the Dashboard)")
     print(f"  Upcoming: Domain renewal, Month-end loan ({info['loan_due']}), Mom's phone & DTH, Phone")
     print("  One-time: Water tax. Paused: Magazine. Soft-deleted: Old gym (cancelled)")
-    print("  Settled: Passport fee (1). Rent: 2 active + 1 trashed. Phone: 14 linked")
+    print(f"  Settled: Passport fee (1). Rent: 2 active (newest paid_due={info['rent_paid_due']}) + 1 trashed. Phone: 14 linked (newest paid_due={info['phone_paid_due']})")
     print("  Archived category: Old hobby (2 entries)")
     print("Try this:")
     print("  Dashboard: Due soon lists overdue first, no Gym")
     print("  Bills page: Overdue / Due soon / Upcoming / Paused; no deleted bill")
     print("  History: Phone shows 12 rows and Load more; Rent shows 2 (a third is in the Trash)")
+    print("  Undo payment: available on the newest active payment of Phone and of Rent (older payments have none)")
     print("  Mark paid on Rent: date moves one cycle; on Month-end loan: lands on the 31st rule")
     print("  Skip on Old broadband: date advances, no entry; still overdue")
     print("  Ledger: filter by the archived category Old hobby; filter by 'office' for Load more (26 rows)")
-    print("  Backup zip: format_version 3, tags.csv (5 rows), recurring_bills.csv (13 rows), bill_id on 18 entries")
+    print(f"  Saved filters: on Ledger, apply Office this month, Last 90 days, or Trip {today.year}")
+    print("  Backup zip: format_version 4, tags.csv (5 rows), recurring_bills.csv (13 rows), saved_filters.csv (3 rows), paid_due on newest Phone/Rent payments, bill_id on 18 entries")
     print()
 
 
