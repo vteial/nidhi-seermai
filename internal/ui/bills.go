@@ -865,6 +865,7 @@ func (h *Handler) handleBillPayPost(e *core.RequestEvent) error {
 		// preserve archived-category validation if the owner leaves the blank selection unchanged.
 		createIn := submittedIn
 		createIn.BillID = b.ID
+		createIn.PaidDue = b.DueDateString()
 		if strings.TrimSpace(createIn.CategoryID) == "" && isCategoryArchived(txApp, sess.AccountID, b.CategoryID) {
 			createIn.CategoryID = b.CategoryID
 		}

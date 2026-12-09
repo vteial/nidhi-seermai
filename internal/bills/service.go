@@ -510,6 +510,47 @@ func (s *Service) ApplyAdvance(ctx context.Context, accountID, id, expectedDue s
 	return s.Get(ctx, accountID, id)
 }
 
+// RewindDue verifies that the non-deleted bill belonging to accountID has a
+// stored due date matching expectedDue (stale check, else ErrStale), sets
+// due_date back to paidDue, reactivates one-time bills (other cycles keep
+// their active flag), saves, and returns the updated Bill.
+func (s *Service) RewindDue(ctx context.Context, accountID, id, paidDue, expectedDue string) (Bill, error) {
+	if err := ctx.Err(); err != nil {
+		return Bill{}, err
+	}
+
+	rec, err := s.findActiveRecord(accountID, id)
+	if err != nil {
+		return Bill{}, err
+	}
+
+	paidStr := strings.TrimSpace(paidDue)
+	parsedPaid, err := time.ParseInLocation(DateLayout, paidStr, s.loc)
+	if err != nil || parsedPaid.Format(DateLayout) != paidStr {
+		return Bill{}, &Error{Reason: ReasonDueDateInvalid, Detail: paidDue}
+	}
+	paidDate := Day(parsedPaid.Year(), parsedPaid.Month(), parsedPaid.Day(), s.loc)
+
+	storedDue := parseStoredDate(rec.GetString("due_date"), s.loc)
+	if storedDue.IsZero() {
+		return Bill{}, ErrStale
+	}
+	storedStr := storedDue.Format(DateLayout)
+	if expected := strings.TrimSpace(expectedDue); expected == "" || expected != storedStr {
+		return Bill{}, ErrStale
+	}
+
+	rec.Set("due_date", toPBDateTime(paidDate))
+	if Cycle(rec.GetString("cycle")) == CycleOnce {
+		rec.Set("active", true)
+	}
+	if err := s.app.Save(rec); err != nil {
+		return Bill{}, fmt.Errorf("rewind recurring bill: %w", err)
+	}
+
+	return s.Get(ctx, accountID, id)
+}
+
 // PaidBillIDs returns the set of bill IDs for accountID that have at least one
 // active (non-deleted) linked ledger entry.
 func (s *Service) PaidBillIDs(ctx context.Context, accountID string) (map[string]bool, error) {

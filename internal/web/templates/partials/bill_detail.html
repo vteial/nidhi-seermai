@@ -105,6 +105,20 @@
       {{- if .Note }} · {{ .Note }}{{ end -}}
       {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end -}}
     </span>
+    {{- if .CanUndoPayment }}
+    <span class="expense-actions">
+      <form
+        method="post"
+        action="/bills/{{ $.Bill.ID }}/payments/{{ .ID }}/undo"
+        hx-post="/bills/{{ $.Bill.ID }}/payments/{{ .ID }}/undo"
+        hx-confirm="{{ .UndoConfirm }}"
+        hx-target="#bill-detail-body"
+        hx-swap="outerHTML">
+        <input type="hidden" name="due" value="{{ $.Bill.DueDate }}">
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.undo_payment_aria" "amount" .AmountFormatted "date" .DateShort }}">{{ T "bills.undo_payment" }}</button>
+      </form>
+    </span>
+    {{- end }}
   </div>
 </article>
 {{ end }}

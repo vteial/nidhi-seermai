@@ -785,3 +785,82 @@ func TestApplyAdvanceAndPaidBillIDs(t *testing.T) {
 		t.Errorf("PaidBillIDs(B) = %+v, want only %s", paidB, billB.ID)
 	}
 }
+
+func TestRewindDue(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	// 1. Monthly bill: advance twice (Jan 31 -> Feb 28 -> Mar 31), then RewindDue back to Feb 28.
+	monthly, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Rent", Amount: "15000", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-01-31",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountA, monthly.ID, "2026-01-31", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.ApplyAdvance(ctx, f.accountA, monthly.ID, "2026-02-28", true); err != nil {
+		t.Fatal(err)
+	}
+
+	// Stale expectedDue fails with ErrStale and leaves due date at 2026-03-31.
+	if _, err := f.svc.RewindDue(ctx, f.accountA, monthly.ID, "2026-02-28", "2026-02-28"); !errors.Is(err, bills.ErrStale) {
+		t.Fatalf("stale RewindDue err = %v, want ErrStale", err)
+	}
+	got, err := f.svc.Get(ctx, f.accountA, monthly.ID)
+	if err != nil || got.DueDateString() != "2026-03-31" {
+		t.Fatalf("due after stale RewindDue = %q, err=%v", got.DueDateString(), err)
+	}
+
+	// Matching expectedDue rewinds to paidDue and keeps active=true & AnchorDay=31.
+	rewound, err := f.svc.RewindDue(ctx, f.accountA, monthly.ID, "2026-02-28", "2026-03-31")
+	if err != nil {
+		t.Fatalf("RewindDue monthly failed: %v", err)
+	}
+	if rewound.DueDateString() != "2026-02-28" || !rewound.Active || rewound.AnchorDay != 31 {
+		t.Errorf("rewound monthly = %+v, want due=2026-02-28 active=true anchor=31", rewound)
+	}
+
+	// 2. Paused recurring bill keeps active=false when rewound.
+	if _, err := f.svc.SetActive(ctx, f.accountA, monthly.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	rewoundPaused, err := f.svc.RewindDue(ctx, f.accountA, monthly.ID, "2026-01-31", "2026-02-28")
+	if err != nil {
+		t.Fatalf("RewindDue paused monthly failed: %v", err)
+	}
+	if rewoundPaused.DueDateString() != "2026-01-31" || rewoundPaused.Active {
+		t.Errorf("rewound paused monthly = %+v, want due=2026-01-31 active=false", rewoundPaused)
+	}
+
+	// 3. One-time bill: paid (becomes inactive), RewindDue reactivates it (active=true).
+	once, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Passport", Amount: "1500", CategoryID: f.billsCatA, Cycle: bills.CycleOnce, DueDate: "2026-12-15",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	settled, err := f.svc.ApplyAdvance(ctx, f.accountA, once.ID, "2026-12-15", true)
+	if err != nil || settled.Active {
+		t.Fatalf("settled once = %+v, err=%v", settled, err)
+	}
+	rewoundOnce, err := f.svc.RewindDue(ctx, f.accountA, once.ID, "2026-12-15", "2026-12-15")
+	if err != nil {
+		t.Fatalf("RewindDue once failed: %v", err)
+	}
+	if rewoundOnce.DueDateString() != "2026-12-15" || !rewoundOnce.Active {
+		t.Errorf("rewound once = %+v, want due=2026-12-15 active=true", rewoundOnce)
+	}
+
+	// 4. Other account and soft-deleted bill return ErrNotFound.
+	if _, err := f.svc.RewindDue(ctx, f.accountB, monthly.ID, "2026-01-31", "2026-01-31"); !errors.Is(err, bills.ErrNotFound) {
+		t.Errorf("cross-account RewindDue err = %v, want ErrNotFound", err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, once.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.RewindDue(ctx, f.accountA, once.ID, "2026-12-15", "2026-12-15"); !errors.Is(err, bills.ErrNotFound) {
+		t.Errorf("deleted bill RewindDue err = %v, want ErrNotFound", err)
+	}
+}

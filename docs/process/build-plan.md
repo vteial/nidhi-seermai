@@ -133,7 +133,7 @@ Source of truth: `docs/product/V1X-FILTERS-UNDO-CHARTS.md` (decision 41). Nothin
 | [x] | F0b | The Tamil terms "saved filter" (G83) and "date range" (G84) approved 2026-12-09 | owner |
 | [x] | F1 | Ledger date range (From and To; total, Load more and export follow) | F0a, F0b |
 | [x] | F2 | `saved_filters` collection and service; Ledger Save, Apply and Delete | F1 |
-| [ ] | F3 | `paid_due` migration; Mark paid records it; Undo payment | F0a, F0b |
+| [x] | F3 | `paid_due` migration; Mark paid records it; Undo payment | F0a, F0b |
 | [ ] | F4 | Summary chart: Last 12 months (the category list already has bars) | F0a, F0b |
 | [ ] | F5 | Backup format 4 (`saved_filters.csv`, `paid_due`), docs, seed, smoke rows | F2, F3 |
 | [x] | F6 | Deploy self-test fix (OOR-014) | — |

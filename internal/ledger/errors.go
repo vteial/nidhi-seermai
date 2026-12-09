@@ -45,6 +45,9 @@ const (
 	ReasonRangeToInvalid   Reason = "range_to_invalid"
 	ReasonRangeOrder       Reason = "range_order"
 	ReasonRangeTooWide     Reason = "range_too_wide"
+
+	// Undo a bill payment (decision 41).
+	ReasonNotUndoable Reason = "not_undoable"
 )
 
 // Error is a typed service error with a machine-readable Reason.
@@ -88,6 +91,8 @@ var (
 	ErrRangeToInvalid   = &Error{Reason: ReasonRangeToInvalid}
 	ErrRangeOrder       = &Error{Reason: ReasonRangeOrder}
 	ErrRangeTooWide     = &Error{Reason: ReasonRangeTooWide}
+
+	ErrNotUndoable = &Error{Reason: ReasonNotUndoable}
 )
 
 // FieldError describes a single validation failure on an expense input field.

@@ -642,6 +642,213 @@ func TestAdvance(t *testing.T) {
 	}
 }
 
+func TestCanUndoPayment(t *testing.T) {
+	cases := []struct {
+		name    string
+		bill    bills.Bill
+		paidDue time.Time
+		want    bool
+	}{
+		{
+			name: "monthly regular latest payment",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2027, time.January, 15),
+				AnchorDay: 15,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2026, time.December, 15),
+			want:    true,
+		},
+		{
+			name: "monthly anchor 31 Jan paid -> Feb 28 (non-leap)",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2026, time.February, 28),
+				AnchorDay: 31,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2026, time.January, 31),
+			want:    true,
+		},
+		{
+			name: "monthly anchor 31 Feb 28 paid -> Mar 31 (newest undoable)",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2026, time.March, 31),
+				AnchorDay: 31,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2026, time.February, 28),
+			want:    true,
+		},
+		{
+			name: "monthly anchor 31 after two payments: older Jan 31 not undoable",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2026, time.March, 31),
+				AnchorDay: 31,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2026, time.January, 31),
+			want:    false,
+		},
+		{
+			name: "monthly anchor 31 leap Feb 29 -> Mar 31",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2024, time.March, 31),
+				AnchorDay: 31,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2024, time.February, 29),
+			want:    true,
+		},
+		{
+			name: "monthly anchor 31 Jan 31 -> leap Feb 29",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2024, time.February, 29),
+				AnchorDay: 31,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2024, time.January, 31),
+			want:    true,
+		},
+		{
+			name: "quarterly latest payment",
+			bill: bills.Bill{
+				Cycle:     bills.CycleQuarterly,
+				DueDate:   istDay(t, 2027, time.February, 28),
+				AnchorDay: 30,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2026, time.November, 30),
+			want:    true,
+		},
+		{
+			name: "quarterly older payment after second payment",
+			bill: bills.Bill{
+				Cycle:     bills.CycleQuarterly,
+				DueDate:   istDay(t, 2027, time.May, 30),
+				AnchorDay: 30,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2026, time.November, 30),
+			want:    false,
+		},
+		{
+			name: "yearly leap Feb 29 -> Feb 28",
+			bill: bills.Bill{
+				Cycle:     bills.CycleYearly,
+				DueDate:   istDay(t, 2025, time.February, 28),
+				AnchorDay: 29,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2024, time.February, 29),
+			want:    true,
+		},
+		{
+			name: "yearly older payment not undoable",
+			bill: bills.Bill{
+				Cycle:     bills.CycleYearly,
+				DueDate:   istDay(t, 2026, time.February, 28),
+				AnchorDay: 29,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2024, time.February, 29),
+			want:    false,
+		},
+		{
+			name: "one-time settled bill matching paidDue is undoable",
+			bill: bills.Bill{
+				Cycle:     bills.CycleOnce,
+				DueDate:   istDay(t, 2026, time.December, 15),
+				AnchorDay: 15,
+				Active:    false,
+			},
+			paidDue: istDay(t, 2026, time.December, 15),
+			want:    true,
+		},
+		{
+			name: "one-time active bill is not undoable",
+			bill: bills.Bill{
+				Cycle:     bills.CycleOnce,
+				DueDate:   istDay(t, 2026, time.December, 15),
+				AnchorDay: 15,
+				Active:    true,
+			},
+			paidDue: istDay(t, 2026, time.December, 15),
+			want:    false,
+		},
+		{
+			name: "one-time settled bill with mismatched due date is not undoable",
+			bill: bills.Bill{
+				Cycle:     bills.CycleOnce,
+				DueDate:   istDay(t, 2026, time.December, 20),
+				AnchorDay: 20,
+				Active:    false,
+			},
+			paidDue: istDay(t, 2026, time.December, 15),
+			want:    false,
+		},
+		{
+			name: "monthly paused after payment still undoable when due matches",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2027, time.January, 15),
+				AnchorDay: 15,
+				Active:    false,
+			},
+			paidDue: istDay(t, 2026, time.December, 15),
+			want:    true,
+		},
+		{
+			name: "deleted bill is not undoable",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2027, time.January, 15),
+				AnchorDay: 15,
+				Active:    true,
+				DeletedAt: "2026-12-10 00:00:00.000Z",
+			},
+			paidDue: istDay(t, 2026, time.December, 15),
+			want:    false,
+		},
+		{
+			name: "zero paidDue is not undoable",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2027, time.January, 15),
+				AnchorDay: 15,
+				Active:    true,
+			},
+			paidDue: time.Time{},
+			want:    false,
+		},
+		{
+			name: "APP_TZ calendar date comparison ignores UTC time-of-day offset",
+			bill: bills.Bill{
+				Cycle:     bills.CycleMonthly,
+				DueDate:   istDay(t, 2027, time.January, 15),
+				AnchorDay: 15,
+				Active:    true,
+			},
+			// 2026-12-14 20:00 UTC is 2026-12-15 01:30 IST.
+			paidDue: time.Date(2026, time.December, 14, 20, 0, 0, 0, time.FixedZone("UTC0", 0)),
+			want:    true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := bills.CanUndoPayment(tc.bill, tc.paidDue); got != tc.want {
+				t.Errorf("CanUndoPayment() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestPackageBoundary(t *testing.T) {
 	entries, err := os.ReadDir(".")
 	if err != nil {

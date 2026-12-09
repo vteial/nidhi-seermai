@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 224 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 232 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -60,7 +60,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
-| `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2) |
+| `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -443,3 +443,18 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 222 | Try to save a filter with an empty name, a 41-character name, a duplicate name with different capitals, and a 21st filter (with JS on and JS off) | Each shows its keyed error next to **Filter name** (`aria-invalid="true"`), keeps the typed name and chosen Period, and saves nothing | SF-1, SF-3, SF-5 |
 | 223 | Click **Delete** on a saved filter (dismiss the confirmation first, then confirm) | Confirmation asks `Delete the saved filter <name>?`; dismissing keeps the filter, confirming removes it and shows `Filter deleted: <name>.` | SF-4 |
 | 224 | Switch to Tamil in Settings and inspect `/ledger` (Save form, error, empty state, and Saved filters list) at 1280 px and 390 px in light and dark themes; check cross-account isolation | All labels, period options, buttons, confirmations, and statuses render in Tamil with zero clipping or sideways scroll; a second account cannot see, apply, or delete the first account's filter (covered by automated tests `TestSavedFilterAccountIsolation`, `TestSavedFilterDeleteAndAccountIsolation`, and `TestF2SavedFiltersAPIRules`; no manual check needed) | SF-7, FR-UI8, FR-UI9, FR-UI10 |
+
+### Undo a payment (OOR-030 / F3)
+
+> Note: `just try-seed` currently creates bill payments via the API without `paid_due` (updated later in F5), so use **Mark paid** in the UI first to test Undo.
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 225 | Use **Mark paid** in the UI on a monthly bill, open its **History** (`/bills/{id}`), click **Undo payment** and check the prompt, then confirm | Confirmation names the amount, short payment date, and due date it goes back to; confirming shows `Payment undone: <name>. Due <date> again.`, moves the due date back, refreshes summary count/total/last paid, removes the row from history, and moves the expense to the Trash with no bill link | UP-1, UP-2, UP-3 |
+| 226 | Use **Mark paid** twice in the UI on a monthly bill and open `/bills/{id}`; then undo the newest payment | Only the newest payment row shows **Undo payment**; after undoing it, the due date goes back one cycle and the previous payment row now shows **Undo payment** | UP-2, UP-3 |
+| 227 | Use **Mark paid** once in the UI on a monthly bill, then click **Skip this cycle**; open `/bills/{id}` and also submit a stale Undo request (from a tab opened before Skip) | Skipping advances the due date so the **Undo payment** button is gone; a direct stale request is refused (HTTP 422) with `This bill changed since you opened it. Open it again.` (`bills.stale`) and changes nothing | UP-2 |
+| 228 | Use **Mark paid** in the UI on a one-time bill (it becomes `Settled`), open `/bills/{id}`, click **Undo payment** and confirm | The one-time bill becomes active again with its original due date, **Mark paid** reappears, and history is empty | UP-2, UP-3 |
+| 229 | After `just try-seed`, open a seeded bill with existing payments (for example Phone or Rent) | Older seeded payments (without `paid_due`) show no **Undo payment** button | UP-5 |
+| 230 | Open **More → Trash** (`/trash`), click **Restore** on the undone expense, then check `/ledger` and `/bills/{id}` | The restored expense appears on `/ledger` as a plain unlinked expense; it does not reappear in `/bills/{id}` history and does not change the bill's due date | UP-3 |
+| 231 | On `/ledger`, delete a bill-linked paying expense by hand (without using Undo payment), then check `/bills/{id}` | The expense moves to Trash and leaves `/bills/{id}` history, while the bill's due date stays unchanged | UP-4 |
+| 232 | Switch to Tamil in Settings and inspect `/bills/{id}` (row with **Undo payment**, confirmation prompt, status banner, and stale refusal) at 1280 px and 390 px, in light and dark themes; check cross-account isolation | Button (`செலுத்தியதைச் செயல்தவிர்`), confirmation, status, and stale message render in Tamil with zero English fallback, no clipping, and no sideways scroll; another account receives 404 (covered by automated tests; no manual check needed) | UP-6, FR-UI8, FR-UI9, FR-UI10 |

@@ -272,3 +272,36 @@ func Advance(bill Bill) (nextDue time.Time, active bool) {
 	}
 	return next, bill.Active
 }
+
+// CanUndoPayment reports whether a payment recorded against paidDue is bill's
+// latest movement: Advance from paidDue must land on bill.DueDate (same
+// calendar date in APP_TZ), and a one-time bill must currently be settled
+// (Active == false).
+func CanUndoPayment(bill Bill, paidDue time.Time) bool {
+	if bill.DeletedAt != "" || bill.DueDate.IsZero() || paidDue.IsZero() || !bill.Cycle.IsValid() {
+		return false
+	}
+	loc := DefaultLocation()
+	billDue := StartOfDay(bill.DueDate, loc)
+	paid := StartOfDay(paidDue, loc)
+
+	nextDue, nextActive := Advance(Bill{
+		Cycle:     bill.Cycle,
+		DueDate:   paid,
+		AnchorDay: bill.AnchorDay,
+		Active:    true,
+	})
+	if nextDue.IsZero() {
+		return false
+	}
+
+	by, bm, bd := billDue.Date()
+	ny, nm, nd := StartOfDay(nextDue, loc).Date()
+	if by != ny || bm != nm || bd != nd {
+		return false
+	}
+	if bill.Cycle == CycleOnce {
+		return !bill.Active && !nextActive
+	}
+	return true
+}

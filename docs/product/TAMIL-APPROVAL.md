@@ -821,10 +821,10 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `bills.undo_payment` | Undo payment | செலுத்தியதைச் செயல்தவிர் | Button on a payment row of the bill detail page. Follows `expense.undo_aria` (நீக்கியதைச் செயல்தவிர்): "undo what was paid". | owner-approved, build pending |
-| `bills.undo_payment_aria` | Undo payment: {amount}, {date} | செலுத்தியதைச் செயல்தவிர்: {amount}, {date} | aria-label; the visible text stays `bills.undo_payment`. `{amount}` and `{date}` are as shown on the row. | owner-approved, build pending |
-| `bills.undo_payment_confirm` | Undo the payment of {amount} on {date}? The expense moves to the Trash and the due date goes back to {due}. | {date} அன்று செலுத்திய {amount} தொகையைச் செயல்தவிர்க்கவா? செலவு குப்பைத்தொட்டிக்குச் செல்லும்; செலுத்த வேண்டிய தேதி {due} ஆகத் திரும்பும். | Confirmation, question form like `bills.skip_confirm`. The owner approved the verb form செயல்தவிர்க்கவா as written. | owner-approved, build pending |
-| `bills.undo_payment_status` | Payment undone: {name}. Due {date} again. | செலுத்தியது செயல்தவிர்க்கப்பட்டது: {name}. செலுத்த வேண்டிய தேதி மீண்டும் {date}. | Status after the undo. Same pattern as `bills.skipped_status`. | owner-approved, build pending |
+| `bills.undo_payment` | Undo payment | செலுத்தியதைச் செயல்தவிர் | Button on a payment row of the bill detail page. Follows `expense.undo_aria` (நீக்கியதைச் செயல்தவிர்): "undo what was paid". | approved 2026-12-09 |
+| `bills.undo_payment_aria` | Undo payment: {amount}, {date} | செலுத்தியதைச் செயல்தவிர்: {amount}, {date} | aria-label; the visible text stays `bills.undo_payment`. `{amount}` and `{date}` are as shown on the row. | approved 2026-12-09 |
+| `bills.undo_payment_confirm` | Undo the payment of {amount} on {date}? The expense moves to the Trash and the due date goes back to {due}. | {date} அன்று செலுத்திய {amount} தொகையைச் செயல்தவிர்க்கவா? செலவு குப்பைத்தொட்டிக்குச் செல்லும்; செலுத்த வேண்டிய தேதி {due} ஆகத் திரும்பும். | Confirmation, question form like `bills.skip_confirm`. The owner approved the verb form செயல்தவிர்க்கவா as written. | approved 2026-12-09 |
+| `bills.undo_payment_status` | Payment undone: {name}. Due {date} again. | செலுத்தியது செயல்தவிர்க்கப்பட்டது: {name}. செலுத்த வேண்டிய தேதி மீண்டும் {date}. | Status after the undo. Same pattern as `bills.skipped_status`. | approved 2026-12-09 |
 
 ### T28 — Summary chart: Last 12 months (milestone F4)
 
