@@ -1,0 +1,109 @@
+{{ define "saved_filter_params" -}}
+<div id="saved-filter-params"{{ if .OOB }} hx-swap-oob="true"{{ end }}>
+  <input type="hidden" name="month" value="{{ .Month }}">
+  <input type="hidden" name="from" value="{{ .From }}">
+  <input type="hidden" name="to" value="{{ .To }}">
+  <input type="hidden" name="category" value="{{ .CategoryID }}">
+  <input type="hidden" name="tag" value="{{ .TagID }}">
+  <input type="hidden" name="q" value="{{ .Query }}">
+</div>
+{{- end }}
+
+{{ define "saved_filter_form" -}}
+<form
+  id="saved-filter-form"
+  class="saved-filter-form"
+  method="post"
+  action="/filters"
+  hx-post="/filters"
+  hx-target="#saved-filters-list"
+  hx-swap="outerHTML"{{ if and .Fragment .IncludeForm }}
+  hx-swap-oob="outerHTML"{{ end }}>
+  {{ template "saved_filter_params" .Params }}
+  <div class="saved-filter-fields">
+    <div class="filter-field saved-filter-name-field">
+      <label for="saved-filter-name">{{ T "ledger.saved_name_label" }}</label>
+      <input
+        id="saved-filter-name"
+        name="name"
+        type="text"
+        autocomplete="off"
+        value="{{ .NameValue }}"{{ if .NameError }}
+        aria-invalid="true"
+        aria-describedby="saved-filter-name-error"
+        class="needs-attention"{{ end }}>
+    </div>
+
+    <div class="filter-field saved-filter-period-field">
+      <label for="saved-filter-period">{{ T "ledger.saved_period_label" }}</label>
+      <select id="saved-filter-period" name="period">
+        <option value=""{{ if eq .PeriodValue "" }} selected{{ end }}>{{ T "ledger.saved_period_asis" }}</option>
+        <option value="this_month"{{ if eq .PeriodValue "this_month" }} selected{{ end }}>{{ T "ledger.period_this_month" }}</option>
+        <option value="last_month"{{ if eq .PeriodValue "last_month" }} selected{{ end }}>{{ T "ledger.period_last_month" }}</option>
+        <option value="last_30"{{ if eq .PeriodValue "last_30" }} selected{{ end }}>{{ T "ledger.period_last_30" }}</option>
+        <option value="last_90"{{ if eq .PeriodValue "last_90" }} selected{{ end }}>{{ T "ledger.period_last_90" }}</option>
+        <option value="this_year"{{ if eq .PeriodValue "this_year" }} selected{{ end }}>{{ T "ledger.period_this_year" }}</option>
+      </select>
+    </div>
+
+    <div class="saved-filter-submit">
+      <button type="submit" class="secondary outline">{{ T "ledger.saved_save" }}</button>
+    </div>
+
+    {{ if .NameError }}
+    <small id="saved-filter-name-error" class="field-error saved-filter-error" role="alert">{{ .NameError }}</small>
+    {{ end }}
+  </div>
+</form>
+{{- end }}
+
+{{ define "saved_filters_list" -}}
+<div id="saved-filters-list" class="saved-filters-list">
+  <h2 class="saved-filters-heading">{{ T "ledger.saved_heading" }}</h2>
+  {{ if .Rows }}
+  <ul class="saved-filters-items" role="list">
+    {{ range .Rows }}
+    <li id="saved-filter-row-{{ .ID }}" class="saved-filter-row">
+      <div class="saved-filter-info">
+        <span class="saved-filter-name">{{ .Name }}</span>
+        <span class="saved-filter-period muted">{{ .PeriodLabel }}</span>
+      </div>
+      <div class="saved-filter-actions">
+        <a
+          href="/filters/{{ .ID }}/apply"
+          role="button"
+          class="secondary outline btn-compact"
+          aria-label="{{ T "ledger.saved_apply_aria" "name" .Name }}">{{ T "ledger.saved_apply" }}</a>
+        <form
+          method="post"
+          action="/filters/{{ .ID }}/delete"
+          hx-post="/filters/{{ .ID }}/delete"
+          hx-confirm="{{ T "ledger.saved_delete_confirm" "name" .Name }}"
+          hx-target="#saved-filters-list"
+          hx-swap="outerHTML">
+          <button
+            type="submit"
+            class="secondary outline btn-compact"
+            aria-label="{{ T "ledger.saved_delete_aria" "name" .Name }}">{{ T "ledger.saved_delete" }}</button>
+        </form>
+      </div>
+    </li>
+    {{ end }}
+  </ul>
+  {{ else }}
+  <p class="muted">{{ T "ledger.saved_empty" }}</p>
+  {{ end }}
+</div>
+{{- end }}
+
+{{ define "ledger_status" -}}
+<div id="ledger-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Status }}<p>{{ .Status }}</p>{{ end }}</div>
+{{- end }}
+
+{{ define "saved_filters_response" -}}
+{{ template "saved_filters_list" . }}
+{{ template "ledger_status" . }}
+{{- if .IncludeForm }}
+{{ template "saved_filter_form" . }}
+{{- end }}
+{{- end }}

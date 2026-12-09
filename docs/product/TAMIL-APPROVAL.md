@@ -787,32 +787,32 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.saved_heading` | Saved filters | சேமித்த வடிகட்டிகள் | G83 plural. Heading of the list on the Ledger. | owner-approved, build pending |
-| `ledger.saved_empty` | No saved filters yet. Set a filter and use Save this filter. | சேமித்த வடிகட்டிகள் இன்னும் இல்லை. ஒரு வடிகட்டியை அமைத்து “இந்த வடிகட்டியைச் சேமி” என்பதைப் பயன்படுத்தவும். | Empty state. Quotes the button text. | owner-approved, build pending |
-| `ledger.saved_save` | Save this filter | இந்த வடிகட்டியைச் சேமி | Button. | owner-approved, build pending |
-| `ledger.saved_name_label` | Filter name | வடிகட்டியின் பெயர் | Label of the name field. | owner-approved, build pending |
-| `ledger.saved_period_label` | Period | காலம் | Label of the Period select. | owner-approved, build pending |
-| `ledger.saved_period_asis` | As shown above | மேலே காட்டியபடி | Default option of the Period select. | owner-approved, build pending |
-| `ledger.period_this_month` | This month | இந்த மாதம் | Same Tamil as `dashboard.month_heading`. | owner-approved, build pending |
-| `ledger.period_last_month` | Last month | கடந்த மாதம் |  | owner-approved, build pending |
-| `ledger.period_last_30` | Last 30 days | கடந்த 30 நாட்கள் |  | owner-approved, build pending |
-| `ledger.period_last_90` | Last 90 days | கடந்த 90 நாட்கள் |  | owner-approved, build pending |
-| `ledger.period_this_year` | This year | இந்த ஆண்டு |  | owner-approved, build pending |
-| `ledger.period_range_both` | {from} to {to} | {from} முதல் {to} வரை | Shown for a fixed range. The dates stay in YYYY-MM-DD. | owner-approved, build pending |
-| `ledger.period_range_from` | From {from} | {from} முதல் | A fixed range with no end. | owner-approved, build pending |
-| `ledger.period_range_to` | Up to {to} | {to} வரை | A fixed range with no start. | owner-approved, build pending |
-| `ledger.saved_apply` | Apply | பயன்படுத்து | Button. | owner-approved, build pending |
-| `ledger.saved_delete` | Delete | நீக்கு | Button. G11. | owner-approved, build pending |
-| `ledger.saved_apply_aria` | Apply {name} | {name} வடிகட்டியைப் பயன்படுத்து | aria-label; the visible text stays `ledger.saved_apply`. | owner-approved, build pending |
-| `ledger.saved_delete_aria` | Delete {name} | {name} வடிகட்டியை நீக்கு | aria-label; the visible text stays `ledger.saved_delete`. | owner-approved, build pending |
-| `ledger.saved_delete_confirm` | Delete the saved filter {name}? | {name} என்ற சேமித்த வடிகட்டியை நீக்கவா? | Question form, like `expense.delete_confirm`. No Undo. | owner-approved, build pending |
-| `ledger.saved_saved_status` | Filter saved: {name}. | வடிகட்டி சேமிக்கப்பட்டது: {name}. | Status after a save. | owner-approved, build pending |
-| `ledger.saved_deleted_status` | Filter deleted: {name}. | வடிகட்டி நீக்கப்பட்டது: {name}. | Status after a delete. | owner-approved, build pending |
-| `error.saved_filter.required` | Enter a name for the filter. | வடிகட்டிக்கு ஒரு பெயரை உள்ளிடவும். |  | owner-approved, build pending |
-| `error.saved_filter.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | Same text as `error.category_name.too_long`; the limit is 40 (SF-1). | owner-approved, build pending |
-| `error.saved_filter.duplicate` | A saved filter with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு சேமித்த வடிகட்டி உள்ளது. | The check ignores capitals. | owner-approved, build pending |
-| `error.saved_filter.limit` | You can keep up to 20 saved filters. Delete one first. | 20 சேமித்த வடிகட்டிகள் வரை வைத்திருக்கலாம். முதலில் ஒன்றை நீக்கவும். | SF-3. | owner-approved, build pending |
-| `error.saved_filter.invalid` | This filter name is not valid. | இந்த வடிகட்டிப் பெயர் சரியானதல்ல. | For a name with control characters. | owner-approved, build pending |
+| `ledger.saved_heading` | Saved filters | சேமித்த வடிகட்டிகள் | G83 plural. Heading of the list on the Ledger. | approved 2026-12-09 |
+| `ledger.saved_empty` | No saved filters yet. Set a filter and use Save this filter. | சேமித்த வடிகட்டிகள் இன்னும் இல்லை. ஒரு வடிகட்டியை அமைத்து “இந்த வடிகட்டியைச் சேமி” என்பதைப் பயன்படுத்தவும். | Empty state. Quotes the button text. | approved 2026-12-09 |
+| `ledger.saved_save` | Save this filter | இந்த வடிகட்டியைச் சேமி | Button. | approved 2026-12-09 |
+| `ledger.saved_name_label` | Filter name | வடிகட்டியின் பெயர் | Label of the name field. | approved 2026-12-09 |
+| `ledger.saved_period_label` | Period | காலம் | Label of the Period select. | approved 2026-12-09 |
+| `ledger.saved_period_asis` | As shown above | மேலே காட்டியபடி | Default option of the Period select. | approved 2026-12-09 |
+| `ledger.period_this_month` | This month | இந்த மாதம் | Same Tamil as `dashboard.month_heading`. | approved 2026-12-09 |
+| `ledger.period_last_month` | Last month | கடந்த மாதம் |  | approved 2026-12-09 |
+| `ledger.period_last_30` | Last 30 days | கடந்த 30 நாட்கள் |  | approved 2026-12-09 |
+| `ledger.period_last_90` | Last 90 days | கடந்த 90 நாட்கள் |  | approved 2026-12-09 |
+| `ledger.period_this_year` | This year | இந்த ஆண்டு |  | approved 2026-12-09 |
+| `ledger.period_range_both` | {from} to {to} | {from} முதல் {to} வரை | Shown for a fixed range. The dates stay in YYYY-MM-DD. | approved 2026-12-09 |
+| `ledger.period_range_from` | From {from} | {from} முதல் | A fixed range with no end. | approved 2026-12-09 |
+| `ledger.period_range_to` | Up to {to} | {to} வரை | A fixed range with no start. | approved 2026-12-09 |
+| `ledger.saved_apply` | Apply | பயன்படுத்து | Button. | approved 2026-12-09 |
+| `ledger.saved_delete` | Delete | நீக்கு | Button. G11. | approved 2026-12-09 |
+| `ledger.saved_apply_aria` | Apply {name} | {name} வடிகட்டியைப் பயன்படுத்து | aria-label; the visible text stays `ledger.saved_apply`. | approved 2026-12-09 |
+| `ledger.saved_delete_aria` | Delete {name} | {name} வடிகட்டியை நீக்கு | aria-label; the visible text stays `ledger.saved_delete`. | approved 2026-12-09 |
+| `ledger.saved_delete_confirm` | Delete the saved filter {name}? | {name} என்ற சேமித்த வடிகட்டியை நீக்கவா? | Question form, like `expense.delete_confirm`. No Undo. | approved 2026-12-09 |
+| `ledger.saved_saved_status` | Filter saved: {name}. | வடிகட்டி சேமிக்கப்பட்டது: {name}. | Status after a save. | approved 2026-12-09 |
+| `ledger.saved_deleted_status` | Filter deleted: {name}. | வடிகட்டி நீக்கப்பட்டது: {name}. | Status after a delete. | approved 2026-12-09 |
+| `error.saved_filter.required` | Enter a name for the filter. | வடிகட்டிக்கு ஒரு பெயரை உள்ளிடவும். |  | approved 2026-12-09 |
+| `error.saved_filter.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | Same text as `error.category_name.too_long`; the limit is 40 (SF-1). | approved 2026-12-09 |
+| `error.saved_filter.duplicate` | A saved filter with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு சேமித்த வடிகட்டி உள்ளது. | The check ignores capitals. | approved 2026-12-09 |
+| `error.saved_filter.limit` | You can keep up to 20 saved filters. Delete one first. | 20 சேமித்த வடிகட்டிகள் வரை வைத்திருக்கலாம். முதலில் ஒன்றை நீக்கவும். | SF-3. | approved 2026-12-09 |
+| `error.saved_filter.invalid` | This filter name is not valid. | இந்த வடிகட்டிப் பெயர் சரியானதல்ல. | For a name with control characters. | approved 2026-12-09 |
 
 ### T27 — Undo a payment (milestone F3)
 

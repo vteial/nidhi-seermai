@@ -318,6 +318,7 @@
 {{ define "ledger_results_with_range" -}}
 {{ template "ledger_results" .Results }}
 {{ template "ledger_range_fields" .Range }}
+{{ template "saved_filter_params" .SavedParams }}
 {{- end }}
 
 {{ define "ledger_total_oob" -}}
