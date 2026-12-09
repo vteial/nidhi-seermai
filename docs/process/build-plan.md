@@ -130,7 +130,7 @@ Source of truth: `docs/product/V1X-FILTERS-UNDO-CHARTS.md` (decision 41). Nothin
 | Done | Id | Item | Depends on |
 |---|---|---|---|
 | [x] | F0a | Requirements approved (2026-12-09; spec decision 41) | owner |
-| [ ] | F0b | The Tamil terms "saved filter" and "range" approved (decided one at a time) | owner |
+| [x] | F0b | The Tamil terms "saved filter" (G83) and "date range" (G84) approved 2026-12-09 | owner |
 | [ ] | F1 | Ledger date range (From and To; total, Load more and export follow) | F0a, F0b |
 | [ ] | F2 | `saved_filters` collection and service; Ledger Save, Apply and Delete | F1 |
 | [ ] | F3 | `paid_due` migration; Mark paid records it; Undo payment | F0a, F0b |

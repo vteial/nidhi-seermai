@@ -108,4 +108,4 @@ The draft was approved as proposed, so every PROPOSED default stands, and the fo
 3. **Both charts** are built: By category and Last 12 months (CH-1).
 4. **One release:** F1 to F6 all ship as `v1.5.0` (F7).
 
-Recorded as spec decision 41. Still open before the strings milestones: the Tamil terms **saved filter** and **range** (F0, decided one at a time).
+Recorded as spec decision 41. The Tamil terms were decided on 2026-12-09, one at a time: **saved filter** = சேமித்த வடிகட்டி (G83) and **date range** = தேதி வரம்பு (G84). The Tamil batches follow the milestones.
