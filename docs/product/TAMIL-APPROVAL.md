@@ -60,6 +60,7 @@
 32. Batch T22 (2 strings: the Ledger tag filter label and its All option, milestone G3) approved as written on 2026-12-08. The register now has 386 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 33. Batch T23 (1 changed row: `quickadd.hint` gains `+tag`, milestone G4) approved as written on 2026-12-08. It adds no new key, so the row count stays 386. The T2 row is edited in place by the G4 build.
 34. Batch T24 (9 new strings and 2 changed rows: CSV import and backup with tags, milestone G5) approved as written on 2026-12-08. The register now has 395 rows. The changed rows (`data.import.hint_columns`, `settings.backup.contents`) are edited in place by the G5 build.
+35. The terms G83 (சேமித்த வடிகட்டி, saved filter; plural சேமித்த வடிகட்டிகள்) and G84 (தேதி வரம்பு, date range) approved on 2026-12-09, chosen over the alternatives listed in the glossary rows. The word காலம் (period) is used for the saved filter's Period label and is drafted in the first v1.5.0 batch. The register row count is unchanged; the Tamil batches for the v1.5.0 screens are not drafted yet.
 
 ## Open questions for the owner
 
@@ -509,6 +510,8 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | G80 | Pause / Resume | **இடைநிறுத்து / மீண்டும் தொடங்கு** | நிறுத்து / தொடர் | approved 2026-12-06 |
 | G81 | Tab (browser tab) | **தாவல்** | டேப் | approved 2026-12-08 (with batch T20) |
 | G82 | Tag (a free-form label on an expense; plural குறிச்சொற்கள்) | **குறிச்சொல்** | டேக், அடையாளம், முத்திரை | approved 2026-12-08 (for the tags feature, `V1X-TAGS.md`) |
+| G83 | Saved filter (a named Ledger filter; plural சேமித்த வடிகட்டிகள்) | **சேமித்த வடிகட்டி** | சேமித்த வடிகட்டல், சேமித்த தேடல், பிடித்த வடிகட்டி | approved 2026-12-09 (for v1.5.0, `V1X-FILTERS-UNDO-CHARTS.md`) |
+| G84 | Date range (the From and To dates on the Ledger; also the "fixed range" choice of a saved filter) | **தேதி வரம்பு** | தேதி இடைவெளி, காலவரம்பு | approved 2026-12-09 (for v1.5.0) |
 
 ### T11 — Dashboard and navigation (B4)
 

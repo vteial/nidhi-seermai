@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the oorangadi project".
 
-Last updated: 2026-12-09 (v1.4.0 tagged and verified).
+Last updated: 2026-12-09 (v1.5.0 requirements approved).
 
 ## Where we are
 
@@ -89,7 +89,7 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 3. **Owner checks:** VoiceOver (Safari, Cmd+F5) on the Categories rows (smoke row 108), the row labels (rows 146 to 150) and the History link (row 159); any gap becomes an OOR item. The Dependabot low alert (`imaging`, TIFF crash, no fix; TIFF receipts are not accepted) was dismissed on 2026-12-08 as tolerable risk. The installed app's `start_url` is now the Dashboard `/` (spec decision 40, OOR-021, merged in #88); it ships in `v1.4.0`, and smoke row 181 (reinstall the app, launch it) is the owner's check after that deploy.
 4. **v1.3.0 receipts and the CSS base (released; spec decisions 38 and 39, `docs/product/V1X-RECEIPTS.md`):** smoke rows 161 to 180 are the new rows. The misspelled rupee prefix variable was fixed in OOR-021 (#88; smoke row 182, checked by the owner). Open backlog item: OOR-022, `Service.Trash` leaves `Entry.BillID` empty on trashed entries.
 5. **v1.4.0 tags (spec decision 37, `docs/product/V1X-TAGS.md`, milestones G0a, G0b and G1 to G6):** free-form tags on expenses, a Tags page, a Ledger tag filter, quick add `+tag`, CSV and backup format 3. All built and merged (G1 #86, G2 #92, G3 #94, G4 #95, G5 #97); G6 is the release PR. Tamil: term G82 and batches T21 to T24 are in the app; the register has 395 rows. OOR-022 (Trash `BillID`, backlog) is open and independent. After the release: V2 Shop earns its own requirements doc, and the other candidates are in item 6.
-6. **Later candidates, not scheduled:** saved filters (needs a date range in the Ledger first), in-app restore, undo of a payment (needs a migration). Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Hosted data (for example PocketBase on Fly) is a later decision.
+6. **v1.5.0 (planned, spec decision 41, `docs/product/V1X-FILTERS-UNDO-CHARTS.md`, milestones F0 to F7):** Ledger date range and saved filters, undo a payment, Summary charts and the deploy self-test fix (OOR-014). Requirements approved 2026-12-09 as proposed (relative saved periods, undo sends the expense to the Trash and unlinks it, both charts, one release). The Tamil terms G83 (சேமித்த வடிகட்டி, saved filter) and G84 (தேதி வரம்பு, date range) are approved. Next: the F1 and F6 briefs (the F1 Tamil batch first). Nothing is built. **Later candidates, not scheduled:** in-app restore. Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Hosted data (for example PocketBase on Fly) is a later decision.
 
 ## Notes for whoever resumes
 
