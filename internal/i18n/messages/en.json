@@ -391,5 +391,13 @@
   "import.row_error.tag_invalid": "A tag name has a character that is not allowed, such as a comma.",
   "import.preview.new_tags": "New tags this import will create: {n}",
   "import.result.tags_created": "Tags created: {n}",
-  "settings.backup.count_tags": "Tags: {n}"
+  "settings.backup.count_tags": "Tags: {n}",
+  "ledger.filter_range": "Date range",
+  "ledger.filter_from": "From",
+  "ledger.filter_to": "To",
+  "ledger.range_hint": "Enter From or To to use a date range. The month is then ignored.",
+  "error.range.from_invalid": "The From date is not valid.",
+  "error.range.to_invalid": "The To date is not valid.",
+  "error.range.order": "The From date must not be after the To date.",
+  "error.range.too_wide": "A date range can be at most 3 years."
 }

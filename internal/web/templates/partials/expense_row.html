@@ -269,6 +269,40 @@
 {{ end }}
 {{- end }}
 
+{{ define "ledger_range_fields" -}}
+<fieldset id="ledger-range-fields" class="filter-range"{{ if .OOB }} hx-swap-oob="true"{{ end }}>
+  <legend>{{ T "ledger.filter_range" }}</legend>
+  <div class="filter-range-inputs">
+    <div class="filter-field">
+      <label for="filter-from">{{ T "ledger.filter_from" }}</label>
+      <input
+        id="filter-from"
+        name="from"
+        type="date"
+        value="{{ .From }}"
+        aria-describedby="ledger-range-hint{{ if .ErrorKey }} ledger-range-error{{ end }}"{{ if .InvalidFrom }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+    </div>
+    <div class="filter-field">
+      <label for="filter-to">{{ T "ledger.filter_to" }}</label>
+      <input
+        id="filter-to"
+        name="to"
+        type="date"
+        value="{{ .To }}"
+        aria-describedby="ledger-range-hint{{ if .ErrorKey }} ledger-range-error{{ end }}"{{ if .InvalidTo }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+    </div>
+  </div>
+  {{ if .ErrorKey }}
+  <small id="ledger-range-error" class="field-error" role="alert">{{ T .ErrorKey }}</small>
+  {{ end }}
+  <small id="ledger-range-hint" class="field-hint">{{ T "ledger.range_hint" }}</small>
+</fieldset>
+{{- end }}
+
 {{ define "ledger_results" -}}
 <p id="ledger-total" class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</p>
 <p id="ledger-export" class="link-row"><a href="{{ .ExportURL }}">{{ template "icon-export" }}{{ T "ledger.export_csv" }}</a> <a href="/data">{{ T "ledger.import_export" }}</a></p>
@@ -279,6 +313,11 @@
 {{ else }}
   <p class="muted">{{ T "ledger.empty" }}</p>
 {{ end }}
+{{- end }}
+
+{{ define "ledger_results_with_range" -}}
+{{ template "ledger_results" .Results }}
+{{ template "ledger_range_fields" .Range }}
 {{- end }}
 
 {{ define "ledger_total_oob" -}}

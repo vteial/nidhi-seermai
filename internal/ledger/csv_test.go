@@ -930,3 +930,78 @@ func TestImportWithTagsIsAllOrNothingRollback(t *testing.T) {
 		t.Errorf("tags after rollback = %d, want %d (tags must roll back with entries)", afterTags, beforeTags)
 	}
 }
+
+func TestExportDateRange(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	ctx := context.Background()
+
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "100", CategoryID: f.foodCatA, OccurredOn: "2025-11-30", Note: "nov-end", Tags: []string{"trip"}})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "200", CategoryID: f.foodCatA, OccurredOn: "2026-01-01", Note: "jan-start", Tags: []string{"trip"}})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "300", CategoryID: f.otherCatA, OccurredOn: "2026-01-15", Note: "jan-other", Tags: []string{"office"}})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "400", CategoryID: f.foodCatA, OccurredOn: "2026-02-28", Note: "feb-end", Tags: []string{"trip"}})
+	del := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "999", CategoryID: f.foodCatA, OccurredOn: "2026-01-10", Note: "trashed", Tags: []string{"trip"}})
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, del.ID); err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, f, f.accountB, f.userB, ledger.Input{Amount: "888", CategoryID: f.catB, OccurredOn: "2026-01-10", Note: "other-acc"})
+
+	tagsA, err := f.svc.ListTags(ctx, f.accountA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tripID string
+	for _, tg := range tagsA {
+		if tg.Name == "trip" {
+			tripID = tg.ID
+		}
+	}
+
+	// Both ends inclusive (Month ignored).
+	outBoth, nBoth := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2024-01", From: "2026-01-01", To: "2026-02-28"})
+	if nBoth != 3 || strings.Contains(outBoth, "nov-end") || strings.Contains(outBoth, "trashed") || strings.Contains(outBoth, "other-acc") {
+		t.Fatalf("both ends export (n=%d):\n%s", nBoth, outBoth)
+	}
+
+	// From only.
+	outFrom, nFrom := exportString(t, f, f.accountA, ledger.ExportFilter{From: "2026-01-15"})
+	if nFrom != 2 || strings.Contains(outFrom, "jan-start") {
+		t.Fatalf("from-only export (n=%d):\n%s", nFrom, outFrom)
+	}
+
+	// To only.
+	outTo, nTo := exportString(t, f, f.accountA, ledger.ExportFilter{To: "2026-01-15"})
+	if nTo != 3 || strings.Contains(outTo, "feb-end") {
+		t.Fatalf("to-only export (n=%d):\n%s", nTo, outTo)
+	}
+
+	// Combined with category, tag, and query.
+	outComb, nComb := exportString(t, f, f.accountA, ledger.ExportFilter{
+		From:       "2025-11-01",
+		To:         "2026-03-01",
+		CategoryID: f.foodCatA,
+		TagID:      tripID,
+		Query:      "feb",
+	})
+	rows := parseExport(t, outComb)
+	if nComb != 1 || len(rows) != 1 || rows[0][4] != "feb-end" {
+		t.Fatalf("combined export = (n=%d, rows=%q), want feb-end", nComb, rows)
+	}
+
+	// Validation errors and 3-year boundary.
+	if _, err := f.svc.ExportCSV(ctx, f.accountA, ledger.ExportFilter{From: "2023-01-01", To: "2025-12-31"}, &bytes.Buffer{}); err != nil {
+		t.Errorf("1096-day export failed: %v", err)
+	}
+	for _, tc := range []struct {
+		from, to string
+		want     error
+	}{
+		{"bad", "", ledger.ErrRangeFromInvalid},
+		{"", "2026-02-30", ledger.ErrRangeToInvalid},
+		{"2026-02-01", "2026-01-01", ledger.ErrRangeOrder},
+		{"2023-01-01", "2026-01-01", ledger.ErrRangeTooWide},
+	} {
+		if _, err := f.svc.ExportCSV(ctx, f.accountA, ledger.ExportFilter{From: tc.from, To: tc.to}, &bytes.Buffer{}); !errors.Is(err, tc.want) {
+			t.Errorf("ExportCSV(%q, %q) err = %v, want %v", tc.from, tc.to, err, tc.want)
+		}
+	}
+}

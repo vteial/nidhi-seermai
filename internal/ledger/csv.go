@@ -137,7 +137,9 @@ type ImportResult struct {
 
 // ExportFilter narrows ExportCSV with the same semantics as ListFilter.
 type ExportFilter struct {
-	Month      string // "" or "all" means every month, otherwise YYYY-MM
+	Month      string // "" or "all" means every month, otherwise YYYY-MM (ignored when From or To is set)
+	From       string // YYYY-MM-DD; optional inclusive lower date bound
+	To         string // YYYY-MM-DD; optional inclusive upper date bound
 	CategoryID string
 	TagID      string
 	Query      string
@@ -343,36 +345,18 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
-	where := []string{
-		"le.account = {:account}",
-		"le.direction = 'out'",
-		"(le.deleted_at = '' OR le.deleted_at IS NULL)",
-	}
-	params := dbx.Params{"account": accountID}
-
-	month := strings.TrimSpace(filter.Month)
-	if month != "" && month != ExportMonthAll {
-		start, end, err := monthBounds(month)
-		if err != nil {
-			return 0, err
+	from := strings.TrimSpace(filter.From)
+	to := strings.TrimSpace(filter.To)
+	var month string
+	if from == "" && to == "" {
+		if m := strings.TrimSpace(filter.Month); m != "" && m != ExportMonthAll {
+			month = m
 		}
-		where = append(where, "le.occurred_on >= {:monthStart}", "le.occurred_on < {:monthEnd}")
-		params["monthStart"] = start
-		params["monthEnd"] = end
 	}
-	if catID := strings.TrimSpace(filter.CategoryID); catID != "" {
-		where = append(where, "le.category = {:category}")
-		params["category"] = catID
+	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.Query)
+	if err != nil {
+		return 0, err
 	}
-	if tagID := strings.TrimSpace(filter.TagID); tagID != "" {
-		where = append(where, "EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag}) AND EXISTS (SELECT 1 FROM tags t WHERE t.id = {:tag} AND t.account = le.account)")
-		params["tag"] = tagID
-	}
-	if q := strings.TrimSpace(filter.Query); q != "" {
-		where = append(where, `LOWER(le.note) LIKE {:q} ESCAPE '\'`)
-		params["q"] = "%" + strings.ToLower(escapeLike(q)) + "%"
-	}
-	baseWhere := strings.Join(where, " AND ")
 
 	out, err := newCSVWriter(w)
 	if err != nil {
@@ -385,21 +369,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 		if err := ctx.Err(); err != nil {
 			return count, err
 		}
-		pageWhere := baseWhere
-		p := dbx.Params{}
-		for k, v := range params {
-			p[k] = v
-		}
-		if cur != nil {
-			pageWhere += ` AND (
-				le.occurred_on < {:curOcc}
-				OR (le.occurred_on = {:curOcc} AND le.created < {:curCreated})
-				OR (le.occurred_on = {:curOcc} AND le.created = {:curCreated} AND le.id < {:curID})
-			)`
-			p["curOcc"] = cur.OccurredOn
-			p["curCreated"] = cur.Created
-			p["curID"] = cur.ID
-		}
+		pageWhere, p := applyKeysetCursor(baseWhere, params, cur)
 		p["limit"] = ExportBatchSize
 
 		var rows []exportRow

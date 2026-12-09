@@ -554,3 +554,408 @@ func TestLedgerFilterTagTotalOOBRefresh(t *testing.T) {
 		},
 	})
 }
+
+func TestLedgerDateRangeFilterCombinationsAndExport(t *testing.T) {
+	e := newTagEnv(t)
+	food := e.foodID()
+	transport := getSeededCategoryID(t, e.app, e.acc, "Transport")
+	trip := e.createTag("Trip")
+	_ = e.createTag("Office")
+
+	addEntry(t, e.app, e.acc, e.user, ledger.Input{Amount: "100", CategoryID: food, OccurredOn: "2026-10-15", Note: "oct-meal", Tags: []string{"Trip"}})
+	addEntry(t, e.app, e.acc, e.user, ledger.Input{Amount: "200", CategoryID: transport, OccurredOn: "2026-11-10", Note: "nov-taxi", Tags: []string{"Trip"}})
+	addEntry(t, e.app, e.acc, e.user, ledger.Input{Amount: "300", CategoryID: food, OccurredOn: "2026-12-05", Note: "dec-lunch", Tags: []string{"Office"}})
+	addEntry(t, e.app, e.acc, e.user, ledger.Input{Amount: "400", CategoryID: food, OccurredOn: "2026-12-20", Note: "dec-flight", Tags: []string{"Trip"}})
+
+	trashed, err := e.svc.Create(t.Context(), e.acc, e.user, ledger.Input{Amount: "999", CategoryID: food, OccurredOn: "2026-11-20", Note: "trashed-range-row", Tags: []string{"Trip"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.SoftDelete(t.Context(), e.acc, trashed.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	otherAcc, _ := createSecondAccountUser(t, e.app)
+	otherCat, err := e.svc.CreateCategory(t.Context(), otherAcc, "Food & Dining")
+	if err != nil {
+		t.Fatal(err)
+	}
+	usrB, err := e.app.FindFirstRecordByFilter("users", "account = {:acc}", map[string]any{"acc": otherAcc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	addEntry(t, e.app, otherAcc, usrB.Id, ledger.Input{Amount: "888", CategoryID: otherCat.ID, OccurredOn: "2026-11-20", Note: "foreign-range-row"})
+
+	cases := []struct {
+		name       string
+		path       string
+		wantTotal  int64
+		want       []string
+		notWant    []string
+		wantExport string
+		wantFrom   string
+		wantTo     string
+	}{
+		{
+			name:       "both from and to (ignores month)",
+			path:       "/ledger?month=2025-01&from=2026-11-10&to=2026-12-05",
+			wantTotal:  50000,
+			want:       []string{"nov-taxi", "dec-lunch"},
+			notWant:    []string{"oct-meal", "dec-flight", "trashed-range-row", "foreign-range-row"},
+			wantExport: "/export.csv?from=2026-11-10&amp;to=2026-12-05",
+			wantFrom:   "2026-11-10",
+			wantTo:     "2026-12-05",
+		},
+		{
+			name:       "from only",
+			path:       "/ledger?from=2026-12-05",
+			wantTotal:  70000,
+			want:       []string{"dec-lunch", "dec-flight"},
+			notWant:    []string{"oct-meal", "nov-taxi", "trashed-range-row", "foreign-range-row"},
+			wantExport: "/export.csv?from=2026-12-05",
+			wantFrom:   "2026-12-05",
+		},
+		{
+			name:       "to only",
+			path:       "/ledger?to=2026-11-10",
+			wantTotal:  30000,
+			want:       []string{"oct-meal", "nov-taxi"},
+			notWant:    []string{"dec-lunch", "dec-flight", "trashed-range-row", "foreign-range-row"},
+			wantExport: "/export.csv?to=2026-11-10",
+			wantTo:     "2026-11-10",
+		},
+		{
+			name:       "range with category, tag, and search",
+			path:       "/ledger?from=2026-10-01&to=2026-12-31&category=" + food + "&tag=" + trip.ID + "&q=flight",
+			wantTotal:  40000,
+			want:       []string{"dec-flight"},
+			notWant:    []string{"oct-meal", "nov-taxi", "dec-lunch", "trashed-range-row", "foreign-range-row"},
+			wantExport: "/export.csv?category=" + food + "&amp;from=2026-10-01&amp;q=flight&amp;tag=" + trip.ID + "&amp;to=2026-12-31",
+			wantFrom:   "2026-10-01",
+			wantTo:     "2026-12-31",
+		},
+		{
+			name:       "month only when no range is set",
+			path:       "/ledger?month=2026-11",
+			wantTotal:  20000,
+			want:       []string{"nov-taxi"},
+			notWant:    []string{"oct-meal", "dec-lunch", "dec-flight", "trashed-range-row", "foreign-range-row"},
+			wantExport: "/export.csv?month=2026-11",
+		},
+	}
+
+	for _, lang := range []string{"en", "ta"} {
+		tr := e.tr(lang)
+		for _, tc := range cases {
+			t.Run(lang+"/"+tc.name, func(t *testing.T) {
+				// Plain request.
+				e.call(lang, http.MethodGet, tc.path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+					mustContain(t, body,
+						esc(tr.T("ledger.filter_range")),
+						esc(tr.T("ledger.filter_from")),
+						esc(tr.T("ledger.filter_to")),
+						esc(tr.T("ledger.range_hint")),
+						esc(tr.T("ledger.total_this_filter", "amount", money.Format(tc.wantTotal, money.List))),
+						tc.wantExport,
+						`id="filter-from"`,
+						`id="filter-to"`,
+						`value="`+tc.wantFrom+`"`,
+						`value="`+tc.wantTo+`"`,
+					)
+					mustContain(t, body, tc.want...)
+					mustNotContain(t, body, tc.notWant...)
+				})
+
+				// htmx filter submit targeting #ledger-results.
+				runLang(t, e.app, lang+" htmx "+tc.name, langCall{
+					method: http.MethodGet,
+					url:    tc.path,
+					cookie: e.cookie(lang),
+					headers: map[string]string{
+						"HX-Request": "true",
+						"HX-Target":  "ledger-results",
+					},
+					status: http.StatusOK,
+					check: func(t testing.TB, _ *http.Response, body string) {
+						mustContain(t, body,
+							esc(tr.T("ledger.total_this_filter", "amount", money.Format(tc.wantTotal, money.List))),
+							tc.wantExport,
+							`id="ledger-range-fields" class="filter-range" hx-swap-oob="true"`,
+						)
+						mustContain(t, body, tc.want...)
+						mustNotContain(t, body, tc.notWant...)
+						mustNotContain(t, body, "<html")
+					},
+				})
+			})
+		}
+	}
+
+	// Export CSV handler follows range and names files properly.
+	datePart := `\d{4}-\d{2}-\d{2}`
+	exportCases := []struct {
+		name     string
+		url      string
+		wantCD   *regexp.Regexp
+		wantNote []string
+	}{
+		{
+			name:     "both ends",
+			url:      "/export.csv?from=2026-11-10&to=2026-12-05",
+			wantCD:   regexp.MustCompile(`^attachment; filename="oorangadi-2026-11-10-to-2026-12-05-` + datePart + `\.csv"$`),
+			wantNote: []string{"dec-lunch", "nov-taxi"},
+		},
+		{
+			name:     "from only",
+			url:      "/export.csv?from=2026-12-05",
+			wantCD:   regexp.MustCompile(`^attachment; filename="oorangadi-from-2026-12-05-` + datePart + `\.csv"$`),
+			wantNote: []string{"dec-flight", "dec-lunch"},
+		},
+		{
+			name:     "to only",
+			url:      "/export.csv?to=2026-11-10",
+			wantCD:   regexp.MustCompile(`^attachment; filename="oorangadi-to-2026-11-10-` + datePart + `\.csv"$`),
+			wantNote: []string{"nov-taxi", "oct-meal"},
+		},
+	}
+	for _, tc := range exportCases {
+		t.Run("export_"+tc.name, func(t *testing.T) {
+			e.call("en", http.MethodGet, tc.url, nil, false, http.StatusOK, func(t testing.TB, res *http.Response, body string) {
+				if got := res.Header.Get("Content-Disposition"); !tc.wantCD.MatchString(got) {
+					t.Errorf("Content-Disposition = %q, want match %s", got, tc.wantCD)
+				}
+				rows := parseExportRows(t, body)
+				if len(rows) != len(tc.wantNote) {
+					t.Fatalf("export rows = %q, want %d rows", rows, len(tc.wantNote))
+				}
+				for i, n := range tc.wantNote {
+					if rows[i][4] != n {
+						t.Errorf("row %d note = %q, want %q", i, rows[i][4], n)
+					}
+				}
+				mustNotContain(t, body, "trashed-range-row", "foreign-range-row")
+			})
+		})
+	}
+
+	// Invalid range on /export.csv returns 422 with translated error instead of a broken CSV.
+	e.call("en", http.MethodGet, "/export.csv?from=2026-12-10&to=2026-12-01", nil, false, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, "The From date must not be after the To date.")
+	})
+}
+
+func TestLedgerDateRangeErrorsKeepTypedAndPreviousResult(t *testing.T) {
+	e := newTagEnv(t)
+	food := e.foodID()
+
+	// Seed a valid November expense and a valid December expense.
+	addEntry(t, e.app, e.acc, e.user, ledger.Input{Amount: "150", CategoryID: food, OccurredOn: "2026-11-10", Note: "prev-valid-nov"})
+	addEntry(t, e.app, e.acc, e.user, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-05", Note: "fallback-dec"})
+
+	errCases := []struct {
+		name        string
+		from        string
+		to          string
+		key         string
+		invalidFrom bool
+		invalidTo   bool
+	}{
+		{"from invalid", "2026-02-30", "2026-12-31", "error.range.from_invalid", true, false},
+		{"to invalid", "2026-01-01", "not-a-date", "error.range.to_invalid", false, true},
+		{"from after to", "2026-12-10", "2026-12-01", "error.range.order", true, true},
+		{"too wide 1097 days", "2023-01-01", "2026-01-01", "error.range.too_wide", true, true},
+	}
+
+	for _, lang := range []string{"en", "ta"} {
+		tr := e.tr(lang)
+		for _, tc := range errCases {
+			t.Run(lang+"/plain/"+tc.name, func(t *testing.T) {
+				q := url.Values{
+					"month": {"2026-12"},
+					"from":  {tc.from},
+					"to":    {tc.to},
+				}
+				// Plain GET with Referer pointing to previous valid November view keeps prev-valid-nov.
+				runLang(t, e.app, lang+" plain error "+tc.name, langCall{
+					method: http.MethodGet,
+					url:    "/ledger?" + q.Encode(),
+					cookie: e.cookie(lang),
+					headers: map[string]string{
+						"Referer": "/ledger?from=2026-11-01&to=2026-11-30",
+					},
+					status: http.StatusUnprocessableEntity,
+					check: func(t testing.TB, _ *http.Response, body string) {
+						mustContain(t, body,
+							esc(tr.T(tc.key)),
+							`id="filter-from"`,
+							`id="filter-to"`,
+							`value="`+tc.from+`"`,
+							`value="`+tc.to+`"`,
+							"prev-valid-nov",
+						)
+						mustNotContain(t, body, "fallback-dec")
+					},
+				})
+
+				// Plain GET without Referer falls back to submitted month (2026-12) instead of empty/500.
+				runLang(t, e.app, lang+" plain fallback "+tc.name, langCall{
+					method: http.MethodGet,
+					url:    "/ledger?" + q.Encode(),
+					cookie: e.cookie(lang),
+					status: http.StatusUnprocessableEntity,
+					check: func(t testing.TB, _ *http.Response, body string) {
+						mustContain(t, body,
+							esc(tr.T(tc.key)),
+							`value="`+tc.from+`"`,
+							`value="`+tc.to+`"`,
+							"fallback-dec",
+						)
+					},
+				})
+			})
+
+			t.Run(lang+"/htmx/"+tc.name, func(t *testing.T) {
+				q := url.Values{
+					"month": {"2026-12"},
+					"from":  {tc.from},
+					"to":    {tc.to},
+				}
+				runLang(t, e.app, lang+" htmx error "+tc.name, langCall{
+					method: http.MethodGet,
+					url:    "/ledger?" + q.Encode(),
+					cookie: e.cookie(lang),
+					headers: map[string]string{
+						"HX-Request": "true",
+						"HX-Target":  "ledger-results",
+					},
+					status: http.StatusUnprocessableEntity,
+					check: func(t testing.TB, res *http.Response, body string) {
+						if got := res.Header.Get("HX-Retarget"); got != "#ledger-range-fields" {
+							t.Errorf("HX-Retarget = %q, want #ledger-range-fields", got)
+						}
+						if got := res.Header.Get("HX-Reswap"); got != "outerHTML" {
+							t.Errorf("HX-Reswap = %q, want outerHTML", got)
+						}
+						if got := res.Header.Get("HX-Push-Url"); got != "false" {
+							t.Errorf("HX-Push-Url = %q, want false", got)
+						}
+						mustContain(t, body,
+							esc(tr.T(tc.key)),
+							`value="`+tc.from+`"`,
+							`value="`+tc.to+`"`,
+						)
+						if tc.invalidFrom && !strings.Contains(body, `id="filter-from"`) {
+							t.Errorf("missing filter-from in %s", body)
+						}
+						if tc.invalidTo && !strings.Contains(body, `id="filter-to"`) {
+							t.Errorf("missing filter-to in %s", body)
+						}
+					},
+				})
+			})
+		}
+	}
+
+	// 1,096 days inclusive is accepted.
+	e.call("en", http.MethodGet, "/ledger?from=2023-01-01&to=2025-12-31", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, `id="ledger-range-error"`)
+	})
+}
+
+func TestLedgerDateRangeLoadMoreAndOOBTotal(t *testing.T) {
+	e := newTagEnv(t)
+	food := e.foodID()
+
+	// Seed 28 entries across 2026-10 and 2026-11 (with shared dates).
+	for i := 1; i <= 28; i++ {
+		month := "2026-10"
+		if i > 14 {
+			month = "2026-11"
+		}
+		day := (i % 7) + 10
+		addEntry(t, e.app, e.acc, e.user, ledger.Input{
+			Amount:     "100",
+			CategoryID: food,
+			OccurredOn: fmt.Sprintf("%s-%02d", month, day),
+			Note:       fmt.Sprintf("range-page-%02d", i),
+		})
+	}
+	// Entry outside range + trashed entry inside range.
+	addEntry(t, e.app, e.acc, e.user, ledger.Input{Amount: "500", CategoryID: food, OccurredOn: "2026-12-01", Note: "outside-range"})
+	trashed, err := e.svc.Create(t.Context(), e.acc, e.user, ledger.Input{Amount: "999", CategoryID: food, OccurredOn: "2026-11-12", Note: "trashed-range"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.SoftDelete(t.Context(), e.acc, trashed.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	var loadMoreURL string
+	loadMoreRe := regexp.MustCompile(`hx-get="([^"]+)"`)
+
+	e.call("en", http.MethodGet, "/ledger?from=2026-10-01&to=2026-11-30", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, "Total this filter: ₹2,800", "Load more")
+		mustNotContain(t, body, "outside-range", "trashed-range")
+		if got := strings.Count(body, `class="expense-row"`); got != 25 {
+			t.Errorf("page 1 rendered %d rows, want 25", got)
+		}
+		idx := strings.Index(body, `id="load-more-wrap"`)
+		if idx < 0 {
+			t.Fatal("missing load-more-wrap")
+		}
+		m := loadMoreRe.FindStringSubmatch(body[idx:])
+		if len(m) < 2 {
+			t.Fatal("missing hx-get on load-more")
+		}
+		loadMoreURL = strings.ReplaceAll(m[1], "&amp;", "&")
+		u, err := url.Parse(loadMoreURL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.Query().Get("from") != "2026-10-01" || u.Query().Get("to") != "2026-11-30" {
+			t.Errorf("LoadMoreURL range = (%q, %q), want (2026-10-01, 2026-11-30)", u.Query().Get("from"), u.Query().Get("to"))
+		}
+	})
+
+	// Page 2 via htmx Load more renders remaining 3 rows.
+	e.call("en", http.MethodGet, loadMoreURL, nil, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		if got := strings.Count(body, `class="expense-row"`); got != 3 {
+			t.Errorf("page 2 rendered %d rows, want 3", got)
+		}
+		mustNotContain(t, body, `id="load-more-wrap"`, "Load more", "outside-range", "trashed-range")
+	})
+
+	// Plain non-HTMX Load more also works.
+	e.call("en", http.MethodGet, loadMoreURL, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		if got := strings.Count(body, `class="expense-row"`); got != 3 {
+			t.Errorf("plain page 2 rendered %d rows, want 3", got)
+		}
+		mustContain(t, body, "Total this filter: ₹2,800")
+	})
+
+	// OOB total refresh on PUT when HX-Current-URL carries a date range.
+	target, err := e.svc.Create(t.Context(), e.acc, e.user, ledger.Input{Amount: "100", CategoryID: food, OccurredOn: "2026-11-15", Note: "oob-range-item"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rangeURL := "http://127.0.0.1:8090/ledger?from=2026-10-01&to=2026-11-30"
+	runLang(t, e.app, "PUT OOB total with date range", langCall{
+		method: http.MethodPut,
+		url:    "/expenses/" + target.ID,
+		cookie: e.cookie("en"),
+		form: url.Values{
+			"amount":      {"250"},
+			"category_id": {food},
+			"occurred_on": {"2026-11-15"},
+			"note":        {"oob-range-item"},
+		},
+		headers: map[string]string{
+			"HX-Request":     "true",
+			"HX-Current-URL": rangeURL,
+		},
+		status: http.StatusOK,
+		check: func(t testing.TB, _ *http.Response, body string) {
+			mustContain(t, body, `<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹3,050</p>`)
+		},
+	})
+}

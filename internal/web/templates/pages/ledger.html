@@ -38,6 +38,8 @@
       </select>
     </div>
 
+    {{ template "ledger_range_fields" .Ledger.Range }}
+
     <div class="filter-field filter-search">
       <label for="filter-q">{{ T "ledger.filter_search" }}</label>
       <input

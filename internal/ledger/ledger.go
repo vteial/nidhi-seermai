@@ -32,6 +32,9 @@ const (
 	// MaxNoteLength is the maximum length of a trimmed expense note in runes.
 	MaxNoteLength = 500
 
+	// MaxRangeDays is the maximum inclusive calendar span (3 years) for a date range filter.
+	MaxRangeDays = 1096
+
 	// DateLayout is the calendar date format used in forms and filters.
 	DateLayout = "2006-01-02"
 
@@ -100,7 +103,9 @@ type Category struct {
 
 // ListFilter narrows Ledger listing and total queries.
 type ListFilter struct {
-	Month      string // YYYY-MM; defaults to current month in APP_TZ when empty
+	Month      string // YYYY-MM; defaults to current month in APP_TZ when empty (ignored when From or To is set)
+	From       string // YYYY-MM-DD; optional inclusive lower date bound
+	To         string // YYYY-MM-DD; optional inclusive upper date bound
 	CategoryID string // optional
 	TagID      string // optional
 	Query      string // optional case-insensitive substring match on note
@@ -536,43 +541,20 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 		limit = DefaultPageSize
 	}
 
-	month := strings.TrimSpace(filter.Month)
-	if month == "" {
-		month = s.CurrentMonth()
+	from := strings.TrimSpace(filter.From)
+	to := strings.TrimSpace(filter.To)
+	var month string
+	if from == "" && to == "" {
+		month = strings.TrimSpace(filter.Month)
+		if month == "" {
+			month = s.CurrentMonth()
+		}
 	}
-	monthStart, monthEnd, err := monthBounds(month)
+
+	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.Query)
 	if err != nil {
 		return ListResult{}, err
 	}
-
-	where := []string{
-		"le.account = {:account}",
-		"(le.deleted_at = '' OR le.deleted_at IS NULL)",
-		"le.occurred_on >= {:monthStart}",
-		"le.occurred_on < {:monthEnd}",
-	}
-	params := dbx.Params{
-		"account":    accountID,
-		"monthStart": monthStart,
-		"monthEnd":   monthEnd,
-	}
-
-	if catID := strings.TrimSpace(filter.CategoryID); catID != "" {
-		where = append(where, "le.category = {:category}")
-		params["category"] = catID
-	}
-
-	if tagID := strings.TrimSpace(filter.TagID); tagID != "" {
-		where = append(where, "EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag}) AND EXISTS (SELECT 1 FROM tags t WHERE t.id = {:tag} AND t.account = le.account)")
-		params["tag"] = tagID
-	}
-
-	if q := strings.TrimSpace(filter.Query); q != "" {
-		where = append(where, `LOWER(le.note) LIKE {:q} ESCAPE '\'`)
-		params["q"] = "%" + strings.ToLower(escapeLike(q)) + "%"
-	}
-
-	baseWhere := strings.Join(where, " AND ")
 
 	// Total across the entire filter (independent of cursor and page size).
 	var totalRow struct {
@@ -585,27 +567,15 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	}
 
 	// Apply keyset cursor for the page query.
-	pageWhere := baseWhere
-	pageParams := dbx.Params{}
-	for k, v := range params {
-		pageParams[k] = v
-	}
-
+	var curPtr *pageCursor
 	if trimmedCur := strings.TrimSpace(cursor); trimmedCur != "" {
 		cur, err := decodeCursor(trimmedCur)
 		if err != nil {
 			return ListResult{}, err
 		}
-		pageWhere += ` AND (
-			le.occurred_on < {:curOcc}
-			OR (le.occurred_on = {:curOcc} AND le.created < {:curCreated})
-			OR (le.occurred_on = {:curOcc} AND le.created = {:curCreated} AND le.id < {:curID})
-		)`
-		pageParams["curOcc"] = cur.OccurredOn
-		pageParams["curCreated"] = cur.Created
-		pageParams["curID"] = cur.ID
+		curPtr = &cur
 	}
-
+	pageWhere, pageParams := applyKeysetCursor(baseWhere, params, curPtr)
 	pageParams["limit"] = limit + 1
 
 	var rows []entryRow
@@ -848,6 +818,114 @@ func recordToEntry(rec *core.Record, categoryName string, tags []Tag) Entry {
 		Created:       rec.GetString("created"),
 		DeletedAt:     rec.GetString("deleted_at"),
 	}
+}
+
+// ValidateDateRange checks optional YYYY-MM-DD calendar date bounds.
+// When both are non-empty, From must not be after To and the inclusive span
+// must not exceed MaxRangeDays (1,096 days).
+func ValidateDateRange(from, to string) error {
+	from = strings.TrimSpace(from)
+	to = strings.TrimSpace(to)
+	if from == "" && to == "" {
+		return nil
+	}
+
+	var fromTime, toTime time.Time
+	if from != "" {
+		t, err := time.Parse(DateLayout, from)
+		if err != nil || t.Format(DateLayout) != from {
+			return &Error{Reason: ReasonRangeFromInvalid, Detail: from}
+		}
+		fromTime = t
+	}
+	if to != "" {
+		t, err := time.Parse(DateLayout, to)
+		if err != nil || t.Format(DateLayout) != to {
+			return &Error{Reason: ReasonRangeToInvalid, Detail: to}
+		}
+		toTime = t
+	}
+	if from != "" && to != "" {
+		if fromTime.After(toTime) {
+			return &Error{Reason: ReasonRangeOrder, Detail: from + ".." + to}
+		}
+		if !toTime.Before(fromTime.AddDate(0, 0, MaxRangeDays)) {
+			return &Error{Reason: ReasonRangeTooWide, Detail: from + ".." + to}
+		}
+	}
+	return nil
+}
+
+// buildLedgerWhere builds the shared WHERE clause and bound parameters for
+// non-deleted expense (direction = 'out') listing and CSV export queries.
+func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, query string) (string, dbx.Params, error) {
+	where := []string{
+		"le.account = {:account}",
+		"le.direction = 'out'",
+		"(le.deleted_at = '' OR le.deleted_at IS NULL)",
+	}
+	params := dbx.Params{
+		"account": accountID,
+	}
+
+	from = strings.TrimSpace(from)
+	to = strings.TrimSpace(to)
+	if from != "" || to != "" {
+		if err := ValidateDateRange(from, to); err != nil {
+			return "", nil, err
+		}
+		if from != "" {
+			where = append(where, "le.occurred_on >= {:rangeStart}")
+			params["rangeStart"] = from
+		}
+		if to != "" {
+			where = append(where, "le.occurred_on <= {:rangeEnd}")
+			params["rangeEnd"] = to + " 23:59:59.999Z"
+		}
+	} else if month != "" {
+		monthStart, monthEnd, err := monthBounds(month)
+		if err != nil {
+			return "", nil, err
+		}
+		where = append(where, "le.occurred_on >= {:monthStart}", "le.occurred_on < {:monthEnd}")
+		params["monthStart"] = monthStart
+		params["monthEnd"] = monthEnd
+	}
+
+	if catID := strings.TrimSpace(categoryID); catID != "" {
+		where = append(where, "le.category = {:category}")
+		params["category"] = catID
+	}
+
+	if tID := strings.TrimSpace(tagID); tID != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag}) AND EXISTS (SELECT 1 FROM tags t WHERE t.id = {:tag} AND t.account = le.account)")
+		params["tag"] = tID
+	}
+
+	if q := strings.TrimSpace(query); q != "" {
+		where = append(where, `LOWER(le.note) LIKE {:q} ESCAPE '\'`)
+		params["q"] = "%" + strings.ToLower(escapeLike(q)) + "%"
+	}
+
+	return strings.Join(where, " AND "), params, nil
+}
+
+func applyKeysetCursor(baseWhere string, baseParams dbx.Params, cur *pageCursor) (string, dbx.Params) {
+	p := make(dbx.Params, len(baseParams)+4)
+	for k, v := range baseParams {
+		p[k] = v
+	}
+	if cur == nil {
+		return baseWhere, p
+	}
+	p["curOcc"] = cur.OccurredOn
+	p["curCreated"] = cur.Created
+	p["curID"] = cur.ID
+	return baseWhere + ` AND (
+		le.occurred_on < {:curOcc}
+		OR (le.occurred_on = {:curOcc} AND le.created < {:curCreated})
+		OR (le.occurred_on = {:curOcc} AND le.created = {:curCreated} AND le.id < {:curID})
+	)`, p
 }
 
 func monthBounds(month string) (string, string, error) {

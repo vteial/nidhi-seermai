@@ -897,3 +897,283 @@ func TestCreateWithBillIDAccountIsolation(t *testing.T) {
 		})
 	}
 }
+
+func TestListDateRangeAndValidation(t *testing.T) {
+	// 2026-11-30 20:00:00 UTC is 2026-12-01 01:30:00 in Asia/Kolkata.
+	utcTime := time.Date(2026, 11, 30, 20, 0, 0, 0, time.UTC)
+	f := newFixture(t, func() time.Time { return utcTime })
+	ctx := context.Background()
+
+	tagTrip, err := f.svc.CreateTag(ctx, f.accountA, "Trip")
+	if err != nil {
+		t.Fatalf("CreateTag: %v", err)
+	}
+
+	// Account A active expenses across years/months.
+	seed := []struct {
+		date   string
+		amount string
+		cat    string
+		note   string
+		tags   []string
+	}{
+		{"2023-06-15", "100", f.foodCatA, "old-2023", nil},
+		{"2026-01-01", "200", f.foodCatA, "start-boundary", []string{"Trip"}},
+		{"2026-01-15", "300", f.otherCatA, "mid-jan-other", []string{"Trip"}},
+		{"2026-02-10", "400", f.foodCatA, "feb-100%_match", []string{"Trip"}},
+		{"2026-02-28", "500", f.foodCatA, "end-boundary", nil},
+		{"2026-03-01", "600", f.foodCatA, "after-range", []string{"Trip"}},
+	}
+	for _, s := range seed {
+		if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+			Amount:     s.amount,
+			CategoryID: s.cat,
+			OccurredOn: s.date,
+			Note:       s.note,
+			Tags:       s.tags,
+		}); err != nil {
+			t.Fatalf("Create(%s): %v", s.date, err)
+		}
+	}
+
+	// Trashed entry inside range must never appear.
+	trashed, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "999",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-01-20",
+		Note:       "trashed-in-range",
+		Tags:       []string{"Trip"},
+	})
+	if err != nil {
+		t.Fatalf("Create trashed: %v", err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, trashed.ID); err != nil {
+		t.Fatalf("SoftDelete: %v", err)
+	}
+
+	// Incoming direction=in entry inside range must never appear.
+	col, err := f.app.FindCollectionByNameOrId("ledger_entries")
+	if err != nil {
+		t.Fatalf("find ledger_entries: %v", err)
+	}
+	inRec := core.NewRecord(col)
+	inRec.Set("account", f.accountA)
+	inRec.Set("direction", "in")
+	inRec.Set("amount_minor", 77700)
+	inRec.Set("currency", "INR")
+	inRec.Set("category", f.foodCatA)
+	inRec.Set("occurred_on", "2026-01-25 00:00:00.000Z")
+	inRec.Set("note", "income-in-range")
+	inRec.Set("source", "manual")
+	inRec.Set("created_by", f.userA)
+	if err := f.app.Save(inRec); err != nil {
+		t.Fatalf("save direction=in: %v", err)
+	}
+
+	// Account B entry inside range must never appear.
+	if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
+		Amount:     "888",
+		CategoryID: f.catB,
+		OccurredOn: "2026-01-20",
+		Note:       "account-b-in-range",
+	}); err != nil {
+		t.Fatalf("Create B: %v", err)
+	}
+
+	// 1. Inclusive on both ends; Month is ignored even if invalid/different.
+	resBoth, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{
+		Month: "not-a-month",
+		From:  "2026-01-01",
+		To:    "2026-02-28",
+	}, "", 25)
+	if err != nil {
+		t.Fatalf("List both ends: %v", err)
+	}
+	if resBoth.Month != "" {
+		t.Errorf("range Month = %q, want empty", resBoth.Month)
+	}
+	if len(resBoth.Entries) != 4 || resBoth.TotalMinor != 140000 {
+		t.Fatalf("both ends = (%d entries, total %d), want (4, 140000)", len(resBoth.Entries), resBoth.TotalMinor)
+	}
+	for _, e := range resBoth.Entries {
+		if e.AccountID != f.accountA || e.Direction != "out" || e.Note == "trashed-in-range" || e.Note == "income-in-range" {
+			t.Errorf("unexpected entry leaked into range: %+v", e)
+		}
+	}
+
+	// 2. From only (open upper bound, >3 years from 2023-06-15 to 2026-03-01 is allowed since To is empty).
+	resFromOnly, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{
+		Month: "2024-01",
+		From:  "2026-02-10",
+	}, "", 25)
+	if err != nil {
+		t.Fatalf("List from only: %v", err)
+	}
+	if len(resFromOnly.Entries) != 3 || resFromOnly.TotalMinor != 150000 {
+		t.Fatalf("from only = (%d entries, total %d), want (3, 150000)", len(resFromOnly.Entries), resFromOnly.TotalMinor)
+	}
+
+	// 2b. Half-open range older than 1,096 days against today is allowed.
+	resOldOpen, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{
+		From: "2020-01-01",
+	}, "", 25)
+	if err != nil {
+		t.Fatalf("List half-open old From: %v", err)
+	}
+	if len(resOldOpen.Entries) != 6 || resOldOpen.TotalMinor != 210000 {
+		t.Fatalf("half-open old From = (%d entries, total %d), want (6, 210000)", len(resOldOpen.Entries), resOldOpen.TotalMinor)
+	}
+
+	// 3. To only (open lower bound).
+	resToOnly, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{
+		To: "2026-01-15",
+	}, "", 25)
+	if err != nil {
+		t.Fatalf("List to only: %v", err)
+	}
+	if len(resToOnly.Entries) != 3 || resToOnly.TotalMinor != 60000 {
+		t.Fatalf("to only = (%d entries, total %d), want (3, 60000)", len(resToOnly.Entries), resToOnly.TotalMinor)
+	}
+
+	// 4. Combined with category, tag, and query (with % wildcard escaped).
+	resCombined, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{
+		From:       "2026-01-01",
+		To:         "2026-03-01",
+		CategoryID: f.foodCatA,
+		TagID:      tagTrip.ID,
+		Query:      "100%",
+	}, "", 25)
+	if err != nil {
+		t.Fatalf("List combined: %v", err)
+	}
+	if len(resCombined.Entries) != 1 || resCombined.TotalMinor != 40000 || resCombined.Entries[0].Note != "feb-100%_match" {
+		t.Fatalf("combined = (%+v, total %d), want 1 entry feb-100%%_match / 40000", resCombined.Entries, resCombined.TotalMinor)
+	}
+
+	// 5. Foreign tag ID returns 0 entries without leaking Account B's tag.
+	foreignTag, err := f.svc.CreateTag(ctx, f.accountB, "ForeignTrip")
+	if err != nil {
+		t.Fatalf("CreateTag B: %v", err)
+	}
+	resForeignTag, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{
+		From:  "2026-01-01",
+		To:    "2026-12-31",
+		TagID: foreignTag.ID,
+	}, "", 25)
+	if err != nil || len(resForeignTag.Entries) != 0 || resForeignTag.TotalMinor != 0 {
+		t.Fatalf("foreign tag list = (%+v, %v), want empty", resForeignTag, err)
+	}
+
+	// 6. 3-year boundary (1,096 days inclusive ok, 1,097 refused) & validation errors.
+	okBoundaries := []struct {
+		from, to string
+	}{
+		{"2023-01-01", "2025-12-31"}, // 365 + 366 + 365 = 1,096 days inclusive
+		{"2021-01-01", "2024-01-01"}, // 365 + 365 + 365 + 1 = 1,096 days inclusive
+		{"2024-02-29", "2024-02-29"}, // 1 day inclusive on leap day
+	}
+	for _, b := range okBoundaries {
+		if _, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{From: b.from, To: b.to}, "", 25); err != nil {
+			t.Errorf("valid boundary %s..%s failed: %v", b.from, b.to, err)
+		}
+	}
+
+	errCases := []struct {
+		name string
+		from string
+		to   string
+		want error
+	}{
+		{"malformed from", "2026-02-30", "", ledger.ErrRangeFromInvalid},
+		{"short from", "2026-1-1", "2026-01-31", ledger.ErrRangeFromInvalid},
+		{"malformed to", "2026-01-01", "not-a-date", ledger.ErrRangeToInvalid},
+		{"non-leap to", "", "2026-02-29", ledger.ErrRangeToInvalid},
+		{"from after to", "2026-02-01", "2026-01-31", ledger.ErrRangeOrder},
+		{"1097 days leap span", "2023-01-01", "2026-01-01", ledger.ErrRangeTooWide},
+		{"1097 days non-leap span", "2021-01-01", "2024-01-02", ledger.ErrRangeTooWide},
+	}
+	for _, tc := range errCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{From: tc.from, To: tc.to}, "", 25)
+			if !errors.Is(err, tc.want) {
+				t.Errorf("List(%q, %q) err = %v, want %v", tc.from, tc.to, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestListDateRangeKeysetPagingAcrossMonths(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	// Seed 32 active entries across 3 months with multiple entries sharing dates,
+	// plus 1 trashed entry and 1 Account B entry inside the same range.
+	var wantTotal int64
+	wantIDs := map[string]bool{}
+	dates := []string{"2026-10-15", "2026-11-05", "2026-11-05", "2026-12-01", "2026-12-01"}
+	for i := 1; i <= 32; i++ {
+		d := dates[i%len(dates)]
+		wantTotal += int64(i * 1000)
+		e, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+			Amount:     fmt.Sprintf("%d", i*10),
+			CategoryID: f.foodCatA,
+			OccurredOn: d,
+			Note:       fmt.Sprintf("range-row-%02d", i),
+		})
+		if err != nil {
+			t.Fatalf("Create %d: %v", i, err)
+		}
+		wantIDs[e.ID] = true
+	}
+	trashed, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "999",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-11-05",
+		Note:       "trashed",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, trashed.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
+		Amount:     "888",
+		CategoryID: f.catB,
+		OccurredOn: "2026-11-05",
+		Note:       "other-account",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	filter := ledger.ListFilter{From: "2026-10-15", To: "2026-12-01"}
+	page1, err := f.svc.List(ctx, f.accountA, filter, "", 25)
+	if err != nil {
+		t.Fatalf("page 1: %v", err)
+	}
+	if len(page1.Entries) != 25 || page1.NextCursor == "" || page1.TotalMinor != wantTotal {
+		t.Fatalf("page 1 = (len=%d, cursor=%q, total=%d), want (25, non-empty, %d)", len(page1.Entries), page1.NextCursor, page1.TotalMinor, wantTotal)
+	}
+
+	page2, err := f.svc.List(ctx, f.accountA, filter, page1.NextCursor, 25)
+	if err != nil {
+		t.Fatalf("page 2: %v", err)
+	}
+	if len(page2.Entries) != 7 || page2.NextCursor != "" || page2.TotalMinor != wantTotal {
+		t.Fatalf("page 2 = (len=%d, cursor=%q, total=%d), want (7, empty, %d)", len(page2.Entries), page2.NextCursor, page2.TotalMinor, wantTotal)
+	}
+
+	seen := map[string]bool{}
+	for _, e := range append(page1.Entries, page2.Entries...) {
+		if seen[e.ID] {
+			t.Errorf("duplicate ID %q across range pages", e.ID)
+		}
+		if !wantIDs[e.ID] {
+			t.Errorf("unexpected ID %q in range pages", e.ID)
+		}
+		seen[e.ID] = true
+	}
+	if len(seen) != len(wantIDs) {
+		t.Errorf("paged %d distinct rows, want %d", len(seen), len(wantIDs))
+	}
+}

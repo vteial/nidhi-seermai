@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 210 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 216 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -60,6 +60,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
+| `v1.5.0` | 211 to 216 (Ledger date range, F1) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -418,3 +419,14 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 208 | On `/settings`, check the Backup card and download the backup zip; unzip and inspect `tags.csv`, `ledger_entries.csv`, `README.txt`, and `manifest.json` | Settings text mentions categories and tags as CSV files and shows `Tags: {n}`; zip includes `tags.csv` (`id,name,created`, ordered by name then id), `ledger_entries.csv` with `tags` and `tag_ids` appended last (trashed entries keep their tags), updated `README.txt`, and `manifest.json` with `format_version` 3, `counts.tags`, and valid SHA-256 checksums | TG-12 |
 | 209 | Switch to Tamil in Settings and inspect `/data` (hints, preview with `New tags` and tag errors, result with `Tags created`) and `/settings` Backup at 1280 px and 390 px in light and dark themes | All new strings and counts render in Tamil with zero English fallback on UI labels, badges wrap, preview table scrolls inside its own box, and no page scrolls sideways | TG-11, TG-12, FR-UI8, FR-UI9, FR-UI10 |
 | 210 | On a fresh database run `just try-seed`, then check `/tags`, `/ledger` filtered by `office` (click Load more), `/trash`, and the downloaded backup zip | 5 tags (`trip`, `office`, `reimbursable`, `kids`, `festival`), ~40% of entries tagged (some with 2 tags), 2 trashed entries tagged, 26 active current-month `office` entries so Load more loads page 2, and `tags.csv` has 5 rows | OOR-026, TG-7, TG-12 |
+
+### Ledger date range (OOR-028 / F1)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 211 | On `/ledger`, test **From** only, **To** only, and both **From** and **To** across multiple months (including entries on the exact From and To dates), then clear both dates and click **Filter** | With either or both set, **Month** is ignored and entries from From to To inclusive appear; empty From includes from the earliest entry and empty To includes through the latest; clearing both returns to filtering by the selected Month | DR-1 |
+| 212 | Combine a date range with **Category**, **Tag**, and **Search** (`q`); check **Total this filter** | Only active expenses (`direction=out`, not in Trash) matching every active criterion appear; **Total this filter** equals the sum across the whole range, not only the first page | DR-2, DR-4 |
+| 213 | With >25 active expenses in a multi-month date range, filter `/ledger` by that range and click **Load more** | Page 1 shows 25 rows while **Total this filter** covers the whole range; the Load more URL carries `from`/`to`; clicking Load more appends remaining rows across month boundaries with no duplicates or missing rows, then disappears | DR-2 |
+| 214 | With a range active (test both ends, From only, and To only), check and click **Export CSV** | The **Export CSV** link carries `from`/`to` (plus any category, tag, search); the downloaded file has only non-deleted expenses of your account in the range and is named `oorangadi-<from>-to-<to>-<today>.csv` (or `oorangadi-from-<from>-<today>.csv` / `oorangadi-to-<to>-<today>.csv` for an open end) | DR-2, DR-4 |
+| 215 | Submit each invalid range: malformed From (`2026-02-30`), malformed To (`bad`), From after To, and a range of 1,097 days (over 3 years); also check a 1,096-day range (e.g. `2023-01-01` to `2025-12-31`), both with JS on and JS off | Each of the four invalid cases shows its keyed error next to From and To, keeps what was typed, and keeps the previous valid Ledger result on screen (never empty, never 500); the 1,096-day range is accepted | DR-1, DR-3 |
+| 216 | Switch to Tamil in Settings and inspect `/ledger` with a date range and with a range error at 1280 px and 390 px, in light and dark themes | Legend (`தேதி வரம்பு`), labels (`தொடக்கத் தேதி`, `முடிவுத் தேதி`), hint, and errors render in Tamil with zero clipping and zero sideways scroll at both widths | DR-1, FR-UI8, FR-UI9, FR-UI10 |
