@@ -136,7 +136,7 @@
   "quickadd.label": "Quick add",
   "quickadd.placeholder": "250 lunch #food ^yesterday @cash",
   "quickadd.submit": "Fill the form",
-  "quickadd.hint": "Enter fills the form below. Tokens: #category ^date @payment",
+  "quickadd.hint": "Enter fills the form below. Tokens: #category ^date @payment +tag",
   "quickadd.shortcuts": "After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close.",
   "quickadd.error.too_long": "Please keep it to 500 characters or fewer.",
   "quickadd.suggestions_label": "Category suggestions",

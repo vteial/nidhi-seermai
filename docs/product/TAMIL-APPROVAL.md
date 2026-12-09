@@ -304,7 +304,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `quickadd.label` | Quick add | விரைவுச் சேர்ப்பு | G46. | approved 2026-12-05 |
 | `quickadd.placeholder` | 250 lunch #food ^yesterday @cash | 250 lunch #food ^yesterday @cash | Same as English ON PURPOSE: in V1 the quick-add parser only understands English words, English dates and your category names, so a Tamil example would mislead. | approved 2026-12-05 |
 | `quickadd.submit` | Fill the form | படிவத்தை நிரப்பு | Button. Uses G47 (படிவம், form). | approved 2026-12-05 |
-| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | approved 2026-12-05 |
+| `quickadd.hint` | Enter fills the form below. Tokens: #category ^date @payment +tag | Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag | "Enter" and the three symbols stay as typed; "tokens" = குறியீடுகள். | approved 2026-12-08 |
 | `quickadd.shortcuts` | After #, use the up and down arrow keys to choose a category, Enter or Tab to accept, Esc to close. | # க்குப் பிறகு, வகையைத் தேர்ந்தெடுக்க மேல், கீழ் அம்புக்குறி விசைகளையும், ஏற்க Enter அல்லது Tab விசையையும், மூட Esc விசையையும் பயன்படுத்தவும். | Key names (Enter, Tab, Esc) stay Latin as on the keyboard. | approved 2026-12-05 |
 | `quickadd.suggestions_label` | Category suggestions | வகை பரிந்துரைகள் | Read aloud by screen readers. | approved 2026-12-05 |
 | `form.check_this` | Check this: not sure | இதைச் சரிபார்க்கவும்: உறுதியாகத் தெரியவில்லை | Shown next to a field the quick-add parser was unsure about. | approved 2026-12-05 |

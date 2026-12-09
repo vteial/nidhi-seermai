@@ -136,7 +136,7 @@
   "quickadd.label": "விரைவுச் சேர்ப்பு",
   "quickadd.placeholder": "250 lunch #food ^yesterday @cash",
   "quickadd.submit": "படிவத்தை நிரப்பு",
-  "quickadd.hint": "Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment",
+  "quickadd.hint": "Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag",
   "quickadd.shortcuts": "# க்குப் பிறகு, வகையைத் தேர்ந்தெடுக்க மேல், கீழ் அம்புக்குறி விசைகளையும், ஏற்க Enter அல்லது Tab விசையையும், மூட Esc விசையையும் பயன்படுத்தவும்.",
   "quickadd.error.too_long": "500 எழுத்துகளுக்கு மிகாமல் உள்ளிடவும்.",
   "quickadd.suggestions_label": "வகை பரிந்துரைகள்",

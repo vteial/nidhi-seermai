@@ -136,6 +136,7 @@ func formFromProposal(prop parser.Proposal, text string, cats []ledger.Category)
 
 	return expenseFormData{
 		Values:     vals,
+		TagsRaw:    strings.Join(prop.Tags, ", "),
 		Categories: cats,
 		Check:      check,
 		Focus:      focus,
@@ -193,6 +194,7 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 	prop, perr := h.parser.Parse(ctx, parser.Input{
 		Text:       text,
 		Categories: pcats,
+		Tags:       tags,
 		Now:        h.now(),
 		Loc:        h.loc,
 	})
