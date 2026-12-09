@@ -429,5 +429,8 @@
   "bills.undo_payment": "Undo payment",
   "bills.undo_payment_aria": "Undo payment: {amount}, {date}",
   "bills.undo_payment_confirm": "Undo the payment of {amount} on {date}? The expense moves to the Trash and the due date goes back to {due}.",
-  "bills.undo_payment_status": "Payment undone: {name}. Due {date} again."
+  "bills.undo_payment_status": "Payment undone: {name}. Due {date} again.",
+  "summary.trend_heading": "Last 12 months",
+  "summary.chart_trend_aria": "Bar chart of the total spent in each of the last 12 months, up to {month}",
+  "summary.trend_table_caption": "Total spent by month"
 }
