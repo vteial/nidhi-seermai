@@ -425,5 +425,9 @@
   "error.saved_filter.too_long": "Use {max} characters or fewer.",
   "error.saved_filter.duplicate": "A saved filter with this name already exists.",
   "error.saved_filter.limit": "You can keep up to 20 saved filters. Delete one first.",
-  "error.saved_filter.invalid": "This filter name is not valid."
+  "error.saved_filter.invalid": "This filter name is not valid.",
+  "bills.undo_payment": "Undo payment",
+  "bills.undo_payment_aria": "Undo payment: {amount}, {date}",
+  "bills.undo_payment_confirm": "Undo the payment of {amount} on {date}? The expense moves to the Trash and the due date goes back to {due}.",
+  "bills.undo_payment_status": "Payment undone: {name}. Due {date} again."
 }

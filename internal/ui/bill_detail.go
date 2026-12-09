@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/vteial/oorangadi/internal/bills"
@@ -65,13 +66,32 @@ func (h *Handler) loadBillDetail(e *core.RequestEvent, accountID, billID, cursor
 		lastPaidShort = formatDateShort(tr, hist.LastOccurredOn)
 	}
 
+	rows := toRowViews(tr, hist.Entries, true)
+	for i, entry := range hist.Entries {
+		if entry.DeletedAt != "" || entry.PaidDue == "" {
+			continue
+		}
+		paidDue, parseErr := time.ParseInLocation(bills.DateLayout, entry.PaidDue, h.loc)
+		if parseErr != nil || !bills.CanUndoPayment(b, paidDue) {
+			continue
+		}
+		rows[i].CanUndoPayment = true
+		rows[i].UndoConfirm = tr.T(
+			"bills.undo_payment_confirm",
+			"amount", rows[i].AmountFormatted,
+			"date", rows[i].DateShort,
+			"due", formatDateShort(tr, entry.PaidDue),
+		)
+		break
+	}
+
 	return billDetailView{
 		Bill:           row,
 		Count:          hist.Count,
 		TotalFormatted: money.Format(hist.TotalMinor, money.List),
 		HasPayments:    hist.Count > 0,
 		LastPaidShort:  lastPaidShort,
-		Rows:           toRowViews(tr, hist.Entries, true),
+		Rows:           rows,
 		LoadMoreURL:    loadMoreURL,
 	}, cursor, nil
 }
@@ -128,4 +148,76 @@ func (h *Handler) renderBillDetailStatus(e *core.RequestEvent, accountID, id str
 		ActiveNav:  "bills",
 		BillDetail: detail,
 	})
+}
+
+func (h *Handler) handleBillPaymentUndo(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+	if err := e.Request.ParseForm(); err != nil {
+		return h.internalError(e, err)
+	}
+
+	billID := e.Request.PathValue("id")
+	entryID := e.Request.PathValue("entry")
+	submittedDue := strings.TrimSpace(e.Request.FormValue("due"))
+	ctx := e.Request.Context()
+	tr := h.billTranslator(e)
+
+	var rewound bills.Bill
+	err := e.App.RunInTransaction(func(txApp core.App) error {
+		txBills := h.billsService(txApp)
+		txLedger := h.ledgerService(txApp)
+
+		b, err := txBills.Get(ctx, sess.AccountID, billID)
+		if err != nil {
+			return err
+		}
+
+		entry, err := txLedger.GetIncludingDeleted(ctx, sess.AccountID, entryID)
+		if err != nil {
+			return err
+		}
+
+		if entry.DeletedAt != "" || entry.BillID != b.ID || entry.PaidDue == "" {
+			return bills.ErrStale
+		}
+		paidDue, parseErr := time.ParseInLocation(bills.DateLayout, entry.PaidDue, h.loc)
+		if parseErr != nil || !bills.CanUndoPayment(b, paidDue) {
+			return bills.ErrStale
+		}
+		if submittedDue == "" || submittedDue != b.DueDateString() {
+			return bills.ErrStale
+		}
+
+		if _, err := txLedger.UndoPayment(ctx, sess.AccountID, entry.ID); err != nil {
+			return err
+		}
+		rw, err := txBills.RewindDue(ctx, sess.AccountID, b.ID, entry.PaidDue, b.DueDateString())
+		if err != nil {
+			return err
+		}
+		rewound = rw
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, bills.ErrNotFound) {
+			return h.billNotFound(e)
+		}
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		if errors.Is(err, bills.ErrStale) || errors.Is(err, ledger.ErrNotUndoable) {
+			return h.renderBillDetailStatus(e, sess.AccountID, billID, http.StatusUnprocessableEntity, tr.T("bills.stale"), true)
+		}
+		return h.internalError(e, err)
+	}
+
+	if !isHTMX(e.Request) {
+		return e.Redirect(http.StatusSeeOther, "/bills/"+billID)
+	}
+
+	status := tr.T("bills.undo_payment_status", "name", rewound.Name, "date", formatDateShort(tr, rewound.DueDateString()))
+	return h.renderBillDetailStatus(e, sess.AccountID, billID, http.StatusOK, status, false)
 }

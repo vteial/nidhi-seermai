@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/core"
 	"github.com/vteial/oorangadi/internal/bills"
 	"github.com/vteial/oorangadi/internal/ledger"
 	"github.com/vteial/oorangadi/internal/money"
@@ -197,12 +199,14 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 		if posNew < 0 || posOld < 0 || posNew >= posOld {
 			t.Errorf("history order invalid: posNew=%d posOld=%d", posNew, posOld)
 		}
-		// Read-only rows: no Edit, Delete, Receipt, or Undo controls anywhere in history.
+		// No Edit, Delete, or Receipt controls anywhere in history; Undo payment appears only on the newest payment row.
 		histIdx := strings.Index(body, `id="bill-history-rows"`)
 		if histIdx < 0 {
 			t.Fatal("missing #bill-history-rows")
 		}
-		mustNotContain(t, body[histIdx:], "/expenses/", "hx-delete", "Undo", "Receipt")
+		mustNotContain(t, body[histIdx:], "/expenses/", "hx-delete", "Receipt")
+		mustContain(t, body[histIdx:], `/bills/`+recurring.ID+`/payments/`+newerPay.ID+`/undo`)
+		mustNotContain(t, body[histIdx:], `/bills/`+recurring.ID+`/payments/`+olderPay.ID+`/undo`)
 	})
 
 	// 3. Edit the older linked expense via real PUT /expenses/{id} and see updated amount & total.
@@ -250,8 +254,8 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 		"due":         {"2026-12-12"},
 	}, true, http.StatusOK, nil)
 	b.call("en", http.MethodGet, "/bills/"+onceActive.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `bill-badge-settled`, esc(tr.T("bills.status_settled")), `>1<`, `₹1,500`, `10 Dec`, `Passport office`)
-		mustNotContain(t, body, `/pay`, `/skip`, esc(tr.T("bills.mark_paid")), esc(tr.T("bills.skip")))
+		mustContain(t, body, `bill-badge-settled`, esc(tr.T("bills.status_settled")), `>1<`, `₹1,500`, `10 Dec`, `Passport office`, `/bills/`+onceActive.ID+`/payments/`)
+		mustNotContain(t, body, `/bills/`+onceActive.ID+`/pay"`, `/skip`, esc(tr.T("bills.mark_paid")), esc(tr.T("bills.skip")))
 	})
 
 	// 6. Plain paused one-time bill shows Paused (never Settled) and no Mark paid / Skip.
@@ -549,5 +553,467 @@ func TestBillDetailTamilBilingualHistoryLinkAndTitles(t *testing.T) {
 
 	if out := b.logs.String(); strings.Contains(out, "missing i18n key") || strings.Contains(out, "odd number") || strings.Contains(out, `"level":"WARN"`) || strings.Contains(out, `"level":"ERROR"`) {
 		t.Errorf("warnings or errors logged during bill detail tests:\n%s", out)
+	}
+}
+
+func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	tr := b.tr("en")
+
+	// 1. Test full Mark paid -> Undo flow in each cycle: monthly, quarterly, yearly, once.
+	cycles := []struct {
+		name        string
+		cycle       bills.Cycle
+		startDue    string
+		startShort  string
+		advancedDue string
+		payDate     string
+		payShort    string
+		amount      string
+		amtFmt      string
+	}{
+		{
+			name:        "Monthly Rent",
+			cycle:       bills.CycleMonthly,
+			startDue:    "2026-12-15",
+			startShort:  "15 Dec",
+			advancedDue: "2027-01-15",
+			payDate:     "2026-12-10",
+			payShort:    "10 Dec",
+			amount:      "15000",
+			amtFmt:      "₹15,000",
+		},
+		{
+			name:        "Quarterly Water",
+			cycle:       bills.CycleQuarterly,
+			startDue:    "2026-11-30",
+			startShort:  "30 Nov",
+			advancedDue: "2027-02-28",
+			payDate:     "2026-12-05",
+			payShort:    "5 Dec",
+			amount:      "2400",
+			amtFmt:      "₹2,400",
+		},
+		{
+			name:        "Yearly Insurance",
+			cycle:       bills.CycleYearly,
+			startDue:    "2026-12-20",
+			startShort:  "20 Dec",
+			advancedDue: "2027-12-20",
+			payDate:     "2026-12-09",
+			payShort:    "9 Dec",
+			amount:      "12500",
+			amtFmt:      "₹12,500",
+		},
+		{
+			name:        "Once Passport",
+			cycle:       bills.CycleOnce,
+			startDue:    "2026-12-12",
+			startShort:  "12 Dec",
+			advancedDue: "2026-12-12",
+			payDate:     "2026-12-10",
+			payShort:    "10 Dec",
+			amount:      "1500",
+			amtFmt:      "₹1,500",
+		},
+	}
+
+	for _, tc := range cycles {
+		t.Run(string(tc.cycle), func(t *testing.T) {
+			bill := b.createBill(bills.Input{
+				Name:    tc.name,
+				Amount:  tc.amount,
+				Cycle:   tc.cycle,
+				DueDate: tc.startDue,
+			})
+
+			b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{
+				"amount":      {tc.amount},
+				"category_id": {b.catID},
+				"occurred_on": {tc.payDate},
+				"note":        {tc.name + " pay"},
+				"due":         {tc.startDue},
+			}, true, http.StatusOK, nil)
+
+			afterPay, err := b.svc.Get(t.Context(), b.acc, bill.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if afterPay.DueDateString() != tc.advancedDue {
+				t.Fatalf("due after pay = %q, want %q", afterPay.DueDateString(), tc.advancedDue)
+			}
+			if tc.cycle == bills.CycleOnce && afterPay.Active {
+				t.Fatalf("one-time bill stayed active after pay")
+			}
+
+			hist, err := b.lsvc.ListByBill(t.Context(), b.acc, bill.ID, "", 0)
+			if err != nil || len(hist.Entries) != 1 {
+				t.Fatalf("ListByBill after pay = %+v, err=%v", hist, err)
+			}
+			payEntry := hist.Entries[0]
+			if payEntry.PaidDue != tc.startDue {
+				t.Fatalf("Mark paid recorded PaidDue=%q, want %q", payEntry.PaidDue, tc.startDue)
+			}
+
+			wantConfirm := tr.T("bills.undo_payment_confirm", "amount", tc.amtFmt, "date", tc.payShort, "due", tc.startShort)
+			wantAria := tr.T("bills.undo_payment_aria", "amount", tc.amtFmt, "date", tc.payShort)
+			b.call("en", http.MethodGet, "/bills/"+bill.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body,
+					`action="/bills/`+bill.ID+`/payments/`+payEntry.ID+`/undo"`,
+					`hx-confirm="`+esc(wantConfirm)+`"`,
+					`aria-label="`+esc(wantAria)+`"`,
+					`name="due" value="`+tc.advancedDue+`"`,
+					esc(tr.T("bills.undo_payment")),
+				)
+			})
+
+			wantStatus := tr.T("bills.undo_payment_status", "name", tc.name, "date", tc.startShort)
+			b.call("en", http.MethodPost, "/bills/"+bill.ID+"/payments/"+payEntry.ID+"/undo", url.Values{
+				"due": {tc.advancedDue},
+			}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body,
+					`id="bill-detail-body"`,
+					esc(wantStatus),
+					`>0<`,
+					`₹0`,
+					esc(tr.T("bills.history_empty")),
+					`href="/bills/`+bill.ID+`/pay"`,
+				)
+				mustNotContain(t, body, `alert-error`, tc.name+` pay`, `bill-badge-settled`)
+			})
+
+			rewound, err := b.svc.Get(t.Context(), b.acc, bill.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if rewound.DueDateString() != tc.startDue || !rewound.Active {
+				t.Errorf("after undo bill = %+v, want due=%q active=true", rewound, tc.startDue)
+			}
+
+			// Undone expense is in Trash with bill and paid_due cleared.
+			trashed, err := b.lsvc.GetIncludingDeleted(t.Context(), b.acc, payEntry.ID)
+			if err != nil || trashed.DeletedAt == "" || trashed.BillID != "" || trashed.PaidDue != "" {
+				t.Errorf("trashed undone entry = %+v, err=%v", trashed, err)
+			}
+		})
+	}
+
+	// 2. Two payments on monthly anchor-day 31 bill: Undo only on newest; undoing newest makes previous undoable; non-HTMX redirects.
+	anchor31 := b.createBill(bills.Input{
+		Name:    "Phone 31",
+		Amount:  "799",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-01-31",
+	})
+	b.call("en", http.MethodPost, "/bills/"+anchor31.ID+"/pay", url.Values{
+		"amount": {"799"}, "category_id": {b.catID}, "occurred_on": {"2026-01-31"}, "note": {"Jan pay"}, "due": {"2026-01-31"},
+	}, true, http.StatusOK, nil)
+	b.call("en", http.MethodPost, "/bills/"+anchor31.ID+"/pay", url.Values{
+		"amount": {"899"}, "category_id": {b.catID}, "occurred_on": {"2026-02-28"}, "note": {"Feb pay"}, "due": {"2026-02-28"},
+	}, true, http.StatusOK, nil)
+
+	hist, err := b.lsvc.ListByBill(t.Context(), b.acc, anchor31.ID, "", 0)
+	if err != nil || len(hist.Entries) != 2 {
+		t.Fatalf("ListByBill = %+v, err=%v", hist, err)
+	}
+	febPay := hist.Entries[0]
+	janPay := hist.Entries[1]
+
+	b.call("en", http.MethodGet, "/bills/"+anchor31.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body,
+			`/bills/`+anchor31.ID+`/payments/`+febPay.ID+`/undo`,
+			`>2<`, `₹1,698`, `28 Feb`,
+		)
+		mustNotContain(t, body, `/bills/`+anchor31.ID+`/payments/`+janPay.ID+`/undo`)
+	})
+
+	// Undo Feb payment -> due goes back to 2026-02-28, Jan payment becomes undoable, summary drops to 1 / ₹799 / 31 Jan.
+	b.call("en", http.MethodPost, "/bills/"+anchor31.ID+"/payments/"+febPay.ID+"/undo", url.Values{
+		"due": {"2026-03-31"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body,
+			esc(tr.T("bills.undo_payment_status", "name", "Phone 31", "date", "28 Feb")),
+			`>1<`, `₹799`, `31 Jan`,
+			`/bills/`+anchor31.ID+`/payments/`+janPay.ID+`/undo`,
+			`name="due" value="2026-02-28"`,
+		)
+		mustNotContain(t, body, `Feb pay`, `₹1,698`)
+	})
+
+	// Non-HTMX Undo on Jan payment redirects 303 to /bills/{id} and rewinds to 2026-01-31.
+	b.call("en", http.MethodPost, "/bills/"+anchor31.ID+"/payments/"+janPay.ID+"/undo", url.Values{
+		"due": {"2026-02-28"},
+	}, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
+		if loc := res.Header.Get("Location"); loc != "/bills/"+anchor31.ID {
+			t.Errorf("Location = %q, want /bills/%s", loc, anchor31.ID)
+		}
+	})
+	finalBill, err := b.svc.Get(t.Context(), b.acc, anchor31.ID)
+	if err != nil || finalBill.DueDateString() != "2026-01-31" {
+		t.Errorf("finalBill = %+v, err=%v", finalBill, err)
+	}
+}
+
+func TestBillPaymentUndoSkipStaleAndRefusals(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	tr := b.tr("en")
+
+	bill := b.createBill(bills.Input{
+		Name:    "Gas",
+		Amount:  "900",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-15",
+	})
+	otherBill := b.createBill(bills.Input{
+		Name:    "Other Bill",
+		Amount:  "500",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-15",
+	})
+
+	// Pay Gas (due moves to 2027-01-15), then Skip (due moves to 2027-02-15).
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{
+		"amount": {"900"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "note": {"Gas Dec"}, "due": {"2026-12-15"},
+	}, true, http.StatusOK, nil)
+
+	hist, err := b.lsvc.ListByBill(t.Context(), b.acc, bill.ID, "", 0)
+	if err != nil || len(hist.Entries) != 1 {
+		t.Fatal(err)
+	}
+	paidEntry := hist.Entries[0]
+
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/skip", url.Values{
+		"due": {"2027-01-15"}, "return": {"detail"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, `/undo`, esc(tr.T("bills.undo_payment")))
+	})
+
+	// Direct Undo request after Skip is refused 422 with bills.stale and changes nothing.
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/payments/"+paidEntry.ID+"/undo", url.Values{
+		"due": {"2027-01-15"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `class="alert-error"`, esc(tr.T("bills.stale")))
+	})
+	// Even submitting the post-Skip due date is refused because CanUndoPayment is false.
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/payments/"+paidEntry.ID+"/undo", url.Values{
+		"due": {"2027-02-15"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `class="alert-error"`, esc(tr.T("bills.stale")))
+	})
+
+	// Verify bill and entry untouched.
+	gotBill, _ := b.svc.Get(t.Context(), b.acc, bill.ID)
+	gotEntry, _ := b.lsvc.GetIncludingDeleted(t.Context(), b.acc, paidEntry.ID)
+	if gotBill.DueDateString() != "2027-02-15" || gotEntry.DeletedAt != "" || gotEntry.BillID != bill.ID || gotEntry.PaidDue != "2026-12-15" {
+		t.Fatalf("refusal mutated state: bill=%+v entry=%+v", gotBill, gotEntry)
+	}
+
+	// Legacy payment (created without paid_due) on another bill shows no button and refuses direct undo with 422.
+	usr, err := b.app.FindAuthRecordByEmail("users", testConfig().UserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyEntry, err := b.lsvc.Create(t.Context(), b.acc, usr.Id, ledger.Input{
+		Amount: "500", CategoryID: b.catID, OccurredOn: "2026-12-01", Note: "Legacy payment", BillID: otherBill.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.call("en", http.MethodGet, "/bills/"+otherBill.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `Legacy payment`)
+		mustNotContain(t, body, `/undo`, esc(tr.T("bills.undo_payment")))
+	})
+	b.call("en", http.MethodPost, "/bills/"+otherBill.ID+"/payments/"+legacyEntry.ID+"/undo", url.Values{
+		"due": {"2026-12-15"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `class="alert-error"`, esc(tr.T("bills.stale")))
+	})
+	// Entry linked to wrong bill (paidEntry belongs to bill, not otherBill) -> 422 bills.stale.
+	b.call("en", http.MethodPost, "/bills/"+otherBill.ID+"/payments/"+paidEntry.ID+"/undo", url.Values{
+		"due": {"2026-12-15"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `class="alert-error"`, esc(tr.T("bills.stale")))
+	})
+
+	// Manually trashed entry -> 422 bills.stale; bill due date unchanged (UP-4).
+	if _, err := b.lsvc.SoftDelete(t.Context(), b.acc, paidEntry.ID); err != nil {
+		t.Fatal(err)
+	}
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/payments/"+paidEntry.ID+"/undo", url.Values{
+		"due": {"2027-02-15"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `class="alert-error"`, esc(tr.T("bills.stale")))
+	})
+	gotBillAfterTrash, _ := b.svc.Get(t.Context(), b.acc, bill.ID)
+	gotEntryAfterTrash, _ := b.lsvc.GetIncludingDeleted(t.Context(), b.acc, paidEntry.ID)
+	if gotBillAfterTrash.DueDateString() != "2027-02-15" || gotEntryAfterTrash.BillID != bill.ID {
+		t.Errorf("trashed entry refusal mutated state: bill=%+v entry=%+v", gotBillAfterTrash, gotEntryAfterTrash)
+	}
+
+	// Cross-account and unknown IDs return 404 and change nothing.
+	_, tokB := createSecondAccountUser(t, b.app)
+	cookieB := ui.SessionCookieName + "=" + tokB + "; lang=en"
+
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{
+		"amount": {"900"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2027-02-15"},
+	}, true, http.StatusOK, nil)
+	hist2, _ := b.lsvc.ListByBill(t.Context(), b.acc, bill.ID, "", 0)
+	activePay := hist2.Entries[0]
+
+	for _, tc := range []struct {
+		name   string
+		url    string
+		cookie string
+	}{
+		{"other account undo", "/bills/" + bill.ID + "/payments/" + activePay.ID + "/undo", cookieB},
+		{"unknown bill", "/bills/missing-bill/payments/" + activePay.ID + "/undo", b.cookie("en")},
+		{"unknown entry", "/bills/" + bill.ID + "/payments/missing-entry/undo", b.cookie("en")},
+	} {
+		runLang(t, b.app, tc.name, langCall{
+			method:  http.MethodPost,
+			url:     tc.url,
+			cookie:  tc.cookie,
+			headers: map[string]string{"HX-Request": "true"},
+			form:    url.Values{"due": {"2027-03-15"}},
+			status:  http.StatusNotFound,
+		})
+	}
+	stillBill, _ := b.svc.Get(t.Context(), b.acc, bill.ID)
+	stillEntry, _ := b.lsvc.Get(t.Context(), b.acc, activePay.ID)
+	if stillBill.DueDateString() != "2027-03-15" || stillEntry.BillID != bill.ID || stillEntry.DeletedAt != "" {
+		t.Errorf("404 refusal mutated state: bill=%+v entry=%+v", stillBill, stillEntry)
+	}
+
+	// Cross-origin POST is refused 403.
+	runLang(t, b.app, "cross-origin undo", langCall{
+		method:  http.MethodPost,
+		url:     "/bills/" + bill.ID + "/payments/" + activePay.ID + "/undo",
+		cookie:  b.cookie("en"),
+		headers: map[string]string{"Origin": "https://evil.example.invalid", "Sec-Fetch-Site": "cross-site"},
+		form:    url.Values{"due": {"2027-03-15"}},
+		status:  http.StatusForbidden,
+	})
+}
+
+func TestBillPaymentUndoAtomicityRollback(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	bill := b.createBill(bills.Input{
+		Name:    "Broadband",
+		Amount:  "1199",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-15",
+	})
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{
+		"amount": {"1199"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-15"},
+	}, true, http.StatusOK, nil)
+
+	hist, err := b.lsvc.ListByBill(t.Context(), b.acc, bill.ID, "", 0)
+	if err != nil || len(hist.Entries) != 1 {
+		t.Fatal(err)
+	}
+	payEntry := hist.Entries[0]
+
+	// Force failure on recurring_bills update inside transaction AFTER ledger.UndoPayment runs.
+	b.app.OnRecordUpdate("recurring_bills").BindFunc(func(e *core.RecordEvent) error {
+		return errors.New("simulated recurring_bills rewind failure")
+	})
+
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/payments/"+payEntry.ID+"/undo", url.Values{
+		"due": {"2027-01-15"},
+	}, true, http.StatusInternalServerError, nil)
+
+	gotBill, err := b.svc.Get(t.Context(), b.acc, bill.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotEntry, err := b.lsvc.GetIncludingDeleted(t.Context(), b.acc, payEntry.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotBill.DueDateString() != "2027-01-15" || gotEntry.DeletedAt != "" || gotEntry.BillID != bill.ID || gotEntry.PaidDue != "2026-12-15" {
+		t.Errorf("atomicity violated after rollback: bill=%+v entry=%+v", gotBill, gotEntry)
+	}
+}
+
+func TestBillPaymentUndoRestoreTrashAndTamil(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	ta := b.tr("ta")
+
+	bill := b.createBill(bills.Input{
+		Name:    "Home Rent",
+		Amount:  "18000",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-15",
+	})
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{
+		"amount": {"18000"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "note": {"Dec rent"}, "due": {"2026-12-15"},
+	}, true, http.StatusOK, nil)
+
+	hist, err := b.lsvc.ListByBill(t.Context(), b.acc, bill.ID, "", 0)
+	if err != nil || len(hist.Entries) != 1 {
+		t.Fatal(err)
+	}
+	payEntry := hist.Entries[0]
+
+	// Tamil detail page renders button, aria-label, and confirmation in Tamil with zero missing keys.
+	wantConfirmTa := ta.T("bills.undo_payment_confirm", "amount", "₹18,000", "date", "10 டிச", "due", "15 டிச")
+	wantAriaTa := ta.T("bills.undo_payment_aria", "amount", "₹18,000", "date", "10 டிச")
+	b.call("ta", http.MethodGet, "/bills/"+bill.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertLocalized(t, enKeys(t), body, false)
+		mustContain(t, body,
+			esc(ta.T("bills.undo_payment")),
+			`hx-confirm="`+esc(wantConfirmTa)+`"`,
+			`aria-label="`+esc(wantAriaTa)+`"`,
+		)
+	})
+
+	// Tamil Undo succeeds and shows Tamil status.
+	wantStatusTa := ta.T("bills.undo_payment_status", "name", "Home Rent", "date", "15 டிச")
+	b.call("ta", http.MethodPost, "/bills/"+bill.ID+"/payments/"+payEntry.ID+"/undo", url.Values{
+		"due": {"2027-01-15"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, esc(wantStatusTa))
+	})
+
+	// Tamil stale refusal shows Tamil bills.stale.
+	b.call("ta", http.MethodPost, "/bills/"+bill.ID+"/payments/"+payEntry.ID+"/undo", url.Values{
+		"due": {"2026-12-15"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `class="alert-error"`, esc(ta.T("bills.stale")))
+	})
+
+	// Restore the undone expense from Trash: comes back unlinked, does not touch bill or bill history.
+	b.call("en", http.MethodPost, "/expenses/"+payEntry.ID+"/restore", url.Values{}, true, http.StatusOK, nil)
+	restored, err := b.lsvc.Get(t.Context(), b.acc, payEntry.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restored.DeletedAt != "" || restored.BillID != "" || restored.PaidDue != "" {
+		t.Errorf("restored expense = %+v, want active with empty BillID/PaidDue", restored)
+	}
+	gotBill, _ := b.svc.Get(t.Context(), b.acc, bill.ID)
+	if gotBill.DueDateString() != "2026-12-15" {
+		t.Errorf("bill due date changed on Restore: %q", gotBill.DueDateString())
+	}
+	histAfter, _ := b.lsvc.ListByBill(t.Context(), b.acc, bill.ID, "", 0)
+	if histAfter.Count != 0 {
+		t.Errorf("bill history after Restore = %+v, want Count 0", histAfter)
+	}
+	b.call("en", http.MethodGet, "/ledger?month=2026-12", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `Dec rent`, `₹18,000`)
+	})
+
+	// UP-4: manual Trash of a paying expense still does NOT move the bill's due date.
+	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{
+		"amount": {"18000"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "note": {"Manual trash pay"}, "due": {"2026-12-15"},
+	}, true, http.StatusOK, nil)
+	histManual, _ := b.lsvc.ListByBill(t.Context(), b.acc, bill.ID, "", 0)
+	if len(histManual.Entries) != 1 {
+		t.Fatalf("expected 1 history entry before manual trash, got %+v", histManual)
+	}
+	b.call("en", http.MethodDelete, "/expenses/"+histManual.Entries[0].ID, nil, true, http.StatusOK, nil)
+	billAfterManualTrash, _ := b.svc.Get(t.Context(), b.acc, bill.ID)
+	if billAfterManualTrash.DueDateString() != "2027-01-15" {
+		t.Errorf("UP-4 violated: bill due moved to %q after manual trash", billAfterManualTrash.DueDateString())
 	}
 }

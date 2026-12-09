@@ -67,8 +67,10 @@ type Input struct {
 
 	// BillID optionally links a created expense to an active, non-deleted
 	// recurring bill belonging to the same account. Update preserves any
-	// existing link.
-	BillID string
+	// existing link. PaidDue (YYYY-MM-DD) is valid only together with BillID
+	// (otherwise ignored with no error); Update never changes paid_due.
+	BillID  string
+	PaidDue string
 
 	// Tags lists optional tag names (0..5 after deduplication). Unknown names are
 	// created in the same transaction as the entry.
@@ -89,6 +91,7 @@ type Entry struct {
 	Note          string
 	ReceiptName   string // stored filename; empty when the entry has no receipt
 	BillID        string // linked recurring bill id, empty when unlinked
+	PaidDue       string // YYYY-MM-DD bill due date paid, empty unless set by Mark paid
 	Tags          []Tag
 	Created       string
 	DeletedAt     string
@@ -173,6 +176,7 @@ type validatedInput struct {
 	note         string
 	receipt      *filesystem.File // validated, renamed copy; nil when none given
 	billID       string
+	paidDue      string
 	tagNames     []string
 }
 
@@ -256,6 +260,7 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 	}
 
 	// 7. Bill (optional; must belong to same account and not be deleted).
+	// PaidDue is valid only together with BillID (otherwise ignored with no error).
 	if billID := strings.TrimSpace(in.BillID); billID != "" {
 		bill, err := s.app.FindFirstRecordByFilter(
 			"recurring_bills",
@@ -266,6 +271,13 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 			errs = append(errs, FieldError{Field: "bill", Reason: ReasonNotFound})
 		} else {
 			out.billID = bill.Id
+		}
+		if paidDue := strings.TrimSpace(in.PaidDue); paidDue != "" {
+			if parsed, err := time.Parse(DateLayout, paidDue); err != nil || parsed.Format(DateLayout) != paidDue {
+				errs = append(errs, FieldError{Field: "paid_due", Reason: ReasonDateInvalid})
+			} else {
+				out.paidDue = paidDue
+			}
 		}
 	}
 
@@ -315,6 +327,9 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 		rec.Set("created_by", userID)
 		if v.billID != "" {
 			rec.Set("bill", v.billID)
+			if v.paidDue != "" {
+				rec.Set("paid_due", v.paidDue)
+			}
 		}
 
 		if v.receipt != nil {
@@ -377,20 +392,32 @@ func validAISourceText(raw string) (string, bool) {
 
 // Get fetches a single active (non-deleted) expense scoped to accountID.
 func (s *Service) Get(ctx context.Context, accountID, id string) (Entry, error) {
+	return s.getEntry(ctx, accountID, id, false)
+}
+
+// GetIncludingDeleted fetches a single expense (active or trashed) scoped to accountID.
+func (s *Service) GetIncludingDeleted(ctx context.Context, accountID, id string) (Entry, error) {
+	return s.getEntry(ctx, accountID, id, true)
+}
+
+func (s *Service) getEntry(ctx context.Context, accountID, id string, includeDeleted bool) (Entry, error) {
 	if err := ctx.Err(); err != nil {
 		return Entry{}, err
+	}
+
+	where := `le.id = {:id} AND le.account = {:account}`
+	if !includeDeleted {
+		where += ` AND (le.deleted_at = '' OR le.deleted_at IS NULL)`
 	}
 
 	var row entryRow
 	err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.tags, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due, le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
-		WHERE le.id = {:id}
-		  AND le.account = {:account}
-		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		WHERE ` + where + `
 		LIMIT 1
 	`).Bind(dbx.Params{
 		"id":      id,
@@ -422,6 +449,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 
 	v, err := s.validateInput(accountID, func() Input {
 		in.BillID = ""
+		in.PaidDue = ""
 		return in
 	}())
 	if err != nil {
@@ -582,7 +610,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.tags, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due, le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE ` + pageWhere + `
@@ -632,7 +660,7 @@ func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]En
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.tags, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due, le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.account = {:account}
@@ -768,6 +796,7 @@ type entryRow struct {
 	Note          string `db:"note"`
 	Receipt       string `db:"receipt"`
 	BillID        string `db:"bill"`
+	PaidDue       string `db:"paid_due"`
 	TagsJSON      string `db:"tags"`
 	Created       string `db:"created"`
 	DeletedAt     string `db:"deleted_at"`
@@ -791,6 +820,7 @@ func (r entryRow) toEntry() Entry {
 		Note:          r.Note,
 		ReceiptName:   r.Receipt,
 		BillID:        r.BillID,
+		PaidDue:       r.PaidDue,
 		Created:       r.Created,
 		DeletedAt:     r.DeletedAt,
 	}
@@ -814,6 +844,7 @@ func recordToEntry(rec *core.Record, categoryName string, tags []Tag) Entry {
 		Note:          rec.GetString("note"),
 		ReceiptName:   rec.GetString("receipt"),
 		BillID:        rec.GetString("bill"),
+		PaidDue:       rec.GetString("paid_due"),
 		Tags:          tags,
 		Created:       rec.GetString("created"),
 		DeletedAt:     rec.GetString("deleted_at"),

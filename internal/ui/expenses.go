@@ -75,6 +75,8 @@ type expenseRowView struct {
 	TagsNames       string
 	ShowDate        bool
 	HasReceipt      bool
+	CanUndoPayment  bool
+	UndoConfirm     string
 }
 
 type dateGroupView struct {
