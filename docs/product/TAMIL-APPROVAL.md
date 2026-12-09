@@ -63,6 +63,7 @@
 35. The terms G83 (சேமித்த வடிகட்டி, saved filter; plural சேமித்த வடிகட்டிகள்) and G84 (தேதி வரம்பு, date range) approved on 2026-12-09, chosen over the alternatives listed in the glossary rows. The word காலம் (period) is used for the saved filter's Period label and is drafted in the first v1.5.0 batch. The register row count is unchanged; the Tamil batches for the v1.5.0 screens are not drafted yet.
 36. Batch T25 (8 strings: the Ledger date range, milestone F1) approved as written on 2026-12-09. The register now has 403 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 37. Batch T26 (26 strings: saved filters, milestone F2) approved as written on 2026-12-09. The register now has 429 rows. The rows read "owner-approved, build pending" until the build adds the keys. The requirements gained a Period select on the Save control (see `V1X-FILTERS-UNDO-CHARTS.md` SF-4).
+38. Batch T27 (4 strings: undo a payment, milestone F3) approved as written on 2026-12-09, including the verb form செயல்தவிர்க்கவா in the confirmation. The register now has 433 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 
 ## Open questions for the owner
 
@@ -813,6 +814,17 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 | `error.saved_filter.limit` | You can keep up to 20 saved filters. Delete one first. | 20 சேமித்த வடிகட்டிகள் வரை வைத்திருக்கலாம். முதலில் ஒன்றை நீக்கவும். | SF-3. | owner-approved, build pending |
 | `error.saved_filter.invalid` | This filter name is not valid. | இந்த வடிகட்டிப் பெயர் சரியானதல்ல. | For a name with control characters. | owner-approved, build pending |
 
+### T27 — Undo a payment (milestone F3)
+
+4 rows, **approved as written by the owner on 2026-12-09**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-09`. The Tamil text is not edited. The failure case (a payment that can no longer be undone because the bill has moved) reuses `bills.stale`. The Undo uses G10 (செயல்தவிர்), Mark paid G78, Due date G75 and Trash (குப்பைத்தொட்டி). The expense moved to the Trash needs no new string.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `bills.undo_payment` | Undo payment | செலுத்தியதைச் செயல்தவிர் | Button on a payment row of the bill detail page. Follows `expense.undo_aria` (நீக்கியதைச் செயல்தவிர்): "undo what was paid". | owner-approved, build pending |
+| `bills.undo_payment_aria` | Undo payment: {amount}, {date} | செலுத்தியதைச் செயல்தவிர்: {amount}, {date} | aria-label; the visible text stays `bills.undo_payment`. `{amount}` and `{date}` are as shown on the row. | owner-approved, build pending |
+| `bills.undo_payment_confirm` | Undo the payment of {amount} on {date}? The expense moves to the Trash and the due date goes back to {due}. | {date} அன்று செலுத்திய {amount} தொகையைச் செயல்தவிர்க்கவா? செலவு குப்பைத்தொட்டிக்குச் செல்லும்; செலுத்த வேண்டிய தேதி {due} ஆகத் திரும்பும். | Confirmation, question form like `bills.skip_confirm`. The owner approved the verb form செயல்தவிர்க்கவா as written. | owner-approved, build pending |
+| `bills.undo_payment_status` | Payment undone: {name}. Due {date} again. | செலுத்தியது செயல்தவிர்க்கப்பட்டது: {name}. செலுத்த வேண்டிய தேதி மீண்டும் {date}. | Status after the undo. Same pattern as `bills.skipped_status`. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -843,4 +855,5 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 | T24 | 9 new (2 changed rows) | 11 | 11 |
 | T25 | 8 | 8 | 8 |
 | T26 | 26 | 26 | 26 |
-| **Total** | **429** | **429** | **429** |
+| T27 | 4 | 4 | 4 |
+| **Total** | **433** | **433** | **433** |
