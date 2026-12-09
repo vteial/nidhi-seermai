@@ -59,6 +59,7 @@
 31. Batch T21 (30 strings: the Tags page, the Tags field on Add and Edit, the chips and the errors, milestone G2) approved as written on 2026-12-08, with "expense(s)" in the English of `tags.delete_confirm`. The register now has 384 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 32. Batch T22 (2 strings: the Ledger tag filter label and its All option, milestone G3) approved as written on 2026-12-08. The register now has 386 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 33. Batch T23 (1 changed row: `quickadd.hint` gains `+tag`, milestone G4) approved as written on 2026-12-08. It adds no new key, so the row count stays 386. The T2 row is edited in place by the G4 build.
+34. Batch T24 (9 new strings and 2 changed rows: CSV import and backup with tags, milestone G5) approved as written on 2026-12-08. The register now has 395 rows. The changed rows (`data.import.hint_columns`, `settings.backup.contents`) are edited in place by the G5 build.
 
 ## Open questions for the owner
 
@@ -730,6 +731,33 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 - Tamil: Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag
 - Only `+tag` is added, in Latin like the other tokens. The Tamil sentence is unchanged. `quickadd.placeholder`, `quickadd.shortcuts` and `quickadd.suggestions_label` are unchanged.
 
+### T24 — CSV import and backup with tags (milestone G5)
+
+9 new rows and 2 changed rows, **approved as written by the owner on 2026-12-08**. Each new row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-08`. The Tamil text is not edited. The CSV column header `tags` and the file name `tags.csv` stay in Latin like the other column and file names. Duplicate tags in one row collapse without an error. The term is G82.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `data.import.hint_tags` | Tags (optional column): names separated by a semicolon, up to 5 per row and 30 characters each. Tags that do not exist yet are created when you confirm the import. | குறிச்சொற்கள் (விருப்ப நெடுவரிசை): பெயர்களை அரைப்புள்ளியால் பிரிக்கவும்; ஒரு வரிசைக்கு அதிகபட்சம் 5, ஒவ்வொன்றும் 30 எழுத்துகளுக்குள். இதுவரை இல்லாத குறிச்சொற்கள் இறக்குமதியை உறுதிசெய்யும்போது உருவாக்கப்படும். | New hint line under the column hints. Limits are TG-1 and TG-2. The separator is the CSV rule in TG-11. | owner-approved, build pending |
+| `import.col.tags` | Tags | குறிச்சொற்கள் | Preview table column. | owner-approved, build pending |
+| `import.field.tags` | Tags | குறிச்சொற்கள் | Field name in the row error list, beside Date and Category. | owner-approved, build pending |
+| `import.row_error.tags_too_many` | A row can have at most 5 tags. | ஒரு வரிசையில் அதிகபட்சம் 5 குறிச்சொற்கள் இருக்கலாம். |  | owner-approved, build pending |
+| `import.row_error.tag_too_long` | A tag name is longer than 30 characters. | குறிச்சொல்லின் பெயர் 30 எழுத்துகளுக்கு மேல் உள்ளது. |  | owner-approved, build pending |
+| `import.row_error.tag_invalid` | A tag name has a character that is not allowed, such as a comma. | குறிச்சொல்லின் பெயரில் அனுமதிக்கப்படாத எழுத்து உள்ளது, எடுத்துக்காட்டாக காற்புள்ளி. | Covers a comma or a control character (TG-1). | owner-approved, build pending |
+| `import.preview.new_tags` | New tags this import will create: {n} | இந்த இறக்குமதி உருவாக்கும் புதிய குறிச்சொற்கள்: {n} | Shown on the preview only when {n} is above 0. Nothing is created until Confirm. | owner-approved, build pending |
+| `import.result.tags_created` | Tags created: {n} | உருவாக்கப்பட்ட குறிச்சொற்கள்: {n} | Result page, beside Created and the skipped counts. | owner-approved, build pending |
+| `settings.backup.count_tags` | Tags: {n} | குறிச்சொற்கள்: {n} | The list "What the backup will contain", beside Categories. | owner-approved, build pending |
+
+**Changed rows** (written as text, not as table rows, because the register test allows one row per key and compares each row with `en.json`). The G5 build edits the existing rows in place (English and Tamil to the text below, status to `approved 2026-12-08`) in the same PR that changes `en.json` and `ta.json`.
+
+1. Key `data.import.hint_columns`
+   - English: Columns: date, amount, category, payment_method, note, tags. The first three are required. Other columns are ignored.
+   - Tamil: நெடுவரிசைகள்: date, amount, category, payment_method, note, tags. முதல் மூன்று கட்டாயம். மற்ற நெடுவரிசைகள் புறக்கணிக்கப்படும்.
+   - Only `tags` is added, in Latin like the other column names.
+2. Key `settings.backup.contents`
+   - English: The backup is a zip file with your expenses (including the ones in the Trash), categories and tags as CSV files, your receipt files, and a manifest with counts and checksums.
+   - Tamil: காப்புப்பிரதி ஒரு zip கோப்பு. அதில் உங்கள் செலவுகள் (குப்பைத்தொட்டியில் உள்ளவை உட்பட), வகைகள் மற்றும் குறிச்சொற்கள் CSV கோப்புகளாகவும், உங்கள் ரசீது கோப்புகளும், எண்ணிக்கைகளும் சரிபார்ப்புக் கூட்டுத்தொகைகளும் கொண்ட manifest.json கோப்பும் இருக்கும்.
+   - Only "and tags" (`மற்றும் குறிச்சொற்கள்`) is added.
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -757,4 +785,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T21 | 30 | 30 | 30 |
 | T22 | 2 | 2 | 2 |
 | T23 | 0 new (1 changed row) | 1 | 1 |
-| **Total** | **386** | **386** | **386** |
+| T24 | 9 new (2 changed rows) | 11 | 11 |
+| **Total** | **395** | **395** | **395** |

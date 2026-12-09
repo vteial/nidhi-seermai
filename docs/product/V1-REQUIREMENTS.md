@@ -107,7 +107,7 @@ IDs use `FR-` prefix. **MUST** = required for V1; **SHOULD** = strongly desired;
 - **FR-AI6 (MUST)** The parser is selected by `AI_MODE` behind an `AIParser` interface — **`rules` (default)**, `local`, `cloud`, `none` — all returning the same proposal shape (see §5.6 and §AI).
 - **FR-AI7 (MUST)** V1 default parser is **`rules`**: a deterministic Go parser (no model, offline, zero cost). It parses amount, relative/absolute dates, and matches category keywords against the **user's own category list**; `direction` is always `out` in V1.
 - **FR-AI8 (SHOULD)** The raw input text and the parser confidence are retained on the created entry (`ai_source_text`, `ai_confidence`) for future learning/debugging.
-- **FR-AI9 (MUST)** The `rules` parser supports explicit tokens that override heuristics with confidence 1.0 (see §5.6): `#category`, `^date`, `@payment`. Tokens are stripped from `note`; quick-add offers `#` autocomplete from the category list.
+- **FR-AI9 (MUST)** The `rules` parser supports explicit tokens that override heuristics with confidence 1.0 (see §5.6): `#category`, `^date`, `@payment`, and from v1.4.0 `+tag` (decision 37). Tokens are stripped from `note`; quick-add offers `#` autocomplete from the category list.
 
 ### 3.9 Auth (single-user seam)
 - **FR-18 (MUST)** Exactly one local user account exists in V1; signups are disabled.
@@ -213,6 +213,7 @@ interface AIParser {
     - `^fri`, `^12/3`, `^yesterday`: reuse the existing date resolver.
     - `@upi`: sets `payment_method`.
     - Example: `250 lunch #food ^yesterday @cash`.
+    - `+office` (v1.4.0, decision 37, TG-10): up to 5 tag names; a token must start with a Unicode letter, so `+500` is not a tag and a number with a leading plus sign is still read as an amount. A name matches the account's existing tags ignoring capitals and reuses the stored spelling; an unknown name is proposed as typed and nothing is created until Save. Duplicates collapse. A letter-led token that breaks a tag rule (over 30 characters, contains `;` or `,`) or comes after the fifth stays in `note`. Tags never highlight a field and do not change the confidence.
   - **Proposal details:** the parser returns an integer confidence percent (50 for a found amount, 30 for a resolved category, 20 for an explicit date or 10 for the default date). The UI stores it as `ai_confidence` = percent / 100 together with the raw text in `ai_source_text` (FR-AI8), only when the entry was filled through the quick-add box. Notes are cleaned: the verbs spent, paid, pay, bought, buy, got and leading or trailing connective words are removed, and the note is cut at 500 characters.
   - **Modes in V1:** only `rules` and `none` exist. `local` and `cloud` are accepted by the configuration but behave like `none` (the quick-add box is hidden) and log one startup warning.
   - **Token autocomplete:** typing `#` in the quick-add box suggests the user's categories; accepting inserts `#` plus the first word of the name in lower case (for example `#food`). Two categories that share a first word stay ambiguous until the user types more.
