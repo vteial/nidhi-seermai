@@ -454,7 +454,7 @@ func TestAddPageHasExactlyOneAutofocus(t *testing.T) {
 		want: []string{`id="quick-text"`, `maxlength="500"`, `autocomplete="off"`, `action="/parse"`, `hx-post="/parse"`,
 			`hx-target="#expense-form-wrap"`, `placeholder="250 lunch #food ^yesterday @cash"`, `role="combobox"`,
 			`aria-controls="quick-suggest"`, `aria-expanded="false"`, `role="listbox"`, `/static/quickadd.js`,
-			`Tokens: #category ^date @payment`, `Fill the form`},
+			`Tokens: #category ^date @payment &#43;tag`, `Fill the form`},
 		check: func(t testing.TB, _ *tests.TestApp, _ *http.Response, body string) {
 			if n := count(autofocusRe, body); n != 1 {
 				t.Errorf("autofocus count = %d, want 1", n)
@@ -731,5 +731,147 @@ func TestSaveWithQuickAddDisabledIsUnchanged(t *testing.T) {
 				t.Errorf("amount should keep the single autofocus when quick-add is disabled")
 			}
 		},
+	})
+}
+
+func TestParseTagTokens(t *testing.T) {
+	app, user, tok := newQuickAddApp(t, "rules", discardLogger())
+	accA := user.GetString("account")
+	svc := ledger.New(app, fixedNow().Location())
+
+	// Create one existing tag "Office" in account A and a different-cased tag "personal" in account B.
+	if _, err := svc.CreateTag(context.Background(), accA, "Office"); err != nil {
+		t.Fatalf("CreateTag Office: %v", err)
+	}
+	accB, _ := createSecondAccountUser(t, app)
+	if _, err := svc.CreateTag(context.Background(), accB, "Personal"); err != nil {
+		t.Fatalf("CreateTag Personal in account B: %v", err)
+	}
+
+	tagsBefore, err := app.CountRecords("tags")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("htmx parse pre-fills Tags field and writes nothing before Save", func(t *testing.T) {
+		var saveForm url.Values
+		run(t, app, "parse +tags", call{
+			method: http.MethodPost, url: "/parse", tok: tok, htmx: true,
+			form:   parseForm("250 taxi #transport +office +trip +personal"),
+			status: http.StatusOK,
+			want: []string{
+				`value="250.00"`,
+				`value="Office, trip, personal"`,
+			},
+			notWant: []string{`Personal`, `needs-attention`},
+			check: func(t testing.TB, app *tests.TestApp, _ *http.Response, body string) {
+				if n, _ := app.CountRecords("tags"); n != tagsBefore {
+					t.Errorf("POST /parse created tags before Save: got %d, want %d", n, tagsBefore)
+				}
+				if n, _ := app.CountRecords("ledger_entries"); n != 0 {
+					t.Errorf("POST /parse created ledger_entries: got %d, want 0", n)
+				}
+				if !regexp.MustCompile(`(?s)id="note".*?value="taxi"`).MatchString(body) {
+					t.Errorf("note should be stripped of +tags, got:\n%s", body)
+				}
+				if !regexp.MustCompile(`(?s)id="tags".*?value="Office, trip, personal"`).MatchString(body) {
+					t.Errorf("tags input not pre-filled:\n%s", body)
+				}
+				saveForm = url.Values{}
+				for _, m := range hiddenRe.FindAllStringSubmatch(body, -1) {
+					saveForm.Set(m[1], m[2])
+				}
+				for name, re := range map[string]string{
+					"amount":      `(?s)id="amount".*?value="([^"]*)"`,
+					"occurred_on": `id="occurred_on"[^>]*?value="([^"]*)"`,
+					"category_id": `<option value="([^"]+)" selected>Transport`,
+					"tags":        `(?s)id="tags".*?value="([^"]*)"`,
+				} {
+					if m := regexp.MustCompile(re).FindStringSubmatch(body); m != nil {
+						saveForm.Set(name, m[1])
+					}
+				}
+				saveForm.Set("note", "taxi")
+			},
+		})
+
+		// Confirming with Save creates the unknown tags in the entry's transaction.
+		run(t, app, "save pre-filled tags", call{
+			method: http.MethodPost, url: "/expenses", tok: tok, htmx: true, form: saveForm,
+			status: http.StatusOK,
+			want:   []string{`Office`, `trip`, `personal`},
+			check: func(t testing.TB, app *tests.TestApp, _ *http.Response, _ string) {
+				rec := newestEntry(t, app)
+				gotTags := rec.GetStringSlice("tags")
+				if len(gotTags) != 3 {
+					t.Fatalf("saved entry tags = %v, want 3 tags", gotTags)
+				}
+				if n, _ := app.CountRecords("tags"); n != tagsBefore+2 {
+					t.Errorf("tags count after Save = %d, want %d (Office reused, trip & personal created)", n, tagsBefore+2)
+				}
+			},
+		})
+	})
+
+	t.Run("plain POST /parse pre-fills Tags and writes nothing", func(t *testing.T) {
+		beforeTags, _ := app.CountRecords("tags")
+		beforeEntries, _ := app.CountRecords("ledger_entries")
+		run(t, app, "plain parse +tags", call{
+			method: http.MethodPost, url: "/parse", tok: tok,
+			form:   parseForm("120 +500 +newone +a +b +c +d +sixth"),
+			status: http.StatusOK,
+			want: []string{
+				`<!doctype html>`,
+				`value="120.00"`,
+				`value="newone, a, b, c, d"`,
+			},
+			check: func(t testing.TB, app *tests.TestApp, _ *http.Response, body string) {
+				if n, _ := app.CountRecords("tags"); n != beforeTags {
+					t.Errorf("plain POST /parse created tags: got %d, want %d", n, beforeTags)
+				}
+				if n, _ := app.CountRecords("ledger_entries"); n != beforeEntries {
+					t.Errorf("plain POST /parse created entries: got %d, want %d", n, beforeEntries)
+				}
+				if !regexp.MustCompile(`(?s)id="note".*?value="&#43;500 &#43;sixth"`).MatchString(body) {
+					t.Errorf("note should retain +500 and +sixth:\n%s", body)
+				}
+			},
+		})
+	})
+
+	t.Run("Tamil quick-add hint shows +tag", func(t *testing.T) {
+		(&tests.ApiScenario{
+			Name:   "GET /add in Tamil",
+			Method: http.MethodGet,
+			URL:    "/add",
+			Headers: map[string]string{
+				"Cookie": ui.SessionCookieName + "=" + tok + "; lang=ta",
+			},
+			ExpectedStatus: http.StatusOK,
+			ExpectedContent: []string{
+				`குறியீடுகள்: #category ^date @payment &#43;tag`,
+			},
+			DisableTestAppCleanup: true,
+			TestAppFactory:        func(testing.TB) *tests.TestApp { return app },
+		}).Test(t)
+	})
+
+	t.Run("AI_MODE=none ignores +tag tokens and writes nothing", func(t *testing.T) {
+		noneApp, _, noneTok := newQuickAddApp(t, "none", discardLogger())
+		run(t, noneApp, "none mode parse +tags", call{
+			method: http.MethodPost, url: "/parse", tok: noneTok, htmx: true,
+			form:    parseForm("250 taxi +alpha +beta"),
+			status:  http.StatusOK,
+			want:    []string{`id="tags"`, `value=""`},
+			notWant: []string{`alpha`, `beta`, `250.00`},
+			check: func(t testing.TB, app *tests.TestApp, _ *http.Response, body string) {
+				if n, _ := app.CountRecords("tags"); n != 0 {
+					t.Errorf("none mode created tags: %d", n)
+				}
+				if !regexp.MustCompile(`(?s)id="tags".*?value=""`).MatchString(body) {
+					t.Errorf("tags input should remain empty in none mode:\n%s", body)
+				}
+			},
+		})
 	})
 }

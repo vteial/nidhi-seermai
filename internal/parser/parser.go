@@ -50,21 +50,23 @@ var fieldOrder = map[Field]int{
 
 // Proposal is what the rules parser returns. It never writes to the DB.
 type Proposal struct {
-	AmountMinor   int64   // 0 = none found
-	CategoryID    string  // "" = unresolved
-	CategoryName  string  // "" = unresolved
-	OccurredOn    string  // YYYY-MM-DD, always set (defaults to today in loc)
-	PaymentMethod string  // "", "cash", "card", "upi", "other"
-	Note          string  // cleaned text, at most 500 runes
-	Direction     string  // always "out" in V1
-	ConfidencePct int     // 0..100
-	Attention     []Field // fields needing highlight (FR-AI4), ordered: amount, category, date, payment
+	AmountMinor   int64    // 0 = none found
+	CategoryID    string   // "" = unresolved
+	CategoryName  string   // "" = unresolved
+	OccurredOn    string   // YYYY-MM-DD, always set (defaults to today in loc)
+	PaymentMethod string   // "", "cash", "card", "upi", "other"
+	Note          string   // cleaned text, at most 500 runes
+	Tags          []string // up to 5 proposed tag names
+	Direction     string   // always "out" in V1
+	ConfidencePct int      // 0..100
+	Attention     []Field  // fields needing highlight (FR-AI4), ordered: amount, category, date, payment
 }
 
 // Input carries all caller-supplied context for one Parse call.
 type Input struct {
 	Text       string
 	Categories []Category
+	Tags       []string // existing account tag names, for case-folded matching
 	Now        time.Time
 	Loc        *time.Location
 }
@@ -156,19 +158,27 @@ func (p *rulesParser) Parse(ctx context.Context, in Input) (Proposal, error) {
 		}, nil
 	}
 
-	return parse(text, in.Categories, now, loc)
+	return parse(text, in.Categories, in.Tags, now, loc)
 }
+
+const (
+	maxTagNameLength = 30
+	maxTagsPerEntry  = 5
+)
 
 // ── Core parse function ───────────────────────────────────────────────────────
 
 // parse is the stateless implementation of the rules pipeline.
-func parse(text string, cats []Category, now time.Time, loc *time.Location) (Proposal, error) {
+func parse(text string, cats []Category, existingTagNames []string, now time.Time, loc *time.Location) (Proposal, error) {
 	todayStr := now.Format("2006-01-02")
 
 	// We work on a list of tokens (whitespace-split words), tracking which
 	// ones have been consumed. This avoids messy in-place string surgery.
 	words := splitWords(text)
 	consumed := make([]bool, len(words))
+	// noteOnly marks unconsumed +tokens (e.g. +500, invalid, or 6th+ tags) so
+	// heuristics do not interpret them as amounts, dates, categories, or payments.
+	noteOnly := make([]bool, len(words))
 
 	var (
 		catID, catName string
@@ -176,11 +186,15 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 		dateExplicit   bool
 		payment        string
 		amountMinor    int64
+		tags           []string
 	)
 
 	var attention []Field
 
-	// ── Step (a): explicit tokens (#, ^, @) ──────────────────────────────────
+	existingTags := buildTagLookup(existingTagNames)
+	seenTags := make(map[string]bool)
+
+	// ── Step (a): explicit tokens (#, ^, @, +) ───────────────────────────────
 	tokenCatResolved := false
 	tokenCatAttempted := false
 	tokenDateResolved := false
@@ -249,6 +263,33 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 			} else {
 				attention = addField(attention, FieldPayment)
 			}
+
+		case '+':
+			raw, startsLetter, valid := parseTagToken(w)
+			if !startsLetter {
+				// Non-letter +tokens (e.g. +250, +500) fall through to existing steps unchanged.
+				continue
+			}
+			if !valid {
+				noteOnly[i] = true
+				continue
+			}
+			folded := foldName(raw)
+			if seenTags[folded] {
+				consumed[i] = true // duplicates collapse
+				continue
+			}
+			if len(tags) >= maxTagsPerEntry {
+				noteOnly[i] = true // 6th and later +token stays in the note
+				continue
+			}
+			seenTags[folded] = true
+			consumed[i] = true
+			if stored, exists := existingTags[folded]; exists {
+				tags = append(tags, stored)
+			} else {
+				tags = append(tags, raw)
+			}
 		}
 	}
 
@@ -257,7 +298,7 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 		var found []int
 		var methods []string
 		for i, w := range words {
-			if consumed[i] {
+			if consumed[i] || noteOnly[i] {
 				continue
 			}
 			pm := resolvePaymentFreeText(normaliseWord(w))
@@ -290,7 +331,11 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 
 	// ── Step (c): date (only if no ^token resolved) ───────────────────────────
 	if !tokenDateResolved {
-		d, span, ok := findDate(words, consumed, now, loc)
+		blocked := make([]bool, len(words))
+		for i := range words {
+			blocked[i] = consumed[i] || noteOnly[i]
+		}
+		d, span, ok := findDate(words, blocked, now, loc)
 		if ok {
 			dateStr = d
 			dateExplicit = true
@@ -305,7 +350,7 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 	// their original indices so we can mark them consumed.
 	remaining := make([]wordEntry, 0, len(words))
 	for i, w := range words {
-		if !consumed[i] {
+		if !consumed[i] && !noteOnly[i] {
 			remaining = append(remaining, wordEntry{i, w})
 		}
 	}
@@ -325,7 +370,7 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 		// Rebuild remaining (non-consumed) words for category matching.
 		remaining2 := make([]wordEntry, 0, len(words))
 		for i, w := range words {
-			if !consumed[i] {
+			if !consumed[i] && !noteOnly[i] {
 				remaining2 = append(remaining2, wordEntry{i, w})
 			}
 		}
@@ -375,6 +420,7 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 		OccurredOn:    dateStr,
 		PaymentMethod: payment,
 		Note:          note,
+		Tags:          tags,
 		Direction:     "out",
 		ConfidencePct: conf,
 		Attention:     attention,
@@ -382,6 +428,64 @@ func parse(text string, cats []Category, now time.Time, loc *time.Location) (Pro
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// buildTagLookup maps foldName(tag) to the account's stored tag spelling.
+func buildTagLookup(names []string) map[string]string {
+	if len(names) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(names))
+	for _, raw := range names {
+		clean := strings.TrimSpace(raw)
+		if clean == "" {
+			continue
+		}
+		k := foldName(clean)
+		if _, exists := out[k]; !exists {
+			out[k] = clean
+		}
+	}
+	return out
+}
+
+// parseTagToken inspects a '+'-prefixed word. startsLetter reports whether
+// the rune after '+' is a Unicode letter; valid reports whether it also
+// satisfies TG-1 rules (1..30 runes, no ';', ',', or control characters).
+func parseTagToken(w string) (raw string, startsLetter bool, valid bool) {
+	if len(w) < 2 || w[0] != '+' {
+		return "", false, false
+	}
+	raw = w[1:]
+	first, _ := utf8.DecodeRuneInString(raw)
+	if !unicode.IsLetter(first) {
+		return "", false, false
+	}
+	if utf8.RuneCountInString(raw) > maxTagNameLength {
+		return "", true, false
+	}
+	for _, r := range raw {
+		if r == ';' || r == ',' || unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			return "", true, false
+		}
+	}
+	return raw, true, true
+}
+
+// foldName returns a key equal for names differing only in capitals, matching
+// ledger.foldName via Unicode simple case folding.
+func foldName(name string) string {
+	var b strings.Builder
+	for _, r := range name {
+		low := r
+		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
+			if f < low {
+				low = f
+			}
+		}
+		b.WriteRune(low)
+	}
+	return b.String()
+}
 
 // splitWords splits text on whitespace and strips trailing sentence-end
 // punctuation that would not be part of a token value. We preserve internal

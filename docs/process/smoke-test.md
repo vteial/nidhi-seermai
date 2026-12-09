@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 196 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 202 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -59,7 +59,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.1.0` | 109 to 134 (Bills, Mark paid and Skip, the Dashboard and the new nav, the backup with bills) and 135 to 145 (deploy, run on the real Macs, not per release) |
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
-| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); remaining tags rows added by G4–G5 PRs |
+| `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); remaining tags rows added by G5 PR |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -394,3 +394,14 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 194 | With >25 active expenses sharing one tag in one month, filter `/ledger` by that tag and click **Load more** | Page 1 shows 25 rows while **Total this filter** covers all matching active entries; clicking **Load more** appends the remaining rows in place and disappears | TG-7 |
 | 195 | Open `/ledger?tag=<id>` (and `/export.csv?tag=<id>`) with a deleted tag id or an unknown/other-account tag id | No error and no foreign tag names or entries appear; the **Tag** select shows `All`, `/ledger` shows all active entries for the month, and **Export CSV** exports all entries for the filter | TG-6, TG-9 |
 | 196 | Switch to Tamil in Settings and check `/ledger` with a tag selected (filter bar, Total, Export CSV link, empty state, and Load more) at 1280 px and 390 px in light and dark themes | Label reads `குறிச்சொல்` and first option `அனைத்தும்` with zero English fallback on UI labels; Month, Category, and Tag sit cleanly on row 1 with Search and Filter aligned below at 1280 px, and all controls stack cleanly at 390 px with no clipping or sideways scroll | TG-6, FR-UI8, FR-UI9, FR-UI10 |
+
+### Quick add `+tag` token (OOR-025 / G4)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 197 | On `/add`, enter `250 taxi +office +trip` in the quick-add box and press Enter; check More → Tags in another tab before clicking Save, then click Save | Amount `250.00`, Note `taxi`, Tags field pre-filled with `office, trip`, and neither field highlighted; before Save, More → Tags shows no new tags created; after Save, both tags exist and the entry shows `office` and `trip` chips | TG-10, FR-AI2, FR-AI3 |
+| 198 | With an existing tag `Office`, enter `250 taxi +OFFICE` in the quick-add box and press Enter | Tags field is pre-filled with the stored spelling `Office`, not `OFFICE` | TG-10, TG-1 |
+| 199 | Enter `+500 lunch` in the quick-add box and press Enter | A leading `+` on a number is read as an amount as before (`500.00`, Note `lunch`) and is not a tag, so the Tags field stays blank | TG-10 |
+| 200 | Enter `250 taxi +a +b +c +d +e +f` in the quick-add box and press Enter | Tags field holds `a, b, c, d, e` (the first five) and Note holds `taxi +f` | TG-10, TG-2 |
+| 201 | Check `/add`'s quick-add hint line in English and in Tamil at 1280 px and 390 px in light and dark themes | Hint reads `Enter fills the form below. Tokens: #category ^date @payment +tag` in English and `Enter விசையை அழுத்தினால் கீழே உள்ள படிவம் நிரம்பும். குறியீடுகள்: #category ^date @payment +tag` in Tamil, with no clipping or sideways scroll | TG-10, FR-UI8, FR-UI9, FR-UI10 |
+| 202 | Set `AI_MODE=none` (rules parser off) and open `/add` / submit `/parse` with `+office +trip` | Quick-add box stays hidden, `/parse` leaves the Tags field empty and writes nothing, and the manual Tags field works unchanged. Covered by automated tests only; no manual check needed | TG-10, FR-AI5 |

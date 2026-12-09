@@ -117,7 +117,7 @@ Source of truth: `docs/product/V1X-TAGS.md` (decision 37). Nothing is built.
 | [x] | G1 | `tags` collection and `ledger_entries.tags` migration; ledger service for tags; by-tag query; no UI (no strings, so it does not wait for G0b) | G0a |
 | [x] | G2 | Tags page; Tags field on Add and Edit; chips on the row lists; icon | G1, G0b |
 | [x] | G3 | Ledger tag filter; total and export link follow it | G2 |
-| [ ] | G4 | Quick add `+tag` token | G2 |
+| [x] | G4 | Quick add `+tag` token | G2 |
 | [ ] | G5 | CSV export and import tags column; backup format 3; seed; smoke rows | G3 |
 | [x] | OOR-021 | Installed-app `start_url` set to `/` (Dashboard) and `--pico-card-sectioning-background-color` typo fixed for the rupee prefix (decision 40) | owner |
 | [ ] | G6 | `v1.4.0` release | G3, G4, G5 |

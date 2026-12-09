@@ -1,0 +1,235 @@
+[
+  {
+    "name": "one tag",
+    "text": "250 taxi +office",
+    "want_tags": ["office"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "two tags spec example",
+    "text": "250 taxi +office +trip",
+    "want_tags": ["office", "trip"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "five tags",
+    "text": "250 taxi +one +two +three +four +five",
+    "want_tags": ["one", "two", "three", "four", "five"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "six tags keeps sixth in note",
+    "text": "250 taxi +one +two +three +four +five +six",
+    "want_tags": ["one", "two", "three", "four", "five"],
+    "want_note": "taxi +six",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "six tags where sixth is a category word stays in note",
+    "text": "250 taxi +one +two +three +four +five +food",
+    "want_tags": ["one", "two", "three", "four", "five"],
+    "want_note": "taxi +food",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "six tags where sixth is a payment word stays in note",
+    "text": "250 taxi +one +two +three +four +five +cash",
+    "want_tags": ["one", "two", "three", "four", "five"],
+    "want_note": "taxi +cash",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "+250 taxi falls through as amount 250",
+    "text": "+250 taxi",
+    "want_tags": null,
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "taxi +250 falls through as amount 250",
+    "text": "taxi +250",
+    "want_tags": null,
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "taxi 250"
+  },
+  {
+    "name": "+500 lunch falls through as amount 500",
+    "text": "+500 lunch",
+    "want_tags": null,
+    "want_note": "lunch",
+    "want_amount": 50000,
+    "baseline_text": "500 lunch"
+  },
+  {
+    "name": "250 taxi +500 matches main behaviour",
+    "text": "250 taxi +500",
+    "want_tags": null,
+    "want_note": "taxi +500",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi 500"
+  },
+  {
+    "name": "capital-insensitive match reuses stored spelling",
+    "text": "250 taxi +OFFICE +TrIp",
+    "existing_tags": ["Office", "Trip"],
+    "want_tags": ["Office", "Trip"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "non-ASCII foldName match reuses stored spelling",
+    "text": "250 taxi +CAFÉ",
+    "existing_tags": ["café"],
+    "want_tags": ["café"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "unknown tag is proposed as typed",
+    "text": "250 taxi +ClientA",
+    "existing_tags": ["Office"],
+    "want_tags": ["ClientA"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "duplicates collapse keeping first spelling",
+    "text": "250 taxi +Trip +trip +TRIP",
+    "want_tags": ["Trip"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "duplicates collapse to existing tag spelling",
+    "text": "250 taxi +office +OFFICE",
+    "existing_tags": ["Office"],
+    "want_tags": ["Office"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "five distinct tags plus duplicate collapses cleanly",
+    "text": "250 taxi +a +b +c +d +e +A",
+    "want_tags": ["a", "b", "c", "d", "e"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "30-character tag is accepted",
+    "text": "250 taxi +aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "want_tags": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "31-character token stays in note",
+    "text": "250 taxi +aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "want_tags": null,
+    "want_note": "taxi +aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "token with semicolon stays in note",
+    "text": "250 taxi +a;b",
+    "want_tags": null,
+    "want_note": "taxi +a;b",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "token with comma stays in note",
+    "text": "250 taxi +a,b",
+    "want_tags": null,
+    "want_note": "taxi +a,b",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "Tamil-letter tag",
+    "text": "250 taxi +பயணம் +அலுவலகம்",
+    "want_tags": ["பயணம்", "அலுவலகம்"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "Tamil-letter tag matches existing",
+    "text": "250 taxi +பயணம்",
+    "existing_tags": ["பயணம்"],
+    "want_tags": ["பயணம்"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  },
+  {
+    "name": "tags before all other tokens",
+    "text": "+office +trip 250 lunch #food ^yesterday @cash",
+    "existing_tags": ["Office"],
+    "want_tags": ["Office", "trip"],
+    "want_note": "lunch",
+    "want_amount": 25000,
+    "want_cat_id": "c1",
+    "want_date": "2026-12-03",
+    "want_payment": "cash",
+    "baseline_text": "250 lunch #food ^yesterday @cash"
+  },
+  {
+    "name": "tags interleaved with other tokens",
+    "text": "#food +office 250 ^yesterday lunch +trip @cash",
+    "existing_tags": ["Office"],
+    "want_tags": ["Office", "trip"],
+    "want_note": "lunch",
+    "want_amount": 25000,
+    "want_cat_id": "c1",
+    "want_date": "2026-12-03",
+    "want_payment": "cash",
+    "baseline_text": "250 lunch #food ^yesterday @cash"
+  },
+  {
+    "name": "tags after all other tokens",
+    "text": "250 lunch #food ^yesterday @cash +office +trip",
+    "existing_tags": ["Office"],
+    "want_tags": ["Office", "trip"],
+    "want_note": "lunch",
+    "want_amount": 25000,
+    "want_cat_id": "c1",
+    "want_date": "2026-12-03",
+    "want_payment": "cash",
+    "baseline_text": "250 lunch #food ^yesterday @cash"
+  },
+  {
+    "name": "only tags without other tokens",
+    "text": "+office +trip",
+    "want_tags": ["office", "trip"],
+    "want_note": "",
+    "want_amount": 0,
+    "baseline_text": "spent"
+  },
+  {
+    "name": "tags without #category ^date @payment tokens",
+    "text": "250 +office taxi +trip",
+    "want_tags": ["office", "trip"],
+    "want_note": "taxi",
+    "want_amount": 25000,
+    "baseline_text": "250 taxi"
+  }
+]
