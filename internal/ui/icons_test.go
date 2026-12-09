@@ -67,6 +67,9 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 							t.Errorf("nav link %s: icon then %q not found", c.href, tr.T(c.key))
 						}
 					}
+					if !strings.Contains(body, `aria-label="`+tr.T("settings.theme.legend")+`"><svg class="icon"`) {
+						t.Errorf("header theme button: aria-label then icon not found")
+					}
 					if !iconThenLabel(body, `<summary`, `</summary>`, tr.T("nav.more")) {
 						t.Errorf("More: icon then %q not found", tr.T("nav.more"))
 					}
@@ -86,8 +89,8 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						}
 					}
 					navHTML := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
-					if n := len(svgRE.FindAllString(navHTML, -1)); n != 12 {
-						t.Errorf("nav should hold 12 icons (4 top row, 8 More items), got %d", n)
+					if n := len(svgRE.FindAllString(navHTML, -1)); n != 13 {
+						t.Errorf("nav should hold 13 icons (4 top row, 8 More items, 1 theme button), got %d", n)
 					}
 					assertIconsDecorative(t, body)
 				},
@@ -137,8 +140,8 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 					if !iconThenLabel(body, `<a href="/settings/backup.zip"`, `</a>`, tr.T("settings.backup.download")) {
 						t.Errorf("Download backup: icon then label not found")
 					}
-					if !iconThenLabel(body, `<legend`, `</legend>`, tr.T("settings.theme.legend")) {
-						t.Errorf("Theme legend: icon then label not found")
+					if strings.Contains(body, `name="theme"`) || strings.Contains(body, "<fieldset data-theme-control") {
+						t.Errorf("Settings still has the theme control; it lives in the header")
 					}
 					assertIconsDecorative(t, body)
 				},

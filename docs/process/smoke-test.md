@@ -60,7 +60,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
-| `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5) |
+| `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5); 244 to 249 (Parchment theme and header theme menu, OOR-033; rows 5, 53, 62, 81, 83, 176, 180 and 235 were reworded for it) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -78,7 +78,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 2 | Sign in with a wrong password | Stays on login, clear message, no sign-in | FR-21 |
 | 3 | Sign in with the app user | Lands on the Dashboard; nav shows Dashboard, Add, Ledger, More | FR-21, FR-UI10 |
 | 4 | More menu | Settings and Sign out are readable and work | FR-UI10 |
-| 5 | Settings: switch theme Auto, Light, Dark; reload | Applies at once and persists | FR-UI9 |
+| 5 | Header theme menu (the icon button after More): choose Auto, Light and Dark in turn; reload | Applies at once and persists | FR-UI9 |
 | 6 | Narrow to about 390px | One column, nav on one row, no sideways scroll | FR-UI10 |
 | 7 | Tab through login and nav | A visible focus ring on every control | accessibility |
 | 8 | Sign out, then browser Back | Signed-in pages are not shown again | FR-21 |
@@ -153,7 +153,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Backup (M6b)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 53 | After `just try-seed`, open Settings | A Backup section below Theme and Language shows the counts (expenses, in the Trash, categories, tags, receipts) and a "Download backup" button | FR-B1 |
+| 53 | After `just try-seed`, open Settings | A Backup section below Language shows the counts (expenses, in the Trash, categories, tags, receipts) and a "Download backup" button | FR-B1 |
 | 54 | Click "Download backup" and unzip the file | `oorangadi-backup-<today>.zip` contains `ledger_entries.csv`, `categories.csv`, `tags.csv`, `recurring_bills.csv`, `saved_filters.csv`, `README.txt`, `manifest.json` and, if any entry has one, a `receipts/` folder | FR-B1 |
 | 55 | Compare the counts in `manifest.json` with Settings, the Ledger (all months) and the Trash | Entries, in-trash and categories match; the entry count equals Ledger plus Trash | FR-B1, FR-S1 |
 | 56 | Attach a receipt to an entry, download again, open the file from `receipts/<entry id>/` | It is the same picture or PDF as in the app | FR-A1, FR-B1 |
@@ -165,7 +165,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Branding (OOR-002)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 62 | Open `/add` at 1280px and set the theme to Light, Dark and Auto in Settings | The awning logo and the word "Oorangadi" sit at the left of the header in every theme; the logo is jade with a white awning | OOR-002 |
+| 62 | Open `/add` at 1280px and choose Light, Dark and Auto from the header theme menu | The awning logo and the word "Oorangadi" sit at the left of the header in every theme; the logo is orange (`#bf5333`) with a white awning | OOR-002 |
 | 63 | Narrow the window to 390px in light and dark | The logo shows, the word is hidden visually, the one-row nav fits, and the page does not scroll sideways | OOR-002, FR-UI9 |
 | 64 | Look at the browser tab | It shows the awning icon; the tab title is unchanged | OOR-002 |
 | 65 | Sign out and open `/login` | The logo, the heading "Sign in" and the line "Every rupee, in its place." are centered above the form | OOR-002 |
@@ -190,9 +190,9 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Icons (OOR-004)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 81 | Open `/add` at 1280px and at 390px, in Light and Dark, in English and in Tamil | Dashboard, Add, Ledger and More each show a small icon before the text, in the jade/text colour of the theme. At 390px the top-row nav is text only (icons are hidden below 640px); the action buttons and the More menu items keep their icons. | OOR-004, FR-UI9 |
+| 81 | Open `/add` at 1280px and at 390px, in Light and Dark, in English and in Tamil | Dashboard, Add, Ledger and More each show a small icon before the text, in the text colour of the theme (orange accent for the active page). At 390px the top-row nav is text only (icons are hidden below 640px); the action buttons and the More menu items keep their icons. | OOR-004, FR-UI9 |
 | 82 | Look for Save and Clear on `/add`; Edit, Delete and Export CSV on `/ledger`; Undo after a delete; Restore on Trash; Export everything and Preview on Import / Export; Confirm import on the preview; Save and Download backup on Settings | Each shows an icon next to its text label, never an icon alone. The text label is always there. | OOR-004 |
-| 83 | Check the Settings Theme heading, then table cells, empty states, error messages and the logo | Only the Theme heading has an icon here. The cells, empty states, errors and logo have none. | OOR-004 |
+| 83 | Check the header theme button, then table cells, empty states, error messages and the logo | The header theme button has an icon and no visible text (its accessible name is the "Color theme" label). The cells, empty states, errors and logo have no extra icons. | OOR-004 |
 | 84 | Switch to Tamil and narrow to 390px in light and dark; open Add, Ledger and Settings | Nothing is clipped, the nav is readable, and no page scrolls sideways. | OOR-004, FR-UI10 |
 | 85 | Press Tab through the nav and the buttons on Add and Ledger | A visible focus ring shows on every icon button and link. | OOR-004, accessibility |
 | 86 | With a screen reader (VoiceOver: Control+Option+Right Arrow) move over Save, Edit and the nav | It reads only the text label, not "image", "graphic" or an icon name. | OOR-004, accessibility |
@@ -359,11 +359,11 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 176 | Visually inspect the core smoke set plus Dashboard (`/`), Bills (`/bills`), Bill history (`/bills/{id}`), Categories (`/categories`), Settings (`/settings`) and Login (`/login`) at 1280 px and 390 px, in light and dark themes | Jade primary accent, typography, spacing and layout match Pico 2.1.1 (cards and modals have tighter shadows; secondary outline focus rings are solid; rupee prefix tint fixed in OOR-021); no clipping or sideways scroll | CB-2, CB-5, FR-UI9, FR-UI10 |
+| 176 | Visually inspect the core smoke set plus Dashboard (`/`), Bills (`/bills`), Bill history (`/bills/{id}`), Categories (`/categories`), Settings (`/settings`) and Login (`/login`) at 1280 px and 390 px, in light and dark themes | Parchment colours (cream or warm dark background, orange accent), typography, spacing and layout match Pico 2.1.1 (cards and modals have tighter shadows; secondary outline focus rings are solid; rupee prefix tint fixed in OOR-021); no clipping or sideways scroll | CB-2, CB-5, FR-UI9, FR-UI10 |
 | 177 | Open the **More** menu on `/` at 1280 px and 390 px, in light and dark, English and Tamil | The More trigger sits level inside the header (no upward 8 px shift), and every dropdown item including **Sign out** aligns cleanly to the right edge with no clipping | CB-5, OOR-005, OOR-007 |
 | 178 | Open the receipt modal (photo and PDF) on `/ledger` and `/add` at 1280 px and 390 px, in light and dark | Modal card, heading, Close button, media height (`70vh`), Open in a new tab / Download buttons and Escape focus return work cleanly with no clipping | CB-5, RV-2, RV-3 |
 | 179 | Check English, Tamil and bilingual mode (Tamil UI with English bill, category and note names) across the core set, Dashboard, Bills, Bill history, receipt modal and Login at 1280 px and 390 px, in light and dark | Noto Sans Tamil font, line height, badges, row buttons and headings wrap cleanly with no English fallback on Tamil labels, no clipping and no sideways scroll | CB-5, FR-UI8, FR-UI10 |
-| 180 | On Settings, test the theme control against the opposite OS appearance (OS Dark with Light selected; OS Light with Dark selected; Auto following the OS) across `/`, `/add`, `/ledger` and `/login` on Chrome (123+, macOS) and Safari (17.5+, Mac, iPhone and iPad) | Theme control forces light and dark against the OS setting in every browser (`data-theme` overrides OS preference cleanly and Auto follows it) | CB-4, CB-5, FR-UI9 |
+| 180 | From the header theme menu, test the theme control against the opposite OS appearance (OS Dark with Light selected; OS Light with Dark selected; Auto following the OS) across `/`, `/add`, `/ledger` and `/login` on Chrome (123+, macOS) and Safari (17.5+, Mac, iPhone and iPad) | Theme control forces light and dark against the OS setting in every browser (`data-theme` overrides OS preference cleanly and Auto follows it) | CB-4, CB-5, FR-UI9 |
 
 ### Installed-app start page and amount prefix (OOR-021)
 
@@ -463,7 +463,7 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 |---|---|---|---|
 | 233 | Open `/summary` with expenses across multiple months (e.g. after `just try-seed`) | Under **Total spent** and above **By category**, **Last 12 months** shows a 12-slot SVG bar chart ending at the selected month, with proportional bar heights (the largest fills the height), year labels on the first bar and January, and no sideways scroll | CH-1, CH-2 |
 | 234 | Step to an earlier month using `<` and compare the chart window | The 12-month window shifts to end at the newly selected month, and the selected month's bar and non-colour marker move to the rightmost slot | CH-1, CH-2 |
-| 235 | Check the selected month's bar, hover a bar, and inspect a month in the window with ₹0 expenses | The selected bar uses the primary jade colour plus bold label and baseline mark (colour is not the only carrier); hovering a slot shows its month and formatted amount; a zero-expense month shows an empty slot with no bar | CH-1, CH-2 |
+| 235 | Check the selected month's bar, hover a bar, and inspect a month in the window with ₹0 expenses | The selected bar uses the primary orange accent colour plus bold label and baseline mark (colour is not the only carrier); hovering a slot shows its month and formatted amount; a zero-expense month shows an empty slot with no bar | CH-1, CH-2 |
 | 236 | Step to an empty month inside a non-zero 12-month window, and also open `/summary` on a fresh database (all 12 months zero) | An empty month inside a non-zero window shows the chart (empty slot for that month) above the empty state; when all 12 months are zero, neither the chart nor the **Last 12 months** heading appears and the empty state stays as before | CH-1 |
 | 237 | Click a bar (or month slot) within the account's range, and try clicking a zero month before the account's earliest month | Clicking an in-range month opens `/summary?month=YYYY-MM` for that month; months outside the account's earliest-to-latest range are not links | CH-1 |
 | 238 | Switch to Tamil in Settings and inspect `/summary` at 1280 px and 390 px in light and dark themes | Heading (`கடந்த 12 மாதங்கள்`) and short Tamil month names (`ஜன` to `டிச`) render in theme colours with no clipping, no overlapping labels, and no sideways scroll | CH-2, CH-3, FR-UI8, FR-UI9, FR-UI10 |
@@ -477,3 +477,14 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 241 | After `just try-seed`, open **Phone**'s History (`/bills/{id}`), click **Undo payment** on the newest payment row and confirm, then check `/bills/{id}` and `/trash` | Only the newest active Phone payment shows **Undo payment** (the older 13 do not); confirming moves the payment to Trash (unlinked, no `paid_due`), moves Phone's due date back one cycle, and drops Payments recorded to `13` (Rent's newest active payment also has **Undo payment**) | UP-2, UP-3 |
 | 242 | After `just try-seed`, open Settings → **Download backup**, unzip the file, and inspect `saved_filters.csv` and `ledger_entries.csv` | `saved_filters.csv` has header `id,name,period,from_date,to_date,category,tag,q,created` and the 3 seeded filters ordered case-insensitively by name (plain `category`/`tag` ids, RFC 3339 `created`); `ledger_entries.csv` has `paid_due` last, filled (`YYYY-MM-DD`) on the newest active Phone and Rent payments and empty on older, trashed and unlinked rows | Backup format 4 |
 | 243 | Inspect `manifest.json` and `README.txt` in the unzipped backup, and run `shasum -a 256` on `saved_filters.csv` | `manifest.json` shows `format_version` `4`, `counts.saved_filters` equal to the data rows in `saved_filters.csv`, and `saved_filters.csv` in `files` with matching byte size and SHA-256; `README.txt` mentions `saved_filters.csv` and `paid_due` | Backup format 4 |
+
+### Parchment theme and header theme menu (OOR-033)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 244 | In the header, open the theme button (icon only, after More), then open More; then open the theme button again; press Escape; click outside | Opening one menu closes the other; Escape and a click outside close the open menu; the items are Auto, Light and Dark, the current one is bold with a check mark; Settings has no theme section | Decision 42, FR-UI9 |
+| 245 | Choose Dark, reload, open a second page; then choose Auto | The choice applies at once, survives reload and other pages (saved on this device as `oorangadi.theme`); Auto follows the OS again | Decision 42, FR-UI9 |
+| 246 | Choose Dark, then reload `/`, `/add` and `/ledger` several times; repeat with Auto on a dark OS | No light flash before the page paints | Decision 42 |
+| 247 | Check `/`, `/add`, `/ledger`, `/summary`, `/bills` and `/settings` in light and dark | Page background is cream (light) or warm dark; buttons and the active nav item are orange (`#bf5333`); links are `#b44c2d` in light and `#f4a261` in dark; no green anywhere; text is readable | Decision 42 |
+| 248 | After a quick add that leaves a field unsure, open `/add` in light and dark | The "check this" field outline and hint are clearly different from the orange buttons and links | FR-AI4, FR-UI2 |
+| 249 | At 360 px, in English and in Tamil, look at the header on `/add`; if you use the installed app, remove it and add it again | Brand, three links, More and the theme button sit on one line with nothing hidden or wrapped; the reinstalled app shows the orange icon and theme colour | Decision 42 |

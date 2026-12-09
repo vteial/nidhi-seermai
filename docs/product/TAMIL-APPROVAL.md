@@ -330,12 +330,12 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 |-----|---------|-------|------|--------|
 | `settings.title` | Settings — Oorangadi | அமைப்புகள் — ஊரங்காடி | Browser tab title (G06). | approved 2026-12-05 (edited: Tamil app name) |
 | `settings.heading` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
-| `settings.theme.heading` | Theme | தோற்றம் | G37. | approved 2026-12-05 |
+| `settings.theme.heading` | Theme | தோற்றம் | G37. | retired |
 | `settings.theme.legend` | Color theme | வண்ணத் தோற்றம் | Label for the radio group (read by screen readers). | approved 2026-12-05 |
 | `settings.theme.auto` | Auto (follow system) | தானியங்கி (கணினியைப் பின்பற்று) | G39, as approved. | approved 2026-12-05 |
 | `settings.theme.light` | Light | வெளிச்சம் | G38. | approved 2026-12-05 |
 | `settings.theme.dark` | Dark | இருள் | G38. | approved 2026-12-05 |
-| `settings.theme.hint` | Saved on this device. | இந்தச் சாதனத்தில் சேமிக்கப்படும். | Uses G52 (சாதனம், device). | approved 2026-12-05 |
+| `settings.theme.hint` | Saved on this device. | இந்தச் சாதனத்தில் சேமிக்கப்படும். | Uses G52 (சாதனம், device). | retired |
 | `settings.language.heading` | Language | மொழி | G40. | approved 2026-12-05 |
 | `settings.language.label` | Display language | காட்டப்படும் மொழி |  | approved 2026-12-05 |
 | `settings.language.en` | English | English | A language name is shown in its own script in the list, so this stays English in both languages. | approved 2026-12-05 |

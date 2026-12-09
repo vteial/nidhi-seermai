@@ -75,8 +75,8 @@ func TestBrandPNGs(t *testing.T) {
 				d := int(got>>8) - want
 				return d >= -2 && d <= 2
 			}
-			if a>>8 != 255 || !near(r, 0x00) || !near(g, 0x7a) || !near(bl, 0x50) {
-				t.Errorf("top-left = (%d,%d,%d,%d), want opaque #007a50", r>>8, g>>8, bl>>8, a>>8)
+			if a>>8 != 255 || !near(r, 0xbf) || !near(g, 0x53) || !near(bl, 0x33) {
+				t.Errorf("top-left = (%d,%d,%d,%d), want opaque #bf5333", r>>8, g>>8, bl>>8, a>>8)
 			}
 			// fully opaque: check every pixel.
 			for y := bd.Min.Y; y < bd.Max.Y; y++ {
@@ -96,7 +96,7 @@ func TestBrandSVGs(t *testing.T) {
 		t.Run(n, func(t *testing.T) {
 			b := brandFile(t, n)
 			dec := xml.NewDecoder(bytes.NewReader(b))
-			var hasViewBox, hasTitle, hasJade bool
+			var hasViewBox, hasTitle, hasAccent bool
 			for {
 				tok, err := dec.Token()
 				if err == io.EOF {
@@ -126,16 +126,16 @@ func TestBrandSVGs(t *testing.T) {
 					case an == "href" || strings.ToLower(a.Name.Space) == "http://www.w3.org/1999/xlink":
 						t.Errorf("reference attribute %q", an)
 					}
-					if an == "fill" && strings.EqualFold(a.Value, "#007a50") {
-						hasJade = true
+					if an == "fill" && strings.EqualFold(a.Value, "#bf5333") {
+						hasAccent = true
 					}
 					if strings.Contains(strings.ToLower(a.Value), "url(") || strings.Contains(a.Value, "://") && an != "xmlns" {
 						t.Errorf("external reference in %s=%q", an, a.Value)
 					}
 				}
 			}
-			if !hasViewBox || !hasTitle || !hasJade {
-				t.Errorf("viewBox=%v title=%v jade=%v, want all true", hasViewBox, hasTitle, hasJade)
+			if !hasViewBox || !hasTitle || !hasAccent {
+				t.Errorf("viewBox=%v title=%v accent=%v, want all true", hasViewBox, hasTitle, hasAccent)
 			}
 		})
 	}
@@ -162,7 +162,7 @@ func TestBrandManifest(t *testing.T) {
 	for k, v := range map[string]string{
 		"name": "Oorangadi", "short_name": "Oorangadi", "description": "Every rupee, in its place.",
 		"start_url": "/", "scope": "/", "display": "standalone",
-		"background_color": "#ffffff", "theme_color": "#007a50",
+		"background_color": "#ffffff", "theme_color": "#bf5333",
 	} {
 		if m[k] != v {
 			t.Errorf("%s = %v, want %q", k, m[k], v)

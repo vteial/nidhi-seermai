@@ -225,9 +225,9 @@ func TestSettingsShowsBackupSection(t *testing.T) {
 			"Expenses: 2", "In the Trash: 1", "Categories: 10", "Tags: 1", "Receipts: 1",
 			"categories and tags as CSV files",
 			"not encrypted", "copy a saved pb_data folder",
-			"<h2>Theme</h2>", "data-theme-control", `id="settings-lang"`,
+			`id="settings-lang"`,
 		},
-		notWant: []string{"settings.backup"},
+		notWant: []string{"settings.backup", "<h2>Theme</h2>", `name="theme"`},
 	})
 	// The More menu is unchanged: no direct backup link there.
 	run(t, app, "nav", call{

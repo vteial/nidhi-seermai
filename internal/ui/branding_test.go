@@ -59,7 +59,7 @@ func TestBrandHeadAndMarkup(t *testing.T) {
 		`<link rel="icon" href="/static/brand/favicon-32.png" sizes="32x32" type="image/png">`,
 		`<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">`,
 		`<link rel="manifest" href="/static/brand/manifest.webmanifest">`,
-		`<meta name="theme-color" content="#007a50">`,
+		`<meta name="theme-color" content="#bf5333">`,
 	}
 	inlineStyle := regexp.MustCompile(`(?i)\sstyle\s*=`)
 	inlineScript := regexp.MustCompile(`(?is)<script(?:\s[^>]*)?>`)

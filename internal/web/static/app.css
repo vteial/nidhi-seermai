@@ -4,52 +4,140 @@
   --oor-max-width: 48rem;
 }
 
-/* Jade palette (from Pico 2.1.1 pico.jade.min.css; Blades defaults to blue).
-   Uses Pico's selector structure instead of light-dark() so Settings theme
-   overrides force light and dark against the OS setting in Chromium and WebKit. */
+/* Parchment palette (decision 42). Values are copied from the shared palette file
+   (parchment.tokens.json, version 1); do not type them from memory. Overrides the Blades
+   --pico-* variables. Uses Pico's selector structure instead of light-dark() so the header
+   theme menu forces light and dark against the OS setting in Chromium and WebKit. */
 :root:not([data-theme="dark"]),
 [data-theme="light"] {
-  --pico-text-selection-color: rgba(0, 166, 110, 0.25);
-  --pico-primary: #007a50;
-  --pico-primary-background: #007a50;
+  --pico-background-color: #faf8f5;
+  --pico-color: #2c241e;
+  --pico-text-selection-color: rgba(191, 83, 51, 0.25);
+  --pico-muted-color: #5c5249;
+  --pico-muted-border-color: #e2d8cc;
+  --pico-h1-color: #2c241e;
+  --pico-h2-color: #2c241e;
+  --pico-h3-color: #2c241e;
+  --pico-primary: #b44c2d;
+  --pico-primary-background: #bf5333;
   --pico-primary-border: var(--pico-primary-background);
-  --pico-primary-underline: rgba(0, 122, 80, 0.5);
-  --pico-primary-hover: #005f3d;
-  --pico-primary-hover-background: #006d46;
+  --pico-primary-underline: rgba(180, 76, 45, 0.5);
+  --pico-primary-hover: #9c3d1f;
+  --pico-primary-hover-background: #9c3d1f;
   --pico-primary-hover-border: var(--pico-primary-hover-background);
   --pico-primary-hover-underline: var(--pico-primary-hover);
-  --pico-primary-focus: rgba(0, 166, 110, 0.5);
-  --pico-primary-inverse: #fff;
+  --pico-primary-focus: rgba(191, 83, 51, 0.35);
+  --pico-primary-inverse: #ffffff;
+  --pico-secondary-background: #5c5249;
+  --pico-secondary-hover-background: #4a4139;
+  --pico-secondary-inverse: #ffffff;
+  --pico-card-background-color: #ffffff;
+  --pico-card-sectioning-background-color: #f4efe8;
+  --pico-dropdown-background-color: #ffffff;
+  --pico-dropdown-hover-background-color: #eee7dc;
+  --pico-code-background-color: #f4efe8;
+  --pico-form-element-background-color: #ffffff;
+  --pico-form-element-border-color: #e2d8cc;
+  --pico-form-element-active-background-color: #ffffff;
+  --pico-form-element-selected-background-color: #eee7dc;
+  --pico-form-element-color: #2c241e;
+  --pico-form-element-placeholder-color: #5c5249;
+  --pico-secondary: #5c5249;
+  --pico-secondary-hover: #2c241e;
+  --pico-secondary-focus: rgba(92, 82, 73, 0.35);
+  --pico-secondary-underline: rgba(92, 82, 73, 0.5);
+  --pico-dropdown-border-color: #e2d8cc;
+  --pico-progress-background-color: #eee7dc;
+  --pico-code-color: #5c5249;
+  --pico-modal-overlay-background-color: rgba(250, 248, 245, 0.75);
 }
 
 @media only screen and (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --pico-text-selection-color: rgba(0, 180, 120, 0.1875);
-    --pico-primary: #00b478;
-    --pico-primary-background: #007a50;
+    --pico-background-color: #181614;
+    --pico-color: #ede7df;
+    --pico-text-selection-color: rgba(244, 162, 97, 0.25);
+    --pico-muted-color: #b0a599;
+    --pico-muted-border-color: #3d3731;
+    --pico-h1-color: #ede7df;
+    --pico-h2-color: #ede7df;
+    --pico-h3-color: #ede7df;
+    --pico-primary: #f4a261;
+    --pico-primary-background: #bf5333;
     --pico-primary-border: var(--pico-primary-background);
-    --pico-primary-underline: rgba(0, 180, 120, 0.5);
-    --pico-primary-hover: #00cc88;
-    --pico-primary-hover-background: #00895a;
+    --pico-primary-underline: rgba(244, 162, 97, 0.5);
+    --pico-primary-hover: #f7b98a;
+    --pico-primary-hover-background: #a8462a;
     --pico-primary-hover-border: var(--pico-primary-hover-background);
     --pico-primary-hover-underline: var(--pico-primary-hover);
-    --pico-primary-focus: rgba(0, 180, 120, 0.375);
-    --pico-primary-inverse: #fff;
+    --pico-primary-focus: rgba(244, 162, 97, 0.35);
+    --pico-primary-inverse: #ffffff;
+    --pico-secondary-background: #4a4139;
+    --pico-secondary-hover-background: #5c5249;
+    --pico-secondary-inverse: #ede7df;
+    --pico-card-background-color: #221f1c;
+    --pico-card-sectioning-background-color: #2b2723;
+    --pico-dropdown-background-color: #221f1c;
+    --pico-dropdown-hover-background-color: #35302b;
+    --pico-code-background-color: #2b2723;
+    --pico-form-element-background-color: #221f1c;
+    --pico-form-element-border-color: #3d3731;
+    --pico-form-element-active-background-color: #221f1c;
+    --pico-form-element-selected-background-color: #35302b;
+    --pico-form-element-color: #ede7df;
+    --pico-form-element-placeholder-color: #b0a599;
+    --pico-secondary: #b0a599;
+    --pico-secondary-hover: #ede7df;
+    --pico-secondary-focus: rgba(176, 165, 153, 0.35);
+    --pico-secondary-underline: rgba(176, 165, 153, 0.5);
+    --pico-dropdown-border-color: #3d3731;
+    --pico-progress-background-color: #35302b;
+    --pico-code-color: #b0a599;
+    --pico-modal-overlay-background-color: rgba(24, 22, 20, 0.75);
   }
 }
 
 [data-theme="dark"] {
-  --pico-text-selection-color: rgba(0, 180, 120, 0.1875);
-  --pico-primary: #00b478;
-  --pico-primary-background: #007a50;
+  --pico-background-color: #181614;
+  --pico-color: #ede7df;
+  --pico-text-selection-color: rgba(244, 162, 97, 0.25);
+  --pico-muted-color: #b0a599;
+  --pico-muted-border-color: #3d3731;
+  --pico-h1-color: #ede7df;
+  --pico-h2-color: #ede7df;
+  --pico-h3-color: #ede7df;
+  --pico-primary: #f4a261;
+  --pico-primary-background: #bf5333;
   --pico-primary-border: var(--pico-primary-background);
-  --pico-primary-underline: rgba(0, 180, 120, 0.5);
-  --pico-primary-hover: #00cc88;
-  --pico-primary-hover-background: #00895a;
+  --pico-primary-underline: rgba(244, 162, 97, 0.5);
+  --pico-primary-hover: #f7b98a;
+  --pico-primary-hover-background: #a8462a;
   --pico-primary-hover-border: var(--pico-primary-hover-background);
   --pico-primary-hover-underline: var(--pico-primary-hover);
-  --pico-primary-focus: rgba(0, 180, 120, 0.375);
-  --pico-primary-inverse: #fff;
+  --pico-primary-focus: rgba(244, 162, 97, 0.35);
+  --pico-primary-inverse: #ffffff;
+  --pico-secondary-background: #4a4139;
+  --pico-secondary-hover-background: #5c5249;
+  --pico-secondary-inverse: #ede7df;
+  --pico-card-background-color: #221f1c;
+  --pico-card-sectioning-background-color: #2b2723;
+  --pico-dropdown-background-color: #221f1c;
+  --pico-dropdown-hover-background-color: #35302b;
+  --pico-code-background-color: #2b2723;
+  --pico-form-element-background-color: #221f1c;
+  --pico-form-element-border-color: #3d3731;
+  --pico-form-element-active-background-color: #221f1c;
+  --pico-form-element-selected-background-color: #35302b;
+  --pico-form-element-color: #ede7df;
+  --pico-form-element-placeholder-color: #b0a599;
+  --pico-secondary: #b0a599;
+  --pico-secondary-hover: #ede7df;
+  --pico-secondary-focus: rgba(176, 165, 153, 0.35);
+  --pico-secondary-underline: rgba(176, 165, 153, 0.5);
+  --pico-dropdown-border-color: #3d3731;
+  --pico-progress-background-color: #35302b;
+  --pico-code-color: #b0a599;
+  --pico-modal-overlay-background-color: rgba(24, 22, 20, 0.75);
 }
 
 .app-header,
@@ -389,17 +477,27 @@
   width: auto;
 }
 
-.theme-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
+/* Header theme menu (decision 42): icon-only button after More; the items reuse the Sign out
+   button box. The pressed item is bold with a check mark. */
+.app-header nav details.theme-menu > summary {
+  padding-inline: 0.5rem;
 }
-
-.theme-options label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0;
+/* Icon only: no chevron, so the button stays one line wide at 360 px. */
+.app-header nav details.theme-menu > summary::after {
+  display: none;
+}
+/* Pico covers the page with the open summary's ::before to catch outside clicks, so a click on
+   the other header menu only closed the first. app.js closes on outside click and Escape, and
+   opening one header menu closes the other, so one click switches menus. */
+.app-header nav details.dropdown[open] > summary::before {
+  display: none;
+}
+.theme-choice[aria-pressed="true"] {
+  font-weight: 700;
+}
+.theme-choice[aria-pressed="true"]::before {
+  content: "\2713";
+  margin-inline-start: 0.35em;
 }
 
 @media (max-width: 640px) {
@@ -412,6 +510,21 @@
     padding-inline: 0.25rem;
   }
 
+  /* Decision 42: room for the theme button at 360 px in Tamil. No chevron on More, tighter
+     buttons and gaps; every item stays visible. */
+  .app-header nav ul {
+    gap: 0;
+  }
+  .app-header nav ul li {
+    padding-inline: 0.15rem;
+  }
+  .app-header nav details.dropdown > summary {
+    padding: 0.3rem 0.45rem;
+    white-space: nowrap;
+  }
+  .app-header nav details.dropdown > summary::after {
+    display: none;
+  }
 
   .filter-form {
     grid-template-columns: 1fr;
@@ -749,7 +862,7 @@ html:lang(ta) {
    top-row icons; the More panel has room, so its icons stay (OOR-005). */
 @media (max-width: 639px) {
   .app-header nav > ul:not(.app-brand) > li > a > .icon,
-  .app-header nav details.dropdown > summary > .icon {
+  .app-header nav details.dropdown:not(.theme-menu) > summary > .icon {
     display: none;
   }
 }

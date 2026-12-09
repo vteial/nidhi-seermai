@@ -48,3 +48,4 @@ Lucide `1.88.0`, ISC license (full text, including the MIT notice for icons deri
 | `icon-theme` | `sun-moon` | Settings theme control (Auto, Light, Dark) |
 
 To change an icon, copy the new paths from the same Lucide tag (or record a new tag here). Go tests in `internal/web/icons_test.go` fail if a template names an icon that does not exist, or if an icon is defined and never used.
+- **Colours (decision 42, OOR-033, `v1.5.0`):** `app.css` now carries the Parchment palette (the same `--pico-*` variables and selector structure as above) in place of the earlier green values; the values are copied from the owner's shared palette file and checked by the last step of `just validate`. The theme switch moved from Settings to the header.
