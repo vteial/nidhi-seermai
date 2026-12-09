@@ -40,6 +40,10 @@
     <span class="amount summary-total-amount">{{ .Summary.TotalFormatted }}</span>
   </p>
 
+  {{ if .Summary.HasTrendChart }}
+  {{ template "summary_trend_chart" .Summary }}
+  {{ end }}
+
   {{ if .Summary.Categories }}
   <h2>{{ T "summary.by_category" }}</h2>
   <ul class="summary-categories">

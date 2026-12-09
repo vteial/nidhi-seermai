@@ -832,9 +832,9 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.trend_heading` | Last 12 months | கடந்த 12 மாதங்கள் | Heading of the trend chart. | owner-approved, build pending |
-| `summary.chart_trend_aria` | Bar chart of the total spent in each of the last 12 months, up to {month} | {month} வரையிலான கடந்த 12 மாதங்களில் ஒவ்வொரு மாதத்தின் மொத்தச் செலவு காட்டும் பட்டை வரைபடம் | aria-label of the chart. `{month}` is the label shown in the month stepper (for example "Dec 2026"). | owner-approved, build pending |
-| `summary.trend_table_caption` | Total spent by month | மாத வாரியாக மொத்தச் செலவு | Caption of the screen-reader table beside the chart. Its column headings reuse `summary.month_label` and `summary.total_spent`. | owner-approved, build pending |
+| `summary.trend_heading` | Last 12 months | கடந்த 12 மாதங்கள் | Heading of the trend chart. | approved 2026-12-09 |
+| `summary.chart_trend_aria` | Bar chart of the total spent in each of the last 12 months, up to {month} | {month} வரையிலான கடந்த 12 மாதங்களில் ஒவ்வொரு மாதத்தின் மொத்தச் செலவு காட்டும் பட்டை வரைபடம் | aria-label of the chart. `{month}` is the label shown in the month stepper (for example "Dec 2026"). | approved 2026-12-09 |
+| `summary.trend_table_caption` | Total spent by month | மாத வாரியாக மொத்தச் செலவு | Caption of the screen-reader table beside the chart. Its column headings reuse `summary.month_label` and `summary.total_spent`. | approved 2026-12-09 |
 
 ## Coverage
 

@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"fmt"
+	"math/bits"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -9,6 +12,16 @@ import (
 	"github.com/vteial/oorangadi/internal/i18n"
 	"github.com/vteial/oorangadi/internal/ledger"
 	"github.com/vteial/oorangadi/internal/money"
+)
+
+const (
+	trendMonthsCount = 12
+	trendPadX        = 6
+	trendSlotWidth   = 44
+	trendBarWidth    = 26
+	trendPlotTop     = 24
+	trendPlotHeight  = 120
+	trendBaselineY   = trendPlotTop + trendPlotHeight
 )
 
 type summaryCategoryView struct {
@@ -19,16 +32,36 @@ type summaryCategoryView struct {
 	Percent         int
 }
 
+type summaryTrendBarView struct {
+	Month           string
+	MonthLabel      string
+	ShortMonth      string
+	Year            string
+	AmountFormatted string
+	BarX            int
+	BarEndX         int
+	BarY            int
+	BarWidth        int
+	BarHeight       int
+	CenterX         int
+	Selected        bool
+	InRange         bool
+	HideOnMobile    bool
+}
+
 type summaryPageView struct {
-	Month          string
-	MonthLabel     string
-	TotalFormatted string
-	Count          int
-	Categories     []summaryCategoryView
-	PrevMonth      string
-	NextMonth      string
-	HasPrev        bool
-	HasNext        bool
+	Month             string
+	MonthLabel        string
+	TotalFormatted    string
+	Count             int
+	Categories        []summaryCategoryView
+	PrevMonth         string
+	NextMonth         string
+	HasPrev           bool
+	HasNext           bool
+	HasTrendChart     bool
+	TrendMaxFormatted string
+	TrendMonths       []summaryTrendBarView
 }
 
 func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
@@ -73,6 +106,11 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 
+	totals, err := svc.MonthlyTotals(ctx, sess.AccountID, selectedMonth, trendMonthsCount)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	catViews := make([]summaryCategoryView, 0, len(summary.Categories))
 	for _, c := range summary.Categories {
@@ -85,20 +123,95 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 		})
 	}
 
+	trendMonths, trendMaxFormatted, hasTrendChart := buildTrendBars(tr, totals, summary.Month, minMonth, maxMonth)
+
 	return h.renderer.render(e, http.StatusOK, "summary", pageData{
 		TitleKey:  "summary.title",
 		ShowNav:   true,
 		ActiveNav: "summary",
 		Summary: summaryPageView{
-			Month:          summary.Month,
-			MonthLabel:     formatMonthLabel(tr, summary.Month),
-			TotalFormatted: money.Format(summary.TotalMinor, money.List),
-			Count:          summary.Count,
-			Categories:     catViews,
-			PrevMonth:      prevMonth,
-			NextMonth:      nextMonth,
-			HasPrev:        prevMonth >= minMonth,
-			HasNext:        nextMonth <= maxMonth,
+			Month:             summary.Month,
+			MonthLabel:        formatMonthLabel(tr, summary.Month),
+			TotalFormatted:    money.Format(summary.TotalMinor, money.List),
+			Count:             summary.Count,
+			Categories:        catViews,
+			PrevMonth:         prevMonth,
+			NextMonth:         nextMonth,
+			HasPrev:           prevMonth >= minMonth,
+			HasNext:           nextMonth <= maxMonth,
+			HasTrendChart:     hasTrendChart,
+			TrendMaxFormatted: trendMaxFormatted,
+			TrendMonths:       trendMonths,
 		},
 	})
+}
+
+func buildTrendBars(tr *i18n.Translator, totals []ledger.MonthTotal, selectedMonth, minMonth, maxMonth string) ([]summaryTrendBarView, string, bool) {
+	var maxMinor int64
+	for _, mt := range totals {
+		if mt.TotalMinor > maxMinor {
+			maxMinor = mt.TotalMinor
+		}
+	}
+	if maxMinor <= 0 {
+		return nil, "", false
+	}
+
+	bars := make([]summaryTrendBarView, 0, len(totals))
+	for i, mt := range totals {
+		slotX := trendPadX + i*trendSlotWidth
+		centerX := slotX + trendSlotWidth/2
+		barX := centerX - trendBarWidth/2
+		barHeight := scaleBarHeight(mt.TotalMinor, maxMinor, trendPlotHeight)
+		barY := trendBaselineY - barHeight
+
+		t, err := time.Parse(ledger.MonthLayout, mt.Month)
+		shortMonth := mt.Month
+		year := ""
+		if err == nil {
+			shortMonth = tr.T(fmt.Sprintf("month.short.%02d", int(t.Month())))
+			if i == 0 || t.Month() == time.January {
+				year = strconv.Itoa(t.Year())
+			}
+		}
+
+		selected := mt.Month == selectedMonth
+		bars = append(bars, summaryTrendBarView{
+			Month:           mt.Month,
+			MonthLabel:      formatMonthLabel(tr, mt.Month),
+			ShortMonth:      shortMonth,
+			Year:            year,
+			AmountFormatted: money.Format(mt.TotalMinor, money.List),
+			BarX:            barX,
+			BarEndX:         barX + trendBarWidth,
+			BarY:            barY,
+			BarWidth:        trendBarWidth,
+			BarHeight:       barHeight,
+			CenterX:         centerX,
+			Selected:        selected,
+			InRange:         mt.Month >= minMonth && mt.Month <= maxMonth,
+			HideOnMobile:    i%3 != 0 && !selected,
+		})
+	}
+	return bars, money.Format(maxMinor, money.List), true
+}
+
+// scaleBarHeight computes round_half_up(val * maxHeight / maxVal) in integer paise.
+// Non-zero values below half a unit are clamped to 2 so they stay visibly distinct from zero.
+func scaleBarHeight(val, maxVal int64, maxHeight int) int {
+	if val <= 0 || maxVal <= 0 || maxHeight <= 0 {
+		return 0
+	}
+	if val >= maxVal {
+		return maxHeight
+	}
+	hi, lo := bits.Mul64(uint64(val), uint64(maxHeight))
+	lo, carry := bits.Add64(lo, uint64(maxVal)/2, 0)
+	hi += carry
+	q, _ := bits.Div64(hi, lo, uint64(maxVal))
+	h := int(q)
+	if h < 2 {
+		h = 2
+	}
+	return h
 }

@@ -1,0 +1,77 @@
+{{ define "summary_trend_chart" -}}
+<section class="summary-trend" aria-labelledby="summary-trend-heading">
+  <h2 id="summary-trend-heading">{{ T "summary.trend_heading" }}</h2>
+  <div class="summary-trend-card">
+    <svg
+      class="summary-trend-svg"
+      viewBox="0 -4 540 202"
+      role="img"
+      aria-label="{{ T "summary.chart_trend_aria" "month" .MonthLabel }}">
+      <line class="summary-trend-grid" x1="6" y1="24" x2="534" y2="24"></line>
+      <text class="summary-trend-max" x="534" y="16" text-anchor="end">{{ .TrendMaxFormatted }}</text>
+      <line class="summary-trend-axis" x1="6" y1="144" x2="534" y2="144"></line>
+      {{- range .TrendMonths }}
+      {{- if .InRange }}
+      <a class="summary-trend-link" href="/summary?month={{ .Month }}" aria-label="{{ .MonthLabel }}: {{ .AmountFormatted }}">
+        {{ template "summary_trend_slot_inner" . }}
+      </a>
+      {{- else }}
+      <g class="summary-trend-slot">
+        {{ template "summary_trend_slot_inner" . }}
+      </g>
+      {{- end }}
+      {{- end }}
+    </svg>
+  </div>
+  <table class="visually-hidden">
+    <caption>{{ T "summary.trend_table_caption" }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{{ T "summary.month_label" }}</th>
+        <th scope="col">{{ T "summary.total_spent" }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{- range .TrendMonths }}
+      <tr>
+        <td>{{ .MonthLabel }}</td>
+        <td>{{ .AmountFormatted }}</td>
+      </tr>
+      {{- end }}
+    </tbody>
+  </table>
+</section>
+{{- end }}
+
+{{ define "summary_trend_slot_inner" -}}
+<title>{{ .MonthLabel }}: {{ .AmountFormatted }}</title>
+{{- if gt .BarHeight 0 }}
+<rect
+  class="summary-trend-bar{{ if .Selected }} summary-trend-bar-selected{{ end }}"
+  x="{{ .BarX }}"
+  y="{{ .BarY }}"
+  width="{{ .BarWidth }}"
+  height="{{ .BarHeight }}"
+  rx="2"></rect>
+{{- end }}
+{{- if .Selected }}
+<line
+  class="summary-trend-selected-mark"
+  x1="{{ .BarX }}"
+  y1="148"
+  x2="{{ .BarEndX }}"
+  y2="148"></line>
+{{- end }}
+<text
+  class="summary-trend-label{{ if .Selected }} summary-trend-label-selected{{ end }}{{ if .HideOnMobile }} summary-trend-label-mobile-hide{{ end }}"
+  x="{{ .CenterX }}"
+  y="168"
+  text-anchor="middle">{{ .ShortMonth }}</text>
+{{- if .Year }}
+<text
+  class="summary-trend-year{{ if .Selected }} summary-trend-label-selected{{ end }}{{ if .HideOnMobile }} summary-trend-label-mobile-hide{{ end }}"
+  x="{{ .CenterX }}"
+  y="189"
+  text-anchor="middle">{{ .Year }}</text>
+{{- end }}
+{{- end }}

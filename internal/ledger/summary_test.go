@@ -2,6 +2,7 @@ package ledger_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 	"testing"
@@ -338,4 +339,156 @@ func TestSummaryMonthBoundariesInAppTZAndMonthBounds(t *testing.T) {
 		t.Errorf("cancelled MonthBounds err = %v, want context.Canceled", err)
 	}
 	_ = strings.TrimSpace // keep imports minimal if refactored
+}
+
+func TestMonthlyTotals(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	// Seed entries across a 12-month window ending 2024-05 (2023-06 through 2024-05),
+	// crossing a year boundary and including leap-day 2024-02-29, plus boundary exclusions.
+	for _, in := range []ledger.Input{
+		{Amount: "100", CategoryID: f.foodCatA, OccurredOn: "2023-05-31"}, // outside window (before 2023-06)
+		{Amount: "250", CategoryID: f.foodCatA, OccurredOn: "2023-06-01"}, // start of window
+		{Amount: "400", CategoryID: f.foodCatA, OccurredOn: "2023-12-15"}, // 2023 year-end
+		{Amount: "150.50", CategoryID: f.otherCatA, OccurredOn: "2024-01-10"},
+		{Amount: "300", CategoryID: f.foodCatA, OccurredOn: "2024-02-29"}, // leap-day February
+		{Amount: "50", CategoryID: f.otherCatA, OccurredOn: "2024-02-01"}, // second entry in Feb 2024
+		{Amount: "725", CategoryID: f.foodCatA, OccurredOn: "2024-05-31"}, // end of window
+		{Amount: "999", CategoryID: f.foodCatA, OccurredOn: "2024-06-01"}, // outside window (after 2024-05)
+	} {
+		if _, err := f.svc.Create(ctx, f.accountA, f.userA, in); err != nil {
+			t.Fatalf("Create(%+v): %v", in, err)
+		}
+	}
+
+	// Trashed entry inside the window must be excluded.
+	trashed, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "888",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2024-03-10",
+	})
+	if err != nil {
+		t.Fatalf("Create trashed: %v", err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, trashed.ID); err != nil {
+		t.Fatalf("SoftDelete: %v", err)
+	}
+
+	// Incoming direction=in entry inside the window must be excluded.
+	leCol, err := f.app.FindCollectionByNameOrId("ledger_entries")
+	if err != nil {
+		t.Fatalf("find ledger_entries: %v", err)
+	}
+	inRec := core.NewRecord(leCol)
+	inRec.Set("account", f.accountA)
+	inRec.Set("direction", "in")
+	inRec.Set("amount_minor", 750000)
+	inRec.Set("currency", "INR")
+	inRec.Set("category", f.otherCatA)
+	inRec.Set("occurred_on", "2024-04-12 00:00:00.000Z")
+	inRec.Set("created_by", f.userA)
+	if err := f.app.Save(inRec); err != nil {
+		t.Fatalf("save direction=in: %v", err)
+	}
+
+	// Account B entry inside the same window must never be counted for Account A.
+	if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
+		Amount:     "5000",
+		CategoryID: f.catB,
+		OccurredOn: "2024-04-20",
+	}); err != nil {
+		t.Fatalf("Create Account B: %v", err)
+	}
+
+	// Capture SQL queries to prove MonthlyTotals runs ONE grouped query over the window.
+	var queries []string
+	concDB, ok := f.app.ConcurrentDB().(*dbx.DB)
+	if !ok {
+		t.Fatalf("ConcurrentDB type = %T, want *dbx.DB", f.app.ConcurrentDB())
+	}
+	nonconcDB, ok := f.app.NonconcurrentDB().(*dbx.DB)
+	if !ok {
+		t.Fatalf("NonconcurrentDB type = %T, want *dbx.DB", f.app.NonconcurrentDB())
+	}
+	origConcLog := concDB.QueryLogFunc
+	origNonconcLog := nonconcDB.QueryLogFunc
+	logQuery := func(_ context.Context, _ time.Duration, q string, _ *sql.Rows, _ error) {
+		queries = append(queries, q)
+	}
+	concDB.QueryLogFunc = logQuery
+	nonconcDB.QueryLogFunc = logQuery
+	defer func() {
+		concDB.QueryLogFunc = origConcLog
+		nonconcDB.QueryLogFunc = origNonconcLog
+	}()
+
+	got, err := f.svc.MonthlyTotals(ctx, f.accountA, "2024-05", 12)
+	if err != nil {
+		t.Fatalf("MonthlyTotals: %v", err)
+	}
+
+	concDB.QueryLogFunc = origConcLog
+	nonconcDB.QueryLogFunc = origNonconcLog
+
+	if len(queries) != 1 {
+		t.Fatalf("MonthlyTotals executed %d queries, want exactly 1: %v", len(queries), queries)
+	}
+	upperSQL := strings.ToUpper(queries[0])
+	if !strings.Contains(upperSQL, "GROUP BY") {
+		t.Errorf("expected single query to use GROUP BY, got: %s", queries[0])
+	}
+
+	want := []ledger.MonthTotal{
+		{Month: "2023-06", TotalMinor: 25000, Count: 1},
+		{Month: "2023-07", TotalMinor: 0, Count: 0},
+		{Month: "2023-08", TotalMinor: 0, Count: 0},
+		{Month: "2023-09", TotalMinor: 0, Count: 0},
+		{Month: "2023-10", TotalMinor: 0, Count: 0},
+		{Month: "2023-11", TotalMinor: 0, Count: 0},
+		{Month: "2023-12", TotalMinor: 40000, Count: 1},
+		{Month: "2024-01", TotalMinor: 15050, Count: 1},
+		{Month: "2024-02", TotalMinor: 35000, Count: 2},
+		{Month: "2024-03", TotalMinor: 0, Count: 0}, // trashed entry excluded
+		{Month: "2024-04", TotalMinor: 0, Count: 0}, // direction=in and account B excluded
+		{Month: "2024-05", TotalMinor: 72500, Count: 1},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("len(MonthlyTotals) = %d, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("MonthlyTotals[%d] = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+
+	// Verify Account B still sees its own entry and does not see Account A's.
+	gotB, err := f.svc.MonthlyTotals(ctx, f.accountB, "2024-05", 12)
+	if err != nil {
+		t.Fatalf("MonthlyTotals accountB: %v", err)
+	}
+	for _, mt := range gotB {
+		wantMinor := int64(0)
+		wantCount := 0
+		if mt.Month == "2024-04" {
+			wantMinor = 500000
+			wantCount = 1
+		}
+		if mt.TotalMinor != wantMinor || mt.Count != wantCount {
+			t.Errorf("accountB %s = %+v, want total=%d count=%d", mt.Month, mt, wantMinor, wantCount)
+		}
+	}
+
+	// Invalid endMonth returns ReasonMonthInvalid.
+	for _, bad := range []string{"", "2024-13", "2024-00", "2024-5", "not-a-month"} {
+		if _, err := f.svc.MonthlyTotals(ctx, f.accountA, bad, 12); !errors.Is(err, ledger.ErrMonthInvalid) {
+			t.Errorf("MonthlyTotals(%q) err = %v, want ErrMonthInvalid", bad, err)
+		}
+	}
+
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := f.svc.MonthlyTotals(cctx, f.accountA, "2024-05", 12); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled MonthlyTotals err = %v, want context.Canceled", err)
+	}
 }

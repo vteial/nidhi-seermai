@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 232 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 239 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -60,11 +60,11 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
-| `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3) |
+| `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
-**VoiceOver rows** (108, 146 to 150, 159, 175, 191) need Safari with VoiceOver on (Cmd+F5). Run them when the labels or those pages change, not for every release.
+**VoiceOver rows** (108, 146 to 150, 159, 175, 191, 239) need Safari with VoiceOver on (Cmd+F5). Run them when the labels or those pages change, not for every release.
 
 **Deploy rows** (135 to 145) are for the owner's two Macs: run them after a change to `scripts/deploy.sh` or the first time on a new machine.
 
@@ -458,3 +458,15 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 230 | Open **More → Trash** (`/trash`), click **Restore** on the undone expense, then check `/ledger` and `/bills/{id}` | The restored expense appears on `/ledger` as a plain unlinked expense; it does not reappear in `/bills/{id}` history and does not change the bill's due date | UP-3 |
 | 231 | On `/ledger`, delete a bill-linked paying expense by hand (without using Undo payment), then check `/bills/{id}` | The expense moves to Trash and leaves `/bills/{id}` history, while the bill's due date stays unchanged | UP-4 |
 | 232 | Switch to Tamil in Settings and inspect `/bills/{id}` (row with **Undo payment**, confirmation prompt, status banner, and stale refusal) at 1280 px and 390 px, in light and dark themes; check cross-account isolation | Button (`செலுத்தியதைச் செயல்தவிர்`), confirmation, status, and stale message render in Tamil with zero English fallback, no clipping, and no sideways scroll; another account receives 404 (covered by automated tests; no manual check needed) | UP-6, FR-UI8, FR-UI9, FR-UI10 |
+
+### Summary chart: Last 12 months (OOR-031 / F4)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 233 | Open `/summary` with expenses across multiple months (e.g. after `just try-seed`) | Under **Total spent** and above **By category**, **Last 12 months** shows a 12-slot SVG bar chart ending at the selected month, with proportional bar heights (the largest fills the height), year labels on the first bar and January, and no sideways scroll | CH-1, CH-2 |
+| 234 | Step to an earlier month using `<` and compare the chart window | The 12-month window shifts to end at the newly selected month, and the selected month's bar and non-colour marker move to the rightmost slot | CH-1, CH-2 |
+| 235 | Check the selected month's bar, hover a bar, and inspect a month in the window with ₹0 expenses | The selected bar uses the primary jade colour plus bold label and baseline mark (colour is not the only carrier); hovering a slot shows its month and formatted amount; a zero-expense month shows an empty slot with no bar | CH-1, CH-2 |
+| 236 | Step to an empty month inside a non-zero 12-month window, and also open `/summary` on a fresh database (all 12 months zero) | An empty month inside a non-zero window shows the chart (empty slot for that month) above the empty state; when all 12 months are zero, neither the chart nor the **Last 12 months** heading appears and the empty state stays as before | CH-1 |
+| 237 | Click a bar (or month slot) within the account's range, and try clicking a zero month before the account's earliest month | Clicking an in-range month opens `/summary?month=YYYY-MM` for that month; months outside the account's earliest-to-latest range are not links | CH-1 |
+| 238 | Switch to Tamil in Settings and inspect `/summary` at 1280 px and 390 px in light and dark themes | Heading (`கடந்த 12 மாதங்கள்`) and short Tamil month names (`ஜன` to `டிச`) render in theme colours with no clipping, no overlapping labels, and no sideways scroll | CH-2, CH-3, FR-UI8, FR-UI9, FR-UI10 |
+| 239 | **VoiceOver, once per major release.** With VoiceOver on in Safari (English and Tamil), inspect the chart on `/summary` | VoiceOver announces the chart's `aria-label` (`Bar chart of the total spent in each of the last 12 months, up to <month>` / Tamil equivalent) and reads the visually hidden table (`Total spent by month`, headings `Month` and `Total spent`, 12 rows with formatted amounts) | CH-3, accessibility |

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/bits"
 	"strings"
+	"time"
 
 	"github.com/pocketbase/dbx"
 )
@@ -30,6 +31,13 @@ type MonthlySummary struct {
 type MonthRange struct {
 	Earliest string
 	Latest   string
+}
+
+// MonthTotal holds spending totals for a single YYYY-MM month.
+type MonthTotal struct {
+	Month      string
+	TotalMinor int64
+	Count      int
 }
 
 // Summary computes monthly expense totals and per-category breakdown for accountID and month.
@@ -139,6 +147,72 @@ func (s *Service) MonthBounds(ctx context.Context, accountID string) (MonthRange
 		Earliest: row.Earliest,
 		Latest:   row.Latest,
 	}, nil
+}
+
+// MonthlyTotals returns exactly months entries, oldest first, ending at endMonth (YYYY-MM),
+// with a zero entry for any month without expenses.
+// Only direction=out, non-deleted rows for accountID are included, fetched in one grouped query.
+func (s *Service) MonthlyTotals(ctx context.Context, accountID, endMonth string, months int) ([]MonthTotal, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	endMonth = strings.TrimSpace(endMonth)
+	endTime, err := time.Parse(MonthLayout, endMonth)
+	if err != nil || endTime.Format(MonthLayout) != endMonth {
+		return nil, &Error{Reason: ReasonMonthInvalid, Detail: endMonth}
+	}
+
+	if months <= 0 {
+		return []MonthTotal{}, nil
+	}
+
+	startTime := endTime.AddDate(0, -(months - 1), 0)
+	windowStart := startTime.Format(DateLayout) + " 00:00:00.000Z"
+	windowEnd := endTime.AddDate(0, 1, 0).Format(DateLayout) + " 00:00:00.000Z"
+
+	var rows []struct {
+		Month      string `db:"month"`
+		TotalMinor int64  `db:"total_minor"`
+		Count      int    `db:"cnt"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT substr(le.occurred_on, 1, 7) AS month,
+		       COALESCE(SUM(le.amount_minor), 0) AS total_minor,
+		       COUNT(*) AS cnt
+		FROM ledger_entries le
+		WHERE le.account = {:account}
+		  AND le.direction = 'out'
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		  AND le.occurred_on >= {:windowStart}
+		  AND le.occurred_on < {:windowEnd}
+		GROUP BY substr(le.occurred_on, 1, 7)
+		ORDER BY month ASC
+	`).Bind(dbx.Params{
+		"account":     accountID,
+		"windowStart": windowStart,
+		"windowEnd":   windowEnd,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("query monthly totals: %w", err)
+	}
+
+	byMonth := make(map[string]MonthTotal, len(rows))
+	for _, r := range rows {
+		byMonth[r.Month] = MonthTotal{
+			Month:      r.Month,
+			TotalMinor: r.TotalMinor,
+			Count:      r.Count,
+		}
+	}
+
+	out := make([]MonthTotal, months)
+	for i := 0; i < months; i++ {
+		m := startTime.AddDate(0, i, 0).Format(MonthLayout)
+		entry := byMonth[m]
+		entry.Month = m
+		out[i] = entry
+	}
+	return out, nil
 }
 
 // roundHalfUpPercent computes round_half_up(100 * part / total) using exact integer arithmetic.
