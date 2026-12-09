@@ -32,3 +32,6 @@ dist/
 .idea/
 .vscode/
 *.swp
+
+# Link to the owner's shared design files (Parchment drift check). Never commit.
+_my_works

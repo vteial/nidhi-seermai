@@ -1,6 +1,6 @@
 # Brand artwork
 
-Oorangadi brand artwork: an awning shop on jade (`#007a50`). It is copyright Agni Eialarasu and is not licensed for use in forks or derived products (see `NOTICE` at the repo root). English only.
+Oorangadi brand artwork: an awning shop on the Parchment accent (`#bf5333`). It is copyright Agni Eialarasu and is not licensed for use in forks or derived products (see `NOTICE` at the repo root). English only.
 
 | File | What | Size |
 |---|---|---|

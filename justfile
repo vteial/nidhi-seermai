@@ -165,6 +165,13 @@ validate: gates
     fi
     echo "hygiene (fixture/test emails use .invalid): ok"
 
+    # Parchment drift check (decision 42). Last step; not part of gates or CI.
+    if [ -f _my_works/design/check_tokens.py ]; then
+        python3 _my_works/design/check_tokens.py internal/web/static/app.css
+    else
+        echo "PARCHMENT CHECK SKIPPED (no _my_works link)"
+    fi
+
 # Build and smoke-test the binary on a spare port with a temporary PB_DATA_DIR.
 smoke port="8099": build
     #!/usr/bin/env bash
