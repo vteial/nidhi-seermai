@@ -129,7 +129,7 @@ func TestBackupHeadersAndBody(t *testing.T) {
 				t.Errorf("nosniff = %q", got)
 			}
 			files := openZip(t, body)
-			for _, name := range []string{"ledger_entries.csv", "categories.csv", "tags.csv", "recurring_bills.csv", "README.txt", "manifest.json"} {
+			for _, name := range []string{"ledger_entries.csv", "categories.csv", "tags.csv", "recurring_bills.csv", "saved_filters.csv", "README.txt", "manifest.json"} {
 				if _, ok := files[name]; !ok {
 					t.Errorf("zip lacks %s", name)
 				}
@@ -167,8 +167,9 @@ func TestBackupHeadersAndBody(t *testing.T) {
 				t.Errorf("entries csv lacks the account's rows (trash included): %q", csv)
 			}
 			if !strings.Contains(string(files["manifest.json"]), `"entries_in_trash": 1`) ||
-				!strings.Contains(string(files["manifest.json"]), `"format_version": 3`) ||
-				!strings.Contains(string(files["manifest.json"]), `"tags": 1`) {
+				!strings.Contains(string(files["manifest.json"]), `"format_version": 4`) ||
+				!strings.Contains(string(files["manifest.json"]), `"tags": 1`) ||
+				!strings.Contains(string(files["manifest.json"]), `"saved_filters": 0`) {
 				t.Errorf("manifest: %s", files["manifest.json"])
 			}
 		},
