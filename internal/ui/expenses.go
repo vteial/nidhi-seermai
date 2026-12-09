@@ -106,8 +106,9 @@ type ledgerRangeView struct {
 }
 
 type ledgerResultsWithRangeView struct {
-	Results ledgerResultsView
-	Range   ledgerRangeView
+	Results     ledgerResultsView
+	Range       ledgerRangeView
+	SavedParams savedFilterParamsView
 }
 
 type ledgerPageView struct {
@@ -120,6 +121,7 @@ type ledgerPageView struct {
 	SelectedTag      string
 	Query            string
 	Results          ledgerResultsView
+	SavedFilters     savedFiltersView
 }
 
 type expenseCreateResponseView struct {
@@ -341,6 +343,7 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 				To:   filter.To,
 				OOB:  true,
 			},
+			SavedParams: savedFilterParamsFromFilter(filter, res.Month, true),
 		})
 	}
 
@@ -408,6 +411,10 @@ func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.C
 }
 
 func (h *Handler) renderLedgerPage(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, status int, tr *i18n.Translator, res ledger.ListResult, filter ledger.ListFilter, rangeView ledgerRangeView, resultsView ledgerResultsView, tags []ledger.TagCount, tagsLoaded bool) error {
+	return h.renderLedgerPageWithSaved(e, ctx, svc, accountID, status, tr, res, filter, rangeView, resultsView, tags, tagsLoaded, nil)
+}
+
+func (h *Handler) renderLedgerPageWithSaved(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, status int, tr *i18n.Translator, res ledger.ListResult, filter ledger.ListFilter, rangeView ledgerRangeView, resultsView ledgerResultsView, tags []ledger.TagCount, tagsLoaded bool, savedOverride *savedFiltersView) error {
 	months, err := svc.Months(ctx, accountID)
 	if err != nil {
 		return h.internalError(e, err)
@@ -440,6 +447,16 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, ctx context.Context, sv
 		}
 	}
 
+	var sfView savedFiltersView
+	if savedOverride != nil {
+		sfView = *savedOverride
+	} else {
+		sfView, err = h.buildSavedFiltersView(ctx, svc, tr, accountID, filter, res.Month)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+	}
+
 	return h.renderer.render(e, status, "ledger", pageData{
 		TitleKey:  "ledger.title",
 		ShowNav:   true,
@@ -454,6 +471,7 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, ctx context.Context, sv
 			SelectedTag:      filter.TagID,
 			Query:            filter.Query,
 			Results:          resultsView,
+			SavedFilters:     sfView,
 		},
 	})
 }

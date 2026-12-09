@@ -44,7 +44,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 
 ## Rules for this file
 
-- Each row takes seconds, but the plan now has 216 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
+- Each row takes seconds, but the plan now has 224 rows and grows with each feature, so nobody runs all of it every time. Use **Which rows to run** below: the core set before every release, plus the rows new in that release.
 - Every PR that changes behaviour adds or edits its rows in the same PR. Remove rows that no longer apply, and add the new row numbers to the release table below.
 - A row names the step, the expected result and the requirement it covers.
 - Rows marked **(M#)** appear once that milestone has merged. Row numbers never change once merged; new rows take the next number.
@@ -60,7 +60,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.2.0` | 146 to 160 (row labels for screen readers, bill detail and payment history) |
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
-| `v1.5.0` | 211 to 216 (Ledger date range, F1) |
+| `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -430,3 +430,16 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 214 | With a range active (test both ends, From only, and To only), check and click **Export CSV** | The **Export CSV** link carries `from`/`to` (plus any category, tag, search); the downloaded file has only non-deleted expenses of your account in the range and is named `oorangadi-<from>-to-<to>-<today>.csv` (or `oorangadi-from-<from>-<today>.csv` / `oorangadi-to-<to>-<today>.csv` for an open end) | DR-2, DR-4 |
 | 215 | Submit each invalid range: malformed From (`2026-02-30`), malformed To (`bad`), From after To, and a range of 1,097 days (over 3 years); also check a 1,096-day range (e.g. `2023-01-01` to `2025-12-31`), both with JS on and JS off | Each of the four invalid cases shows its keyed error next to From and To, keeps what was typed, and keeps the previous valid Ledger result on screen (never empty, never 500); the 1,096-day range is accepted | DR-1, DR-3 |
 | 216 | Switch to Tamil in Settings and inspect `/ledger` with a date range and with a range error at 1280 px and 390 px, in light and dark themes | Legend (`தேதி வரம்பு`), labels (`தொடக்கத் தேதி`, `முடிவுத் தேதி`), hint, and errors render in Tamil with zero clipping and zero sideways scroll at both widths | DR-1, FR-UI8, FR-UI9, FR-UI10 |
+
+### Saved filters (OOR-029 / F2)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 217 | On `/ledger`, save a filter with **As shown above** (once with a Month selected and empty From/To, and once with From/To filled) plus Category, Tag, and Search | Month saves as that month's first-to-last date range; From/To saves that fixed range; the filter appears under **Saved filters** with `Filter saved: <name>.` and the range dates | SF-1, SF-2, SF-4 |
+| 218 | Save one filter for each named period (**This month**, **Last month**, **Last 30 days**, **Last 90 days**, **This year**), even with dates filled in From/To | Named periods ignore the dates on screen and list with their named period label (`This month`, `Last month`, `Last 30 days`, `Last 90 days`, `This year`) | SF-2, SF-4 |
+| 219 | Click **Apply** on the **As shown above** filter and on each named-period filter | Redirects to `/ledger` with ordinary `from`, `to`, `category`, `tag`, `q` query parameters; the **From** and **To** inputs are filled with the resolved dates (in `Asia/Kolkata` for named periods) and matching expenses appear | SF-2, SF-4 |
+| 220 | Click **Export CSV** from an applied saved filter | Downloads CSV matching the applied filter's resolved date range, category, tag, and search text (non-deleted entries only) | SF-4, DR-2 |
+| 221 | Save a filter with a tag and an archived category, delete that tag on More → Tags, then click **Apply** on the saved filter | Tag resets to **All** with no error and no leak, while the archived category stays selected and filters its entries | SF-6 |
+| 222 | Try to save a filter with an empty name, a 41-character name, a duplicate name with different capitals, and a 21st filter (with JS on and JS off) | Each shows its keyed error next to **Filter name** (`aria-invalid="true"`), keeps the typed name and chosen Period, and saves nothing | SF-1, SF-3, SF-5 |
+| 223 | Click **Delete** on a saved filter (dismiss the confirmation first, then confirm) | Confirmation asks `Delete the saved filter <name>?`; dismissing keeps the filter, confirming removes it and shows `Filter deleted: <name>.` | SF-4 |
+| 224 | Switch to Tamil in Settings and inspect `/ledger` (Save form, error, empty state, and Saved filters list) at 1280 px and 390 px in light and dark themes; check cross-account isolation | All labels, period options, buttons, confirmations, and statuses render in Tamil with zero clipping or sideways scroll; a second account cannot see, apply, or delete the first account's filter (covered by automated tests `TestSavedFilterAccountIsolation`, `TestSavedFilterDeleteAndAccountIsolation`, and `TestF2SavedFiltersAPIRules`; no manual check needed) | SF-7, FR-UI8, FR-UI9, FR-UI10 |

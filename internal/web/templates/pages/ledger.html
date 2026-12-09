@@ -55,7 +55,11 @@
     </div>
   </form>
 
-  <div id="ledger-status" role="status" aria-live="polite"></div>
+  {{ template "saved_filter_form" .Ledger.SavedFilters }}
+
+  {{ template "ledger_status" .Ledger.SavedFilters }}
+
+  {{ template "saved_filters_list" .Ledger.SavedFilters }}
 
   <div id="ledger-results">
     {{ template "ledger_results" .Ledger.Results }}
