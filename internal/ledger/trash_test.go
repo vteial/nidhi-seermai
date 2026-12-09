@@ -501,3 +501,91 @@ func TestPurgeTrashCommand(t *testing.T) {
 		t.Errorf("activeEntry removed unexpectedly: %v", err)
 	}
 }
+
+func TestTrashBillIDAndAccountScoping(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	billA := createTestBillRecord(t, f, f.accountA, f.foodCatA, "Rent")
+	billB := createTestBillRecord(t, f, f.accountB, f.catB, "Other Rent")
+
+	linkedA, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "500",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-12-08",
+		Note:       "paid rent",
+		BillID:     billA,
+	})
+	if err != nil {
+		t.Fatalf("create linkedA: %v", err)
+	}
+
+	unlinkedA, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount:     "120",
+		CategoryID: f.foodCatA,
+		OccurredOn: "2026-12-08",
+		Note:       "coffee",
+	})
+	if err != nil {
+		t.Fatalf("create unlinkedA: %v", err)
+	}
+
+	linkedB, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
+		Amount:     "800",
+		CategoryID: f.catB,
+		OccurredOn: "2026-12-08",
+		Note:       "account B rent",
+		BillID:     billB,
+	})
+	if err != nil {
+		t.Fatalf("create linkedB: %v", err)
+	}
+
+	for _, tc := range []struct {
+		acc string
+		id  string
+	}{
+		{f.accountA, linkedA.ID},
+		{f.accountA, unlinkedA.ID},
+		{f.accountB, linkedB.ID},
+	} {
+		if _, err := f.svc.SoftDelete(ctx, tc.acc, tc.id); err != nil {
+			t.Fatalf("SoftDelete(%s, %s): %v", tc.acc, tc.id, err)
+		}
+	}
+
+	trashA, err := f.svc.Trash(ctx, f.accountA, "", ledger.DefaultPageSize)
+	if err != nil {
+		t.Fatalf("Trash(accountA): %v", err)
+	}
+	if len(trashA.Entries) != 2 {
+		t.Fatalf("len(trashA.Entries) = %d, want 2", len(trashA.Entries))
+	}
+	gotByID := make(map[string]ledger.Entry, len(trashA.Entries))
+	for _, e := range trashA.Entries {
+		if e.AccountID != f.accountA {
+			t.Errorf("trashA leaked entry from account %q", e.AccountID)
+		}
+		if e.BillID == billB {
+			t.Errorf("trashA leaked billB (%q)", billB)
+		}
+		gotByID[e.ID] = e
+	}
+	if got, ok := gotByID[linkedA.ID]; !ok || got.BillID != billA {
+		t.Errorf("trashed linkedA = (%+v, ok=%v), want BillID %q", got, ok, billA)
+	}
+	if got, ok := gotByID[unlinkedA.ID]; !ok || got.BillID != "" {
+		t.Errorf("trashed unlinkedA = (%+v, ok=%v), want empty BillID", got, ok)
+	}
+
+	trashB, err := f.svc.Trash(ctx, f.accountB, "", ledger.DefaultPageSize)
+	if err != nil {
+		t.Fatalf("Trash(accountB): %v", err)
+	}
+	if len(trashB.Entries) != 1 {
+		t.Fatalf("len(trashB.Entries) = %d, want 1", len(trashB.Entries))
+	}
+	if trashB.Entries[0].ID != linkedB.ID || trashB.Entries[0].BillID != billB || trashB.Entries[0].BillID == billA {
+		t.Errorf("trashB.Entries[0] = %+v, want ID=%q BillID=%q (not %q)", trashB.Entries[0], linkedB.ID, billB, billA)
+	}
+}

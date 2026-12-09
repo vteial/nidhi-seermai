@@ -121,6 +121,7 @@ Source of truth: `docs/product/V1X-TAGS.md` (decision 37). Nothing is built.
 | [x] | G5 | CSV export and import tags column; backup format 3; seed; smoke rows | G3 |
 | [x] | OOR-021 | Installed-app `start_url` set to `/` (Dashboard) and `--pico-card-sectioning-background-color` typo fixed for the rupee prefix (decision 40) | owner |
 | [x] | G6 | `v1.4.0` release (the release steps in `docs/process/release.md`; the tag is the owner's step) | G3, G4, G5 |
+| [x] | OOR-022 | `Service.Trash` selects `le.bill` so `Entry.BillID` is filled on trashed entries | — |
 
 ## Sequencing
 
