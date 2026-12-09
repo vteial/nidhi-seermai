@@ -61,6 +61,7 @@
 33. Batch T23 (1 changed row: `quickadd.hint` gains `+tag`, milestone G4) approved as written on 2026-12-08. It adds no new key, so the row count stays 386. The T2 row is edited in place by the G4 build.
 34. Batch T24 (9 new strings and 2 changed rows: CSV import and backup with tags, milestone G5) approved as written on 2026-12-08. The register now has 395 rows. The changed rows (`data.import.hint_columns`, `settings.backup.contents`) are edited in place by the G5 build.
 35. The terms G83 (சேமித்த வடிகட்டி, saved filter; plural சேமித்த வடிகட்டிகள்) and G84 (தேதி வரம்பு, date range) approved on 2026-12-09, chosen over the alternatives listed in the glossary rows. The word காலம் (period) is used for the saved filter's Period label and is drafted in the first v1.5.0 batch. The register row count is unchanged; the Tamil batches for the v1.5.0 screens are not drafted yet.
+36. Batch T25 (8 strings: the Ledger date range, milestone F1) approved as written on 2026-12-09. The register now has 403 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 
 ## Open questions for the owner
 
@@ -761,6 +762,23 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
    - Tamil: காப்புப்பிரதி ஒரு zip கோப்பு. அதில் உங்கள் செலவுகள் (குப்பைத்தொட்டியில் உள்ளவை உட்பட), வகைகள் மற்றும் குறிச்சொற்கள் CSV கோப்புகளாகவும், உங்கள் ரசீது கோப்புகளும், எண்ணிக்கைகளும் சரிபார்ப்புக் கூட்டுத்தொகைகளும் கொண்ட manifest.json கோப்பும் இருக்கும்.
    - Only "and tags" (`மற்றும் குறிச்சொற்கள்`) is added.
 
+### T25 — Ledger date range (milestone F1)
+
+8 rows, **approved as written by the owner on 2026-12-09**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-09`. The Tamil text is not edited.
+
+The date range reuses the approved rows for Filter, Month, Category, Search, "Total this filter", Export CSV, Load more and the empty message. The terms are G84 (தேதி வரம்பு) and G17 (தேதி). A "Clear dates" button and a "Showing from … to …" line are not part of F1. The export file name is not UI text.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `ledger.filter_range` | Date range | தேதி வரம்பு | G84. Legend of the From and To group on the filter bar. | owner-approved, build pending |
+| `ledger.filter_from` | From | தொடக்கத் தேதி | Label of the From date. "Start date" in Tamil, so a screen reader hears what the field is. | owner-approved, build pending |
+| `ledger.filter_to` | To | முடிவுத் தேதி | Label of the To date. "End date" in Tamil. | owner-approved, build pending |
+| `ledger.range_hint` | Enter From or To to use a date range. The month is then ignored. | தேதி வரம்பைப் பயன்படுத்த தொடக்கத் தேதி அல்லது முடிவுத் தேதியை உள்ளிடவும். அப்போது மாதம் புறக்கணிக்கப்படும். | Under the From and To fields. | owner-approved, build pending |
+| `error.range.from_invalid` | The From date is not valid. | தொடக்கத் தேதி சரியானதல்ல. | Same pattern as `import.row_error.date_invalid`. | owner-approved, build pending |
+| `error.range.to_invalid` | The To date is not valid. | முடிவுத் தேதி சரியானதல்ல. |  | owner-approved, build pending |
+| `error.range.order` | The From date must not be after the To date. | தொடக்கத் தேதி முடிவுத் தேதிக்குப் பிறகு இருக்கக் கூடாது. |  | owner-approved, build pending |
+| `error.range.too_wide` | A date range can be at most 3 years. | தேதி வரம்பு அதிகபட்சம் 3 ஆண்டுகள் இருக்கலாம். | DR-3. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -789,4 +807,5 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | T22 | 2 | 2 | 2 |
 | T23 | 0 new (1 changed row) | 1 | 1 |
 | T24 | 9 new (2 changed rows) | 11 | 11 |
-| **Total** | **395** | **395** | **395** |
+| T25 | 8 | 8 | 8 |
+| **Total** | **403** | **403** | **403** |
