@@ -62,6 +62,7 @@
 34. Batch T24 (9 new strings and 2 changed rows: CSV import and backup with tags, milestone G5) approved as written on 2026-12-08. The register now has 395 rows. The changed rows (`data.import.hint_columns`, `settings.backup.contents`) are edited in place by the G5 build.
 35. The terms G83 (சேமித்த வடிகட்டி, saved filter; plural சேமித்த வடிகட்டிகள்) and G84 (தேதி வரம்பு, date range) approved on 2026-12-09, chosen over the alternatives listed in the glossary rows. The word காலம் (period) is used for the saved filter's Period label and is drafted in the first v1.5.0 batch. The register row count is unchanged; the Tamil batches for the v1.5.0 screens are not drafted yet.
 36. Batch T25 (8 strings: the Ledger date range, milestone F1) approved as written on 2026-12-09. The register now has 403 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+37. Batch T26 (26 strings: saved filters, milestone F2) approved as written on 2026-12-09. The register now has 429 rows. The rows read "owner-approved, build pending" until the build adds the keys. The requirements gained a Period select on the Save control (see `V1X-FILTERS-UNDO-CHARTS.md` SF-4).
 
 ## Open questions for the owner
 
@@ -779,6 +780,39 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 | `error.range.order` | The From date must not be after the To date. | தொடக்கத் தேதி முடிவுத் தேதிக்குப் பிறகு இருக்கக் கூடாது. |  | approved 2026-12-09 |
 | `error.range.too_wide` | A date range can be at most 3 years. | தேதி வரம்பு அதிகபட்சம் 3 ஆண்டுகள் இருக்கலாம். | DR-3. | approved 2026-12-09 |
 
+### T26 — Saved filters (milestone F2)
+
+26 rows, **approved as written by the owner on 2026-12-09**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-09`. The Tamil text is not edited. The saved filters reuse the approved words for Filter (G27), Category, Tag, Search, Save (G13), Name (G69), Delete (G11) and the terms G83 (சேமித்த வடிகட்டி) and G84 (தேதி வரம்பு). Category, tag and search values shown with a saved filter are stored data and stay as typed.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `ledger.saved_heading` | Saved filters | சேமித்த வடிகட்டிகள் | G83 plural. Heading of the list on the Ledger. | owner-approved, build pending |
+| `ledger.saved_empty` | No saved filters yet. Set a filter and use Save this filter. | சேமித்த வடிகட்டிகள் இன்னும் இல்லை. ஒரு வடிகட்டியை அமைத்து “இந்த வடிகட்டியைச் சேமி” என்பதைப் பயன்படுத்தவும். | Empty state. Quotes the button text. | owner-approved, build pending |
+| `ledger.saved_save` | Save this filter | இந்த வடிகட்டியைச் சேமி | Button. | owner-approved, build pending |
+| `ledger.saved_name_label` | Filter name | வடிகட்டியின் பெயர் | Label of the name field. | owner-approved, build pending |
+| `ledger.saved_period_label` | Period | காலம் | Label of the Period select. | owner-approved, build pending |
+| `ledger.saved_period_asis` | As shown above | மேலே காட்டியபடி | Default option of the Period select. | owner-approved, build pending |
+| `ledger.period_this_month` | This month | இந்த மாதம் | Same Tamil as `dashboard.month_heading`. | owner-approved, build pending |
+| `ledger.period_last_month` | Last month | கடந்த மாதம் |  | owner-approved, build pending |
+| `ledger.period_last_30` | Last 30 days | கடந்த 30 நாட்கள் |  | owner-approved, build pending |
+| `ledger.period_last_90` | Last 90 days | கடந்த 90 நாட்கள் |  | owner-approved, build pending |
+| `ledger.period_this_year` | This year | இந்த ஆண்டு |  | owner-approved, build pending |
+| `ledger.period_range_both` | {from} to {to} | {from} முதல் {to} வரை | Shown for a fixed range. The dates stay in YYYY-MM-DD. | owner-approved, build pending |
+| `ledger.period_range_from` | From {from} | {from} முதல் | A fixed range with no end. | owner-approved, build pending |
+| `ledger.period_range_to` | Up to {to} | {to} வரை | A fixed range with no start. | owner-approved, build pending |
+| `ledger.saved_apply` | Apply | பயன்படுத்து | Button. | owner-approved, build pending |
+| `ledger.saved_delete` | Delete | நீக்கு | Button. G11. | owner-approved, build pending |
+| `ledger.saved_apply_aria` | Apply {name} | {name} வடிகட்டியைப் பயன்படுத்து | aria-label; the visible text stays `ledger.saved_apply`. | owner-approved, build pending |
+| `ledger.saved_delete_aria` | Delete {name} | {name} வடிகட்டியை நீக்கு | aria-label; the visible text stays `ledger.saved_delete`. | owner-approved, build pending |
+| `ledger.saved_delete_confirm` | Delete the saved filter {name}? | {name} என்ற சேமித்த வடிகட்டியை நீக்கவா? | Question form, like `expense.delete_confirm`. No Undo. | owner-approved, build pending |
+| `ledger.saved_saved_status` | Filter saved: {name}. | வடிகட்டி சேமிக்கப்பட்டது: {name}. | Status after a save. | owner-approved, build pending |
+| `ledger.saved_deleted_status` | Filter deleted: {name}. | வடிகட்டி நீக்கப்பட்டது: {name}. | Status after a delete. | owner-approved, build pending |
+| `error.saved_filter.required` | Enter a name for the filter. | வடிகட்டிக்கு ஒரு பெயரை உள்ளிடவும். |  | owner-approved, build pending |
+| `error.saved_filter.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | Same text as `error.category_name.too_long`; the limit is 40 (SF-1). | owner-approved, build pending |
+| `error.saved_filter.duplicate` | A saved filter with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு சேமித்த வடிகட்டி உள்ளது. | The check ignores capitals. | owner-approved, build pending |
+| `error.saved_filter.limit` | You can keep up to 20 saved filters. Delete one first. | 20 சேமித்த வடிகட்டிகள் வரை வைத்திருக்கலாம். முதலில் ஒன்றை நீக்கவும். | SF-3. | owner-approved, build pending |
+| `error.saved_filter.invalid` | This filter name is not valid. | இந்த வடிகட்டிப் பெயர் சரியானதல்ல. | For a name with control characters. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -808,4 +842,5 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 | T23 | 0 new (1 changed row) | 1 | 1 |
 | T24 | 9 new (2 changed rows) | 11 | 11 |
 | T25 | 8 | 8 | 8 |
-| **Total** | **403** | **403** | **403** |
+| T26 | 26 | 26 | 26 |
+| **Total** | **429** | **429** | **429** |

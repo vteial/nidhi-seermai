@@ -30,7 +30,7 @@ Make the Ledger useful beyond one month at a time (a date range, and saved filte
 - **SF-1 (MUST)** A saved filter has a name and stores: a period, an optional category, an optional tag and an optional note search text. Name: trimmed, 1 to 40 characters, unique per account ignoring capitals (same fold as categories and tags), no control characters.
 - **SF-2 (MUST, PROPOSED)** The period is one of: a **named period** that moves with the calendar (This month, Last month, Last 30 days, Last 90 days, This year) or a **fixed range** (From and To dates). A saved month is not offered; "This month" and "Last month" cover it. Relative periods are resolved in `Asia/Kolkata` when the filter is applied.
 - **SF-3 (MUST, PROPOSED)** At most 20 saved filters per account.
-- **SF-4 (MUST)** Ledger: a **Save this filter** control next to Filter asks for a name and saves the current filter (a month chosen in the Month select is saved as that month's fixed range; with no month and no range the period is saved as none, meaning the current month). A **Saved filters** list on the Ledger shows each name with **Apply** and **Delete**. Apply opens the Ledger with the saved values as ordinary query parameters, so the address can be bookmarked and Export CSV works as usual. Delete asks for confirmation; no Undo (the filter holds no money).
+- **SF-4 (MUST)** Ledger: a **Save this filter** control next to Filter takes a name and a **Period** select, and saves the filter on screen: its category, tag and search text, and the period. The Period options are **As shown above** (the default), This month, Last month, Last 30 days, Last 90 days and This year. *As shown above* saves what the filter bar shows as a fixed range: the dates in From and To, or, when they are empty, the whole of the selected month. A named period moves with the calendar and ignores the dates on screen. A **Saved filters** list on the Ledger shows each name with its period (a named period, or the dates of a fixed range) and **Apply** and **Delete**. Apply resolves a named period to real dates and opens the Ledger with the saved values as ordinary query parameters (`from`, `to`, `category`, `tag`, `q`), so the address can be bookmarked and Export CSV works as usual. Delete asks for confirmation; no Undo (the filter holds no money).
 - **SF-5 (MUST, PROPOSED)** Renaming is not offered (delete and save again). Saving with an existing name is an error, not an overwrite.
 - **SF-6 (MUST)** If a saved filter's category or tag no longer exists (deleted tag, or category of another account), applying shows that part as "All" with no error and no leak, as `?tag=` does today (TG-9). An archived category still filters.
 - **SF-7 (MUST)** Every saved-filter read and write is scoped by `account`; another account's id returns the usual not-found message.
@@ -72,14 +72,14 @@ The nav does not change. No new icon is needed (**PROPOSED**: text buttons only,
 
 ## 5. Data model (proposed)
 
-- New collection `saved_filters`: `account` (relation, required), `name` (text, required), `period` (select: `this_month`, `last_month`, `last_30`, `last_90`, `this_year`, `range`, `none`), `from_date` and `to_date` (text `YYYY-MM-DD`, used when `period = range`), `category` (relation, optional), `tag` (relation, optional), `q` (text, optional), `created`. Uniqueness is checked in the service with `foldName`, as for categories and tags. API rules mirror `ledger_entries`: owner account only.
+- New collection `saved_filters`: `account` (relation, required), `name` (text, required), `period` (select: `this_month`, `last_month`, `last_30`, `last_90`, `this_year`, `range`), `from_date` and `to_date` (text `YYYY-MM-DD`, used when `period = range`), `category` (text, optional: a category id), `tag` (text, optional: a tag id), `q` (text, optional), `created`. The category and tag are plain ids, not relations, so deleting a tag or archiving a category never touches a saved filter; applying one checks the ids against the account's own categories and tags (SF-6). Uniqueness is checked in the service with `foldName`, as for categories and tags. API rules mirror `ledger_entries`: owner account only.
 - New field on `ledger_entries`: `paid_due` (text `YYYY-MM-DD`, optional, set only by Mark paid).
 - One migration for both. **Backup format 4:** a new `saved_filters.csv` and `paid_due` appended last to `ledger_entries.csv` (the earlier columns do not move); the manifest counts gain `saved_filters`. `docs/process/backup-restore.md` and spec decision 33's description are updated by the build PR.
 - CSV export and import are unchanged (five plus `tags` columns); `paid_due` and saved filters are not in the CSV.
 
 ## 6. Other requirements
 
-- **Tamil:** every new string is drafted by the Operator and approved by the owner as written, in batches by milestone (about 25 strings for the range and saved filters, 8 for undo, 6 for charts). New glossary terms to propose one at a time: **saved filter** and **range** (**PROPOSED** candidates to compare: சேமித்த வடிகட்டி, வரம்பு).
+- **Tamil:** every new string is drafted by the Operator and approved by the owner as written, in batches by milestone (8 strings for the range (T25) and 26 for saved filters (T26), 8 for undo, 6 for charts). New glossary terms to propose one at a time: **saved filter** and **range** (**PROPOSED** candidates to compare: சேமித்த வடிகட்டி, வரம்பு).
 - **Accessibility:** form controls have labels; each saved-filter button names its row (the `aria-label` pattern of batches T15 to T17); confirmations name the item.
 - **Smoke plan:** each PR adds its rows to `docs/process/smoke-test.md`. **Seed:** `just try-seed` adds two saved filters and one bill with two payments so Undo can be tried.
 - **Spec:** a new decision 41 and the route list are updated by the docs PR that approves this document.
@@ -108,4 +108,6 @@ The draft was approved as proposed, so every PROPOSED default stands, and the fo
 3. **Both charts** are built: By category and Last 12 months (CH-1).
 4. **One release:** F1 to F6 all ship as `v1.5.0` (F7).
 
-Recorded as spec decision 41. The Tamil terms were decided on 2026-12-09, one at a time: **saved filter** = சேமித்த வடிகட்டி (G83) and **date range** = தேதி வரம்பு (G84). The Tamil batches follow the milestones.
+Recorded as spec decision 41.
+
+Clarified on 2026-12-09 while drafting the saved-filter strings: SF-2 offered relative periods but SF-4 had no way to pick one. SF-4 now has a Period select on the Save control, and the unused `none` period is gone from the data model. The Tamil terms were decided on 2026-12-09, one at a time: **saved filter** = சேமித்த வடிகட்டி (G83) and **date range** = தேதி வரம்பு (G84). The Tamil batches follow the milestones.
