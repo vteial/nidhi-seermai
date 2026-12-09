@@ -29,6 +29,16 @@
     </div>
 
     <div class="filter-field">
+      <label for="filter-tag">{{ T "ledger.filter_tag" }}</label>
+      <select id="filter-tag" name="tag">
+        <option value=""{{ if eq $.Ledger.SelectedTag "" }} selected{{ end }}>{{ T "ledger.filter_tag_all" }}</option>
+        {{ range .Ledger.Tags }}
+        <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedTag }} selected{{ end }}>{{ .Name }}</option>
+        {{ end }}
+      </select>
+    </div>
+
+    <div class="filter-field filter-search">
       <label for="filter-q">{{ T "ledger.filter_search" }}</label>
       <input
         id="filter-q"

@@ -133,6 +133,7 @@ type ImportResult struct {
 type ExportFilter struct {
 	Month      string // "" or "all" means every month, otherwise YYYY-MM
 	CategoryID string
+	TagID      string
 	Query      string
 }
 
@@ -271,6 +272,10 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 	if catID := strings.TrimSpace(filter.CategoryID); catID != "" {
 		where = append(where, "le.category = {:category}")
 		params["category"] = catID
+	}
+	if tagID := strings.TrimSpace(filter.TagID); tagID != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag}) AND EXISTS (SELECT 1 FROM tags t WHERE t.id = {:tag} AND t.account = le.account)")
+		params["tag"] = tagID
 	}
 	if q := strings.TrimSpace(filter.Query); q != "" {
 		where = append(where, `LOWER(le.note) LIKE {:q} ESCAPE '\'`)

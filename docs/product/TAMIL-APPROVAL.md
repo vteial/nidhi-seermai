@@ -718,8 +718,8 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.filter_tag` | Tag | குறிச்சொல் | Label of the Tag select on the Ledger filter bar. Singular, G82, as `ledger.filter_category` is வகை. | owner-approved, build pending |
-| `ledger.filter_tag_all` | All | அனைத்தும் | First option of the Tag select. Same text as `ledger.filter_category_all`, with its own key so the two selects can change independently. | owner-approved, build pending |
+| `ledger.filter_tag` | Tag | குறிச்சொல் | Label of the Tag select on the Ledger filter bar. Singular, G82, as `ledger.filter_category` is வகை. | approved 2026-12-08 |
+| `ledger.filter_tag_all` | All | அனைத்தும் | First option of the Tag select. Same text as `ledger.filter_category_all`, with its own key so the two selects can change independently. | approved 2026-12-08 |
 
 ### T23 — Quick add hint lists the `+tag` token (milestone G4)
 

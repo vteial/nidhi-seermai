@@ -707,3 +707,80 @@ func TestImportContextCancelled(t *testing.T) {
 		t.Error("ExportCSV ignored cancelled context")
 	}
 }
+
+func TestExportTagFilter(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+
+	tripA, err := f.svc.CreateTag(context.Background(), f.accountA, "trip")
+	if err != nil {
+		t.Fatalf("CreateTag tripA: %v", err)
+	}
+	officeA, err := f.svc.CreateTag(context.Background(), f.accountA, "office")
+	if err != nil {
+		t.Fatalf("CreateTag officeA: %v", err)
+	}
+	tripB, err := f.svc.CreateTag(context.Background(), f.accountB, "trip")
+	if err != nil {
+		t.Fatalf("CreateTag tripB: %v", err)
+	}
+
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "100", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "flight", Tags: []string{"trip"}})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "200", CategoryID: f.otherCatA, OccurredOn: "2026-12-05", Note: "taxi", Tags: []string{"trip", "office"}})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "300", CategoryID: f.foodCatA, OccurredOn: "2026-11-28", Note: "hotel", Tags: []string{"trip"}})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "400", CategoryID: f.foodCatA, OccurredOn: "2026-12-06", Note: "desk", Tags: []string{"office"}})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "500", CategoryID: f.foodCatA, OccurredOn: "2026-12-07", Note: "lunch"})
+	trashed := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "600", CategoryID: f.foodCatA, OccurredOn: "2026-12-08", Note: "trashed trip", Tags: []string{"trip"}})
+	if _, err := f.svc.SoftDelete(context.Background(), f.accountA, trashed.ID); err != nil {
+		t.Fatalf("SoftDelete: %v", err)
+	}
+	mustCreate(t, f, f.accountB, f.userB, ledger.Input{Amount: "700", CategoryID: f.catB, OccurredOn: "2026-12-05", Note: "account B trip", Tags: []string{"trip"}})
+
+	// 1. Month + TagID returns only matching non-deleted tagged rows of accountA.
+	out, n := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", TagID: tripA.ID})
+	rows := parseExport(t, out)
+	if n != 2 || len(rows) != 2 || rows[0][4] != "taxi" || rows[1][4] != "flight" {
+		t.Fatalf("month+tag export = %d rows %q, want [taxi, flight]", n, rows)
+	}
+
+	// 2. Month "all" + TagID returns tagged rows across months, excluding Trash and accountB.
+	out, n = exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all", TagID: tripA.ID})
+	rows = parseExport(t, out)
+	if n != 3 || len(rows) != 3 || rows[0][4] != "taxi" || rows[1][4] != "flight" || rows[2][4] != "hotel" {
+		t.Fatalf("all+tag export = %d rows %q, want [taxi, flight, hotel]", n, rows)
+	}
+
+	// 3. TagID combined with CategoryID and Query.
+	out, n = exportString(t, f, f.accountA, ledger.ExportFilter{
+		Month:      "all",
+		CategoryID: f.foodCatA,
+		TagID:      tripA.ID,
+		Query:      "FLI",
+	})
+	rows = parseExport(t, out)
+	if n != 1 || len(rows) != 1 || rows[0][4] != "flight" {
+		t.Fatalf("combined export = %d rows %q, want [flight]", n, rows)
+	}
+
+	// 4. TagID for office returns only office rows.
+	out, n = exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", TagID: officeA.ID})
+	rows = parseExport(t, out)
+	if n != 2 || len(rows) != 2 || rows[0][4] != "desk" || rows[1][4] != "taxi" {
+		t.Fatalf("office tag export = %d rows %q, want [desk, taxi]", n, rows)
+	}
+
+	// 5. Foreign account tag ID returns 0 rows and no foreign data.
+	out, n = exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all", TagID: tripB.ID})
+	if n != 0 || out != bom+"date,amount,category,payment_method,note\r\n" {
+		t.Fatalf("foreign tag export = %q (n=%d), want header only", out, n)
+	}
+
+	// 6. Empty TagID gives the exact same output as before (all 5 active rows of accountA).
+	out, n = exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all", TagID: ""})
+	rows = parseExport(t, out)
+	if n != 5 || len(rows) != 5 {
+		t.Fatalf("empty TagID export = %d rows %q, want 5", n, rows)
+	}
+	if strings.Contains(out, "trashed trip") || strings.Contains(out, "account B trip") {
+		t.Fatalf("export leaked trashed or foreign row:\n%s", out)
+	}
+}
