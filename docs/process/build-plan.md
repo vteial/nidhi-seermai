@@ -140,6 +140,21 @@ Source of truth: `docs/product/V1X-FILTERS-UNDO-CHARTS.md` (decision 41). Nothin
 | [x] | P1 | Parchment theme and header theme switch (OOR-033; spec decision 42) | F0a |
 | [x] | F7 | `v1.5.0` release (the steps in `docs/process/release.md`; the owner tags) | F1 to F6, P1 |
 
+## v1.6.0 — Rebrand to Nidhi Seermai and minor fixes
+
+Source of truth: `docs/product/V1X-REBRAND.md` (decision 44). NS-041 goes first; the others rebase onto it.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [x] | P0 | Requirements and owner decisions (2026-12-11; spec decision 44); Tamil batch T29 | owner |
+| [ ] | NS-041 | Code and in-app identity: name, subtitle, module path, binary, cookie, theme key, download names, docs (RB-1 to RB-9) | P0 |
+| [ ] | NS-042 | Logo A (rising chevrons) and the five PNGs (RB-10 to RB-12) | NS-041 |
+| [ ] | NS-043 | Deploy rename and the one-time `rename-home` move (RB-13 to RB-16) | NS-041 |
+| [ ] | OOR-036, OOR-037 | In-app confirmation dialog; tag delete asks only when in use (MF-1, MF-2) | NS-041 |
+| [ ] | OOR-038, OOR-034 | Recent shows the last 10 added or edited; the flaky test (MF-3, MF-4) | NS-041 |
+| [ ] | OOR-040 | Scheduled PocketBase backups (MF-5) | NS-043, owner's off-machine choice |
+| [ ] | P6 | `v1.6.0` release (the steps in `docs/process/release.md`; the owner tags, moves both Macs and deploys) | all above |
+
 ## Sequencing
 
 ```

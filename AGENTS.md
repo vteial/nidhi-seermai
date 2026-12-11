@@ -17,7 +17,7 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 
 ## Process
 
-- One item = one branch = one PR. Branches: `feat/<id>-<slug>`, `fix/...`, `docs/...`. Items use ids `OOR-nnn`; milestones are `M0`..`M7` in `docs/process/build-plan.md`.
+- One item = one branch = one PR. Branches: `feat/<id>-<slug>`, `fix/...`, `docs/...`. Items use ids `NS-nnn` from NS-041 (decision 44; earlier items keep `OOR-nnn`); milestones are `M0`..`M7` in `docs/process/build-plan.md`.
 - Briefs live in chat, never in the repo. A brief names the spec sections, the Definition of Done and the files the PR may touch.
 - Push by explicit branch name. Never force-push over another agent's work; fetch and rebase.
 - Review: the Operator runs the gates in a clean worktree and gives a verdict in chat: `READY` or a numbered fix list. No PR comments under the owner's account unless asked.

@@ -65,6 +65,7 @@
 37. Batch T26 (26 strings: saved filters, milestone F2) approved as written on 2026-12-09. The register now has 429 rows. The rows read "owner-approved, build pending" until the build adds the keys. The requirements gained a Period select on the Save control (see `V1X-FILTERS-UNDO-CHARTS.md` SF-4).
 38. Batch T27 (4 strings: undo a payment, milestone F3) approved as written on 2026-12-09, including the verb form செயல்தவிர்க்கவா in the confirmation. The register now has 433 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 39. Batch T28 (3 strings: the Summary chart Last 12 months, milestone F4) approved as written on 2026-12-09; the owner chose the trend chart only. The register now has 436 rows. The rows read "owner-approved, build pending" until the build adds the keys.
+40. Batch T29 (rebrand, decision 44): the owner gave the Tamil name நிதி சீர்மை and the subtitle செல்வ ஓட்டம் on 2026-12-11. One new key (`app.subtitle`) and 15 changed rows in which only the name changes. The register now has 437 rows. The new row reads "owner-approved, build pending" until NS-041 adds the key.
 
 ## Open questions for the owner
 
@@ -836,6 +837,34 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 | `summary.chart_trend_aria` | Bar chart of the total spent in each of the last 12 months, up to {month} | {month} வரையிலான கடந்த 12 மாதங்களில் ஒவ்வொரு மாதத்தின் மொத்தச் செலவு காட்டும் பட்டை வரைபடம் | aria-label of the chart. `{month}` is the label shown in the month stepper (for example "Dec 2026"). | approved 2026-12-09 |
 | `summary.trend_table_caption` | Total spent by month | மாத வாரியாக மொத்தச் செலவு | Caption of the screen-reader table beside the chart. Its column headings reuse `summary.month_label` and `summary.total_spent`. | approved 2026-12-09 |
 
+### T29 — Rebrand to Nidhi Seermai (decision 44, NS-041)
+
+**Approved by the owner on 2026-12-11** (name and subtitle given in the Operator chat; merging this PR approves the 15 rows below, in which only the name changes). Each changed row stays as it is in its earlier batch until the NS-041 build, which edits it in place (English and Tamil to the text below, status to `approved 2026-12-11`) in the same PR that changes `en.json` and `ta.json`. The changed rows are written as a plain list because the register test allows one table row per key. The tagline `app.tagline` is unchanged.
+
+New key:
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `app.subtitle` | Wealth Flow | செல்வ ஓட்டம் | Shown on the sign-in page between the app name and `app.tagline` (RB-2). செல்வம் = wealth. | owner-approved, build pending |
+
+Changed rows (Key, new English, new Tamil):
+
+- `app.name` · Nidhi Seermai · நிதி சீர்மை
+- `footer.version` · Nidhi Seermai {version} · நிதி சீர்மை {version}
+- `login.title` · Sign in — Nidhi Seermai · உள்நுழை — நிதி சீர்மை
+- `add.title` · Add — Nidhi Seermai · சேர் — நிதி சீர்மை
+- `ledger.title` · Ledger — Nidhi Seermai · பதிவுகள் — நிதி சீர்மை
+- `expense.edit_title` · Edit expense — Nidhi Seermai · செலவைத் திருத்து — நிதி சீர்மை
+- `summary.title` · Summary — Nidhi Seermai · சுருக்கம் — நிதி சீர்மை
+- `settings.title` · Settings — Nidhi Seermai · அமைப்புகள் — நிதி சீர்மை
+- `trash.title` · Trash — Nidhi Seermai · குப்பைத்தொட்டி — நிதி சீர்மை
+- `data.title` · Import / Export — Nidhi Seermai · இறக்குமதி / ஏற்றுமதி — நிதி சீர்மை
+- `categories.title` · Categories — Nidhi Seermai · வகைகள் — நிதி சீர்மை
+- `bills.title` · Bills — Nidhi Seermai · பில்கள் — நிதி சீர்மை
+- `dashboard.title` · Dashboard — Nidhi Seermai · முகப்பு — நிதி சீர்மை
+- `bills.detail_title` · {name} — Nidhi Seermai · {name} — நிதி சீர்மை
+- `tags.title` · Tags — Nidhi Seermai · குறிச்சொற்கள் — நிதி சீர்மை
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -868,4 +897,5 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 | T26 | 26 | 26 | 26 |
 | T27 | 4 | 4 | 4 |
 | T28 | 3 | 3 | 3 |
-| **Total** | **436** | **436** | **436** |
+| T29 | 1 new (15 changed rows) | 16 | 16 |
+| **Total** | **437** | **437** | **437** |

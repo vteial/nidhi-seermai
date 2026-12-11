@@ -32,7 +32,7 @@ Group expenses by purpose across categories (a trip, a project, "reimbursable"),
 
 ### 3.3 Managing tags
 
-- **TG-8 (MUST)** A **Tags** page under More lists the account's tags with the number of non-deleted expenses that use each, and offers add, rename and delete. Rename keeps the uniqueness rule; entries follow the new name. Delete asks for confirmation that states the count ("Delete {name}? It will be removed from {n} expenses.") and removes the tag from every entry; the entries themselves are unchanged. There is no Undo for a tag delete (**PROPOSED**; tags carry no money), so the confirmation is the safeguard.
+- **TG-8 (MUST)** A **Tags** page under More lists the account's tags with the number of non-deleted expenses that use each, and offers add, rename and delete. Rename keeps the uniqueness rule; entries follow the new name. Delete asks for confirmation that states the count ("Delete {name}? It will be removed from {n} expenses.") and removes the tag from every entry; the entries themselves are unchanged. There is no Undo for a tag delete (**PROPOSED**; tags carry no money), so the confirmation is the safeguard. *Changed in v1.6.0 by decision 44 (OOR-037): a tag with 0 expenses is deleted without a confirmation.*
 - **TG-9 (MUST)** Every tag query and write is scoped by `account`. A tag id from another account returns the not-found message.
 
 ### 3.4 Quick add
