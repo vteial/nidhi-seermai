@@ -10,7 +10,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 func createCategoryForTest(t *testing.T, app core.App, accountID, name string, archived bool) string {

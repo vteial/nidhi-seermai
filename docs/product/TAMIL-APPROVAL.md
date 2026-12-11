@@ -199,7 +199,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `app.name` | Oorangadi | ஊரங்காடி | The Tamil app name, given by the owner on 2026-12-06 (OOR-006). The English name stays Oorangadi. | approved 2026-12-05 (edited: Tamil app name) |
+| `app.name` | Nidhi Seermai | நிதி சீர்மை | The Tamil app name நிதி சீர்மை, given by the owner on 2026-12-11 (T29, decision 44). Replaced ஊரங்காடி (OOR-006). | approved 2026-12-11 |
 | `nav.add` | Add | சேர் | G04. | approved 2026-12-05 |
 | `nav.ledger` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
 | `nav.summary` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
@@ -207,19 +207,19 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `nav.settings` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
 | `nav.sign_out` | Sign out | வெளியேறு | G07. | approved 2026-12-05 |
 | `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | approved 2026-12-05 |
-| `footer.version` | Oorangadi {version} | ஊரங்காடி {version} | Tamil app name plus version number. | approved 2026-12-05 (edited: Tamil app name) |
+| `footer.version` | Nidhi Seermai {version} | நிதி சீர்மை {version} | Tamil app name plus version number. | approved 2026-12-11 |
 | `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | approved 2026-12-05 |
-| `login.title` | Sign in — Oorangadi | உள்நுழை — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
+| `login.title` | Sign in — Nidhi Seermai | உள்நுழை — நிதி சீர்மை | Browser tab title. | approved 2026-12-11 |
 | `login.heading` | Sign in | உள்நுழை | G07. | approved 2026-12-05 |
 | `login.email` | Email | மின்னஞ்சல் | G41. | approved 2026-12-05 |
 | `login.password` | Password | கடவுச்சொல் | G41. | approved 2026-12-05 |
 | `login.submit` | Sign in | உள்நுழை | Button. | approved 2026-12-05 |
-| `add.title` | Add — Oorangadi | சேர் — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
+| `add.title` | Add — Nidhi Seermai | சேர் — நிதி சீர்மை | Browser tab title. | approved 2026-12-11 |
 | `add.heading` | Add an expense | செலவைச் சேர் | Heading uses the same bare imperative as the nav and buttons. | approved 2026-12-05 |
 | `add.recent_heading` | Recent | சமீபத்தியவை |  | approved 2026-12-05 |
 | `add.empty` | No expenses yet. Add your first expense above. | இன்னும் செலவுகள் இல்லை. உங்கள் முதல் செலவை மேலே சேர்க்கவும். |  | approved 2026-12-05 |
 | `add.saved_status` | Saved: {amount} {category}, {date}. | சேமிக்கப்பட்டது: {amount} {category}, {date}. | Keep all three placeholders. | approved 2026-12-05 |
-| `ledger.title` | Ledger — Oorangadi | பதிவுகள் — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
+| `ledger.title` | Ledger — Nidhi Seermai | பதிவுகள் — நிதி சீர்மை | Browser tab title. | approved 2026-12-11 |
 | `ledger.heading` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
 | `ledger.filter_month` | Month | மாதம் | G28. | approved 2026-12-05 |
 | `ledger.filter_category` | Category | வகை | G18. | approved 2026-12-05 |
@@ -246,7 +246,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `payment.upi` | UPI | UPI | G22. Stays Latin. | approved 2026-12-05 |
 | `payment.other` | Other | மற்றவை | G23. | approved 2026-12-05 |
 | `expense.edit` | Edit | திருத்து | G12. | approved 2026-12-05 |
-| `expense.edit_title` | Edit expense — Oorangadi | செலவைத் திருத்து — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
+| `expense.edit_title` | Edit expense — Nidhi Seermai | செலவைத் திருத்து — நிதி சீர்மை | Browser tab title. | approved 2026-12-11 |
 | `expense.edit_heading` | Edit expense | செலவைத் திருத்து |  | approved 2026-12-05 |
 | `expense.delete` | Delete | நீக்கு | G11. | approved 2026-12-05 |
 | `expense.undo` | Undo | செயல்தவிர் | G10. | approved 2026-12-05 |
@@ -261,7 +261,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.title` | Summary — Oorangadi | சுருக்கம் — ஊரங்காடி | Browser tab title. | approved 2026-12-05 (edited: Tamil app name) |
+| `summary.title` | Summary — Nidhi Seermai | சுருக்கம் — நிதி சீர்மை | Browser tab title. | approved 2026-12-11 |
 | `summary.heading` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
 | `month.short.01` | Jan | ஜன | Short month names. Alternatives are the full names (ஜனவரி ...) if you prefer. | approved 2026-12-05 |
 | `month.short.02` | Feb | பிப் |  | approved 2026-12-05 |
@@ -294,7 +294,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `summary.category_hint` | Select a category to view its expenses in the ledger. | பதிவுகளில் அந்த வகையின் செலவுகளைக் காண ஒரு வகையைத் தேர்ந்தெடுக்கவும். | Uses G02 (பதிவுகள்) for the Ledger page. | approved 2026-12-05 |
 | `summary.empty` | No expenses in {month}. | {month}-இல் செலவுகள் இல்லை. | {month} is a short month and year such as டிச 2026; "-இல்" is "in". | approved 2026-12-05 |
 | `summary.empty_cta` | Add an expense | செலவைச் சேர் | Button; same as the Add heading. | approved 2026-12-05 |
-| `trash.title` | Trash — Oorangadi | குப்பைத்தொட்டி — ஊரங்காடி | Browser tab title (G08). | approved 2026-12-05 (edited: Tamil app name) |
+| `trash.title` | Trash — Nidhi Seermai | குப்பைத்தொட்டி — நிதி சீர்மை | Browser tab title (G08). | approved 2026-12-11 |
 | `trash.heading` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
 | `trash.retention_note` | Items are kept until purged. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | approved 2026-12-05 |
 | `trash.deleted_on` | Deleted {date} | நீக்கப்பட்டது {date} | Keep {date}. | approved 2026-12-05 |
@@ -329,7 +329,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `settings.title` | Settings — Oorangadi | அமைப்புகள் — ஊரங்காடி | Browser tab title (G06). | approved 2026-12-05 (edited: Tamil app name) |
+| `settings.title` | Settings — Nidhi Seermai | அமைப்புகள் — நிதி சீர்மை | Browser tab title (G06). | approved 2026-12-11 |
 | `settings.heading` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
 | `settings.theme.heading` | Theme | தோற்றம் | G37. | retired |
 | `settings.theme.legend` | Color theme | வண்ணத் தோற்றம் | Label for the radio group (read by screen readers). | approved 2026-12-05 |
@@ -358,7 +358,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `data.title` | Import / Export — Oorangadi | இறக்குமதி / ஏற்றுமதி — ஊரங்காடி | Browser tab title (G33, G34). | approved 2026-12-05 (edited: Tamil app name) |
+| `data.title` | Import / Export — Nidhi Seermai | இறக்குமதி / ஏற்றுமதி — நிதி சீர்மை | Browser tab title (G33, G34). | approved 2026-12-11 |
 | `data.heading` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
 | `data.export.heading` | Export | ஏற்றுமதி | G34. | approved 2026-12-05 |
 | `data.export.hint` | Download your expenses as a CSV file that opens in Excel, Numbers and Google Sheets. To export one month or category, use Export CSV on the Ledger. | உங்கள் செலவுகளை Excel, Numbers, Google Sheets ஆகியவற்றில் திறக்கக்கூடிய CSV கோப்பாகப் பதிவிறக்கவும். ஒரு மாதம் அல்லது வகையை மட்டும் ஏற்றுமதி செய்ய, பதிவுகள் பக்கத்தில் உள்ள “CSV ஏற்றுமதி” ஐப் பயன்படுத்தவும். | Program names stay Latin. "CSV ஏற்றுமதி" is the approved text of the Ledger button; பதிவுகள் is the Ledger (G02). | approved 2026-12-05 |
@@ -460,7 +460,7 @@ Terms used by this batch. Approved with the batch on 2026-12-06 and added to the
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
 | `nav.categories` | Categories | வகைகள் | More-menu item. Plural of G18. | approved 2026-12-06 |
-| `categories.title` | Categories — Oorangadi | வகைகள் — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-06 (edited: Tamil app name) |
+| `categories.title` | Categories — Nidhi Seermai | வகைகள் — நிதி சீர்மை | Page title, same pattern as the other titles. | approved 2026-12-11 |
 | `categories.heading` | Categories | வகைகள் |  | approved 2026-12-06 |
 | `categories.hint` | Categories group your expenses. Archive a category you no longer use; its past expenses keep it. | வகைகள் உங்கள் செலவுகளைத் தொகுக்கின்றன. இனி பயன்படுத்தாத வகையைக் காப்பகப்படுத்தவும்; அதன் பழைய செலவுகளில் அது அப்படியே இருக்கும். |  | approved 2026-12-06 |
 | `categories.add_heading` | New category | புதிய வகை |  | approved 2026-12-06 |
@@ -526,7 +526,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 |-----|---------|-------|------|--------|
 | `nav.dashboard` | Dashboard | முகப்பு | Nav item, G74. | approved 2026-12-06 |
 | `nav.bills` | Bills | பில்கள் | More-menu item, G73. | approved 2026-12-06 |
-| `dashboard.title` | Dashboard — Oorangadi | முகப்பு — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-06 |
+| `dashboard.title` | Dashboard — Nidhi Seermai | முகப்பு — நிதி சீர்மை | Page title, same pattern as the other titles. | approved 2026-12-11 |
 | `dashboard.heading` | Dashboard | முகப்பு |  | approved 2026-12-06 |
 | `dashboard.due_heading` | Due soon | விரைவில் செலுத்த வேண்டியவை | Card heading: overdue bills and bills due in the next 7 days. | approved 2026-12-06 |
 | `dashboard.due_empty` | Nothing due in the next 7 days. | அடுத்த 7 நாட்களில் செலுத்த வேண்டியவை எதுவுமில்லை. | Card empty state. | approved 2026-12-06 |
@@ -546,7 +546,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `bills.title` | Bills — Oorangadi | பில்கள் — ஊரங்காடி | Page title. | approved 2026-12-06 |
+| `bills.title` | Bills — Nidhi Seermai | பில்கள் — நிதி சீர்மை | Page title. | approved 2026-12-11 |
 | `bills.heading` | Bills | பில்கள் |  | approved 2026-12-06 |
 | `bills.hint` | Bills that repeat, such as rent or a subscription. Marking one paid adds an expense and moves its due date. | வாடகை அல்லது சந்தா போன்று மீண்டும் மீண்டும் வரும் பில்கள். செலுத்தியதாகக் குறித்தால் ஒரு செலவு சேர்க்கப்பட்டு, செலுத்த வேண்டிய தேதி நகரும். | Page hint. | approved 2026-12-06 |
 | `bills.add_heading` | New bill | புதிய பில் |  | approved 2026-12-06 |
@@ -653,7 +653,7 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `bills.detail_title` | {name} — Oorangadi | {name} — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-08 |
+| `bills.detail_title` | {name} — Nidhi Seermai | {name} — நிதி சீர்மை | Page title, same pattern as the other titles. | approved 2026-12-11 |
 | `bills.back` | Back to Bills | பில்களுக்குத் திரும்பு | Link at the top of the detail page. | approved 2026-12-08 |
 | `bills.summary_count` | Payments recorded | பதிவான பணம் செலுத்தல்கள் | Summary label; the number is shown beside it. The words follow `bills.history_empty`. | approved 2026-12-08 |
 | `bills.summary_total` | Total paid | செலுத்திய மொத்தம் | Summary label; the amount is shown beside it. | approved 2026-12-08 |
@@ -691,7 +691,7 @@ Placeholders. For an expense row, `{amount}` is the amount as shown on the row (
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
 | `nav.tags` | Tags | குறிச்சொற்கள் | More-menu item. | approved 2026-12-08 |
-| `tags.title` | Tags — Oorangadi | குறிச்சொற்கள் — ஊரங்காடி | Page title, same pattern as the other titles. | approved 2026-12-08 |
+| `tags.title` | Tags — Nidhi Seermai | குறிச்சொற்கள் — நிதி சீர்மை | Page title, same pattern as the other titles. | approved 2026-12-11 |
 | `tags.heading` | Tags | குறிச்சொற்கள் |  | approved 2026-12-08 |
 | `tags.hint` | Tags group expenses by purpose, such as a trip or a project. An expense can have up to 5 tags. | குறிச்சொற்கள் செலவுகளை நோக்கத்தின்படி தொகுக்கின்றன, எடுத்துக்காட்டாக ஒரு பயணம் அல்லது ஒரு திட்டம். ஒரு செலவில் 5 குறிச்சொற்கள் வரை இருக்கலாம். | Limit 5 is TG-2. | approved 2026-12-08 |
 | `tags.add_heading` | New tag | புதிய குறிச்சொல் |  | approved 2026-12-08 |
@@ -845,7 +845,7 @@ New key:
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `app.subtitle` | Wealth Flow | செல்வ ஓட்டம் | Shown on the sign-in page between the app name and `app.tagline` (RB-2). செல்வம் = wealth. | owner-approved, build pending |
+| `app.subtitle` | Wealth Flow | செல்வ ஓட்டம் | Shown on the sign-in page between the app name and `app.tagline` (RB-2). செல்வம் = wealth. | approved 2026-12-11 |
 
 Changed rows (Key, new English, new Tamil):
 

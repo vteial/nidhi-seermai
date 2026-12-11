@@ -11,7 +11,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/seed"
+	"github.com/vteial/nidhi-seermai/internal/seed"
 )
 
 // MaxCategoryNameLength is the longest category name, counted in runes

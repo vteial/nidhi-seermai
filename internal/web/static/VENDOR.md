@@ -2,7 +2,7 @@
 
 All frontend assets are vendored into the repository and embedded in the Go binary (`embed.FS`). No CDN, no runtime network requests, and no JavaScript build step.
 
-The licenses below (MIT, 0BSD, ISC and SIL OFL) are permissive and compatible with Oorangadi's AGPL-3.0 license.
+The licenses below (MIT, 0BSD, ISC and SIL OFL) are permissive and compatible with Nidhi Seermai's AGPL-3.0 license.
 
 | File | Project | Version | License | License File | Source URL | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |

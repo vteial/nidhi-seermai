@@ -1,4 +1,4 @@
-// Package parser implements the AIParser interface for the Oorangadi quick-add
+// Package parser implements the AIParser interface for the Nidhi Seermai quick-add
 // text box. The rules parser is deterministic, offline, and never writes to
 // any database. It only proposes; the caller (and ultimately the user) commits.
 //
@@ -19,7 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 // ── Public types ─────────────────────────────────────────────────────────────

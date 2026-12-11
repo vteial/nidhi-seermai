@@ -12,11 +12,11 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 	pbui "github.com/pocketbase/pocketbase/ui"
-	"github.com/vteial/oorangadi/internal/config"
-	"github.com/vteial/oorangadi/internal/seed"
-	"github.com/vteial/oorangadi/internal/server"
-	"github.com/vteial/oorangadi/internal/ui"
-	_ "github.com/vteial/oorangadi/migrations"
+	"github.com/vteial/nidhi-seermai/internal/config"
+	"github.com/vteial/nidhi-seermai/internal/seed"
+	"github.com/vteial/nidhi-seermai/internal/server"
+	"github.com/vteial/nidhi-seermai/internal/ui"
+	_ "github.com/vteial/nidhi-seermai/migrations"
 )
 
 func testConfig() config.Config {
@@ -344,7 +344,7 @@ func TestLoginLogoutAndSecurityHeaders(t *testing.T) {
 			URL:             "/",
 			Headers:         map[string]string{"Cookie": ui.SessionCookieName + "=" + tokRoot},
 			ExpectedStatus:  http.StatusOK,
-			ExpectedContent: []string{`<title>Dashboard — Oorangadi</title>`},
+			ExpectedContent: []string{`<title>Dashboard — Nidhi Seermai</title>`},
 			TestAppFactory:  func(t testing.TB) *tests.TestApp { return appRoot },
 		}).Test(t)
 	})

@@ -1,6 +1,6 @@
 [↑ Back to Docs Index](../README.md)
 
-# Oorangadi — Manual Smoke Plan
+# Nidhi Seermai — Manual Smoke Plan
 
 > A short checklist the owner runs **on demand**: before tagging a release, and after any milestone that changes UI or money behaviour. Automated gates (`just validate`) still run on every PR; this covers what only a human eye and hand can judge.
 > Not the same as `just smoke`, which is an automated health check.
@@ -61,6 +61,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
 | `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5); 244 to 249 (Parchment theme and header theme menu, OOR-033; rows 5, 53, 62, 81, 83, 176, 180 and 235 were reworded for it) |
+| `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -154,7 +155,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 53 | After `just try-seed`, open Settings | A Backup section below Language shows the counts (expenses, in the Trash, categories, tags, receipts) and a "Download backup" button | FR-B1 |
-| 54 | Click "Download backup" and unzip the file | `oorangadi-backup-<today>.zip` contains `ledger_entries.csv`, `categories.csv`, `tags.csv`, `recurring_bills.csv`, `saved_filters.csv`, `README.txt`, `manifest.json` and, if any entry has one, a `receipts/` folder | FR-B1 |
+| 54 | Click "Download backup" and unzip the file | `nidhi-seermai-backup-<today>.zip` contains `ledger_entries.csv`, `categories.csv`, `tags.csv`, `recurring_bills.csv`, `saved_filters.csv`, `README.txt`, `manifest.json` and, if any entry has one, a `receipts/` folder | FR-B1 |
 | 55 | Compare the counts in `manifest.json` with Settings, the Ledger (all months) and the Trash | Entries, in-trash and categories match; the entry count equals Ledger plus Trash | FR-B1, FR-S1 |
 | 56 | Attach a receipt to an entry, download again, open the file from `receipts/<entry id>/` | It is the same picture or PDF as in the app | FR-A1, FR-B1 |
 | 57 | In a terminal run `shasum -a 256` on that receipt and compare with the `sha256` for it in `manifest.json` | The two values are the same | FR-B1 |
@@ -165,7 +166,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Branding (OOR-002)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 62 | Open `/add` at 1280px and choose Light, Dark and Auto from the header theme menu | The awning logo and the word "Oorangadi" sit at the left of the header in every theme; the logo is orange (`#bf5333`) with a white awning | OOR-002 |
+| 62 | Open `/add` at 1280px and choose Light, Dark and Auto from the header theme menu | The awning logo and the word "Nidhi Seermai" sit at the left of the header in every theme; the logo is orange (`#bf5333`) with a white awning | OOR-002 |
 | 63 | Narrow the window to 390px in light and dark | The logo shows, the word is hidden visually, the one-row nav fits, and the page does not scroll sideways | OOR-002, FR-UI9 |
 | 64 | Look at the browser tab | It shows the awning icon; the tab title is unchanged | OOR-002 |
 | 65 | Sign out and open `/login` | The logo, the heading "Sign in" and the line "Every rupee, in its place." are centered above the form | OOR-002 |
@@ -186,7 +187,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | 77 | Look at the quick-add box on Add | The example placeholder is English (`250 lunch #food ^yesterday @cash`) on purpose: the quick-add parser understands English only in V1. The label and hint around it are Tamil. | FR-AI1 |
 | 78 | Open the Ledger and Summary and read the month and weekday names | Short Tamil month names in the month list, Tamil weekday and month in the day headings, and the day number as a Western digit | FR-UI8 |
 | 79 | In Settings choose "English" and click Save | Every page is English again, as before | FR-UI8 |
-| 80 | Open `/_/` (the PocketBase admin pages) while the app is in Tamil | The admin pages stay in English. Only the Oorangadi app is translated. | FR-UI8 |
+| 80 | Open `/_/` (the PocketBase admin pages) while the app is in Tamil | The admin pages stay in English. Only the Nidhi Seermai app is translated. | FR-UI8 |
 ### Icons (OOR-004)
 | # | Step | Expect | Covers |
 |---|---|---|---|
@@ -205,7 +206,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 |---|---|---|---|
 | 89 | On `/login`, submit the wrong password 5 times, then submit a 6th time (wrong or right password) | Attempts 1–5 show "Invalid email or password."; attempt 6 is blocked (HTTP 429, no sign-in) and reads "Too many failed sign-in attempts. Try again in 15 min." (in Tamil mode, the Tamil text with the same number). | Hardening (M7b) |
 | 90 | Wait 15 minutes (or restart the server to clear the in-memory limiter), then sign in with the right password | Sign-in succeeds, lands on `/` (the Dashboard), and clears the failed-attempt counter. | Hardening (M7b), FR-21 |
-| 91 | Sign in, copy the `oorangadi_session` cookie (from DevTools), click More → Sign out, press browser Back, and replay the copied cookie on `/ledger` | Back does not show cached signed-in pages (`Cache-Control: no-store`); replaying the old cookie redirects to `/login` because sign-out rotates the user's token key. | Hardening (M7b), FR-21 |
+| 91 | Sign in, copy the `nidhi_seermai_session` cookie (from DevTools), click More → Sign out, press browser Back, and replay the copied cookie on `/ledger` | Back does not show cached signed-in pages (`Cache-Control: no-store`); replaying the old cookie redirects to `/login` because sign-out rotates the user's token key. | Hardening (M7b), FR-21 |
 | 92 | Open `/healthz` while signed out | Returns HTTP 200 with `{"status":"ok"}`. | NFR-8 |
 
 ### Categories (M7c)
@@ -226,14 +227,14 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Tamil app name (OOR-006)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 103 | Switch to Tamil in Settings. Look at the brand name beside the logo, the browser tab title on Add, Ledger, Summary, Settings, Trash, Import / Export, Categories and Sign in, and the footer | The brand name, every tab title and the footer show ஊரங்காடி (with the page name before it, for example "சேர் — ஊரங்காடி"), in the Tamil font. No page shows the Latin "Oorangadi" in Tamil mode. | OOR-006, decision 21 |
-| 104 | Switch back to English and look at the same places | The brand name, tab titles and footer read "Oorangadi" as before. The logo is unchanged. | OOR-006 |
+| 103 | Switch to Tamil in Settings. Look at the brand name beside the logo, the browser tab title on Add, Ledger, Summary, Settings, Trash, Import / Export, Categories and Sign in, and the footer | The brand name, every tab title and the footer show நிதி சீர்மை (with the page name before it, for example "சேர் — நிதி சீர்மை"), in the Tamil font. No page shows the Latin "Nidhi Seermai" in Tamil mode. | OOR-006, decision 21 |
+| 104 | Switch back to English and look at the same places | The brand name, tab titles and footer read "Nidhi Seermai". The logo is unchanged. | OOR-006 |
 
 ### More menu alignment (OOR-007)
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 105 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil. Look at the right edge of Settings, Categories, Import / Export, Trash and Sign out | All five items end at the same right edge, with the icon to the left of each label. Sign out is not indented or left-aligned. Hovering Sign out highlights the full row width, like the links. | OOR-007, OOR-005 |
-| 106 | Open any page and read the footer, in English and in Tamil | English reads "Oorangadi v1.5.0" and Tamil reads "ஊரங்காடி v1.5.0". | Release, OOR-006 |
+| 106 | Open any page and read the footer, in English and in Tamil | English reads "Nidhi Seermai v1.5.0" and Tamil reads "நிதி சீர்மை v1.5.0". | Release, OOR-006 |
 
 ### Ledger filter and archived categories (OOR-008)
 | # | Step | Expect | Covers |
@@ -296,7 +297,7 @@ Run by the owner on the real machines. Agents never run these.
 | 137 | On the iMac run `just deploy private` for the first time | Builds the latest tag, creates `~/prod-home/oorangadi/env/.env` (mode 600) and refuses to start while it still has `.invalid` or `change-me` values | OOR-011 |
 | 138 | Edit `env/.env` with real credentials, run `just deploy private` again, then `just deploy-status` | The launchd agent starts, `/healthz` answers within 30 s, status shows the tag, the sha and "our binary" | OOR-011 |
 | 139 | Do the Tailscale steps from `docs/process/deploy.md` by hand, then open the tailnet HTTPS URL on another device and sign in | The sign-in page loads and sign-in works. If it returns 403, the cross-origin check is the suspect: report it | OOR-011 (limit 3) |
-| 140 | In DevTools open Application, Cookies for the tailnet URL | The `oorangadi_session` cookie has the Secure flag. If not, `X-Forwarded-Proto` is not reaching the app: report it | OOR-011 (limit 3) |
+| 140 | In DevTools open Application, Cookies for the tailnet URL | The `nidhi_seermai_session` cookie has the Secure flag. If not, `X-Forwarded-Proto` is not reaching the app: report it | OOR-011 (limit 3) |
 | 141 | From a phone on the tailnet, add an expense and upload a receipt photo, then open it | The upload succeeds and the photo opens | OOR-011 |
 | 142 | On the iMac run `just deploy private <same tag>` again | A new folder appears in `~/prod-home/_shared/backups/oorangadi/`, the agent restarts, `/healthz` answers and the data is unchanged | OOR-011 |
 | 143 | Roll back: run `just deploy private <previous tag>` (or follow the rollback steps in `docs/process/deploy.md`) | The older version runs and `just deploy-status` shows it. If the newer version had migrated the data, restore the backup first | OOR-011 |
@@ -319,7 +320,7 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 151 | On `/bills`, click **History** on a bill with no payments (for example Gym) | Opens `/bills/{id}` with page title `<name> — Oorangadi`, Back to Bills link, bill facts and badge, Payments recorded `0`, Total paid `₹0`, no Last paid card, and "No payments recorded yet." | RB-14, RB-15, RB-17, RB-18 |
+| 151 | On `/bills`, click **History** on a bill with no payments (for example Gym) | Opens `/bills/{id}` with page title `<name> — Nidhi Seermai`, Back to Bills link, bill facts and badge, Payments recorded `0`, Total paid `₹0`, no Last paid card, and "No payments recorded yet." | RB-14, RB-15, RB-17, RB-18 |
 | 152 | Pay a recurring bill twice with different amounts through **Mark paid**, then open its **History** | Both payments appear newest first in read-only Ledger row style (no Edit/Delete/Receipt/Undo); Payments recorded reads `2`, Total paid equals the sum, and Last paid shows the newer payment date | RB-15, RB-16, RB-17 |
 | 153 | Edit one of those paying expenses in `/ledger` (change the amount), then reopen `/bills/{id}` | The row shows the updated amount and Total paid reflects the new sum | RB-16, RB-17 |
 | 154 | Delete one of those paying expenses into Trash, reopen `/bills/{id}`, then Restore it from Trash and reopen `/bills/{id}` (with `just try-seed`, Rent already has 2 active payments and 1 trashed `Rent paid` entry in Trash you can Restore to see 3) | While in Trash, the row is omitted and Payments recorded / Total paid drop (and Last paid updates if it was the newest); after Restore, the row and totals return | RB-16, RB-17, RB-20 |
@@ -427,7 +428,7 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 211 | On `/ledger`, test **From** only, **To** only, and both **From** and **To** across multiple months (including entries on the exact From and To dates), then clear both dates and click **Filter** | With either or both set, **Month** is ignored and entries from From to To inclusive appear; empty From includes from the earliest entry and empty To includes through the latest; clearing both returns to filtering by the selected Month | DR-1 |
 | 212 | Combine a date range with **Category**, **Tag**, and **Search** (`q`); check **Total this filter** | Only active expenses (`direction=out`, not in Trash) matching every active criterion appear; **Total this filter** equals the sum across the whole range, not only the first page | DR-2, DR-4 |
 | 213 | With >25 active expenses in a multi-month date range, filter `/ledger` by that range and click **Load more** | Page 1 shows 25 rows while **Total this filter** covers the whole range; the Load more URL carries `from`/`to`; clicking Load more appends remaining rows across month boundaries with no duplicates or missing rows, then disappears | DR-2 |
-| 214 | With a range active (test both ends, From only, and To only), check and click **Export CSV** | The **Export CSV** link carries `from`/`to` (plus any category, tag, search); the downloaded file has only non-deleted expenses of your account in the range and is named `oorangadi-<from>-to-<to>-<today>.csv` (or `oorangadi-from-<from>-<today>.csv` / `oorangadi-to-<to>-<today>.csv` for an open end) | DR-2, DR-4 |
+| 214 | With a range active (test both ends, From only, and To only), check and click **Export CSV** | The **Export CSV** link carries `from`/`to` (plus any category, tag, search); the downloaded file has only non-deleted expenses of your account in the range and is named `nidhi-seermai-<from>-to-<to>-<today>.csv` (or `nidhi-seermai-from-<from>-<today>.csv` / `nidhi-seermai-to-<to>-<today>.csv` for an open end) | DR-2, DR-4 |
 | 215 | Submit each invalid range: malformed From (`2026-02-30`), malformed To (`bad`), From after To, and a range of 1,097 days (over 3 years); also check a 1,096-day range (e.g. `2023-01-01` to `2025-12-31`), both with JS on and JS off | Each of the four invalid cases shows its keyed error next to From and To, keeps what was typed, and keeps the previous valid Ledger result on screen (never empty, never 500); the 1,096-day range is accepted | DR-1, DR-3 |
 | 216 | Switch to Tamil in Settings and inspect `/ledger` with a date range and with a range error at 1280 px and 390 px, in light and dark themes | Legend (`தேதி வரம்பு`), labels (`தொடக்கத் தேதி`, `முடிவுத் தேதி`), hint, and errors render in Tamil with zero clipping and zero sideways scroll at both widths | DR-1, FR-UI8, FR-UI9, FR-UI10 |
 
@@ -483,8 +484,20 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 244 | In the header, open the theme button (icon only, after More), then open More; then open the theme button again; press Escape; click outside | Opening one menu closes the other; Escape and a click outside close the open menu; the items are Auto, Light and Dark, the current one is bold with a check mark; Settings has no theme section | Decision 42, FR-UI9 |
-| 245 | Choose Dark, reload, open a second page; then choose Auto | The choice applies at once, survives reload and other pages (saved on this device as `oorangadi.theme`); Auto follows the OS again | Decision 42, FR-UI9 |
+| 245 | Choose Dark, reload, open a second page; then choose Auto | The choice applies at once, survives reload and other pages (saved on this device as `nidhi-seermai.theme`); Auto follows the OS again | Decision 42, FR-UI9 |
 | 246 | Choose Dark, then reload `/`, `/add` and `/ledger` several times; repeat with Auto on a dark OS | No light flash before the page paints | Decision 42 |
 | 247 | Check `/`, `/add`, `/ledger`, `/summary`, `/bills` and `/settings` in light and dark | Page background is cream (light) or warm dark; buttons and the active nav item are orange (`#bf5333`); links are `#b44c2d` in light and `#f4a261` in dark; no green anywhere; text is readable | Decision 42 |
 | 248 | After a quick add that leaves a field unsure, open `/add` in light and dark | The "check this" field outline and hint are clearly different from the orange buttons and links | FR-AI4, FR-UI2 |
 | 249 | At 360 px, in English and in Tamil, look at the header on `/add`; if you use the installed app, remove it and add it again | Brand, three links, More and the theme button sit on one line with nothing hidden or wrapped; the reinstalled app shows the orange icon and theme colour | Decision 42 |
+### Nidhi Seermai identity (NS-041)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 250 | Sign out and open `/login` in English at 1280 px | Above the heading, "Nidhi Seermai" in bold and "Wealth Flow" smaller and muted; the logo, the heading and the tagline "Every rupee, in its place." are still there; the tab title reads "Sign in — Nidhi Seermai" | RB-1, RB-2 |
+| 251 | Switch to Tamil in Settings, sign out and open `/login` at 1280 px and 360 px | "நிதி சீர்மை" in bold and "செல்வ ஓட்டம்" smaller and muted above the heading, then the Tamil tagline; the tab title reads "உள்நுழை — நிதி சீர்மை"; nothing overflows at 360 px | RB-1, RB-2 |
+| 252 | Sign in and, in English, read the header brand, the footer and the tab title of `/`, `/ledger` and `/settings` | The header brand reads "Nidhi Seermai" (at 360 px only the logo shows, as before); the footer reads "Nidhi Seermai v1.5.0"; titles read "<Page> — Nidhi Seermai" | RB-1 |
+| 253 | Repeat row 252 in Tamil | Footer "நிதி சீர்மை v1.5.0"; titles "<page> — நிதி சீர்மை"; no Latin "Nidhi Seermai" | RB-1 |
+| 254 | Before the upgrade, choose Dark on the old version (it stores `oorangadi.theme`). Open the new version in the same browser, with DevTools → Application → Local Storage open | The first paint is dark with no light flash; `nidhi-seermai.theme` reads `dark` and `oorangadi.theme` is gone. Repeat with Light | RB-5 |
+| 255 | In DevTools set `oorangadi.theme` to `blue`, reload | The page follows the OS; the old key is removed and `nidhi-seermai.theme` is not created | RB-5 |
+| 256 | Download the backup, the Ledger CSV and the import sample CSV | The files are named `nidhi-seermai-backup-<today>.zip`, `nidhi-seermai-<scope>-<today>.csv` and `nidhi-seermai-import-sample.csv`; in the zip, `manifest.json` has `"app": "nidhi-seermai"` and `format_version` 4, and `README.txt` starts with "Nidhi Seermai backup" | RB-6 |
+| 257 | Open the installed-app manifest (`/static/brand/manifest.webmanifest`) | `name` and `short_name` are "Nidhi Seermai"; `description` is "Wealth Flow. Every rupee, in its place."; the icons are unchanged | RB-1, RB-2 |
+| 258 | After upgrading from v1.5.0 with a browser that was signed in, reload any page | Redirects to the sign-in page once (the old cookie is not read); after signing in, the cookie is `nidhi_seermai_session` and the data is unchanged | RB-4 |

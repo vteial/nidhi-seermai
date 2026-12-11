@@ -16,7 +16,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/pocketbase/pocketbase/tools/types"
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 const (

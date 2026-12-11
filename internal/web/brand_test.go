@@ -160,7 +160,7 @@ func TestBrandManifest(t *testing.T) {
 		t.Fatalf("members = %v, want %v", keys, want)
 	}
 	for k, v := range map[string]string{
-		"name": "Oorangadi", "short_name": "Oorangadi", "description": "Every rupee, in its place.",
+		"name": "Nidhi Seermai", "short_name": "Nidhi Seermai", "description": "Wealth Flow. Every rupee, in its place.",
 		"start_url": "/", "scope": "/", "display": "standalone",
 		"background_color": "#ffffff", "theme_color": "#bf5333",
 	} {

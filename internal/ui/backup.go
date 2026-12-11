@@ -7,8 +7,8 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 type backupView struct {
@@ -52,7 +52,7 @@ func (h *Handler) handleBackupGet(e *core.RequestEvent) error {
 
 	hd := e.Response.Header()
 	hd.Set("Content-Type", "application/zip")
-	hd.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="oorangadi-backup-%s.zip"`, svc.Today()))
+	hd.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="nidhi-seermai-backup-%s.zip"`, svc.Today()))
 	hd.Set("Cache-Control", "no-store")
 	hd.Set("X-Content-Type-Options", "nosniff")
 	e.Response.WriteHeader(http.StatusOK)

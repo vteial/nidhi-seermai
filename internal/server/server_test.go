@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/pocketbase/pocketbase/tests"
-	"github.com/vteial/oorangadi/internal/config"
+	"github.com/vteial/nidhi-seermai/internal/config"
 )
 
 func TestHealthzHandler(t *testing.T) {

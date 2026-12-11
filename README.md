@@ -1,4 +1,4 @@
-# Oorangadi
+# Nidhi Seermai
 
 A handy, local-first money/stock app that grows into a sellable small-shop manager.
 
@@ -65,10 +65,10 @@ Soft-deleted expenses stay in **More → Trash** until purged (`FR-S3`). To insp
 
 ```sh
 # Dry run (default — prints the matching count without deleting anything):
-./bin/oorangadi purge-trash --older-than 30d
+./bin/nidhi-seermai purge-trash --older-than 30d
 
 # Permanently delete trashed expenses deleted more than 30 days ago:
-./bin/oorangadi purge-trash --older-than 30d --yes
+./bin/nidhi-seermai purge-trash --older-than 30d --yes
 ```
 
 - `--older-than` accepts whole integers with `d` (days) or `h` (hours) suffixes, with a minimum of `1d` (`24h`).
@@ -77,5 +77,5 @@ Soft-deleted expenses stay in **More → Trash** until purged (`FR-S3`). To insp
 
 ## Name and logo
 
-The code is AGPL-3.0, but the name "Oorangadi", the tagline and the logo are not licensed for forks.
+The code is AGPL-3.0, but the name "Nidhi Seermai", the subtitle, the tagline and the logo are not licensed for forks. (Oorangadi is now a separate shop project.)
 A fork must use its own name, tagline and logo. See [`NOTICE`](NOTICE).

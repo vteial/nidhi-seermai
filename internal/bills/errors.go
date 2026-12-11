@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 // Reason is a stable machine-readable code for bill service errors.

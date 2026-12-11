@@ -7,10 +7,10 @@ import (
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
-	"github.com/vteial/oorangadi/internal/config"
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/server"
-	_ "github.com/vteial/oorangadi/migrations"
+	"github.com/vteial/nidhi-seermai/internal/config"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/server"
+	_ "github.com/vteial/nidhi-seermai/migrations"
 )
 
 func main() {

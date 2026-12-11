@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
 )
 
 // langCookieMaxAge keeps the chosen language for one year.

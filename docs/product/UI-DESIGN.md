@@ -1,6 +1,6 @@
 [↑ Back to Docs Index](../README.md)
 
-# Oorangadi — V1 UI Design
+# Nidhi Seermai — V1 UI Design
 
 > Companion to [`V1-REQUIREMENTS.md`](V1-REQUIREMENTS.md) §7A and §11 decisions 18-21. The spec is authoritative; this file holds the layout, wireframes and i18n design that the Executor builds M2b against.
 > Status: draft for owner review.
@@ -38,7 +38,7 @@
 ## 3. Theme
 
 - Automatic light/dark from `prefers-color-scheme` (Pico's default behaviour).
-- Manual override: a three-state menu (Auto, Light, Dark) behind an icon button in the header, after **More** (decision 42; before v1.5.0 it was a Settings fieldset). It sets `data-theme` on `<html>` from `localStorage` (`oorangadi.theme`). A tiny inline script in `<head>` applies it before first paint to avoid a flash. No other client-side JS in V1 except htmx.
+- Manual override: a three-state menu (Auto, Light, Dark) behind an icon button in the header, after **More** (decision 42; before v1.5.0 it was a Settings fieldset). It sets `data-theme` on `<html>` from `localStorage` (`nidhi-seermai.theme`; v1.5.0 and earlier used `oorangadi.theme`, which `theme-init.js` copies once). A tiny inline script in `<head>` applies it before first paint to avoid a flash. No other client-side JS in V1 except htmx.
 - **Parchment** is the palette (decision 42): cream light, warm dark and an orange accent, set through the `--pico-*` variables in `app.css`. The values live in the owner's shared palette file and are copied, never typed from memory. Before v1.5.0 the accent was jade (decisions in section 8, item 1).
 - Contrast of at least 4.5:1 for body text in both themes.
 
@@ -48,7 +48,7 @@
 
 ```
 +--------------------------------------------------+
-| Oorangadi  Dashboard  Add  Ledger  More v        |   <- top nav (Pico nav), from v1.1.0
+| Nidhi Seermai  Dashboard  Add  Ledger  More v    |   <- top nav (Pico nav), from v1.1.0
 +--------------------------------------------------+
 |                                                  |
 |   main content, one centered column, max 48rem   |

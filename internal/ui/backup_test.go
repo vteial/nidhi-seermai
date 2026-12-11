@@ -19,9 +19,9 @@ import (
 	"github.com/pocketbase/pocketbase/tests"
 	"github.com/pocketbase/pocketbase/tools/filesystem"
 
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/ui"
-	"github.com/vteial/oorangadi/internal/web"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ui"
+	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
 func makeBackupPNG() []byte {
@@ -118,7 +118,7 @@ func TestBackupHeadersAndBody(t *testing.T) {
 			if got := res.Header.Get("Content-Type"); got != "application/zip" {
 				t.Errorf("Content-Type = %q", got)
 			}
-			want := `attachment; filename="oorangadi-backup-` + today + `.zip"`
+			want := `attachment; filename="nidhi-seermai-backup-` + today + `.zip"`
 			if got := res.Header.Get("Content-Disposition"); got != want {
 				t.Errorf("Content-Disposition = %q, want %q", got, want)
 			}

@@ -1,10 +1,10 @@
 [↑ Back to Docs Index](../README.md)
 
-# Oorangadi — Release process
+# Nidhi Seermai — Release process
 
 How a version is cut. The owner tags; no agent tags, merges `main` or pushes a tag.
 
-Oorangadi V1 is a local binary that people build from source (`just build`). There is no release workflow, so a tag publishes nothing by itself and no binary is attached to it. That is why there are only two release recipes, both checks, and no packaging or tag recipe.
+Nidhi Seermai V1 is a local binary that people build from source (`just build`). There is no release workflow, so a tag publishes nothing by itself and no binary is attached to it. That is why there are only two release recipes, both checks, and no packaging or tag recipe.
 
 ## Steps
 

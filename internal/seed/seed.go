@@ -6,7 +6,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/config"
+	"github.com/vteial/nidhi-seermai/internal/config"
 )
 
 const (

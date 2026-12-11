@@ -51,7 +51,7 @@ func TestLoadOverrides(t *testing.T) {
 	env := map[string]string{
 		"PORT":           "8091",
 		"BIND":           "0.0.0.0",
-		"PB_DATA_DIR":    "/var/lib/oorangadi/pb_data",
+		"PB_DATA_DIR":    "/var/lib/nidhi-seermai/pb_data",
 		"AUTH_MODE":      "multi",
 		"APP_TZ":         "UTC",
 		"AI_MODE":        "none",
@@ -75,8 +75,8 @@ func TestLoadOverrides(t *testing.T) {
 	if cfg.Addr() != "0.0.0.0:8091" {
 		t.Errorf("Addr() = %q, want %q", cfg.Addr(), "0.0.0.0:8091")
 	}
-	if cfg.PBDataDir != "/var/lib/oorangadi/pb_data" {
-		t.Errorf("PBDataDir = %q, want %q", cfg.PBDataDir, "/var/lib/oorangadi/pb_data")
+	if cfg.PBDataDir != "/var/lib/nidhi-seermai/pb_data" {
+		t.Errorf("PBDataDir = %q, want %q", cfg.PBDataDir, "/var/lib/nidhi-seermai/pb_data")
 	}
 	if cfg.AuthMode != "multi" {
 		t.Errorf("AuthMode = %q, want %q", cfg.AuthMode, "multi")

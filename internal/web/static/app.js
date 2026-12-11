@@ -1,5 +1,5 @@
 (function () {
-  var key = "oorangadi.theme";
+  var key = "nidhi-seermai.theme";
   var menus = document.querySelectorAll(".app-header details.dropdown");
 
   // Opening one header menu closes the other; a click outside or Escape closes both.

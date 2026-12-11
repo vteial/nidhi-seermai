@@ -12,8 +12,8 @@ import (
 	"testing"
 	"text/template/parse"
 
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/web"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
 func TestTemplateKeysExistInEn(t *testing.T) {
@@ -186,7 +186,7 @@ func TestParamSubstitution(t *testing.T) {
 
 	en := bundle.Translator("en")
 
-	if got, want := en.T("footer.version", "version", "v1.0.0"), "Oorangadi v1.0.0"; got != want {
+	if got, want := en.T("footer.version", "version", "v1.0.0"), "Nidhi Seermai v1.0.0"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	if got, want := en.T("footer.signed_in_as", "email", "user@example.invalid"), "Signed in as user@example.invalid"; got != want {
@@ -195,8 +195,8 @@ func TestParamSubstitution(t *testing.T) {
 
 	// Odd argument count logs a warning and still substitutes complete pairs.
 	got := en.T("footer.version", "version", "v1.0.0", "dangling")
-	if got != "Oorangadi v1.0.0" {
-		t.Errorf("odd args got %q, want %q", got, "Oorangadi v1.0.0")
+	if got != "Nidhi Seermai v1.0.0" {
+		t.Errorf("odd args got %q, want %q", got, "Nidhi Seermai v1.0.0")
 	}
 	if !strings.Contains(logBuf.String(), "odd number") {
 		t.Errorf("expected warning for odd args, got %q", logBuf.String())

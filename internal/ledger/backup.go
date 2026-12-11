@@ -63,7 +63,7 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/tools/types"
 
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 const (
@@ -124,7 +124,7 @@ func safeZipName(name string) bool {
 type BackupMeta struct {
 	AppTZ string
 	Now   time.Time // zero means the service clock
-	App   string    // empty means "oorangadi"
+	App   string    // empty means "nidhi-seermai"
 }
 
 // MissingReceipt names a receipt that could not be added to the zip.
@@ -591,7 +591,7 @@ func (s *Service) receiptBatch(accountID, afterID string) ([]receiptRef, error) 
 
 func backupReadme(createdAt, appTZ string) string {
 	lines := []string{
-		"Oorangadi backup",
+		"Nidhi Seermai backup",
 		"",
 		"ledger_entries.csv  every expense of this account, including the ones in the Trash",
 		"                    (rows with a deleted_at value were in the Trash). Includes bill_id,",
@@ -630,7 +630,7 @@ func (s *Service) BackupZip(ctx context.Context, accountID string, meta BackupMe
 	now = now.UTC().Truncate(time.Second)
 	app := meta.App
 	if app == "" {
-		app = "oorangadi"
+		app = "nidhi-seermai"
 	}
 	sum.SchemaVersion = s.schemaVersion()
 	sum.MissingReceipts = []MissingReceipt{}

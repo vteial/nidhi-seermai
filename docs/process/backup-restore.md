@@ -11,7 +11,7 @@ Two ways to keep a copy of your data. Use the first one for disaster recovery an
 
    ```sh
    mkdir -p ~/backups
-   cp -r pb_data ~/backups/oorangadi-pb_data-$(date +%F)
+   cp -r pb_data ~/backups/nidhi-seermai-pb_data-$(date +%F)
    ```
 
    If a folder for today already exists, give the copy a distinct name (for example `$(date +%F-%H%M%S)`); otherwise `cp -r` copies `pb_data` *inside* the existing backup folder instead of creating a new one.
@@ -21,7 +21,7 @@ Stopping first matters: SQLite runs in WAL mode, and a copy taken while the app 
 
 ## 2. The zip (Settings -> Backup)
 
-Settings -> Backup -> Download backup gives `oorangadi-backup-<date>.zip`:
+Settings -> Backup -> Download backup gives `nidhi-seermai-backup-<date>.zip`:
 
 | File | Content |
 |---|---|
@@ -39,7 +39,7 @@ The zip has no users, passwords, tokens or e-mail addresses. It is **not encrypt
 ### Verify a zip
 
 ```sh
-unzip oorangadi-backup-2026-12-05.zip -d check
+unzip nidhi-seermai-backup-2026-12-05.zip -d check
 cat check/manifest.json
 shasum -a 256 check/ledger_entries.csv check/categories.csv check/tags.csv check/recurring_bills.csv check/saved_filters.csv check/README.txt
 # Run only if the backup contains receipts (check/receipts/ is omitted when none exist):
@@ -57,11 +57,11 @@ Compare each hash and size with the `files` list in `manifest.json`. `counts.ent
    mv pb_data pb_data.old
    ```
 
-   (`pb_data` must not already exist before step 3, or `cp -r` will nest the backup inside `pb_data/oorangadi-pb_data-...`.)
+   (`pb_data` must not already exist before step 3, or `cp -r` will nest the backup inside `pb_data/nidhi-seermai-pb_data-...`.)
 3. Copy the backup in:
 
    ```sh
-   cp -r ~/backups/oorangadi-pb_data-2026-12-05 pb_data
+   cp -r ~/backups/nidhi-seermai-pb_data-2026-12-05 pb_data
    ```
 
 4. Start the app, sign in and open the Ledger. Check the latest entries, Trash, and a receipt. (`just validate` checks the code, not your data.)

@@ -13,7 +13,7 @@ import (
 
 const (
 	// SessionCookieName is the auth token cookie for the V1 web UI.
-	SessionCookieName = "oorangadi_session"
+	SessionCookieName = "nidhi_seermai_session"
 
 	// DefaultPostLoginPath is where users land after sign-in when no valid next path is given.
 	DefaultPostLoginPath = "/"
@@ -108,7 +108,7 @@ var (
 
 func verifyDummyPassword(password string) {
 	dummyHashOnce.Do(func() {
-		h, err := bcrypt.GenerateFromPassword([]byte("oorangadi-dummy-timing-equalizer"), bcrypt.DefaultCost)
+		h, err := bcrypt.GenerateFromPassword([]byte("nidhi-seermai-dummy-timing-equalizer"), bcrypt.DefaultCost)
 		if err == nil {
 			dummyHash = h
 		}
