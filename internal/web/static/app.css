@@ -38,6 +38,7 @@
   --pico-code-background-color: #f4efe8;
   --pico-form-element-background-color: #ffffff;
   --pico-form-element-border-color: #958676;
+  --pico-form-element-focus-color: var(--pico-primary-focus);
   --pico-form-element-active-background-color: #ffffff;
   --pico-form-element-selected-background-color: #eee7dc;
   --pico-form-element-color: #2c241e;
@@ -82,6 +83,7 @@
     --pico-code-background-color: #2b2723;
     --pico-form-element-background-color: #221f1c;
     --pico-form-element-border-color: #766b60;
+    --pico-form-element-focus-color: var(--pico-primary-focus);
     --pico-form-element-active-background-color: #221f1c;
     --pico-form-element-selected-background-color: #35302b;
     --pico-form-element-color: #ede7df;
@@ -126,6 +128,7 @@
   --pico-code-background-color: #2b2723;
   --pico-form-element-background-color: #221f1c;
   --pico-form-element-border-color: #766b60;
+  --pico-form-element-focus-color: var(--pico-primary-focus);
   --pico-form-element-active-background-color: #221f1c;
   --pico-form-element-selected-background-color: #35302b;
   --pico-form-element-color: #ede7df;
@@ -140,6 +143,10 @@
   --pico-modal-overlay-background-color: rgba(24, 22, 20, 0.75);
 }
 
+input:not([type=submit],[type=button],[type=reset],[type=checkbox],[type=radio],[type=file]),
+:where(select,textarea) {
+  --pico-outline-width: .125rem;
+}
 .app-header,
 .app-main,
 .app-footer {
