@@ -148,6 +148,7 @@ Source of truth: `docs/product/V1X-REBRAND.md` (decision 44). NS-041 goes first;
 |---|---|---|---|
 | [x] | P0 | Requirements and owner decisions (2026-12-11; spec decision 44); Tamil batch T29 | owner |
 | [x] | NS-041 | Code and in-app identity: name, subtitle, module path, binary, cookie, theme key, download names, docs (RB-1 to RB-9) | P0 |
+| [ ] | OOR-035 | Parchment palette v2: solid focus ring and field borders at 3:1 or more (MF-6, decision 45) | NS-041 |
 | [ ] | NS-042 | Logo A (rising chevrons) and the five PNGs (RB-10 to RB-12) | NS-041 |
 | [ ] | NS-043 | Deploy rename and the one-time `rename-home` move (RB-13 to RB-16) | NS-041 |
 | [ ] | OOR-036, OOR-037 | In-app confirmation dialog; tag delete asks only when in use (MF-1, MF-2) | NS-041 |

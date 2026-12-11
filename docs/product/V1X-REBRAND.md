@@ -62,6 +62,7 @@ Rename this app from Oorangadi to **Nidhi Seermai** (Wealth Flow), inside the ap
 - **MF-2 (OOR-037, MUST)** Deleting a tag with 0 expenses asks nothing; a tag with 1 or more asks with the count, through the MF-1 dialog. This changes TG-8 in `V1X-TAGS.md`.
 - **MF-3 (OOR-038, MUST)** Recent on the Add page and on the Dashboard shows the last **10** expenses added or edited, newest first, by `updated` (owner decision 2026-12-10). Removing a tag from expenses (`DeleteTag`) does not change their `updated`; a Trash restore counts as an edit. The Ledger keeps sorting by expense date. This changes UI-DESIGN 5.1 ("last 5 entries").
 - **MF-4 (OOR-034, MUST)** `TestPaidDueValidationStorageAndQueries` no longer depends on the order of rows with the same `created` time. It ships with MF-3 because MF-3 changes the Recent order the test reads.
+- **MF-6 (OOR-035, MUST, decision 45)** Parchment palette v2 in `app.css`: `--pico-primary-focus` and `--pico-secondary-focus` use the solid `focus` role (`#b44c2d` light, `#f4a261` dark); `--pico-form-element-border-color` uses `border_strong` (`#958676` light, `#766b60` dark), in all three palette blocks (light, OS dark, forced dark). `--pico-muted-border-color` stays `border`. Focus ring and field border reach at least 3:1; the drift step of `just validate` passes. Built first, before NS-042.
 - **MF-5 (OOR-040, MUST)** Scheduled PocketBase backups: `rename-home` and every deploy copy leave `data/backups` out; `docs/process/backup-restore.md` gets a section on the admin Settings → Backups schedule (set by the owner while the iMac is awake), the number kept, and a restore tested on MacBook staging. **Open:** where the off-machine copy goes; the owner decides before the MF-5 brief.
 
 ## 6. Order and milestones
@@ -72,6 +73,7 @@ NS-041 goes first because the module rename touches every Go import, so later PR
 |---|---|---|---|
 | P0 | — | This doc, spec decision 44, Tamil batch T29 | owner |
 | P1 | NS-041 | Code and in-app identity (RB-1 to RB-9) | P0 |
+| P1b | OOR-035 | Parchment palette v2: solid focus ring, stronger field borders (MF-6, decision 45) | NS-041 |
 | P2 | NS-042 | Logo and icons (RB-10 to RB-12) | NS-041 |
 | P3 | NS-043 | Deploy rename and the one-time move (RB-13 to RB-16) | NS-041 |
 | P4a | OOR-036, OOR-037 | Confirmation dialog and the tag delete rule (MF-1, MF-2), one PR | NS-041 |
