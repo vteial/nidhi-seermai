@@ -1,11 +1,11 @@
-# Oorangadi — Resume / Decision State
+# Nidhi Seermai — Resume / Decision State
 
 > This file carries the project context across machines. KiroCrew memory is
 > per-machine and does NOT sync; this committed file is the source of truth for
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
-> `set_project` to it, and say "resume the oorangadi project".
+> `set_project` to it, and say "resume the Nidhi Seermai project". (Until v1.6.0 this app was called Oorangadi; the repo was renamed to `vteial/nidhi-seermai` on 2026-12-11.)
 
-Last updated: 2026-12-09 (v1.5.0 tagged and verified).
+Last updated: 2026-12-11 (v1.6.0 in progress: P0, NS-041 and decision 45 merged; OOR-035 in build).
 
 ## Where we are
 
@@ -36,6 +36,7 @@ Last updated: 2026-12-09 (v1.5.0 tagged and verified).
 | **Release v1.4.0 (G6)** | tagged by the owner on 2026-12-09 at `c2732ed`; `just release-check` and `just release-verify` both passed (binary 36,848,610 bytes); GitHub Release published; the iMac redeploy (`just deploy private v1.4.0`) is the owner's step | **done** |
 | OOR-027 to OOR-032 (v1.5.0) | OOR-027 deploy self-test fix (#103); OOR-028 Ledger date range (#104); OOR-029 saved filters, migration `1733700000_f2_saved_filters` (#107); OOR-030 undo a payment, migration `1733800000_f3_paid_due` (#109); OOR-031 Summary chart Last 12 months (#110); OOR-032 backup format 4 with `saved_filters.csv` and `paid_due`, seed with saved filters and undoable Phone and Rent payments (#111). Tamil: terms G83 and G84, batches T25 to T28, register 436 rows | done, merged |
 | OOR-033 (v1.5.0 Parchment) | Parchment palette and orange brand (`#bf5333`), the Auto, Light and Dark menu moved from Settings to a header icon button, the drift check as the last step of `just validate` (owner decision 2026-12-09, spec decision 42; docs #113, build #114, built on the iMac) | done, merged |
+| **v1.6.0 rebrand and minor fixes (decisions 44 and 45, `docs/product/V1X-REBRAND.md`)** | P0 #120 and decision 45 #122 merged; NS-041 (code and in-app identity) merged as #121 (`736415f`); OOR-035 (palette v2) in build on the iMac; then NS-042 (logo A), NS-043 (deploy rename and `rename-home`), OOR-036 and OOR-037, OOR-038 and OOR-034, OOR-040, release | **in progress** |
 | **Release v1.5.0 (F7)** | tagged by the owner on 2026-12-09 at `ee9ffea`; `just release-check` and `just release-verify` both passed; GitHub Release published 2026-12-09 15:34 UTC; the iMac runs `v1.5.0` (owner-run `just deploy private v1.5.0`: backup `pb_data-20261209T153530Z-v1.5.0`, 4 files, 3,686,048 bytes, verified; `just deploy-status` reads ref `v1.5.0`, sha `ee9ffea`; healthz ok on 9090) | **done** |
 
 The plan with Definitions of Done is `docs/process/build-plan.md`. The requirements are `docs/product/V1-REQUIREMENTS.md` (decisions in §11, 1 to 41; the V1.x requirements are `docs/product/V1X-RECURRING-BILLS.md` the v1.3.0 receipts and CSS base plan is `docs/product/V1X-RECEIPTS.md` and the v1.4.0 tags plan is `docs/product/V1X-TAGS.md`). UI layout and i18n design is `docs/product/UI-DESIGN.md`. The Tamil register (436 rows, all approved) is `docs/product/TAMIL-APPROVAL.md`.
@@ -91,6 +92,15 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 4. **v1.3.0 receipts and the CSS base (released; spec decisions 38 and 39, `docs/product/V1X-RECEIPTS.md`):** smoke rows 161 to 180 are the new rows. The misspelled rupee prefix variable was fixed in OOR-021 (#88; smoke row 182, checked by the owner). Open backlog item: OOR-022, `Service.Trash` leaves `Entry.BillID` empty on trashed entries.
 5. **v1.4.0 tags (spec decision 37, `docs/product/V1X-TAGS.md`, milestones G0a, G0b and G1 to G6):** free-form tags on expenses, a Tags page, a Ledger tag filter, quick add `+tag`, CSV and backup format 3. All built and merged (G1 #86, G2 #92, G3 #94, G4 #95, G5 #97); G6 is the release PR. Tamil: term G82 and batches T21 to T24 are in the app; the register has 436 rows. OOR-022 (Trash `BillID`, backlog) is open and independent. After the release: V2 Shop earns its own requirements doc, and the other candidates are in item 6.
 6. **v1.5.0 (spec decisions 41 and 42, `docs/product/V1X-FILTERS-UNDO-CHARTS.md`, milestones F0 to F7 and P1):** all milestones are built and merged (see the table above); smoke rows 211 to 249 are the new rows. The release PR is the last step. **After the release:** the backlog items OOR-034 (a flaky ledger test, test-only fix) and OOR-035 (focus ring and field border contrast, and the "check this" outline against the orange accent) wait for the owner's decision, and the iMac self-test result is the owner's to report. **Later candidates, not scheduled:** in-app restore. Monthly budget per category is V2+. V2 Shop earns its own requirements doc. Hosted data (for example PocketBase on Fly) is a later decision.
+
+## v1.6.0 working notes (2026-12-11)
+
+- **Repos and clones:** this repo is `vteial/nidhi-seermai` (renamed from `vteial/oorangadi`); the shelved Vue app is `vteial/nidhi-seermai-vue-supabase`. On the iMac the Operator clone is `~/dev-home/personal/nidhi-seermai` and the Executor clone `~/dev-home/personal/nidhi-seermai-ide`, both with `origin` on the new name. GitHub forwards the old name only until the shop chat creates a new `vteial/oorangadi`, so every other clone (the MacBook) must point `origin` at `vteial/nidhi-seermai` first.
+- **The prod and staging app folders are git worktrees of the Operator clone.** After moving a clone, run `git worktree repair` in it, or `just deploy` refuses with "exists but is not a worktree".
+- **Not renamed until NS-043:** `~/prod-home/oorangadi`, its backups and logs, the `launchd` label `local.oorangadi`, `svc:oorangadi`, `OORANGADI_*` variables. NS-043 adds `bash scripts/deploy.sh rename-home`; run it on MacBook staging first.
+- **Ids:** new items are `NS-nnn` from NS-041; OOR-034 to OOR-040 keep theirs.
+- **Drift check:** the shared palette file is version 2 (MH-013); `just validate` fails its last step until OOR-035 merges. A Mac without `_my_works` prints `PARCHMENT CHECK SKIPPED`.
+- **Next after v1.6.0:** v1.7.0 is the UI/UX redesign, with the shelved Nidhi Seermai screens as the reference and OOR-039 (filter block) inside it.
 
 ## Notes for whoever resumes
 
