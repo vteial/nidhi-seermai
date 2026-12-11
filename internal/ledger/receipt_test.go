@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/pocketbase/pocketbase/tools/filesystem"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 // Generated test bytes only: passthrough binary headers plus programmatic valid images.

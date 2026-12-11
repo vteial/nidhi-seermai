@@ -79,13 +79,13 @@ setup:
     go mod download
     echo "go mod download: ok"
 
-# Build the oorangadi server binary.
+# Build the nidhi-seermai server binary.
 build:
-    go build -o bin/oorangadi ./cmd/server
+    go build -o bin/nidhi-seermai ./cmd/server
 
 # Build and run the server locally (loads .env when present).
 run: build
-    ./bin/oorangadi
+    ./bin/nidhi-seermai
 
 # Run all Go tests.
 test:
@@ -177,7 +177,7 @@ smoke port="8099": build
     #!/usr/bin/env bash
     set -euo pipefail
 
-    tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/oorangadi-smoke.XXXXXX")"
+    tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/nidhi-seermai-smoke.XXXXXX")"
     pid=""
     cleanup() {
         if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
@@ -198,7 +198,7 @@ smoke port="8099": build
     ADMIN_PASSWORD="smoke-admin-password" \
     USER_EMAIL="user@example.invalid" \
     USER_PASSWORD="smoke-user-password" \
-    ./bin/oorangadi >"$tmp_dir/server.log" 2>&1 &
+    ./bin/nidhi-seermai >"$tmp_dir/server.log" 2>&1 &
     pid=$!
 
     status=""
@@ -257,12 +257,12 @@ try ref port="8091":
     repo_root="$(git rev-parse --show-toplevel)"
     # Resolve the repo parent using cd+pwd (portable; avoids realpath -m which macOS lacks).
     repo_parent="$(cd "$(dirname "$repo_root")" && pwd -P)"
-    wt_path="${repo_parent}/oorangadi-try-${slug}"
+    wt_path="${repo_parent}/nidhi-seermai-try-${slug}"
 
     # Safety: assert parent is the repo root's parent and basename starts correctly.
     wt_base="$(basename "$wt_path")"
-    if ! echo "$wt_base" | grep -qE '^oorangadi-try-'; then
-        echo "ERROR: worktree basename '${wt_base}' does not start with 'oorangadi-try-'." >&2
+    if ! echo "$wt_base" | grep -qE '^nidhi-seermai-try-'; then
+        echo "ERROR: worktree basename '${wt_base}' does not start with 'nidhi-seermai-try-'." >&2
         exit 1
     fi
 
@@ -327,7 +327,7 @@ try ref port="8091":
 
     # --- build in the worktree (do not rely on the target's own justfile) ---
     echo "Building in worktree…"
-    (cd "$wt_path" && go build -o bin/oorangadi ./cmd/server)
+    (cd "$wt_path" && go build -o bin/nidhi-seermai ./cmd/server)
 
     # --- read credentials from .env.smoke in the INVOKING repo root ---
     smoke_env="${repo_root}/.env.smoke"
@@ -356,7 +356,7 @@ try ref port="8091":
     # --- print banner ---
     echo ""
     echo "┌─────────────────────────────────────────────────────────────────┐"
-    echo "│  oorangadi try — ${ref}"
+    echo "│  nidhi-seermai try — ${ref}"
     echo "├─────────────────────────────────────────────────────────────────┤"
     echo "│  URL:          http://127.0.0.1:${port}/"
     echo "│  Admin UI:     http://127.0.0.1:${port}/_/"
@@ -382,7 +382,7 @@ try ref port="8091":
         AUTH_MODE="single" \
         APP_TZ="Asia/Kolkata" \
         AI_MODE="rules" \
-        "${wt_path}/bin/oorangadi"
+        "${wt_path}/bin/nidhi-seermai"
 
 # Seed the running try-server with invented data: ~30 expenses (3 in Trash), 11 bills
 # plus a settled one, paid history linked to bills, and an archived category.
@@ -391,7 +391,7 @@ try ref port="8091":
 try-seed port="8091" *flags="":
     python3 scripts/smoke-seed.py --base http://127.0.0.1:{{port}} {{flags}}
 
-# List all try worktrees (basename starts with oorangadi-try-).
+# List all try worktrees (basename starts with nidhi-seermai-try-).
 try-list:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -416,7 +416,7 @@ try-list:
                 ;;
             "")
                 base="$(basename "$path")"
-                if echo "$base" | grep -qE '^oorangadi-try-'; then
+                if echo "$base" | grep -qE '^nidhi-seermai-try-'; then
                     found=1
                     short_sha="${sha::12}"
                     has_data=""
@@ -463,7 +463,7 @@ try-clean ref="":
                     fi
                     resolved_parent="$(dirname "$resolved")"
                     # Only include paths that are registered, match the prefix, and live in the repo parent.
-                    if echo "$base" | grep -qE '^oorangadi-try-' && [ "$resolved_parent" = "$repo_parent" ]; then
+                    if echo "$base" | grep -qE '^nidhi-seermai-try-' && [ "$resolved_parent" = "$repo_parent" ]; then
                         registered_paths+=("$path")
                     fi
                 fi
@@ -476,7 +476,7 @@ try-clean ref="":
     declare -a targets=()
     if [ -n "{{ref}}" ]; then
         slug="$(echo "{{ref}}" | tr '/' '-')"
-        target_path="${repo_parent}/oorangadi-try-${slug}"
+        target_path="${repo_parent}/nidhi-seermai-try-${slug}"
         # Check it is registered.
         found_in_registered=0
         for rp in "${registered_paths[@]+"${registered_paths[@]}"}"; do
@@ -506,7 +506,7 @@ try-clean ref="":
 
     removed=0
     for wt in "${targets[@]}"; do
-        binary="${wt}/bin/oorangadi"
+        binary="${wt}/bin/nidhi-seermai"
         if pgrep -f "$binary" >/dev/null 2>&1; then
             echo "REFUSE: a process is running from '${binary}'." >&2
             echo "  Stop the server first (Ctrl+C or kill \$(pgrep -f '${binary}')), then re-run." >&2
@@ -575,7 +575,7 @@ release-check version:
     just validate
     just smoke
 
-    size="$(wc -c < bin/oorangadi | tr -d ' ')"
+    size="$(wc -c < bin/nidhi-seermai | tr -d ' ')"
     if [ "$size" -ge 40000000 ]; then
         echo "FAIL: the binary is ${size} bytes (limit 40000000)" >&2
         exit 1
@@ -585,7 +585,7 @@ release-check version:
     sha="$(git rev-parse HEAD)"
     echo
     echo "release-check: ok. Nothing was tagged. To release, run these two commands yourself:"
-    echo "  git tag -a ${version} ${sha} -m \"Oorangadi ${version}\""
+    echo "  git tag -a ${version} ${sha} -m \"Nidhi Seermai ${version}\""
     echo "  git push origin ${version}"
     echo "Then run: just release-verify ${version}"
 
@@ -632,12 +632,12 @@ release-verify version:
     fi
     echo "release-verify: CI gates passed for the tagged commit"
 
-    wt="$(mktemp -d "${TMPDIR:-/tmp}/oorangadi-verify.XXXXXX")"
+    wt="$(mktemp -d "${TMPDIR:-/tmp}/nidhi-seermai-verify.XXXXXX")"
     cleanup() { git worktree remove --force "$wt" >/dev/null 2>&1 || true; }
     trap cleanup EXIT
     git worktree add -q --detach "$wt" "$sha"
-    (cd "$wt" && go build -o bin/oorangadi ./cmd/server)
-    size="$(wc -c < "$wt/bin/oorangadi" | tr -d ' ')"
+    (cd "$wt" && go build -o bin/nidhi-seermai ./cmd/server)
+    size="$(wc -c < "$wt/bin/nidhi-seermai" | tr -d ' ')"
     echo "release-verify: a clean build from the tag works (${size} bytes)"
     echo "release-verify: ok"
 

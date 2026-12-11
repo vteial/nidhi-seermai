@@ -11,9 +11,9 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
-	"github.com/vteial/oorangadi/internal/config"
-	"github.com/vteial/oorangadi/internal/seed"
-	_ "github.com/vteial/oorangadi/migrations"
+	"github.com/vteial/nidhi-seermai/internal/config"
+	"github.com/vteial/nidhi-seermai/internal/seed"
+	_ "github.com/vteial/nidhi-seermai/migrations"
 )
 
 func TestG1MigrationUpDownIdempotentAndExistingLedger(t *testing.T) {

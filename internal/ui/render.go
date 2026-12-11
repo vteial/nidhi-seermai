@@ -6,8 +6,8 @@ import (
 	"html/template"
 
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/web"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
 // AppVersion is displayed in the footer (rendered through the footer.version i18n key).

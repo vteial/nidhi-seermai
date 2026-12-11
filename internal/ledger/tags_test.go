@@ -11,7 +11,7 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/filesystem"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 func tagNamesOf(tags []ledger.Tag) []string {

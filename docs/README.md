@@ -1,6 +1,6 @@
 [← Back to Root](../README.md)
 
-# Oorangadi — Documentation Index
+# Nidhi Seermai — Documentation Index
 
 All project documentation, **grouped by purpose**. Start here, then jump to what you need.
 
@@ -44,7 +44,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | [releases/v1.3.0.md](releases/v1.3.0.md) | Release notes for v1.3.0: receipt photos resized on upload, the receipt viewer dialog, the Blades CSS base, the new browser minimum, known limits. |
 | [releases/v1.4.0.md](releases/v1.4.0.md) | Release notes for v1.4.0: tags on expenses, the Tags page, the Ledger tag filter, quick add `+tag`, CSV and backup with tags (backup format 3), the database migration, known limits. |
 | [releases/v1.5.0.md](releases/v1.5.0.md) | Release notes for v1.5.0: Ledger date range and saved filters, undo a payment, the Summary trend chart, backup format 4, the Parchment theme and the header theme menu, two migrations, known limits. |
-| [process/deploy.md](process/deploy.md) | Run Oorangadi on your own Macs: staging on the MacBook, private prod on the iMac, the machine guard, backups, rollback, Tailscale steps and known limits. |
+| [process/deploy.md](process/deploy.md) | Run Nidhi Seermai on your own Macs: staging on the MacBook, private prod on the iMac, the machine guard, backups, rollback, Tailscale steps and known limits. |
 | [process/build-plan.md](process/build-plan.md) | The V1 milestone plan (M0 to M7) with Definitions of Done and sequencing. Ticked inside each milestone's PR. |
 | [AGENTS.md](../AGENTS.md) | Roles, process, gates and invariants for agents and humans (repo root). |
 | [RESUME.md](../RESUME.md) | Cross-machine session/decision state — the "resume here" pointer (repo root). |

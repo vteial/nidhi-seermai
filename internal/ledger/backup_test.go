@@ -21,8 +21,8 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 var backupNow = time.Date(2026, 12, 5, 13, 30, 16, 0, time.UTC)
@@ -361,7 +361,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := res.manifest
-	if m.FormatVersion != 4 || m.App != "oorangadi" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
+	if m.FormatVersion != 4 || m.App != "nidhi-seermai" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
 		m.CreatedAt != "2026-12-05T13:30:16Z" || m.SchemaVersion != latest.File || m.SchemaVersion == "" || m.SchemaVersion == "unknown" {
 		t.Errorf("manifest = %+v (latest migration %q)", m, latest.File)
 	}
@@ -369,7 +369,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("missing receipts = %v", m.MissingReceipts)
 	}
 	raw := string(res.files["manifest.json"])
-	if !strings.HasPrefix(raw, "{\n  \"format_version\": 4,\n  \"app\": \"oorangadi\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
+	if !strings.HasPrefix(raw, "{\n  \"format_version\": 4,\n  \"app\": \"nidhi-seermai\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
 		t.Errorf("manifest key order or indentation unexpected:\n%s", raw[:min(200, len(raw))])
 	}
 	if !strings.Contains(string(res.files["README.txt"]), "NOT encrypted") ||

@@ -10,10 +10,10 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/router"
-	"github.com/vteial/oorangadi/internal/config"
-	"github.com/vteial/oorangadi/internal/seed"
-	"github.com/vteial/oorangadi/internal/ui"
-	"github.com/vteial/oorangadi/internal/web"
+	"github.com/vteial/nidhi-seermai/internal/config"
+	"github.com/vteial/nidhi-seermai/internal/seed"
+	"github.com/vteial/nidhi-seermai/internal/ui"
+	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
 // Assets holds the embedded templates and static files wired into the binary.

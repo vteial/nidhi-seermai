@@ -12,8 +12,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 // optionTag returns the <option ...>...</option> element whose value is id.
@@ -702,19 +702,19 @@ func TestLedgerDateRangeFilterCombinationsAndExport(t *testing.T) {
 		{
 			name:     "both ends",
 			url:      "/export.csv?from=2026-11-10&to=2026-12-05",
-			wantCD:   regexp.MustCompile(`^attachment; filename="oorangadi-2026-11-10-to-2026-12-05-` + datePart + `\.csv"$`),
+			wantCD:   regexp.MustCompile(`^attachment; filename="nidhi-seermai-2026-11-10-to-2026-12-05-` + datePart + `\.csv"$`),
 			wantNote: []string{"dec-lunch", "nov-taxi"},
 		},
 		{
 			name:     "from only",
 			url:      "/export.csv?from=2026-12-05",
-			wantCD:   regexp.MustCompile(`^attachment; filename="oorangadi-from-2026-12-05-` + datePart + `\.csv"$`),
+			wantCD:   regexp.MustCompile(`^attachment; filename="nidhi-seermai-from-2026-12-05-` + datePart + `\.csv"$`),
 			wantNote: []string{"dec-flight", "dec-lunch"},
 		},
 		{
 			name:     "to only",
 			url:      "/export.csv?to=2026-11-10",
-			wantCD:   regexp.MustCompile(`^attachment; filename="oorangadi-to-2026-11-10-` + datePart + `\.csv"$`),
+			wantCD:   regexp.MustCompile(`^attachment; filename="nidhi-seermai-to-2026-11-10-` + datePart + `\.csv"$`),
 			wantNote: []string{"nov-taxi", "oct-meal"},
 		},
 	}

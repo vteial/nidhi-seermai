@@ -20,8 +20,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/web"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
 const csvBOM = "\xEF\xBB\xBF"
@@ -142,7 +142,7 @@ func TestExportCSVHandler(t *testing.T) {
 		method: http.MethodGet, tok: tok, status: http.StatusOK,
 		url: "/export.csv?month=2020-12&category=" + food,
 		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
-			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="oorangadi-2020-12-`+datePart+`\.csv"$`))
+			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="nidhi-seermai-2020-12-`+datePart+`\.csv"$`))
 			rows := parse(t, body)
 			if len(rows) != 1 || strings.Join(rows[0], "|") != "2020-12-04|250.00|Food & Dining|upi|dosai|" {
 				t.Errorf("rows = %q", rows)
@@ -172,7 +172,7 @@ func TestExportCSVHandler(t *testing.T) {
 	run(t, app, "month all", call{
 		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/export.csv?month=all",
 		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
-			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="oorangadi-all-`+datePart+`\.csv"$`))
+			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="nidhi-seermai-all-`+datePart+`\.csv"$`))
 			rows := parse(t, body)
 			if len(rows) != 4 {
 				t.Fatalf("rows = %q, want 4", rows)
@@ -187,7 +187,7 @@ func TestExportCSVHandler(t *testing.T) {
 		run(t, app, "fallback "+u, call{
 			method: http.MethodGet, tok: tok, status: http.StatusOK, url: u,
 			check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
-				checkHeaders(t, res, regexp.MustCompile(`filename="oorangadi-`+cur+`-`+datePart+`\.csv"`))
+				checkHeaders(t, res, regexp.MustCompile(`filename="nidhi-seermai-`+cur+`-`+datePart+`\.csv"`))
 				rows := parse(t, body)
 				if len(rows) != 1 || rows[0][4] != "today row" {
 					t.Errorf("rows = %q, want only the current month's row", rows)
@@ -484,7 +484,7 @@ func TestLedgerExportLinkCarriesFilter(t *testing.T) {
 	})
 }
 
-func cookieFor(tok string) string { return "oorangadi_session=" + tok }
+func cookieFor(tok string) string { return "nidhi_seermai_session=" + tok }
 
 func TestNewTemplatesAreStaticAndKeysExist(t *testing.T) {
 	banned := regexp.MustCompile(`(?i)hx-on|\son[a-z]+\s*=|<script|style\s*=|javascript:`)

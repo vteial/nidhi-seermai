@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/vteial/oorangadi/internal/money"
-	ourparser "github.com/vteial/oorangadi/internal/parser"
+	"github.com/vteial/nidhi-seermai/internal/money"
+	ourparser "github.com/vteial/nidhi-seermai/internal/parser"
 )
 
 // ── Test fixtures ─────────────────────────────────────────────────────────────
@@ -774,13 +774,13 @@ func TestPackageBoundary(t *testing.T) {
 	}
 	// Forbidden internal packages other than internal/money.
 	forbiddenInternalPrefixes := []string{
-		"github.com/vteial/oorangadi/internal/i18n",
-		"github.com/vteial/oorangadi/internal/ui",
-		"github.com/vteial/oorangadi/internal/web",
-		"github.com/vteial/oorangadi/internal/ledger",
-		"github.com/vteial/oorangadi/internal/config",
-		"github.com/vteial/oorangadi/internal/seed",
-		"github.com/vteial/oorangadi/internal/server",
+		"github.com/vteial/nidhi-seermai/internal/i18n",
+		"github.com/vteial/nidhi-seermai/internal/ui",
+		"github.com/vteial/nidhi-seermai/internal/web",
+		"github.com/vteial/nidhi-seermai/internal/ledger",
+		"github.com/vteial/nidhi-seermai/internal/config",
+		"github.com/vteial/nidhi-seermai/internal/seed",
+		"github.com/vteial/nidhi-seermai/internal/server",
 	}
 
 	// Forbidden identifiers.

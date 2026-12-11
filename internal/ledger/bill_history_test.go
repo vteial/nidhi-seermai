@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 func createTestBillRecord(t *testing.T, f fixture, accountID, catID, name string) string {

@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/money"
-	"github.com/vteial/oorangadi/internal/parser"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/parser"
 )
 
 // Focus targets for the expense form. Exactly one element per rendered state

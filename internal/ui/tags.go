@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 // Focus target inside a tag row, set on the button that should take focus after

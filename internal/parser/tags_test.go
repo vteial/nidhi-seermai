@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	ourparser "github.com/vteial/oorangadi/internal/parser"
+	ourparser "github.com/vteial/nidhi-seermai/internal/parser"
 )
 
 type tagTestCase struct {

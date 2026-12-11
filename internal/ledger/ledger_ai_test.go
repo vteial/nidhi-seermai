@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 // aiFields reloads the stored record and returns its quick-add metadata.

@@ -13,8 +13,8 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/ui"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ui"
 )
 
 func TestSummaryAndTrashRequireAuth(t *testing.T) {

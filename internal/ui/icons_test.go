@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/ui"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ui"
 )
 
 var svgRE = regexp.MustCompile(`(?s)<svg\b[^>]*>.*?</svg>`)

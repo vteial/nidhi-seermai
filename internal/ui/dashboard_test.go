@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vteial/oorangadi/internal/bills"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/bills"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 func (b *billEnv) userID() string {

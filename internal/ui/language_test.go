@@ -15,11 +15,11 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/seed"
-	"github.com/vteial/oorangadi/internal/server"
-	"github.com/vteial/oorangadi/internal/ui"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/seed"
+	"github.com/vteial/nidhi-seermai/internal/server"
+	"github.com/vteial/nidhi-seermai/internal/ui"
 )
 
 const fontPath = "/static/fonts/NotoSansTamil-Variable.woff2"

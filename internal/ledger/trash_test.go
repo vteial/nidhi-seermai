@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/pocketbase/pocketbase/tools/filesystem"
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 func minimalTestPNG(t testing.TB) []byte {

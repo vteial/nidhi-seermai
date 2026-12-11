@@ -1,4 +1,4 @@
-module github.com/vteial/oorangadi
+module github.com/vteial/nidhi-seermai
 
 go 1.27
 

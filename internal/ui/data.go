@@ -11,9 +11,9 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 
-	"github.com/vteial/oorangadi/internal/i18n"
-	"github.com/vteial/oorangadi/internal/ledger"
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 const (
@@ -366,7 +366,7 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 
 	hd := e.Response.Header()
 	hd.Set("Content-Type", "text/csv; charset=utf-8")
-	hd.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="oorangadi-%s-%s.csv"`, filenameScope, svc.Today()))
+	hd.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="nidhi-seermai-%s-%s.csv"`, filenameScope, svc.Today()))
 	hd.Set("Cache-Control", "no-store")
 	hd.Set("X-Content-Type-Options", "nosniff")
 	e.Response.WriteHeader(http.StatusOK)
@@ -389,7 +389,7 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 func (h *Handler) handleImportSampleGet(e *core.RequestEvent) error {
 	hd := e.Response.Header()
 	hd.Set("Content-Type", "text/csv; charset=utf-8")
-	hd.Set("Content-Disposition", `attachment; filename="oorangadi-import-sample.csv"`)
+	hd.Set("Content-Disposition", `attachment; filename="nidhi-seermai-import-sample.csv"`)
 	hd.Set("Cache-Control", "no-store")
 	hd.Set("X-Content-Type-Options", "nosniff")
 	e.Response.WriteHeader(http.StatusOK)

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vteial/oorangadi/internal/money"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 func TestParseValid(t *testing.T) {

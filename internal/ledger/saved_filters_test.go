@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vteial/oorangadi/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 func savedFilterNames(list []ledger.SavedFilter) []string {

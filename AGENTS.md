@@ -1,4 +1,4 @@
-# AGENTS.md — Oorangadi
+# AGENTS.md — Nidhi Seermai
 
 Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMENTS.md`. Build order: `docs/process/build-plan.md`. Cross-machine resume state: `RESUME.md`. This file covers how work is done.
 
@@ -40,8 +40,8 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 | Recipe | Underlying command(s) |
 | --- | --- |
 | `just setup` | Verify `go`, `git`, `gh` (warn unless the active `gh` account is `vteial`); `cp -n .env.example .env`; `go mod download` |
-| `just build` | `go build -o bin/oorangadi ./cmd/server` |
-| `just run` | `go build -o bin/oorangadi ./cmd/server && ./bin/oorangadi` (export `.env` vars first if needed) |
+| `just build` | `go build -o bin/nidhi-seermai ./cmd/server` |
+| `just run` | `go build -o bin/nidhi-seermai ./cmd/server && ./bin/nidhi-seermai` (export `.env` vars first if needed) |
 | `just test` | `go test ./...` |
 | `just fmt` | `gofmt -w .` |
 | `just fmt-check` | `test -z "$(gofmt -l .)"` |
@@ -49,11 +49,11 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 | `just tidy` | `go mod tidy` |
 | `just gates` | `test -z "$(gofmt -l .)" && go vet ./... && go test ./... && go build ./cmd/server` |
 | `just validate` | Run `gates`, then check `git ls-files pb_data bin` and tracked `.env*` (except `.env.example` and `.env.smoke`) are empty, run `go mod verify`, and verify emails in `.env.example` / `.env.smoke` / tests / fixtures / `scripts/*.py` / `docs/process/smoke-test.md` use `.invalid`. Final step: if the gitignored `_my_works` link exists, run `python3 _my_works/design/check_tokens.py internal/web/static/app.css` (Parchment drift check); without the link print `PARCHMENT CHECK SKIPPED` and pass. Not part of `gates`, CI or `release-check` |
-| `just smoke` | Build `./bin/oorangadi`, start with `PORT=8099 BIND=127.0.0.1 PB_DATA_DIR=$(mktemp -d)` and fake `.invalid` creds, curl `/healthz` for HTTP 200, then stop process and remove temp dir |
-| `just try <ref> [port]` | Validate ref; `git fetch origin pull/<N>/head` (digits) or `git fetch origin <branch>`; `git worktree add --detach ../oorangadi-try-<slug> FETCH_HEAD`; `(cd <worktree> && go build -o bin/oorangadi ./cmd/server)`; read creds from `.env.smoke`; check port free; print banner; `exec env ... ./bin/oorangadi` |
+| `just smoke` | Build `./bin/nidhi-seermai`, start with `PORT=8099 BIND=127.0.0.1 PB_DATA_DIR=$(mktemp -d)` and fake `.invalid` creds, curl `/healthz` for HTTP 200, then stop process and remove temp dir |
+| `just try <ref> [port]` | Validate ref; `git fetch origin pull/<N>/head` (digits) or `git fetch origin <branch>`; `git worktree add --detach ../nidhi-seermai-try-<slug> FETCH_HEAD`; `(cd <worktree> && go build -o bin/nidhi-seermai ./cmd/server)`; read creds from `.env.smoke`; check port free; print banner; `exec env ... ./bin/nidhi-seermai` |
 | `just try-seed [port] [flags]` | `python3 scripts/smoke-seed.py --base http://127.0.0.1:<port> <flags>` — authenticates as app user (never the superuser), creates ~38 invented ledger entries (3 soft-deleted), 13 recurring bills (overdue, due soon, the 7-day boundary, upcoming, one-time, paused, settled, one soft-deleted, and Phone with 14 payments for the history page's Load more), paid entries linked to bills (a third Rent payment is in the Trash), and an archived category with entries. Refuses if the account already has entries or bills. Flags need an explicit port: `just try-seed 8091 --bills-only` adds only the bill data to a database seeded before the bills existed, and `--force` seeds anyway (`just try-seed --bills-only` without the port fails) |
-| `just try-list` | `git worktree list --porcelain` filtered to basenames starting with `oorangadi-try-`; prints path, short SHA, and whether `pb_data` exists |
-| `just try-clean [ref]` | With ref: `git worktree remove --force ../oorangadi-try-<slug>` (refuses if server process is running from that path). Without ref: removes all registered `oorangadi-try-*` worktrees in the repo parent that are not currently running |
+| `just try-list` | `git worktree list --porcelain` filtered to basenames starting with `nidhi-seermai-try-`; prints path, short SHA, and whether `pb_data` exists |
+| `just try-clean [ref]` | With ref: `git worktree remove --force ../nidhi-seermai-try-<slug>` (refuses if server process is running from that path). Without ref: removes all registered `nidhi-seermai-try-*` worktrees in the repo parent that are not currently running |
 | `just release-check <vX.Y.Z>` | Fail unless on a clean `main` equal to `origin/main`, the tag is unused, `AppVersion` in `internal/ui/render.go` matches, `validate` and `smoke` pass and the binary is under 40 MB. Then print, never run, the `git tag -a` and `git push origin <tag>` commands |
 | `just release-verify <vX.Y.Z>` | After the owner tags: the tag is on origin and in `main`'s history, `AppVersion` at the tag matches, CI `gates` passed for that commit, and a clean build from the tag works. Read-only |
 | `just deploy <staging\|private> [ref] [--dry-run]` | `bash scripts/deploy.sh deploy <target> [ref] [--dry-run]` (machine guard first; full steps in `docs/process/deploy.md`) |

@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/vteial/oorangadi/internal/web"
+	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
 type staticAsset struct {

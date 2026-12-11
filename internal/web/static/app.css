@@ -1,4 +1,4 @@
-/* Oorangadi V1 application stylesheet (UI-DESIGN.md sections 2-5). */
+/* Nidhi Seermai V1 application stylesheet (UI-DESIGN.md sections 2-5). */
 
 :root {
   --oor-max-width: 48rem;
@@ -227,6 +227,18 @@
   display: block;
   margin-inline: auto;
   margin-bottom: 0.5rem;
+}
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-bottom: 1rem;
+}
+.login-brand-name {
+  font-size: 1.25rem;
+}
+.login-brand-subtitle {
+  font-size: 0.875rem;
 }
 .login-tagline {
   margin-top: -0.5rem;

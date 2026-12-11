@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vteial/oorangadi/internal/bills"
+	"github.com/vteial/nidhi-seermai/internal/bills"
 )
 
 func istLoc(t *testing.T) *time.Location {

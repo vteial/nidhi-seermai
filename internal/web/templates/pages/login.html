@@ -1,6 +1,7 @@
 {{ define "content" -}}
 <article class="login-card">
   <img class="login-logo" src="/static/brand/logo.svg" alt="" width="56" height="56">
+  <p class="login-brand"><strong class="login-brand-name">{{ T "app.name" }}</strong><span class="muted login-brand-subtitle">{{ T "app.subtitle" }}</span></p>
   <h1>{{ T "login.heading" }}</h1>
   <p class="muted login-tagline">{{ T "app.tagline" }}</p>
   {{ if .ErrorKey }}
