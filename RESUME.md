@@ -42,21 +42,19 @@ The plan with Definitions of Done is `docs/process/build-plan.md`. The requireme
 
 ## Strategy
 
-A personal expense tracker is not a sellable product; a small-shop manager is.
-So V1 (personal expenses) is **the foundation of the product, not the product** —
-it must be a useful personal tracker *and* lay the money-ledger + account + auth
-seams the shop needs, **without building shop features**.
+Owner decision 2026-12-10 (spec decision 43): **this app is personal spending only**, to be rebranded **Nidhi Seermai** (Wealth Flow). The shop is a **separate app in a new repository**, built from scratch in its own chat, and it takes the **Oorangadi** (Local Shop) name. The two apps share no data. Until the rename is planned and done, this repo, the app and the iMac deploy keep the name Oorangadi.
+
+Earlier strategy (kept as history): V1 was the foundation of a shop product, with V2 Shop and V3 Multi-user Shop as later phases of this app.
 
 ## Roadmap
 
-- **V1 — Expenses** (personal, single-user, local). Proving ground + money-ledger foundation.
-- **V2 — Shop** (single shop: items/stock, sales, cash, expenses). Single operator. Earns its own requirements doc. Frontend (SvelteKit or Flutter) decided then; offline entry considered then.
-- **V3 — Multi-user Shop** (staff accounts, roles, deployed, multi-org). The sellable product.
+- **This app (Nidhi Seermai):** personal, single-user, private on the iMac. Next: the rename plan, then a UI/UX redesign with the shelved Nidhi Seermai app as the screen reference, in a requirements doc.
+- **Oorangadi (shop):** a new repository and its own requirements; not tracked here.
 
 ## Stack (locked)
 
 - **V1:** PocketBase as a Go framework + Go handlers + htmx, vendored Pico CSS (v2.1.1, archived upstream, kept) and htmx. One binary, SQLite, behind login. English first, Tamil last.
-- **V2:** same PocketBase backend unchanged; retire htmx; add **SvelteKit or Flutter** (decided then) as a JSON/API client against PocketBase's REST + auth.
+- **Kept (decision 43):** Go templates, htmx and Blades CSS stay for Nidhi Seermai; no Svelte move, and push notifications, offline entry and a phone app are not requirements. (The old V2 plan to retire htmx belonged to the shop, which is now a separate repo.)
 - **Supabase dropped.**
 
 ## Platform seams baked into V1
