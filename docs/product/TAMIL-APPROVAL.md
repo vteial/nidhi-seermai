@@ -199,7 +199,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `app.name` | Nidhi Seermai | நிதி சீர்மை | The Tamil app name, given by the owner on 2026-12-06 (OOR-006). Renamed to Nidhi Seermai in NS-041. | approved 2026-12-11 |
+| `app.name` | Nidhi Seermai | நிதி சீர்மை | The Tamil app name நிதி சீர்மை, given by the owner on 2026-12-11 (T29, decision 44). Replaced ஊரங்காடி (OOR-006). | approved 2026-12-11 |
 | `nav.add` | Add | சேர் | G04. | approved 2026-12-05 |
 | `nav.ledger` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
 | `nav.summary` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |

@@ -166,7 +166,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Branding (OOR-002)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 62 | Open `/add` at 1280px and choose Light, Dark and Auto from the header theme menu | The awning logo and the word "Oorangadi" sit at the left of the header in every theme; the logo is orange (`#bf5333`) with a white awning | OOR-002 |
+| 62 | Open `/add` at 1280px and choose Light, Dark and Auto from the header theme menu | The awning logo and the word "Nidhi Seermai" sit at the left of the header in every theme; the logo is orange (`#bf5333`) with a white awning | OOR-002 |
 | 63 | Narrow the window to 390px in light and dark | The logo shows, the word is hidden visually, the one-row nav fits, and the page does not scroll sideways | OOR-002, FR-UI9 |
 | 64 | Look at the browser tab | It shows the awning icon; the tab title is unchanged | OOR-002 |
 | 65 | Sign out and open `/login` | The logo, the heading "Sign in" and the line "Every rupee, in its place." are centered above the form | OOR-002 |
