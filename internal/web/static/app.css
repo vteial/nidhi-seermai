@@ -4,8 +4,8 @@
   --oor-max-width: 48rem;
 }
 
-/* Parchment palette (decision 42). Values are copied from the shared palette file
-   (parchment.tokens.json, version 1); do not type them from memory. Overrides the Blades
+/* Parchment palette v2 (decisions 42 and 45). Values are copied from the shared palette file
+   (parchment.tokens.json, version 2); do not type them from memory. Overrides the Blades
    --pico-* variables. Uses Pico's selector structure instead of light-dark() so the header
    theme menu forces light and dark against the OS setting in Chromium and WebKit. */
 :root:not([data-theme="dark"]),
@@ -26,7 +26,7 @@
   --pico-primary-hover-background: #9c3d1f;
   --pico-primary-hover-border: var(--pico-primary-hover-background);
   --pico-primary-hover-underline: var(--pico-primary-hover);
-  --pico-primary-focus: rgba(191, 83, 51, 0.35);
+  --pico-primary-focus: #b44c2d;
   --pico-primary-inverse: #ffffff;
   --pico-secondary-background: #5c5249;
   --pico-secondary-hover-background: #4a4139;
@@ -37,14 +37,14 @@
   --pico-dropdown-hover-background-color: #eee7dc;
   --pico-code-background-color: #f4efe8;
   --pico-form-element-background-color: #ffffff;
-  --pico-form-element-border-color: #e2d8cc;
+  --pico-form-element-border-color: #958676;
   --pico-form-element-active-background-color: #ffffff;
   --pico-form-element-selected-background-color: #eee7dc;
   --pico-form-element-color: #2c241e;
   --pico-form-element-placeholder-color: #5c5249;
   --pico-secondary: #5c5249;
   --pico-secondary-hover: #2c241e;
-  --pico-secondary-focus: rgba(92, 82, 73, 0.35);
+  --pico-secondary-focus: #b44c2d;
   --pico-secondary-underline: rgba(92, 82, 73, 0.5);
   --pico-dropdown-border-color: #e2d8cc;
   --pico-progress-background-color: #eee7dc;
@@ -70,7 +70,7 @@
     --pico-primary-hover-background: #a8462a;
     --pico-primary-hover-border: var(--pico-primary-hover-background);
     --pico-primary-hover-underline: var(--pico-primary-hover);
-    --pico-primary-focus: rgba(244, 162, 97, 0.35);
+    --pico-primary-focus: #f4a261;
     --pico-primary-inverse: #ffffff;
     --pico-secondary-background: #4a4139;
     --pico-secondary-hover-background: #5c5249;
@@ -81,14 +81,14 @@
     --pico-dropdown-hover-background-color: #35302b;
     --pico-code-background-color: #2b2723;
     --pico-form-element-background-color: #221f1c;
-    --pico-form-element-border-color: #3d3731;
+    --pico-form-element-border-color: #766b60;
     --pico-form-element-active-background-color: #221f1c;
     --pico-form-element-selected-background-color: #35302b;
     --pico-form-element-color: #ede7df;
     --pico-form-element-placeholder-color: #b0a599;
     --pico-secondary: #b0a599;
     --pico-secondary-hover: #ede7df;
-    --pico-secondary-focus: rgba(176, 165, 153, 0.35);
+    --pico-secondary-focus: #f4a261;
     --pico-secondary-underline: rgba(176, 165, 153, 0.5);
     --pico-dropdown-border-color: #3d3731;
     --pico-progress-background-color: #35302b;
@@ -114,7 +114,7 @@
   --pico-primary-hover-background: #a8462a;
   --pico-primary-hover-border: var(--pico-primary-hover-background);
   --pico-primary-hover-underline: var(--pico-primary-hover);
-  --pico-primary-focus: rgba(244, 162, 97, 0.35);
+  --pico-primary-focus: #f4a261;
   --pico-primary-inverse: #ffffff;
   --pico-secondary-background: #4a4139;
   --pico-secondary-hover-background: #5c5249;
@@ -125,14 +125,14 @@
   --pico-dropdown-hover-background-color: #35302b;
   --pico-code-background-color: #2b2723;
   --pico-form-element-background-color: #221f1c;
-  --pico-form-element-border-color: #3d3731;
+  --pico-form-element-border-color: #766b60;
   --pico-form-element-active-background-color: #221f1c;
   --pico-form-element-selected-background-color: #35302b;
   --pico-form-element-color: #ede7df;
   --pico-form-element-placeholder-color: #b0a599;
   --pico-secondary: #b0a599;
   --pico-secondary-hover: #ede7df;
-  --pico-secondary-focus: rgba(176, 165, 153, 0.35);
+  --pico-secondary-focus: #f4a261;
   --pico-secondary-underline: rgba(176, 165, 153, 0.5);
   --pico-dropdown-border-color: #3d3731;
   --pico-progress-background-color: #35302b;

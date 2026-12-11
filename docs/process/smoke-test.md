@@ -61,7 +61,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
 | `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5); 244 to 249 (Parchment theme and header theme menu, OOR-033; rows 5, 53, 62, 81, 83, 176, 180 and 235 were reworded for it) |
-| `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it) |
+| `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it); 259 to 262 (solid focus ring and stronger field borders, OOR-035) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -501,3 +501,11 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 256 | Download the backup, the Ledger CSV and the import sample CSV | The files are named `nidhi-seermai-backup-<today>.zip`, `nidhi-seermai-<scope>-<today>.csv` and `nidhi-seermai-import-sample.csv`; in the zip, `manifest.json` has `"app": "nidhi-seermai"` and `format_version` 4, and `README.txt` starts with "Nidhi Seermai backup" | RB-6 |
 | 257 | Open the installed-app manifest (`/static/brand/manifest.webmanifest`) | `name` and `short_name` are "Nidhi Seermai"; `description` is "Wealth Flow. Every rupee, in its place."; the icons are unchanged | RB-1, RB-2 |
 | 258 | After upgrading from v1.5.0 with a browser that was signed in, reload any page | Redirects to the sign-in page once (the old cookie is not read); after signing in, the cookie is `nidhi_seermai_session` and the data is unchanged | RB-4 |
+
+### Palette v2: focus ring and field borders (OOR-035)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 259 | In light, open `/add` and press Tab through the fields and buttons, then the same on `/ledger` (filters, a row's Edit button) | Every focused control shows a solid dark-orange ring, clearly visible on the cream and white surfaces; no faint translucent halo | MF-6, decision 45 |
+| 260 | Switch to Dark with the theme button and repeat row 259; then set the theme to System with the OS in dark and repeat | The ring is solid light orange on the dark surfaces in both cases | MF-6, decision 45 |
+| 261 | In light, look at `/add`: the amount input with its rupee prefix, the category and date fields, the quick-add box and its suggestion list; and the `/ledger` filter selects | Each field has a visible grey-brown border (stronger than the card edges); the rupee prefix and the suggestion list outline match the input borders | MF-6, decision 45 |
+| 262 | Repeat row 261 in Dark; also check that cards, the header divider and the Summary chart gridlines keep the soft border | Field borders are a lighter grey-brown against the dark surface; cards, the header divider and gridlines are unchanged and softer than the field borders | MF-6, decision 45 |
