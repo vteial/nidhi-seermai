@@ -58,10 +58,11 @@ Created only where missing. `_shared` is also used by arivagam-lab; the script n
 ~/prod-home/nidhi-seermai/app/      detached git worktree of this repo at the deployed ref
 ~/prod-home/nidhi-seermai/data/     PB_DATA_DIR (the real data)
 ~/prod-home/nidhi-seermai/env/.env  ports and first-run credentials, mode 600
-~/prod-home/nidhi-seermai/run/      nidhi-seermai, nidhi-seermai.prev, start.sh, DEPLOYED, nidhi-seermai.pid
-~/prod-home/_shared/launchd/    local.nidhi-seermai.plist (private only)
-~/prod-home/_shared/backups/nidhi-seermai/   pb_data-<UTC>-<ref> copies
-~/prod-home/_shared/logs/nidhi-seermai/      stdout.log, stderr.log (private)
+~/prod-home/nidhi-seermai/data/backups/     PocketBase's own backup zips (set up in the admin screen; not copied by deploy)
+~/prod-home/nidhi-seermai/run/      nidhi-seermai, nidhi-seermai.prev, start.sh, DEPLOYED, nidhi-seermai.pid, OFFSITE (private)
+~/prod-home/_shared/launchd/    local.nidhi-seermai.plist, local.nidhi-seermai.offsite.plist (private only)
+~/prod-home/_shared/backups/nidhi-seermai/   pb_data-<UTC>-<ref> copies (without data/backups)
+~/prod-home/_shared/logs/nidhi-seermai/      stdout.log, stderr.log, offsite.log, offsite.out.log, offsite.err.log (private)
 ~/prod-home/_shared/machine-role         optional role file
 ```
 
@@ -75,13 +76,14 @@ Created only where missing. `_shared` is also used by arivagam-lab; the script n
 | `just deploy private [ref]` | Default: the latest annotated `vX.Y.Z` tag reachable from `origin/main`. Also accepts an explicit such tag, or `main`, which deploys the fetched `origin/main` (your local `main` branch is not consulted). Refuses any other ref, and a tag whose `AppVersion` (in `internal/ui/render.go`) differs from the tag. |
 | `... --dry-run` | Runs the guard and read-only checks, prints the steps, writes nothing (no fetch, no folders). |
 | `just deploy-check` | Hostname, `hw.model`, role and how it was decided, prod-home path, which targets are allowed, whether the app is running. |
-| `just deploy-status` | Role, `run/DEPLOYED`, `/healthz`, and whether the listener on the port is our binary. |
+| `just deploy-status` | Role, `run/DEPLOYED`, `/healthz`, and whether the listener on the port is our binary. Private also prints an `offsite:` line (the last iCloud Drive copy: `ok ...`, `FAILED ...` or `never ran`). |
 | `just deploy-stop` | Private: `launchctl bootout`. Staging: stops the recorded background process, or says it runs in the foreground. |
 | `just deploy-logs` | Private: `tail -F` both logs. Staging: logs go to the terminal. |
-| `just deploy-backup` | Verified copy of `data/` to `_shared/backups/nidhi-seermai/pb_data-<UTC>-manual`. Private stops the agent first and restarts it. Staging needs the app stopped. |
+| `just deploy-backup` | Verified copy of `data/` to `_shared/backups/nidhi-seermai/pb_data-<UTC>-manual`, without `data/backups` (the file count and bytes are compared without it). Private stops the agent first and restarts it. Staging needs the app stopped. |
+| `bash scripts/deploy.sh offsite-install [--dry-run]` | Private only. Writes `_shared/launchd/local.nidhi-seermai.offsite.plist` (the iCloud Drive copy at 11:30 and 18:30) and prints the hand steps and the undo. Runs no `launchctl`. Not a `just` recipe. See [Offsite backup copy (iMac only)](#offsite-backup-copy-imac-only). |
 | `bash scripts/deploy.sh rename-home [--dry-run]` | One-time move from the old Oorangadi names (v1.6.0). Not a `just` recipe. See [Renaming from Oorangadi (v1.6.0)](#renaming-from-oorangadi-v160). |
 
-Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod` version, free port or our own binary, disk for a backup); fetch (tags too) and `git -C app checkout --detach <ref>`; build to `run/nidhi-seermai.new` (under 40 MB); create `env/.env` on first run; stop the app and back up `data/`; swap the binary (old one becomes `nidhi-seermai.prev`); start; print next steps. Any failure before the stop step leaves the running app alone. If the backup fails, the app stays **stopped** until you decide; nothing is deleted. Backups are never deleted automatically; the script warns when there are more than 20.
+Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod` version, free port or our own binary, disk for a backup); fetch (tags too) and `git -C app checkout --detach <ref>`; build to `run/nidhi-seermai.new` (under 40 MB); create `env/.env` on first run; stop the app and back up `data/` (without `data/backups`); swap the binary (old one becomes `nidhi-seermai.prev`); start; print next steps. Any failure before the stop step leaves the running app alone. If the backup fails, the app stays **stopped** until you decide; nothing is deleted. Backups are never deleted automatically; the script warns when there are more than 20.
 
 `start.sh` starts the binary with a clean environment (`env -i`): only `HOME`, `PATH` and the keys `PORT`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` from `env/.env`, plus a forced `BIND=127.0.0.1` and `PB_DATA_DIR`. The repo's dev `.env` (which `just` loads), `GOFLAGS` and any other variable from your shell do not reach the app. The plist holds no credentials.
 
@@ -144,6 +146,41 @@ The steps, each with its undo:
    Undo: re-create it with the old command, `tailscale serve --service=svc:oorangadi --https=443 127.0.0.1:9090`, and approve it again.
 7. **Phone and tablet.** Remove and re-add the installed app (new name, icon and URL), and tell the MyHome chat the new private URL.
 
+## Offsite backup copy (iMac only)
+
+PocketBase makes a backup zip on a schedule in `data/backups`. `scripts/offsite-backup.sh` copies the newest zip to the iCloud Drive folder `Nidhi Seermai Backups`, verified (size and SHA-256), and keeps the newest 14 there (OOR-040, spec decision 47). Background, check and restore: [backup-restore.md](backup-restore.md#3-scheduled-backups-and-the-icloud-drive-copy). The owner does all of this by hand; agents never run `offsite-install`, `launchctl` or the script against the real home.
+
+Do the steps in this order. Each has its undo.
+
+1. **Set the PocketBase schedule.** Admin `/_/`, Settings, Backups: Cron `30 5 * * *` (UTC, so 11:00 IST), Max backups to keep `7`, S3 off. Press "Backup now" once; a zip appears in `~/prod-home/nidhi-seermai/data/backups`.
+   Undo: clear the Cron field and save. Delete the zips in `data/backups` by hand if you want them gone.
+2. **Deploy a ref that has the script:** `just deploy private v1.6.0` (or the later tag). The agent runs the script of the deployed ref, from `~/prod-home/nidhi-seermai/app/scripts/`.
+   Undo: the normal [Rollback](#rollback).
+3. **Write the plist:** `bash scripts/deploy.sh offsite-install --dry-run`, read it, then `bash scripts/deploy.sh offsite-install`. It writes `~/prod-home/_shared/launchd/local.nidhi-seermai.offsite.plist` (label `local.nidhi-seermai.offsite`; `/bin/bash` on the deployed script; 11:30 and 18:30 local time, two chances because the script is idempotent and the iMac may sleep; `RunAtLoad` off; logs `offsite.out.log` and `offsite.err.log`). It prints the steps below and runs none of them. It refuses on the MacBook.
+   Undo: `rm ~/prod-home/_shared/launchd/local.nidhi-seermai.offsite.plist`.
+4. **Symlink and bootstrap:**
+
+   ```sh
+   ln -s ~/prod-home/_shared/launchd/local.nidhi-seermai.offsite.plist ~/Library/LaunchAgents/local.nidhi-seermai.offsite.plist
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.nidhi-seermai.offsite.plist
+   ```
+
+   Undo: `launchctl bootout gui/$(id -u)/local.nidhi-seermai.offsite`, then `rm ~/Library/LaunchAgents/local.nidhi-seermai.offsite.plist`.
+5. **First run by hand, in Terminal:** `bash ~/prod-home/nidhi-seermai/app/scripts/offsite-backup.sh`. macOS shows "bash wants to access files in your iCloud Drive": choose **Allow**. Then `just deploy-status`: the `offsite:` line says `ok`, and the zip is in the iCloud Drive folder "Nidhi Seermai Backups".
+   Undo: delete the folder `Nidhi Seermai Backups` in Finder. To take the permission back, System Settings, Privacy & Security, Files and Folders (or Full Disk Access), and switch bash off.
+6. **If a scheduled run later fails** with a permission error in `~/prod-home/_shared/logs/nidhi-seermai/offsite.err.log` (the agent has its own permission record; the Terminal one may not apply), the fallback is Full Disk Access for `/bin/bash`: System Settings, Privacy & Security, Full Disk Access, `+`, press Cmd+Shift+G, type `/bin/bash`, add it and switch it on. It lets every bash script run from launchd read protected folders, so use it only if needed.
+   Undo: switch `/bin/bash` off (or remove it with `-`) in the same list.
+7. **Monthly habit.** Run `just deploy-status` and read the `offsite:` line (`ok` with a recent age), and open the iCloud Drive folder: the newest zip should be from the last day or two.
+
+What the script does on each run: copies the newest zip (`*.zip`, by modification time) to `<name>.partial`, checks size and SHA-256, renames it, then keeps the newest 14 files matching `*pb_backup_*.zip` there (it deletes nothing else, never folders, never the source). If the zip is already there and verifies, it only refreshes the status. A newest zip older than 36 hours is still copied but ends as `FAILED newest backup is stale (N h)`. The status is the one line in `run/OFFSITE` (and `offsite.log`). Exit codes: 0 ok, 2 refused or setup problem (not the private role, no iCloud Drive), 3 no or stale backup, 4 copy or verify failed. It uses no network.
+
+What is **not** protected:
+
+- The zip is not encrypted by the app. iCloud's own protection applies.
+- iCloud must be signed in on the iMac, with iCloud Drive on. If it is not, the script fails with "iCloud Drive is not set up for this user" and never creates those folders itself.
+- With "Optimize Mac Storage", macOS may keep only a cloud copy of old files in that folder. Restoring one means downloading it first (click the cloud icon in Finder).
+- Between two PocketBase backups (one a day) new entries are only in the live data, and in the copy made at the next deploy.
+
 ## Tailscale (by hand; the script never runs it)
 
 Tailnet-only access to the iMac, as a Tailscale Service (spec decision 35). The URL is `https://nidhi-seermai.tail1a4155.ts.net/`.
@@ -179,6 +216,8 @@ Tailscale 1.86 or later is needed (the iMac ran 1.104.5 when this was set up).
 `bash scripts/deploy-selftest.sh` (by hand, not in `just gates`) clones the repo into a temp folder, uses a temp prod home, fake machine models and a stub binary, and skips `launchctl`. It picks two free local ports and exports `NIDHI_SEERMAI_TEST_STAGING_PORT` and `NIDHI_SEERMAI_TEST_PRIVATE_PORT`, so it no longer needs ports 8190 or 9090 to be free (only the extra busy-9090 independence test is skipped if 9090 is already held).
 
 The self-test also covers `rename-home` for both roles (dry run, real run, the refusals, and the old `OORANGADI_*` variables being refused with the new name). It shims `launchctl` and `tailscale` and fails if either is called. An old `OORANGADI_*` variable in the environment makes `deploy.sh` stop with a message naming the new variable; it is never read as a fallback.
+
+It also covers the `data/backups` exclusion of the deploy, `deploy-backup` and `rename-home` copies, `scripts/offsite-backup.sh` (a temp `HOME` with a fake iCloud Drive folder and a temp prod home: good copy, idempotent second run, missing iCloud Drive, staging refusal, no or stale zip, retention, no `.partial`, `--dry-run`, usage), `offsite-install` and the `offsite:` status line. It never touches the real iCloud folder.
 
 Test hooks (`NIDHI_SEERMAI_FAKE_HW_MODEL`, `NIDHI_SEERMAI_FAKE_HOSTNAME`, `NIDHI_SEERMAI_SKIP_LAUNCHD`, `NIDHI_SEERMAI_TEST_NO_EXEC`, `NIDHI_SEERMAI_TEST_PRIVATE_PORT`, `NIDHI_SEERMAI_TEST_STAGING_PORT`) are honoured only when `NIDHI_SEERMAI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
 
