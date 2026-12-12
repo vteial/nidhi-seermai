@@ -82,9 +82,23 @@ func TestPaidDueValidationStorageAndQueries(t *testing.T) {
 	if !foundInList {
 		t.Errorf("List did not return PaidDue=2026-12-15 for %s: %+v", paid.ID, listed.Entries)
 	}
+	// Look the entry up by id: two creates in the same millisecond tie on
+	// created, so the position in Recent is not deterministic.
 	recent, err := f.svc.Recent(ctx, f.accountA, 5)
-	if err != nil || recent[0].ID != paid.ID || recent[0].PaidDue != "2026-12-15" {
-		t.Errorf("Recent[0] = %+v, err=%v", recent, err)
+	if err != nil {
+		t.Fatalf("Recent: %v", err)
+	}
+	foundInRecent := false
+	for _, e := range recent {
+		if e.ID == paid.ID {
+			foundInRecent = true
+			if e.PaidDue != "2026-12-15" {
+				t.Errorf("Recent PaidDue = %q, want 2026-12-15", e.PaidDue)
+			}
+		}
+	}
+	if !foundInRecent {
+		t.Errorf("Recent did not include paid entry %s: %+v", paid.ID, recent)
 	}
 	hist, err := f.svc.ListByBill(ctx, f.accountA, billA, "", 0)
 	if err != nil || len(hist.Entries) != 1 || hist.Entries[0].PaidDue != "2026-12-15" {
