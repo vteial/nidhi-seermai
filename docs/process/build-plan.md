@@ -154,7 +154,7 @@ Source of truth: `docs/product/V1X-REBRAND.md` (decision 44). NS-041 goes first;
 | [x] | NS-043 | Deploy rename and the one-time `rename-home` move (RB-13 to RB-16) | NS-041 |
 | [x] | OOR-036, OOR-037 | In-app confirmation dialog; tag delete asks only when in use (MF-1, MF-2) | NS-041 |
 | [x] | OOR-038, OOR-034 | Recent shows the last 10 added or edited on Add (Dashboard keeps 5, same order); the flaky test (MF-3, MF-4, decision 46) | NS-041 |
-| [ ] | OOR-040 | Scheduled PocketBase backups (MF-5) | NS-043, owner's off-machine choice |
+| [ ] | OOR-040 | Scheduled PocketBase backups and the daily iCloud Drive copy (MF-5, decision 47) | NS-043 |
 | [x] | NS-045 | Static assets carry a content hash in their URL (`?v=<hash>`) so a browser never runs old JS or CSS against new pages | NS-041 |
 | [ ] | P6 | `v1.6.0` release (the steps in `docs/process/release.md`; the owner tags, moves both Macs and deploys) | all above |
 
