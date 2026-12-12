@@ -2,17 +2,17 @@
 # Self-test for scripts/deploy.sh (OOR-011). Run by hand: bash scripts/deploy-selftest.sh
 # Not part of `just gates`, CI or `just validate`.
 #
-# Safety: everything happens under one temp folder. Prod home is a temp folder (OORANGADI_PROD_HOME),
+# Safety: everything happens under one temp folder. Prod home is a temp folder (NIDHI_SEERMAI_PROD_HOME),
 # the repo is cloned into the temp folder (with a local bare "origin"), launchctl is never called
-# (OORANGADI_SKIP_LAUNCHD=1), tailscale is never called, and ~/prod-home is never touched.
-# Needs no fixed ports: picks two free ports and exports OORANGADI_TEST_STAGING_PORT / OORANGADI_TEST_PRIVATE_PORT.
+# (NIDHI_SEERMAI_SKIP_LAUNCHD=1), tailscale is never called, and ~/prod-home is never touched.
+# Needs no fixed ports: picks two free ports and exports NIDHI_SEERMAI_TEST_STAGING_PORT / NIDHI_SEERMAI_TEST_PRIVATE_PORT.
 # Test emails use .invalid or the reserved .test TLD.
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}" # deploy.sh refuses "//" in OORANGADI_PROD_HOME
-T="$(mktemp -d "$TMP_BASE/oorangadi-deploy-selftest.XXXXXX")"
-case "$T" in */oorangadi-deploy-selftest.*) ;; *) echo "unexpected temp dir $T" >&2; exit 1 ;; esac
+TMP_BASE="${TMPDIR:-/tmp}"; TMP_BASE="${TMP_BASE%/}" # deploy.sh refuses "//" in NIDHI_SEERMAI_PROD_HOME
+T="$(mktemp -d "$TMP_BASE/nidhi-seermai-deploy-selftest.XXXXXX")"
+case "$T" in */nidhi-seermai-deploy-selftest.*) ;; *) echo "unexpected temp dir $T" >&2; exit 1 ;; esac
 PASS=0
 FAIL=0
 BGPIDS=""
@@ -72,8 +72,8 @@ if [ -z "${TEST_STAGING_PORT:-}" ] || [ -z "${TEST_PRIVATE_PORT:-}" ]; then
     echo "could not pick two free test ports" >&2
     exit 1
 fi
-export OORANGADI_TEST_STAGING_PORT="$TEST_STAGING_PORT"
-export OORANGADI_TEST_PRIVATE_PORT="$TEST_PRIVATE_PORT"
+export NIDHI_SEERMAI_TEST_STAGING_PORT="$TEST_STAGING_PORT"
+export NIDHI_SEERMAI_TEST_PRIVATE_PORT="$TEST_PRIVATE_PORT"
 
 echo "selftest: temp folder $T (ports staging=$TEST_STAGING_PORT private=$TEST_PRIVATE_PORT)"
 git clone -q --bare "$REPO" "$T/origin.git" || exit 1
@@ -89,8 +89,8 @@ WT_BEFORE="$(git -C "$T/work" worktree list | wc -l | tr -d ' ')"
 D() {
     local home="$1" model="$2"
     shift 2
-    env OORANGADI_PROD_HOME="$home" OORANGADI_FAKE_HW_MODEL="$model" OORANGADI_FAKE_HOSTNAME=selftest-host \
-        OORANGADI_SKIP_LAUNCHD=1 OORANGADI_TEST_NO_EXEC=1 bash "$DEPLOY" "$@"
+    env NIDHI_SEERMAI_PROD_HOME="$home" NIDHI_SEERMAI_FAKE_HW_MODEL="$model" NIDHI_SEERMAI_FAKE_HOSTNAME=selftest-host \
+        NIDHI_SEERMAI_SKIP_LAUNCHD=1 NIDHI_SEERMAI_TEST_NO_EXEC=1 bash "$DEPLOY" "$@"
 }
 MAC="MacBookPro17,1"
 IMAC="iMac20,1"
@@ -137,10 +137,10 @@ echo "--- test hooks cannot be unlocked by aliases of the real prod home"
 # A HOME-like folder inside the temp dir. Its prod-home is the "real" one for these cases and is NEVER created.
 FH="$T/fakehome"; mkdir -p "$FH"
 ln -s "$FH/prod-home" "$T/reallink"
-alias_case() { # label, OORANGADI_PROD_HOME value
+alias_case() { # label, NIDHI_SEERMAI_PROD_HOME value
     local o c
-    o="$(env HOME="$FH" OORANGADI_PROD_HOME="$2" OORANGADI_FAKE_HW_MODEL=iMac20,1 OORANGADI_FAKE_HOSTNAME=fake-imac \
-        OORANGADI_SKIP_LAUNCHD=1 OORANGADI_TEST_NO_EXEC=1 bash "$DEPLOY" deploy private --dry-run 2>&1)"
+    o="$(env HOME="$FH" NIDHI_SEERMAI_PROD_HOME="$2" NIDHI_SEERMAI_FAKE_HW_MODEL=iMac20,1 NIDHI_SEERMAI_FAKE_HOSTNAME=fake-imac \
+        NIDHI_SEERMAI_SKIP_LAUNCHD=1 NIDHI_SEERMAI_TEST_NO_EXEC=1 bash "$DEPLOY" deploy private --dry-run 2>&1)"
     # Pass: the fake hostname never took effect, and the value was refused or the fake was ignored.
     if [[ "$o" != *fake-imac* && ( "$o" == *"must not contain"* || "$o" == *"is set but ignored"* ) ]]; then c=0; else c=1; fi
     expect "alias $1 gets no fake iMac" "$c" "$o"
@@ -151,10 +151,10 @@ alias_case 'HOME/prod-home/../prod-home' "$FH/prod-home/../prod-home"
 alias_case 'HOME/prod-home/./' "$FH/prod-home/./"
 alias_case 'HOME/prod-home/' "$FH/prod-home/"
 alias_case 'a symlink to the real folder' "$T/reallink"
-o="$(env HOME="$FH" OORANGADI_PROD_HOME="$T/plain-temp-home" OORANGADI_FAKE_HW_MODEL=iMac20,1 OORANGADI_FAKE_HOSTNAME=fake-imac bash "$DEPLOY" deploy private --dry-run 2>&1)"; rc=$?
+o="$(env HOME="$FH" NIDHI_SEERMAI_PROD_HOME="$T/plain-temp-home" NIDHI_SEERMAI_FAKE_HW_MODEL=iMac20,1 NIDHI_SEERMAI_FAKE_HOSTNAME=fake-imac bash "$DEPLOY" deploy private --dry-run 2>&1)"; rc=$?
 expect "control: a plain temp folder is still a test home (fake iMac honoured)" "$([ "$rc" -eq 0 ] && [[ "$o" == *fake-imac* ]] && echo 0 || echo 1)" "$o"
-o="$(env HOME="$FH" OORANGADI_PROD_HOME="$T/reallink" bash "$DEPLOY" deploy staging --dry-run 2>&1)"
-[[ "$o" == *"OORANGADI_TEST_PRIVATE_PORT is set but ignored"* && "$o" == *"OORANGADI_TEST_STAGING_PORT is set but ignored"* ]]
+o="$(env HOME="$FH" NIDHI_SEERMAI_PROD_HOME="$T/reallink" bash "$DEPLOY" deploy staging --dry-run 2>&1)"
+[[ "$o" == *"NIDHI_SEERMAI_TEST_PRIVATE_PORT is set but ignored"* && "$o" == *"NIDHI_SEERMAI_TEST_STAGING_PORT is set but ignored"* ]]
 expect "port test hooks are ignored with a warning outside test mode" "$?" "$o"
 
 echo "--- dry run"
@@ -172,14 +172,14 @@ out="$(PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" D "$H" "$M
 expect "staging deploy exits 0" "$rc" "$out"
 case "$out" in *"healthz: ok"*) r=0 ;; *) r=1 ;; esac
 expect "staging deploy reached /healthz" "$r"
-R="$H/oorangadi"
+R="$H/nidhi-seermai"
 for d in app data env run; do [ -d "$R/$d" ]; expect "layout: $d/ exists" "$?"; done
-for d in launchd backups/oorangadi logs; do [ -d "$H/_shared/$d" ]; expect "layout: _shared/$d exists" "$?"; done
+for d in launchd backups/nidhi-seermai logs; do [ -d "$H/_shared/$d" ]; expect "layout: _shared/$d exists" "$?"; done
 [ "$(stat -f %Lp "$R/env/.env" 2>/dev/null || stat -c %a "$R/env/.env")" = "600" ]; expect "env/.env is mode 600" "$?"
 grep -q "^BIND=127.0.0.1" "$R/env/.env"; expect "env/.env has BIND=127.0.0.1" "$?"
 grep -q "^PB_DATA_DIR=$R/data$" "$R/env/.env"; expect "env/.env points PB_DATA_DIR at data/" "$?"
 grep -q "^target=staging" "$R/run/DEPLOYED" && grep -q "^sha=${HEAD_SHA:0:7}" "$R/run/DEPLOYED"; expect "run/DEPLOYED records target and sha" "$?"
-[ -x "$R/run/oorangadi" ] && [ -x "$R/run/start.sh" ]; expect "run/oorangadi and run/start.sh exist" "$?"
+[ -x "$R/run/nidhi-seermai" ] && [ -x "$R/run/start.sh" ]; expect "run/nidhi-seermai and run/start.sh exist" "$?"
 [ ! -e "$T/leak-data" ]; expect "the caller's PB_DATA_DIR was not used (no leak-data folder)" "$?"
 is_empty "$R/data"; [ $? -ne 0 ]; expect "the app wrote its data under data/" "$?"
 
@@ -196,11 +196,11 @@ echo "--- second staging deploy makes a backup"
 before_count="$(find "$R/data" -type f | wc -l | tr -d ' ')"
 out="$(D "$H" "$MAC" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
 expect "second deploy exits 0" "$rc" "$out"
-nb="$(find "$H/_shared/backups/oorangadi" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | wc -l | tr -d ' ')"
+nb="$(find "$H/_shared/backups/nidhi-seermai" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | wc -l | tr -d ' ')"
 [ "$nb" = "1" ]; expect "one backup folder was made" "$?" "found $nb"
-bdir="$(find "$H/_shared/backups/oorangadi" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | head -n 1)"
+bdir="$(find "$H/_shared/backups/nidhi-seermai" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | head -n 1)"
 [ "$(find "$bdir" -type f | wc -l | tr -d ' ')" = "$before_count" ]; expect "backup file count matches data ($before_count)" "$?"
-[ -x "$R/run/oorangadi.prev" ]; expect "previous binary kept as oorangadi.prev" "$?"
+[ -x "$R/run/nidhi-seermai.prev" ]; expect "previous binary kept as nidhi-seermai.prev" "$?"
 D "$H" "$MAC" backup >/dev/null 2>&1; rc=$?
 expect "manual backup works while the app is stopped" "$rc"
 out="$(D "$H" "$MAC" status 2>&1)"
@@ -236,7 +236,7 @@ func main() {
 }
 GOEOF
 (cd "$T/stub" && go build -o "$T/stubbin" main.go) || { echo "could not build the stub binary" >&2; exit 1; }
-cp "$T/stubbin" "$R/run/oorangadi"
+cp "$T/stubbin" "$R/run/nidhi-seermai"
 env PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" GOFLAGS="-p=7" ADMIN_PASSWORD_LEAK=x "$R/run/start.sh" >"$T/start2.log" 2>&1 &
 pid=$!; BGPIDS="$BGPIDS $pid"
 up=1
@@ -310,7 +310,7 @@ out="$(D "$HP" "$IMAC" deploy private feat/some-branch 2>&1)"; rc=$?
 expect "private refuses a branch name" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
 out="$(D "$HP" "$IMAC" deploy private "$OM" 2>&1)"; rc=$?
 expect "private refuses an untagged commit" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
-[ ! -e "$HP/oorangadi/app" ]; expect "refusals created no worktree" "$?"
+[ ! -e "$HP/nidhi-seermai/app" ]; expect "refusals created no worktree" "$?"
 (
     cd "$T/work" && git checkout -q -f --detach origin/main &&
     git -c user.name=selftest -c user.email=selftest@example.invalid commit -q --allow-empty -m "selftest tag target" &&
@@ -333,31 +333,212 @@ out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
 expect "private refuses placeholder credentials on first run" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
 case "$out" in *"placeholder"*) r=0 ;; *) r=1 ;; esac
 expect "the refusal says to edit env/.env" "$r"
-[ "$(stat -f %Lp "$HP/oorangadi/env/.env" 2>/dev/null || stat -c %a "$HP/oorangadi/env/.env")" = "600" ]; expect "private env/.env is mode 600" "$?"
-grep -qx "PORT=$TEST_PRIVATE_PORT" "$HP/oorangadi/env/.env"; expect "private env/.env records test private port ($TEST_PRIVATE_PORT)" "$?"
-[ ! -e "$HP/oorangadi/run/oorangadi" ] && [ ! -e "$HP/oorangadi/run/oorangadi.new" ]; expect "nothing was swapped in and no temp binary is left" "$?"
+[ "$(stat -f %Lp "$HP/nidhi-seermai/env/.env" 2>/dev/null || stat -c %a "$HP/nidhi-seermai/env/.env")" = "600" ]; expect "private env/.env is mode 600" "$?"
+grep -qx "PORT=$TEST_PRIVATE_PORT" "$HP/nidhi-seermai/env/.env"; expect "private env/.env records test private port ($TEST_PRIVATE_PORT)" "$?"
+[ ! -e "$HP/nidhi-seermai/run/nidhi-seermai" ] && [ ! -e "$HP/nidhi-seermai/run/nidhi-seermai.new" ]; expect "nothing was swapped in and no temp binary is left" "$?"
 sed -i.bak -e 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=selftest-admin@selftest.test/' \
     -e 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=selftest-admin-secret/' \
     -e 's/^USER_EMAIL=.*/USER_EMAIL=selftest-user@selftest.test/' \
-    -e 's/^USER_PASSWORD=.*/USER_PASSWORD=selftest-user-secret/' "$HP/oorangadi/env/.env"
-rm -f "$HP/oorangadi/env/.env.bak"
+    -e 's/^USER_PASSWORD=.*/USER_PASSWORD=selftest-user-secret/' "$HP/nidhi-seermai/env/.env"
+rm -f "$HP/nidhi-seermai/env/.env.bak"
 out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
 expect "private deploy of v1.1.0 completes once credentials are real" "$rc" "$out"
-P="$HP/_shared/launchd/local.oorangadi.plist"
+P="$HP/_shared/launchd/local.nidhi-seermai.plist"
 [ -f "$P" ] && plutil -lint "$P" >/dev/null 2>&1; expect "plist rendered and passes plutil -lint" "$?"
 if grep -qi "password\|EnvironmentVariables" "$P"; then r=1; else r=0; fi
 expect "plist holds no credentials and no environment" "$r"
-grep -q "<key>KeepAlive</key>" "$P" && grep -q "<key>RunAtLoad</key>" "$P" && grep -q "$HP/oorangadi/run/start.sh" "$P"; expect "plist runs start.sh with RunAtLoad and KeepAlive" "$?"
-grep -q "^target=private" "$HP/oorangadi/run/DEPLOYED" && grep -q "^ref=v1.1.0" "$HP/oorangadi/run/DEPLOYED"; expect "private DEPLOYED records ref v1.1.0" "$?"
-echo "selftest-data" > "$HP/oorangadi/data/selftest.txt"
+grep -q "<key>KeepAlive</key>" "$P" && grep -q "<key>RunAtLoad</key>" "$P" && grep -q "$HP/nidhi-seermai/run/start.sh" "$P"; expect "plist runs start.sh with RunAtLoad and KeepAlive" "$?"
+grep -q "^target=private" "$HP/nidhi-seermai/run/DEPLOYED" && grep -q "^ref=v1.1.0" "$HP/nidhi-seermai/run/DEPLOYED"; expect "private DEPLOYED records ref v1.1.0" "$?"
+echo "selftest-data" > "$HP/nidhi-seermai/data/selftest.txt"
 out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
-expect "private backup makes a verified -manual copy (launchd skipped)" "$([ "$rc" -eq 0 ] && ls "$HP/_shared/backups/oorangadi" | grep -q -- '-manual$' && echo 0 || echo 1)" "$out"
+expect "private backup makes a verified -manual copy (launchd skipped)" "$([ "$rc" -eq 0 ] && ls "$HP/_shared/backups/nidhi-seermai" | grep -q -- '-manual$' && echo 0 || echo 1)" "$out"
 out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
 expect "private default ref now picks v9.9.9 and is refused (AppVersion mismatch)" "$([ "$rc" -ne 0 ] && [[ "$out" == *v9.9.9* ]] && echo 0 || echo 1)" "$out"
-sed -i.bak -e "s/^PORT=.*/PORT=9099/" "$HP/oorangadi/env/.env"
-rm -f "$HP/oorangadi/env/.env.bak"
+sed -i.bak -e "s/^PORT=.*/PORT=9099/" "$HP/nidhi-seermai/env/.env"
+rm -f "$HP/nidhi-seermai/env/.env.bak"
 out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
 expect "private refuses env/.env PORT differing from effective private port ($TEST_PRIVATE_PORT)" "$([ "$rc" -ne 0 ] && [[ "$out" == *"sets PORT=9099; the private target uses $TEST_PRIVATE_PORT"* ]] && echo 0 || echo 1)" "$out"
+
+echo "--- rename-home (NS-043): old oorangadi names -> nidhi-seermai"
+# Shims record any call to launchctl or tailscale. The test never expects one.
+SHIM="$T/shim"; SHIMLOG="$T/shim-calls.log"
+mkdir -p "$SHIM"; : > "$SHIMLOG"
+for s in launchctl tailscale; do
+    printf '#!/bin/sh\necho "%s $*" >> "%s"\nexit 0\n' "$s" "$SHIMLOG" > "$SHIM/$s"
+    chmod 755 "$SHIM/$s"
+done
+RN_OLDPATH="$PATH"
+PATH="$SHIM:$PATH"
+
+# snap <home>: names and content hashes of everything under it (byte-identical check).
+snap() {
+    {
+        (cd "$1" && find . -print | sort)
+        (cd "$1" && find . -type f -exec shasum -a 256 {} + 2>/dev/null | sort)
+    } | shasum -a 256
+}
+tree_bytes() { find "$1" -type f -exec cat {} + 2>/dev/null | wc -c | tr -d ' '; }
+
+# mk_old <home> <port>: an OLD (pre-v1.6.0) layout with a registered app worktree.
+mk_old() {
+    local h="$1" port="$2" r="$1/oorangadi"
+    mkdir -p "$r/data/sub" "$r/env" "$r/run" "$h/_shared/launchd" "$h/_shared/backups/oorangadi/pb_data-20250101T000000Z-old" "$h/_shared/logs/oorangadi"
+    echo "row one" > "$r/data/data.db"
+    echo "row two, a little longer" > "$r/data/sub/aux.txt"
+    echo "log" > "$r/data/logs.db"
+    printf 'PORT=%s\nBIND=127.0.0.1\nADMIN_EMAIL=old-admin@selftest.test\n' "$port" > "$r/env/.env"
+    echo "old binary stub" > "$r/run/oorangadi"
+    echo "old previous stub" > "$r/run/oorangadi.prev"
+    echo "12345" > "$r/run/oorangadi.pid"
+    echo "old start" > "$r/run/start.sh"
+    echo "ref=v1.5.0" > "$r/run/DEPLOYED"
+    echo "<plist>local.oorangadi</plist>" > "$h/_shared/launchd/local.oorangadi.plist"
+    echo "old backup file" > "$h/_shared/backups/oorangadi/pb_data-20250101T000000Z-old/data.db"
+    echo "old out" > "$h/_shared/logs/oorangadi/stdout.log"
+    git -C "$T/work" worktree add -q --detach "$r/app" HEAD
+}
+wt_registered() { git -C "$T/work" worktree list | grep -qF "$(basename "$1")/oorangadi/app"; }
+
+for role in staging private; do
+    if [ "$role" = "staging" ]; then model="$MAC"; port="$TEST_STAGING_PORT"; else model="$IMAC"; port="$TEST_PRIVATE_PORT"; fi
+    H="$T/rn-$role"; mkdir -p "$H"
+    mk_old "$H" "$port"
+    R="$H/nidhi-seermai"
+    files_before="$(find "$H/oorangadi/data" -type f | wc -l | tr -d ' ')"
+    bytes_before="$(tree_bytes "$H/oorangadi/data")"
+    env_before="$(cat "$H/oorangadi/env/.env")"
+
+    s1="$(snap "$H")"
+    out="$(D "$H" "$model" rename-home --dry-run 2>&1)"; rc=$?
+    expect "rename-home $role: --dry-run exits 0" "$rc" "$out"
+    [[ "$out" == *"would: mv $H/oorangadi $R"* && "$out" == *"would: git -C"*"worktree remove --force"* ]]
+    expect "rename-home $role: --dry-run prints 'would:' for the steps" "$?" "$out"
+    [ "$(snap "$H")" = "$s1" ]; expect "rename-home $role: --dry-run leaves the old tree byte-identical" "$?"
+    [ ! -e "$R" ] && [ ! -e "$H/_shared/backups/nidhi-seermai" ] && [ ! -e "$H/_shared/logs/nidhi-seermai" ]
+    expect "rename-home $role: --dry-run creates no new folders" "$?"
+    wt_registered "$H"; expect "rename-home $role: --dry-run keeps the worktree registered" "$?"
+
+    out="$(D "$H" "$model" rename-home 2>&1)"; rc=$?
+    expect "rename-home $role: real run exits 0" "$rc" "$out"
+    [ ! -e "$H/oorangadi" ] && [ ! -e "$H/_shared/backups/oorangadi" ] && [ ! -e "$H/_shared/logs/oorangadi" ]
+    expect "rename-home $role: old root, old backups and old logs are gone" "$?"
+    [ "$(find "$R/data" -type f | wc -l | tr -d ' ')" = "$files_before" ] && [ "$(tree_bytes "$R/data")" = "$bytes_before" ]
+    expect "rename-home $role: new home has data/ with the same file count ($files_before) and bytes ($bytes_before)" "$?"
+    bk="$(find "$H/_shared/backups/nidhi-seermai" -mindepth 1 -maxdepth 1 -name 'pb_data-*-manual' | head -n 1)"
+    [ -n "$bk" ] && [ "$(find "$bk" -type f | wc -l | tr -d ' ')" = "$files_before" ] && [ "$(tree_bytes "$bk")" = "$bytes_before" ]
+    expect "rename-home $role: a verified copy of data/ exists in the new backups folder" "$?" "$bk"
+    [ -f "$H/_shared/backups/nidhi-seermai/pb_data-20250101T000000Z-old/data.db" ]
+    expect "rename-home $role: old backups were merged into the new backups folder" "$?"
+    [ -f "$H/_shared/logs/nidhi-seermai/stdout.log" ]; expect "rename-home $role: old logs moved to the new logs folder" "$?"
+    [ -f "$R/run/nidhi-seermai" ] && [ -f "$R/run/nidhi-seermai.prev" ] && [ -f "$R/run/nidhi-seermai.pid" ] && [ ! -e "$R/run/oorangadi" ] && [ ! -e "$R/run/oorangadi.prev" ] && [ ! -e "$R/run/oorangadi.pid" ]
+    expect "rename-home $role: run/nidhi-seermai (+ .prev, .pid) exist and run/oorangadi* do not" "$?"
+    [ ! -e "$R/run/start.sh" ]; expect "rename-home $role: the old run/start.sh is deleted" "$?"
+    [ "$(cat "$R/env/.env")" = "$env_before" ]; expect "rename-home $role: env/.env is untouched" "$?"
+    ! wt_registered "$H"; expect "rename-home $role: the old app worktree is no longer registered" "$?"
+    [ ! -e "$R/app" ]; expect "rename-home $role: no leftover app/ folder" "$?"
+    if [ "$role" = "private" ]; then
+        P2="$H/_shared/launchd/local.nidhi-seermai.plist"
+        [ -f "$P2" ] && [ ! -e "$H/_shared/launchd/local.oorangadi.plist" ]
+        expect "rename-home private: the new plist exists and the old one is gone" "$?"
+        grep -q "<string>local.nidhi-seermai</string>" "$P2" && grep -q "$R/run/start.sh" "$P2" && grep -q "$H/_shared/logs/nidhi-seermai/stdout.log" "$P2" && ! grep -q "oorangadi" "$P2"
+        expect "rename-home private: the new plist has the new label and paths" "$?"
+        plutil -lint "$P2" >/dev/null 2>&1; expect "rename-home private: the new plist passes plutil -lint" "$?"
+    else
+        [ ! -e "$H/_shared/launchd/local.nidhi-seermai.plist" ]; expect "rename-home staging: no plist is written" "$?"
+    fi
+    [[ "$out" == *"DOWN"* && "$out" == *"svc:nidhi-seermai"* || "$role" = "staging" ]]
+    expect "rename-home $role: output says the app is down and names the new Service (private)" "$?"
+
+    if [ "$role" = "staging" ]; then
+        out="$(D "$H" "$model" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
+        expect "rename-home staging: a deploy after a good rename-home is not refused" "$([[ "$out" == *"worktree $R/app at"* && "$out" != *"not a worktree"* ]] && echo 0 || echo 1)" "$out"
+        # The stub data/ is not a real database, so the app itself cannot start here; only the worktree step matters.
+    fi
+    s2="$(snap "$H")"
+    out="$(D "$H" "$model" rename-home 2>&1)"; rc=$?
+    expect "rename-home $role: a second run refuses (old home gone)" "$([ "$rc" -ne 0 ] && [[ "$out" == *"nothing to rename"* ]] && echo 0 || echo 1)" "$out"
+    [ "$(snap "$H")" = "$s2" ]; expect "rename-home $role: the refused second run changed nothing" "$?"
+done
+
+# ROOT already exists: refuse, change nothing.
+for role in staging private; do
+    if [ "$role" = "staging" ]; then model="$MAC"; port="$TEST_STAGING_PORT"; else model="$IMAC"; port="$TEST_PRIVATE_PORT"; fi
+    H="$T/rn-exists-$role"; mkdir -p "$H"
+    mk_old "$H" "$port"
+    mkdir -p "$H/nidhi-seermai/data"; echo keep > "$H/nidhi-seermai/data/keep.txt"
+    s1="$(snap "$H")"
+    out="$(D "$H" "$model" rename-home 2>&1)"; rc=$?
+    expect "rename-home $role: refuses when the new home already exists" "$([ "$rc" -ne 0 ] && [[ "$out" == *"already renamed or half-done"* ]] && echo 0 || echo 1)" "$out"
+    [ "$(snap "$H")" = "$s1" ]; expect "rename-home $role: the new-home refusal changed nothing" "$?"
+    out="$(D "$H" "$model" rename-home --dry-run 2>&1)"; rc=$?
+    expect "rename-home $role: --dry-run refuses too when the new home exists" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
+done
+
+# A symlinked app/ is never deleted: refuse and name the path.
+H="$T/rn-applink"; mkdir -p "$H" "$T/rn-applink-target"
+mk_old "$H" "$TEST_STAGING_PORT"
+git -C "$T/work" worktree remove --force "$H/oorangadi/app"
+echo keep > "$T/rn-applink-target/keep.txt"
+ln -s "$T/rn-applink-target" "$H/oorangadi/app"
+out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
+expect "rename-home: a symlinked app/ is refused and the path is named" "$([ "$rc" -ne 0 ] && [[ "$out" == *"refusing to remove $H/nidhi-seermai/app"*"symlink"* ]] && echo 0 || echo 1)" "$out"
+[ -L "$H/nidhi-seermai/app" ] && [ -f "$T/rn-applink-target/keep.txt" ]; expect "rename-home: the symlink and its target are untouched" "$?"
+[[ "$out" == *"mv '$H/nidhi-seermai' '$H/oorangadi'"* ]]; expect "rename-home: the refusal after the move prints the undo mv" "$?" "$out"
+
+# Old home missing: refuse.
+H="$T/rn-missing"; mkdir -p "$H"
+out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
+expect "rename-home: refuses when the old home is missing" "$([ "$rc" -ne 0 ] && [[ "$out" == *"nothing to rename"* ]] && echo 0 || echo 1)" "$out"
+is_empty "$H"; expect "rename-home: the missing-old-home refusal created nothing" "$?"
+
+# A refused role: rename-home runs the same machine guard as deploy.
+H="$T/rn-guard"; mkdir -p "$H"
+D "$H" "Macmini9,1" rename-home >/dev/null 2>&1; rc=$?
+expect "rename-home: an unknown machine is refused by the guard (exit 2)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+is_empty "$H"; expect "rename-home: the guard refusal created nothing" "$?"
+
+# Something else listens on the role's port.
+if command -v python3 >/dev/null 2>&1; then
+    for role in staging private; do
+        if [ "$role" = "staging" ]; then model="$MAC"; port="$TEST_STAGING_PORT"; else model="$IMAC"; port="$TEST_PRIVATE_PORT"; fi
+        H="$T/rn-busy-$role"; mkdir -p "$H"
+        mk_old "$H" "$port"
+        python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null 2>&1 &
+        fpid=$!; BGPIDS="$BGPIDS $fpid"
+        for _ in $(seq 1 20); do curl -fsS -m 2 "http://127.0.0.1:${port}/" >/dev/null 2>&1 && break; sleep 0.5; done
+        s1="$(snap "$H")"
+        out="$(D "$H" "$model" rename-home 2>&1)"; rc=$?
+        expect "rename-home $role: refuses when another process listens on port $port" "$([ "$rc" -ne 0 ] && [[ "$out" == *"another process"* ]] && echo 0 || echo 1)" "$out"
+        [ "$(snap "$H")" = "$s1" ]; expect "rename-home $role: the busy-port refusal changed nothing" "$?"
+        kill -TERM "$fpid" 2>/dev/null; wait "$fpid" 2>/dev/null
+    done
+    # Staging, the OLD binary listens: say to press Ctrl+C.
+    H="$T/rn-oldbin"; mkdir -p "$H"
+    mk_old "$H" "$TEST_STAGING_PORT"
+    cp "$T/stubbin" "$H/oorangadi/run/oorangadi" && chmod 755 "$H/oorangadi/run/oorangadi"
+    env BIND=127.0.0.1 PORT="$TEST_STAGING_PORT" "$H/oorangadi/run/oorangadi" >/dev/null 2>&1 &
+    opid=$!; BGPIDS="$BGPIDS $opid"
+    for _ in $(seq 1 20); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1 && break; sleep 0.5; done
+    s1="$(snap "$H")"
+    out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
+    expect "rename-home staging: the old binary on the port is refused with 'press Ctrl+C'" "$([ "$rc" -ne 0 ] && [[ "$out" == *"Ctrl+C in the staging terminal"* ]] && echo 0 || echo 1)" "$out"
+    [ "$(snap "$H")" = "$s1" ]; expect "rename-home staging: the old-binary refusal changed nothing" "$?"
+    kill -0 "$opid" 2>/dev/null; expect "rename-home staging: the old process was not killed" "$?"
+    kill -TERM "$opid" 2>/dev/null; wait "$opid" 2>/dev/null
+else
+    echo "SKIP  python3 not found; skipping the rename-home busy-port tests"
+fi
+
+# Old variable names are refused, never silently ignored.
+H="$T/rn-oldvar"; mkdir -p "$H"
+out="$(env OORANGADI_PROD_HOME="$H" bash "$DEPLOY" check 2>&1)"; rc=$?
+expect "an old OORANGADI_PROD_HOME makes the script die and name NIDHI_SEERMAI_PROD_HOME" "$([ "$rc" -ne 0 ] && [[ "$out" == *"NIDHI_SEERMAI_PROD_HOME"* ]] && echo 0 || echo 1)" "$out"
+out="$(env NIDHI_SEERMAI_PROD_HOME="$H" OORANGADI_FAKE_HW_MODEL=iMac20,1 bash "$DEPLOY" check 2>&1)"; rc=$?
+expect "an old OORANGADI_FAKE_HW_MODEL next to a new home is refused too" "$([ "$rc" -ne 0 ] && [[ "$out" == *"NIDHI_SEERMAI_FAKE_HW_MODEL"* ]] && echo 0 || echo 1)" "$out"
+is_empty "$H"; expect "the old-variable refusals created nothing" "$?"
+
+[ ! -s "$SHIMLOG" ]; expect "no launchctl or tailscale was ever run by the rename-home tests" "$?" "$(cat "$SHIMLOG")"
+PATH="$RN_OLDPATH"
 
 echo
 echo "selftest: $PASS passed, $FAIL failed"

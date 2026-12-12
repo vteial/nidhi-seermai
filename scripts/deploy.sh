@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Oorangadi deploy tool (OOR-011). Run through `just`, or directly:
+# Nidhi Seermai deploy tool (OOR-011, renamed in NS-043). Run through `just`, or directly:
 #   bash scripts/deploy.sh deploy <staging|private> [ref] [--dry-run]
+#   bash scripts/deploy.sh rename-home [--dry-run]   (one-time move from the old "oorangadi" names)
 #   bash scripts/deploy.sh check | status | stop | logs | backup
 # Docs: docs/process/deploy.md. Works with macOS /bin/bash 3.2.
 set -euo pipefail
@@ -8,7 +9,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 
-LABEL="local.oorangadi"
+LABEL="local.nidhi-seermai"
 STAGING_PORT=8190
 PRIVATE_PORT=9090
 MAX_BINARY_BYTES=40000000
@@ -19,6 +20,14 @@ say() { printf '%s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 step() { printf '\n[%s] %s\n' "$1" "$2"; }
+
+# ---------------------------------------------------------------- old variable names
+
+# The variables were renamed from OORANGADI_* to NIDHI_SEERMAI_* (NS-043). There is no fallback:
+# an old test variable that was silently ignored could point a run at the REAL home.
+for _old in $(env | sed -n 's/^\(OORANGADI_[A-Za-z0-9_]*\)=.*/\1/p'); do
+    die "$_old is no longer used. Set NIDHI_SEERMAI_${_old#OORANGADI_} instead (the variables were renamed in v1.6.0). Nothing was run."
+done
 
 # ---------------------------------------------------------------- paths / test mode
 
@@ -55,13 +64,13 @@ under_tmp() {
 
 PH="$REAL_PROD_HOME"
 TEST_MODE=0
-if [ -n "${OORANGADI_PROD_HOME:-}" ]; then
-    PH="$OORANGADI_PROD_HOME"
+if [ -n "${NIDHI_SEERMAI_PROD_HOME:-}" ]; then
+    PH="$NIDHI_SEERMAI_PROD_HOME"
     while [ "${#PH}" -gt 1 ] && [ "${PH%/}" != "$PH" ]; do PH="${PH%/}"; done
-    case "$PH" in /*) ;; *) die "OORANGADI_PROD_HOME must be an absolute path (got '$PH')" ;; esac
+    case "$PH" in /*) ;; *) die "NIDHI_SEERMAI_PROD_HOME must be an absolute path (got '$PH')" ;; esac
     case "$PH" in
         *//*|*/./*|*/.|*/../*|*/..)
-            die "OORANGADI_PROD_HOME ('$PH') must not contain '//', '/./' or '..'; give the plain folder path" ;;
+            die "NIDHI_SEERMAI_PROD_HOME ('$PH') must not contain '//', '/./' or '..'; give the plain folder path" ;;
     esac
     canon_ph="$(canon_path "$PH")"
     canon_real="$(canon_path "$REAL_PROD_HOME")"
@@ -70,7 +79,7 @@ if [ -n "${OORANGADI_PROD_HOME:-}" ]; then
     elif under_tmp "$canon_ph"; then
         TEST_MODE=1
     else
-        warn "OORANGADI_PROD_HOME ($PH) is outside the system temp folder: used as the prod home, but test hooks are ignored"
+        warn "NIDHI_SEERMAI_PROD_HOME ($PH) is outside the system temp folder: used as the prod home, but test hooks are ignored"
     fi
 fi
 valid_port() {
@@ -78,47 +87,52 @@ valid_port() {
     [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
 }
 if [ "$TEST_MODE" -eq 0 ]; then
-    for v in OORANGADI_FAKE_HW_MODEL OORANGADI_FAKE_HOSTNAME OORANGADI_SKIP_LAUNCHD OORANGADI_TEST_NO_EXEC OORANGADI_TEST_PRIVATE_PORT OORANGADI_TEST_STAGING_PORT; do
+    for v in NIDHI_SEERMAI_FAKE_HW_MODEL NIDHI_SEERMAI_FAKE_HOSTNAME NIDHI_SEERMAI_SKIP_LAUNCHD NIDHI_SEERMAI_TEST_NO_EXEC NIDHI_SEERMAI_TEST_PRIVATE_PORT NIDHI_SEERMAI_TEST_STAGING_PORT; do
         if [ -n "${!v:-}" ]; then
-            warn "$v is set but ignored: test hooks work only when OORANGADI_PROD_HOME is a folder under the system temp directory that is not the real ${REAL_PROD_HOME}"
+            warn "$v is set but ignored: test hooks work only when NIDHI_SEERMAI_PROD_HOME is a folder under the system temp directory that is not the real ${REAL_PROD_HOME}"
             unset "$v"
         fi
     done
 else
-    if [ -n "${OORANGADI_TEST_PRIVATE_PORT:-}" ]; then
-        valid_port "$OORANGADI_TEST_PRIVATE_PORT" || die "OORANGADI_TEST_PRIVATE_PORT must be a port number 1..65535 (got '$OORANGADI_TEST_PRIVATE_PORT')"
-        PRIVATE_PORT="$OORANGADI_TEST_PRIVATE_PORT"
+    if [ -n "${NIDHI_SEERMAI_TEST_PRIVATE_PORT:-}" ]; then
+        valid_port "$NIDHI_SEERMAI_TEST_PRIVATE_PORT" || die "NIDHI_SEERMAI_TEST_PRIVATE_PORT must be a port number 1..65535 (got '$NIDHI_SEERMAI_TEST_PRIVATE_PORT')"
+        PRIVATE_PORT="$NIDHI_SEERMAI_TEST_PRIVATE_PORT"
     fi
-    if [ -n "${OORANGADI_TEST_STAGING_PORT:-}" ]; then
-        valid_port "$OORANGADI_TEST_STAGING_PORT" || die "OORANGADI_TEST_STAGING_PORT must be a port number 1..65535 (got '$OORANGADI_TEST_STAGING_PORT')"
-        STAGING_PORT="$OORANGADI_TEST_STAGING_PORT"
+    if [ -n "${NIDHI_SEERMAI_TEST_STAGING_PORT:-}" ]; then
+        valid_port "$NIDHI_SEERMAI_TEST_STAGING_PORT" || die "NIDHI_SEERMAI_TEST_STAGING_PORT must be a port number 1..65535 (got '$NIDHI_SEERMAI_TEST_STAGING_PORT')"
+        STAGING_PORT="$NIDHI_SEERMAI_TEST_STAGING_PORT"
     fi
 fi
-ROOT="$PH/oorangadi"
+ROOT="$PH/nidhi-seermai"
 APP="$ROOT/app"
 DATA="$ROOT/data"
 ENVDIR="$ROOT/env"
 ENVF="$ENVDIR/.env"
 RUN="$ROOT/run"
 SHARED="$PH/_shared"
-BKP="$SHARED/backups/oorangadi"
-LOGS="$SHARED/logs/oorangadi"
+BKP="$SHARED/backups/nidhi-seermai"
+LOGS="$SHARED/logs/nidhi-seermai"
 PLIST_DIR="$SHARED/launchd"
 PLIST="$PLIST_DIR/$LABEL.plist"
 ROLE_FILE="$SHARED/machine-role"
+# The pre-v1.6.0 names, used only by `rename-home`.
+OLD_ROOT="$PH/oorangadi"
+OLD_BKP="$SHARED/backups/oorangadi"
+OLD_LOGS="$SHARED/logs/oorangadi"
+OLD_LABEL="local.oorangadi"
 
 # ---------------------------------------------------------------- machine guard
 
 hw_model() {
-    if [ "$TEST_MODE" -eq 1 ] && [ -n "${OORANGADI_FAKE_HW_MODEL:-}" ]; then
-        printf '%s' "$OORANGADI_FAKE_HW_MODEL"
+    if [ "$TEST_MODE" -eq 1 ] && [ -n "${NIDHI_SEERMAI_FAKE_HW_MODEL:-}" ]; then
+        printf '%s' "$NIDHI_SEERMAI_FAKE_HW_MODEL"
     else
         sysctl -n hw.model 2>/dev/null || printf 'unknown'
     fi
 }
 host_name() {
-    if [ "$TEST_MODE" -eq 1 ] && [ -n "${OORANGADI_FAKE_HOSTNAME:-}" ]; then
-        printf '%s' "$OORANGADI_FAKE_HOSTNAME"
+    if [ "$TEST_MODE" -eq 1 ] && [ -n "${NIDHI_SEERMAI_FAKE_HOSTNAME:-}" ]; then
+        printf '%s' "$NIDHI_SEERMAI_FAKE_HOSTNAME"
     else
         scutil --get LocalHostName 2>/dev/null || hostname -s 2>/dev/null || printf 'unknown'
     fi
@@ -227,8 +241,8 @@ pid_is_ours() {
     local exe want
     exe="$(exe_of "$1")"
     [ -n "$exe" ] || return 1
-    want="$(canon_path "$RUN/oorangadi")"
-    [ "$exe" = "$want" ] || [ "$exe" = "$RUN/oorangadi" ]
+    want="$(canon_path "$RUN/nidhi-seermai")"
+    [ "$exe" = "$want" ] || [ "$exe" = "$RUN/nidhi-seermai" ]
 }
 ours_pid() { # echo pid if our binary listens on port $1
     local pid
@@ -245,8 +259,8 @@ effective_port() { # target
 
 lctl() {
     if [ "$TEST_MODE" -eq 1 ]; then
-        if [ "${OORANGADI_SKIP_LAUNCHD:-}" != "1" ]; then
-            die "test mode (OORANGADI_PROD_HOME is set) never calls launchctl unless OORANGADI_SKIP_LAUNCHD=1 is set, which skips it"
+        if [ "${NIDHI_SEERMAI_SKIP_LAUNCHD:-}" != "1" ]; then
+            die "test mode (NIDHI_SEERMAI_PROD_HOME is set) never calls launchctl unless NIDHI_SEERMAI_SKIP_LAUNCHD=1 is set, which skips it"
         fi
         say "  (test mode: skipped launchctl $*)"
         return 0
@@ -321,6 +335,17 @@ copy_data_verified() {
     fi
 }
 
+# check_disk <data dir>: refuses unless there is room for one copy of the data plus a margin.
+check_disk() {
+    local probe="$PH" data_kb=0 need_kb avail_kb
+    while [ ! -d "$probe" ]; do probe="$(dirname "$probe")"; done
+    [ -d "$1" ] && data_kb="$(du -sk "$1" 2>/dev/null | awk '{print $1}')"
+    need_kb=$((data_kb + MIN_FREE_KB_MARGIN))
+    avail_kb="$(df -Pk "$probe" | awk 'NR==2 {print $4}')"
+    [ "$avail_kb" -ge "$need_kb" ] || die "not enough disk on $probe: ${avail_kb} KB free, need about ${need_kb} KB (data ${data_kb} KB plus margin)"
+    say "  disk: ${avail_kb} KB free, need about ${need_kb} KB"
+}
+
 health_poll() { # port, seconds -> 0 when /healthz answers 200
     local port="$1" secs="$2" i body
     for i in $(seq 1 "$secs"); do
@@ -340,7 +365,7 @@ write_start_sh() {
     {
         echo '#!/bin/bash'
         echo '# Generated by scripts/deploy.sh. Do not edit; deploy rewrites it.'
-        echo '# Starts Oorangadi with a CLEAN environment: only HOME, PATH and the allowed keys'
+        echo '# Starts Nidhi Seermai with a CLEAN environment: only HOME, PATH and the allowed keys'
         echo '# from the env file reach the app. No caller variable, repo .env or GOFLAGS leaks in.'
         echo 'set -eu'
         printf 'ENV_FILE=%q\n' "$ENVF"
@@ -364,8 +389,8 @@ if [ -f "$ENV_FILE" ]; then
     done < "$ENV_FILE"
 fi
 args+=("BIND=127.0.0.1" "PB_DATA_DIR=$DATA_DIR")
-echo "$$" > "$RUN_DIR/oorangadi.pid"
-exec env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" "${args[@]}" "$RUN_DIR/oorangadi"
+echo "$$" > "$RUN_DIR/nidhi-seermai.pid"
+exec env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" "${args[@]}" "$RUN_DIR/nidhi-seermai"
 BODY
     } > "$tmp"
     chmod 755 "$tmp"
@@ -520,13 +545,7 @@ cmd_deploy() {
     else
         say "  port $port is free"
     fi
-    local probe="$PH" data_kb=0 need_kb avail_kb
-    while [ ! -d "$probe" ]; do probe="$(dirname "$probe")"; done
-    [ -d "$DATA" ] && data_kb="$(du -sk "$DATA" 2>/dev/null | awk '{print $1}')"
-    need_kb=$((data_kb + MIN_FREE_KB_MARGIN))
-    avail_kb="$(df -Pk "$probe" | awk 'NR==2 {print $4}')"
-    [ "$avail_kb" -ge "$need_kb" ] || die "not enough disk on $probe: ${avail_kb} KB free, need about ${need_kb} KB (data ${data_kb} KB plus margin)"
-    say "  disk: ${avail_kb} KB free, need about ${need_kb} KB"
+    check_disk "$DATA"
 
     step "3/9" "Fetch and check out the ref"
     if [ "$dry" -eq 1 ]; then
@@ -563,14 +582,14 @@ cmd_deploy() {
     step "4/9" "Build"
     local short="${RESOLVED_SHA:0:7}"
     if [ "$dry" -eq 1 ]; then
-        say "  would: (cd $APP && go build -o $RUN/oorangadi.new ./cmd/server), then require size < $MAX_BINARY_BYTES bytes"
+        say "  would: (cd $APP && go build -o $RUN/nidhi-seermai.new ./cmd/server), then require size < $MAX_BINARY_BYTES bytes"
     else
-        trap 'rm -f "$RUN/oorangadi.new" "$RUN/start.sh.new"' EXIT
-        (cd "$APP" && go build -o "$RUN/oorangadi.new" ./cmd/server) || die "go build failed; the running app was not touched"
+        trap 'rm -f "$RUN/nidhi-seermai.new" "$RUN/start.sh.new"' EXIT
+        (cd "$APP" && go build -o "$RUN/nidhi-seermai.new" ./cmd/server) || die "go build failed; the running app was not touched"
         local size
-        size="$(wc -c < "$RUN/oorangadi.new" | tr -d ' ')"
+        size="$(wc -c < "$RUN/nidhi-seermai.new" | tr -d ' ')"
         [ "$size" -lt "$MAX_BINARY_BYTES" ] || die "binary is $size bytes (limit $MAX_BINARY_BYTES)"
-        say "  built $RUN/oorangadi.new ($size bytes)"
+        say "  built $RUN/nidhi-seermai.new ($size bytes)"
     fi
 
     step "5/9" "Environment file"
@@ -632,10 +651,10 @@ cmd_deploy() {
 
     step "7/9" "Swap the binary"
     if [ "$dry" -eq 1 ]; then
-        say "  would: mv run/oorangadi run/oorangadi.prev; mv run/oorangadi.new run/oorangadi; write run/DEPLOYED"
+        say "  would: mv run/nidhi-seermai run/nidhi-seermai.prev; mv run/nidhi-seermai.new run/nidhi-seermai; write run/DEPLOYED"
     else
-        [ -f "$RUN/oorangadi" ] && mv -f "$RUN/oorangadi" "$RUN/oorangadi.prev"
-        mv -f "$RUN/oorangadi.new" "$RUN/oorangadi"
+        [ -f "$RUN/nidhi-seermai" ] && mv -f "$RUN/nidhi-seermai" "$RUN/nidhi-seermai.prev"
+        mv -f "$RUN/nidhi-seermai.new" "$RUN/nidhi-seermai"
         {
             echo "ref=$RESOLVED_DESC"
             echo "sha=$short"
@@ -643,7 +662,7 @@ cmd_deploy() {
             echo "target=$target"
         } > "$RUN/DEPLOYED"
         write_start_sh
-        say "  run/oorangadi in place; run/DEPLOYED and run/start.sh written"
+        say "  run/nidhi-seermai in place; run/DEPLOYED and run/start.sh written"
     fi
 
     step "8/9" "Start"
@@ -677,7 +696,7 @@ cmd_deploy() {
             print_next_steps "$target" "$port"
         else
             print_next_steps "$target" "$port"
-            if [ "${OORANGADI_TEST_NO_EXEC:-}" = "1" ] && [ "$TEST_MODE" -eq 1 ]; then
+            if [ "${NIDHI_SEERMAI_TEST_NO_EXEC:-}" = "1" ] && [ "$TEST_MODE" -eq 1 ]; then
                 "$RUN/start.sh" >"$RUN/test-app.log" 2>&1 &
                 local bg=$!
                 if health_poll "$port" 30; then
@@ -704,10 +723,10 @@ print_next_steps() {
     if [ "$target" = "private" ]; then
         cat <<EOF
 Run the Tailscale steps by hand (this script never runs tailscale):
-  tailscale serve --service=svc:oorangadi --https=443 127.0.0.1:${port}
+  tailscale serve --service=svc:nidhi-seermai --https=443 127.0.0.1:${port}
   tailscale serve status
   The one-time tag and Service setup is in docs/process/deploy.md (Tailscale section).
-  URL: https://oorangadi.tail1a4155.ts.net/
+  URL: https://nidhi-seermai.tail1a4155.ts.net/
   Tailnet-only. NEVER run 'tailscale funnel' (it publishes the app to the internet).
   Keep BIND=127.0.0.1.
 To start the agent at login, symlink the plist once:
@@ -718,7 +737,7 @@ Rollback (by hand; migrations only move forward):
   1. just deploy-stop
   2. Restore the data copy made at this deploy: ${BACKUP_DIR:-(none; data/ was empty)}
      e.g. mv "$DATA" "$DATA.bad" && cp -Rp "${BACKUP_DIR:-<backup>}" "$DATA"
-  3. Put the previous binary back: cp "$RUN/oorangadi.prev" "$RUN/oorangadi"
+  3. Put the previous binary back: cp "$RUN/nidhi-seermai.prev" "$RUN/nidhi-seermai"
      (or run 'just deploy private <previous tag>')
   4. launchctl bootstrap $(gui_domain) "$PLIST"
   If the new version did not migrate (the copy equals the live data), a plain
@@ -797,7 +816,7 @@ cmd_stop() {
         return 0
     fi
     pid=""
-    [ -f "$RUN/oorangadi.pid" ] && pid="$(tr -d '[:space:]' < "$RUN/oorangadi.pid")"
+    [ -f "$RUN/nidhi-seermai.pid" ] && pid="$(tr -d '[:space:]' < "$RUN/nidhi-seermai.pid")"
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && pid_is_ours "$pid"; then
         kill -TERM "$pid"
         wait_gone "$port" 15 || die "pid $pid did not exit within 15 s"
@@ -835,6 +854,258 @@ cmd_backup() {
     fi
 }
 
+# ---------------------------------------------------------------- rename-home (NS-043)
+
+# Moves done so far by rename-home, one "src|dst" per line, so a failure can print the undo.
+MOVES_DONE=""
+note_move() { MOVES_DONE="${MOVES_DONE}${1}|${2}"$'\n'; }
+print_undo() {
+    local src dst
+    {
+        if [ -z "$MOVES_DONE" ]; then
+            echo "rename-home stopped before moving anything."
+        else
+            echo "rename-home stopped part-way. Moves already done, and the command that undoes each (run them in this order):"
+            printf '%s' "$MOVES_DONE" | awk '{l[NR]=$0} END{for(i=NR;i>=1;i--) print l[i]}' | while IFS='|' read -r src dst; do
+                printf "  mv '%s' '%s'\n" "$dst" "$src"
+            done
+        fi
+        echo "The verified data copy in $BKP stays either way."
+    } >&2
+}
+rh_die() { print_undo; die "$1"; }
+
+# rh_move <src> <dst>: mv, recording it. Never overwrites: an existing dst is a failure.
+rh_move() {
+    if [ -e "$2" ] || [ -L "$2" ]; then rh_die "cannot move '$1': '$2' already exists"; fi
+    mv "$1" "$2" || rh_die "mv '$1' '$2' failed"
+    note_move "$1" "$2"
+    say "  moved $1 -> $2"
+}
+# rh_merge <src> <dst>: move the folder; when dst exists, move src's entries into it (no overwrite).
+rh_merge() {
+    local src="$1" dst="$2" e name
+    if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then rh_move "$src" "$dst"; return 0; fi
+    [ -d "$dst" ] || rh_die "'$dst' exists and is not a folder"
+    for e in "$src"/* "$src"/.[!.]*; do
+        [ -e "$e" ] || [ -L "$e" ] || continue
+        name="$(basename "$e")"
+        rh_move "$e" "$dst/$name"
+    done
+    rmdir "$src" 2>/dev/null || warn "$src is not empty after the merge; left in place"
+}
+
+old_pid_is_ours() { # pid: is it the OLD binary of the old home?
+    local exe want
+    exe="$(exe_of "$1")"
+    [ -n "$exe" ] || return 1
+    want="$(canon_path "$OLD_ROOT/run/oorangadi")"
+    [ "$exe" = "$want" ] || [ "$exe" = "$OLD_ROOT/run/oorangadi" ]
+}
+
+# registered_worktree <path>: prints the path git has registered for it (raw or canonical), if any.
+registered_worktree() {
+    local want_c wt
+    want_c="$(canon_path "$1")"
+    git -C "$REPO" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' | while IFS= read -r wt; do
+        if [ "$wt" = "$1" ] || [ "$wt" = "$want_c" ]; then printf '%s\n' "$wt"; break; fi
+    done
+}
+
+cmd_rename_home() {
+    local dry=0 a
+    for a in "$@"; do
+        case "$a" in
+            --dry-run) dry=1 ;;
+            *) die "usage: deploy.sh rename-home [--dry-run]" ;;
+        esac
+    done
+
+    step "1/8" "Guard and preconditions"
+    guard_role
+    say "  this machine: $(host_name), $(hw_model); role '$ROLE' via $ROLE_HOW"
+    say "  prod home: $PH"
+    [ "$dry" -eq 1 ] && say "  DRY RUN: nothing is copied, moved, stopped or written"
+    command -v git >/dev/null 2>&1 || die "git is not installed"
+    command -v lsof >/dev/null 2>&1 || die "lsof is not installed"
+    [ -d "$OLD_ROOT" ] || die "nothing to rename: $OLD_ROOT does not exist"
+    if [ -e "$ROOT" ] || [ -L "$ROOT" ]; then
+        die "$ROOT already exists: already renamed or half-done; look before you retry. Nothing was changed."
+    fi
+    say "  old home: $OLD_ROOT"
+    say "  new home: $ROOT (absent, as required)"
+
+    # The port comes from the OLD env file when it sets one, as deploy does with the new one.
+    local port saved_envf="$ENVF"
+    ENVF="$OLD_ROOT/env/.env"
+    port="$(effective_port "$ROLE")"
+    ENVF="$saved_envf"
+
+    local lp
+    lp="$(listener_pid "$port")"
+    if [ -n "$lp" ]; then
+        if old_pid_is_ours "$lp"; then
+            if [ "$ROLE" = "staging" ]; then
+                die "the old app (pid $lp) listens on port $port. Press Ctrl+C in the staging terminal, then run this again. Nothing was changed."
+            fi
+            say "  port $port is held by the OLD binary (pid $lp); the launchd agent $OLD_LABEL will be booted out first"
+        else
+            die "port $port is held by another process (pid $lp: $(exe_of "$lp")). Stop it first. Nothing was changed."
+        fi
+    else
+        say "  port $port is free"
+    fi
+    check_disk "$OLD_ROOT/data"
+
+    local has_data=0
+    if dir_has_content "$OLD_ROOT/data"; then has_data=1; fi
+
+    step "2/8" "Stop the old agent (private only)"
+    if [ "$ROLE" = "private" ]; then
+        if [ "$dry" -eq 1 ]; then
+            say "  would: launchctl bootout $(gui_domain)/$OLD_LABEL (ignore 'not loaded')"
+            say "  would: wait until port $port is free"
+        else
+            lctl bootout "$(gui_domain)/$OLD_LABEL" >/dev/null 2>&1 || true
+            local i
+            for i in $(seq 1 15); do
+                [ -z "$(listener_pid "$port")" ] && break
+                sleep 1
+            done
+            lp="$(listener_pid "$port")"
+            if [ -n "$lp" ]; then
+                if old_pid_is_ours "$lp"; then
+                    die "the old app (pid $lp) still listens on port $port after bootout. Stop it by hand, then run this again. Nothing was moved."
+                fi
+                die "port $port is held by another process (pid $lp: $(exe_of "$lp")). Nothing was moved."
+            fi
+            say "  port $port is free"
+        fi
+    else
+        say "  staging runs in the foreground; nothing to stop (port $port is free)"
+    fi
+
+    step "3/8" "Verified copy of the data"
+    if [ "$has_data" -eq 1 ]; then
+        if [ "$dry" -eq 1 ]; then
+            say "  would: mkdir -p $BKP"
+            say "  would: cp -Rp $OLD_ROOT/data $BKP/pb_data-<UTC>-manual and verify file count and bytes"
+        else
+            local save_data="$DATA"
+            DATA="$OLD_ROOT/data"
+            copy_data_verified "manual"
+            DATA="$save_data"
+        fi
+    else
+        say "  data/ is empty or absent: no copy needed"
+        if [ "$dry" -eq 1 ]; then say "  would: mkdir -p $BKP"; else mkdir -p "$BKP"; fi
+    fi
+
+    step "4/8" "Move the folders"
+    if [ "$dry" -eq 1 ]; then
+        say "  would: mv $OLD_ROOT $ROOT"
+        if [ -d "$OLD_BKP" ]; then say "  would: move the entries of $OLD_BKP into $BKP (never overwriting a name), then remove the empty $OLD_BKP"; else say "  $OLD_BKP is absent: nothing to move"; fi
+        if [ -d "$OLD_LOGS" ]; then say "  would: mv $OLD_LOGS $LOGS (or merge into it if it exists)"; else say "  $OLD_LOGS is absent: nothing to move"; fi
+    else
+        rh_move "$OLD_ROOT" "$ROOT"
+        if [ -d "$OLD_BKP" ]; then rh_merge "$OLD_BKP" "$BKP"; else say "  $OLD_BKP is absent: nothing to move"; fi
+        if [ -d "$OLD_LOGS" ]; then
+            mkdir -p "$(dirname "$LOGS")"
+            rh_merge "$OLD_LOGS" "$LOGS"
+        else
+            say "  $OLD_LOGS is absent: nothing to move"
+        fi
+    fi
+
+    step "5/8" "Drop the old app/ worktree"
+    local old_app="$OLD_ROOT/app" reg
+    reg="$(registered_worktree "$old_app")"
+    if [ "$dry" -eq 1 ]; then
+        if [ -n "$reg" ]; then say "  would: git -C $REPO worktree remove --force $reg"; else say "  no worktree is registered at $old_app"; fi
+        say "  would: remove the leftover folder $APP (the next deploy re-creates it)"
+    else
+        if [ -n "$reg" ]; then
+            git -C "$REPO" worktree remove --force "$reg" || rh_die "git worktree remove --force '$reg' failed"
+            say "  worktree $reg removed (git worktree prune was not run)"
+        else
+            say "  no worktree is registered at $old_app"
+        fi
+        if [ -L "$APP" ]; then
+            rh_die "refusing to remove $APP: it is a symlink. Look at it and remove it by hand."
+        elif [ -e "$APP" ]; then
+            [ "$(canon_path "$APP")" = "$(canon_path "$ROOT")/app" ] || rh_die "refusing to remove $APP: it does not resolve to a plain folder inside $ROOT. Look at it and remove it by hand."
+            rm -rf "$APP" || rh_die "could not remove the leftover folder $APP"
+            say "  removed the leftover folder $APP"
+        fi
+    fi
+
+    step "6/8" "Rename the binary files and drop start.sh"
+    local suf
+    for suf in "" ".prev" ".pid"; do
+        if [ "$dry" -eq 1 ]; then
+            if [ -e "$OLD_ROOT/run/oorangadi$suf" ]; then say "  would: mv run/oorangadi$suf run/nidhi-seermai$suf"; fi
+        else
+            if [ -e "$RUN/oorangadi$suf" ]; then
+                if [ -e "$RUN/nidhi-seermai$suf" ]; then rh_die "$RUN/nidhi-seermai$suf already exists; not overwriting"; fi
+                mv "$RUN/oorangadi$suf" "$RUN/nidhi-seermai$suf" || rh_die "could not rename $RUN/oorangadi$suf"
+                say "  renamed run/oorangadi$suf -> run/nidhi-seermai$suf"
+            fi
+        fi
+    done
+    if [ "$dry" -eq 1 ]; then
+        if [ -e "$OLD_ROOT/run/start.sh" ]; then say "  would: delete run/start.sh (the next deploy writes a new one)"; fi
+        say "  env/.env stays untouched"
+    else
+        if [ -e "$RUN/start.sh" ]; then
+            rm -f "$RUN/start.sh" || rh_die "could not delete $RUN/start.sh"
+            say "  deleted run/start.sh (the next deploy writes a new one)"
+        fi
+        say "  env/.env left untouched"
+    fi
+
+    step "7/8" "Plist (private only)"
+    if [ "$ROLE" = "private" ]; then
+        if [ "$dry" -eq 1 ]; then
+            say "  would: remove $PLIST_DIR/$OLD_LABEL.plist"
+            say "  would: write $PLIST (label $LABEL)"
+        else
+            rm -f "$PLIST_DIR/$OLD_LABEL.plist" || rh_die "could not remove $PLIST_DIR/$OLD_LABEL.plist"
+            write_plist || rh_die "could not write $PLIST"
+            if command -v plutil >/dev/null 2>&1; then plutil -lint "$PLIST" >/dev/null || rh_die "the rendered plist is invalid: $PLIST"; fi
+            say "  plist: $PLIST"
+        fi
+    else
+        say "  staging has no plist"
+    fi
+
+    step "8/8" "Hand steps (this script runs none of them)"
+    say "The app is DOWN from rename-home until the next deploy, and the old URL keeps pointing at nothing."
+    say "Do these by hand, in this order:"
+    if [ "$ROLE" = "private" ]; then
+        cat <<EOF
+  1. Replace the LaunchAgents symlink (the old one now dangles):
+       rm "\$HOME/Library/LaunchAgents/$OLD_LABEL.plist"
+       ln -s "$PLIST" "\$HOME/Library/LaunchAgents/$LABEL.plist"
+  2. just deploy private v1.6.0
+  3. just deploy-status
+  4. The new Tailscale Service (by hand, never by this script):
+       tailscale serve --service=svc:nidhi-seermai --https=443 127.0.0.1:${PRIVATE_PORT}
+     then approve it in the admin console (Services, nidhi-seermai).
+     URL: https://nidhi-seermai.tail1a4155.ts.net/
+  5. Remove svc:oorangadi LAST, once the new URL works.
+  6. Remove and re-add the installed app (new name, icon, URL) and tell the MyHome chat the new URL.
+EOF
+    else
+        cat <<EOF
+  1. just deploy staging main
+  2. just deploy-status
+  Details and how to undo each step: docs/process/deploy.md ("Renaming from Oorangadi (v1.6.0)").
+EOF
+    fi
+    say ""
+    if [ "$dry" -eq 1 ]; then say "DRY RUN done: nothing was changed."; else say "rename-home done."; fi
+}
+
 # ---------------------------------------------------------------- main
 
 cmd="${1:-}"
@@ -846,5 +1117,6 @@ case "$cmd" in
     stop) cmd_stop ;;
     logs) cmd_logs ;;
     backup) cmd_backup ;;
-    *) die "usage: deploy.sh deploy <staging|private> [ref] [--dry-run] | check | status | stop | logs | backup" ;;
+    rename-home) cmd_rename_home "$@" ;;
+    *) die "usage: deploy.sh deploy <staging|private> [ref] [--dry-run] | rename-home [--dry-run] | check | status | stop | logs | backup" ;;
 esac
