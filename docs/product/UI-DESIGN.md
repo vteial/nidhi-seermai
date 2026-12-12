@@ -44,6 +44,8 @@
 
 ## 4. Layout
 
+> **v1.7.0 replaces this top-nav shell** with a sticky left column, a slim top bar and an account panel (spec decision 48, `V1X-SHELL.md`). The diagram and the More list below describe `v1.6.0` and stay until NS-047 is built.
+
 **Shell (all pages):**
 
 ```
