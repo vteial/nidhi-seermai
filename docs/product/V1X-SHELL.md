@@ -58,7 +58,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 
 ### 4.3 Top bar and account panel
 
-- **SH-9 (MUST)** A slim top bar above the content: on the left the toggle (the hamburger on small screens), then the page title; on the right the avatar button. Under 768 px the bar also shows a persistent **+ Add** button, so adding stays one tap away. The avatar opens a right-hand panel (a `<dialog>`, like the receipt viewer) with: the user name and email; Settings; the theme choice (Auto, Light, Dark, the existing three-way control); Sign out. The header theme menu and the **More** menu are removed. (**PROPOSED:** a panel rather than a dropdown, because the old `dir="rtl"` dropdown clipped long Tamil labels.)
+- **SH-9 (MUST)** A slim top bar above the content: on the left the toggle (the hamburger on small screens), then the page title; on the right the avatar button. Adding stays one tap away through the floating Add button (SH-21), so the bar has no Add button. The avatar opens a right-hand panel (a `<dialog>`, like the receipt viewer) with: the user name and email; Settings; the theme choice (Auto, Light, Dark, the existing three-way control); Sign out. The header theme menu and the **More** menu are removed. (**PROPOSED:** a panel rather than a dropdown, because the old `dir="rtl"` dropdown clipped long Tamil labels.)
 - **SH-10 (MUST)** Page title: each page sets one `<h1>`; the top bar shows the section name only on small screens where the `<h1>` would scroll away. The page header pattern is in section 5.
 
 ### 4.4 Quality
@@ -69,6 +69,14 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 - **SH-14 (MUST)** No new JS library. The new JS (toggle, drawer, fold memory, account panel) is one small addition to `app.js` and `theme-init.js`, under about 120 lines, and works with `allowEval:false`.
 - **SH-15 (MUST)** Server side: the page data gains the user's display name and email, and the active group (derived from `ActiveNav`). No new route.
 - **SH-16 (MUST)** Icons: decision 37 caps the set at 21. The shell adds `menu`, `panel-left`, `chevron-down`, `x` and `filter` (S3 uses `filter` and `x`), so the cap becomes **26** (**PROPOSED**); `icons_test.go` is updated with it.
+
+### 4.5 Floating Add button (owner request 2026-12-13)
+
+- **SH-21 (MUST)** A floating Add button on every signed-in page except Add, Edit and the sign-in page. It links to `/add` (a normal link, no JS). On phones it is a 56 px circle with the add icon; from 768 px it is an extended pill with the icon and the word Add (**PROPOSED**, so the label is visible on wide screens). Position: bottom right, 1.25 rem from the edges plus `env(safe-area-inset-bottom)` for the installed app.
+- **SH-22 (MUST)** It never covers content: `<main>` gets bottom padding of about 5 rem so the last row, Load more and every form button can scroll clear of it.
+- **SH-23 (MUST)** It hides while the column drawer, the account panel, a filter sheet or any dialog is open, and while a text field, select or textarea has focus (`:has()`; inside the browser minimum), so it never sits over the keyboard or a Save button. It is not printed.
+- **SH-24 (MUST)** Its accessible name is the existing `nav.add` string, so no new Tamil string and no new icon. Its stacking is below dialogs and above content.
+- **SH-25 (NOT NOW)** Opening a quick-add sheet from the button instead of the Add page is a later idea, not in v1.7.0. The Ledger and Bills page headers keep their own primary actions (Bills: Add bill); the button always means Add expense.
 
 ## 5. Page pattern (S2, NS-048)
 
@@ -93,10 +101,11 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 |---|---|---|
 | S0 | This requirements doc, spec decision 48, backlog and build-plan rows (docs PR) | owner |
 | T30 | Tamil batch for the shell strings (group names, mode toggle, drawer, account panel, user block) | S0 |
-| NS-047 | S1: the shell (SH-1 to SH-16) | S0, T30 |
+| NS-047 | S1: the shell (SH-1 to SH-16) and the floating Add button (SH-21 to SH-24) | S0, T30 |
 | NS-048 | S2: page header and card pattern on all 13 pages (SH-17 to SH-20) | NS-047 |
+| WF-L | Detailed wireframe of the Ledger filter bar, chips, Saved menu and phone sheet (owner reviews and approves it before OOR-039 is briefed) | S0 |
 | T31 | Tamil batch for the filter strings | S0 |
-| OOR-039 | S3: Ledger filter bar, chips, named total, Saved menu (LF-1 to LF-7) | NS-048, T31 |
+| OOR-039 | S3: Ledger filter bar, chips, named total, Saved menu (LF-1 to LF-7) | NS-048, T31, WF-L |
 | NS-049 | S4 (not in v1.7.0, backlog): `hx-boost` content swapping | NS-048 |
 | P7 | `v1.7.0` release; the owner tags and deploys | all above |
 
@@ -114,3 +123,83 @@ Each milestone is one branch and one PR. Build NS-047 first and merge it alone b
 - A new layout touches every page, so a visual regression is likely and only the owner's eye proves it. Mitigation: NS-047 ships alone, with smoke rows.
 - The installed app may cache old CSS. NS-045 versioned assets (v1.6.0) already prevent this.
 - Fold state and mode live in `localStorage`; a cleared browser returns to defaults (full, all open). That is acceptable.
+
+## 10. Wireframes (approved by the owner 2026-12-13, low fidelity)
+
+The Ledger filter bar, the Saved menu and the phone filter sheet get a detailed wireframe later (milestone WF-L); the sketches here only show where they sit.
+
+### 10.1 Wide, full mode (1024 px and wider)
+
+```
++--------------------+--------------------------------------------------+
+| ^ Nidhi Seermai    | [<<]  Ledger                              (AE)   |  top bar
+| (AE) Agni E.       +--------------------------------------------------+
+|      user@mail     |  Ledger                    [Export CSV]          |  page header
+|--------------------|  +--------------------------------------------+  |
+| OVERVIEW        v  |  | filter bar (WF-L)                          |  |
+|  Dashboard         |  +--------------------------------------------+  |
+| MONEY           v  |  [Dec 2026 x] [Food x]            Clear all      |  chips
+|  Add               |  Total . Dec 2026 . Food               4,210     |
+| >Ledger<           |  12 Dec  Groceries                       820     |
+|  Bills             |  11 Dec  Dinner                          640     |
+| INSIGHTS        v  |                                                  |
+|  Summary           |                                         ( + Add )|  floating Add
+| ORGANISE        v  |                                                  |
+|  Categories        |                                                  |
+|  Tags              |                                                  |
+| DATA            v  |                                                  |
+|  Import / Export   |                                                  |
+|  Trash             |                                                  |
++--------------------+--------------------------------------------------+
+```
+
+### 10.2 Wide, icon mode (768 to 1023 px by default)
+
+```
++----+-------------------------------------------------------+
+| ^  | [>>]  Ledger                                    (AE)  |
+|(AE)|-------------------------------------------------------|
+| D  |  Ledger                                               |
+|----|  content gets the room                                |
+| +  |                                                       |
+| >L<|                                           ( + Add )   |
+| B  |                                                       |
+|----|                                                       |
+| S  |   D Dashboard  + Add  L Ledger  B Bills  S Summary    |
+|----|   each icon has a tooltip and an aria-label           |
+| C  |                                                       |
+| T  |                                                       |
++----+-------------------------------------------------------+
+```
+
+### 10.3 Phone, closed and menu open (under 768 px)
+
+```
++------------------------+   +------------------------+
+| [=]  Ledger       (AE) |   |#####+----------------+#|
++------------------------+   |#####| ^ Nidhi    [x] |#|
+|  Ledger                |   |#####| (AE) Agni E.   |#|
+|  [Filters (2)] [Saved] |   |#####| MONEY       v  |#|
+|  [Dec 2026 x] [Food x] |   |#####|  Add           |#|
+|  Total . Food    4,210 |   |#####| >Ledger<       |#|
+|  Groceries         820 |   |#####|  Bills         |#|
+|  Dinner            640 |   |#####| INSIGHTS    v  |#|
+|  Tea                40 |   |#####|  Summary       |#|
+|                  (+)   |   |#####| ORGANISE    v  |#|
++------------------------+   +-----+----------------+-+
+ floating Add, bottom right   dimmed page, Esc or tap outside closes
+```
+
+### 10.4 Account panel (avatar)
+
+```
++------------------------------+----------------------+
+| [<<]  Ledger           (AE)  |  Account        [x]  |
+|##############################| (AE) Agni Eialarasu  |
+|##### dimmed page ############| user@mail            |
+|##############################| [ Settings ]         |
+|##############################| Theme                |
+|##############################| (Auto)(Light)(Dark)  |
+|##############################| [ Sign out ]         |
++------------------------------+----------------------+
+```
