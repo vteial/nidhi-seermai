@@ -18,6 +18,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | [product/V1X-TAGS.md](product/V1X-TAGS.md) | v1.4.0 draft: free-form tags on expenses, the Tags page, Ledger tag filter, quick-add `+tag`, backup format 3, milestones G0a, G0b and G1 to G6. Approved 2026-12-08 (spec decision 37). |
 | [product/V1X-FILTERS-UNDO-CHARTS.md](product/V1X-FILTERS-UNDO-CHARTS.md) | v1.5.0 draft: Ledger date range and saved filters, undo a payment, Summary charts, the deploy self-test fix (OOR-014); milestones F0 to F7. Approved 2026-12-09 (spec decision 41). |
 | [product/V1X-REBRAND.md](product/V1X-REBRAND.md) | v1.6.0: rebrand to Nidhi Seermai (name, Tamil name, subtitle, logo, code and deploy rename) and minor fixes (OOR-034, OOR-036 to OOR-038, OOR-040). Owner decisions 2026-12-11 (spec decision 44). |
+| [product/V1X-SHELL.md](product/V1X-SHELL.md) | v1.7.0: the app shell (sticky left column with grouped links, full and icon modes, account panel, page pattern) and the Ledger filter bar with chips (OOR-039). Owner direction 2026-12-13 (spec decision 48). |
 | [product/V1X-RECEIPTS.md](product/V1X-RECEIPTS.md) | v1.3.0 draft: receipt photo downscale on upload, the receipt viewer modal, the move from Pico to Blades CSS, milestones R0 to R5. Approved 2026-12-08 (spec decisions 38 and 39). |
 | [product/TAMIL-APPROVAL.md](product/TAMIL-APPROVAL.md) | The Tamil UI approval register (M7a): glossary and every UI string with its proposed Tamil. The owner approves each row; nothing is used until approved. |
 

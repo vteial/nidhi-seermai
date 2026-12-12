@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the Nidhi Seermai project". (Until v1.6.0 this app was called Oorangadi; the repo was renamed to `vteial/nidhi-seermai` on 2026-12-11.)
 
-Last updated: 2026-12-12 (v1.6.0 release PR open: every planned item is merged, the last one OOR-040 as #138; the owner tags after it merges, deploys MacBook staging, and moves the iMac on 2026-12-13).
+Last updated: 2026-12-13 (v1.6.0 is tagged at `58b71b2` and live on MacBook staging; the iMac move is the owner's evening step. v1.7.0 is planned in `docs/product/V1X-SHELL.md`, spec decision 48.)
 
 ## Where we are
 
@@ -103,6 +103,13 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 - **Ids:** new items are `NS-nnn` from NS-041; OOR-034 to OOR-040 keep theirs.
 - **Drift check:** the shared palette file is version 2 (MH-013); `app.css` has matched it since OOR-035 (#124). A Mac without `_my_works` prints `PARCHMENT CHECK SKIPPED`.
 - **Next after v1.6.0:** v1.7.0 is the UI/UX redesign, with the shelved Nidhi Seermai screens as the reference and OOR-039 (filter block) inside it.
+
+## v1.7.0 working notes (2026-12-13)
+
+- **Direction (owner, with Apollo and Backfill screenshots):** a modern app shell. Sticky left column (full or icon mode, full by default on a laptop; a slide-in column under 768 px) with the logo and name, the user block and foldable link groups; a slim top bar with the toggle, page title and avatar; the avatar opens a right-hand account panel. OOR-039 (Ledger filter bar with chips) is included as S3. Requirements: `docs/product/V1X-SHELL.md`; decision 48; build-plan section v1.7.0.
+- **Order:** S0 (docs PR) then Tamil T30, NS-047 alone, NS-048, Tamil T31, OOR-039, release P7. `hx-boost` is NS-049 (backlog, not in v1.7.0).
+- **Holds until the iMac v1.6.0 move is done:** no merge touching `scripts/` or `docs/process/deploy.md`. NS-046 (rename-home wording) waits for the same reason. Docs and app-code PRs are fine. Still open: the rollback rehearsal on staging, smoke rows 289 and 294, iMac rows 290 to 293.
+- **Next free ids:** spec decision 49, backlog NS-050.
 
 ## Notes for whoever resumes
 

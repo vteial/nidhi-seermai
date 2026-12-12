@@ -158,6 +158,20 @@ Source of truth: `docs/product/V1X-REBRAND.md` (decision 44). NS-041 goes first;
 | [x] | NS-045 | Static assets carry a content hash in their URL (`?v=<hash>`) so a browser never runs old JS or CSS against new pages | NS-041 |
 | [x] | P6 | `v1.6.0` release (the steps in `docs/process/release.md`; the owner tags, moves both Macs and deploys) | all above |
 
+## v1.7.0 — App shell and Ledger filters
+
+Source of truth: `docs/product/V1X-SHELL.md` (decision 48). NS-047 merges alone before the others; each later PR rebases on the new layout.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [ ] | S0 | Requirements and owner direction (2026-12-13; spec decision 48), backlog rows NS-047 to NS-049 | owner |
+| [ ] | T30 | Tamil batch for the shell strings (owner approves each string) | S0 |
+| [ ] | NS-047 | S1: sticky left column with foldable groups, full and icon modes, slide-in column under 768 px, top bar, account panel, icon cap 26 (SH-1 to SH-16) | S0, T30 |
+| [ ] | NS-048 | S2: page header and card pattern on all pages (SH-17 to SH-20) | NS-047 |
+| [ ] | T31 | Tamil batch for the filter strings | S0 |
+| [ ] | OOR-039 | S3: Ledger filter bar, chips, named total, Saved menu, phone sheet (LF-1 to LF-7) | NS-048, T31 |
+| [ ] | P7 | `v1.7.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
+
 ## Sequencing
 
 ```
