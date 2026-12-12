@@ -428,7 +428,7 @@ func TestLanguageFontIsScopedToTamil(t *testing.T) {
 				if strings.Contains(body, "NotoSansTamil") || strings.Contains(body, "woff2") {
 					t.Error("page HTML references the font file directly")
 				}
-				if !strings.Contains(body, `<link rel="stylesheet" href="/static/app.css">`) {
+				if !strings.Contains(body, `<link rel="stylesheet" href="/static/app.css?v=`) {
 					t.Error("page does not load app.css")
 				}
 			},

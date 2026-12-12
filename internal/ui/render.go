@@ -67,7 +67,7 @@ type renderer struct {
 	bundle   *i18n.Bundle
 }
 
-func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
+func newRenderer(bundle *i18n.Bundle, assetURL func(string) (string, error)) (*renderer, error) {
 	pageFiles := map[string]string{
 		"login":       "templates/pages/login.html",
 		"add":         "templates/pages/add.html",
@@ -85,7 +85,8 @@ func newRenderer(bundle *i18n.Bundle) (*renderer, error) {
 	}
 
 	placeholderFuncs := template.FuncMap{
-		"T": func(key string, _ ...any) string { return key },
+		"T":     func(key string, _ ...any) string { return key },
+		"asset": assetURL,
 	}
 
 	pages := make(map[string]*template.Template, len(pageFiles))

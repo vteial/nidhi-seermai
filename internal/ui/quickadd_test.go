@@ -491,7 +491,7 @@ func TestNewTemplatesAreCSPSafe(t *testing.T) {
 		}
 		if regexp.MustCompile(`<script(?:\s[^>]*)?>`).FindAllString(s, -1) != nil {
 			for _, m := range regexp.MustCompile(`<script(?:\s[^>]*)?>`).FindAllString(s, -1) {
-				if !strings.Contains(m, `src="/static/`) {
+				if !strings.Contains(m, `src="/static/`) && !strings.Contains(m, `src="{{ asset "`) {
 					t.Errorf("%s has an inline script tag: %s", name, m)
 				}
 			}
@@ -509,7 +509,7 @@ func TestNewTemplatesAreCSPSafe(t *testing.T) {
 				return
 			}
 			for _, m := range regexp.MustCompile(`<script(?:\s[^>]*)?>`).FindAllString(body, -1) {
-				if !strings.Contains(m, `src="/static/`) {
+				if !strings.Contains(m, `src="/static/`) && !strings.Contains(m, `src="{{ asset "`) {
 					t.Errorf("inline script tag: %s", m)
 				}
 			}

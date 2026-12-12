@@ -11,11 +11,11 @@
   <link rel="manifest" href="/static/brand/manifest.webmanifest">
   <meta name="theme-color" content="#bf5333">
   <title>{{ if .TitleName }}{{ T .TitleKey "name" .TitleName }}{{ else }}{{ T .TitleKey }}{{ end }}</title>
-  <link rel="stylesheet" href="/static/pico.min.css">
-  <link rel="stylesheet" href="/static/app.css">
-  <script src="/static/theme-init.js"></script>
-  <script src="/static/htmx.min.js" defer></script>
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="{{ asset "pico.min.css" }}">
+  <link rel="stylesheet" href="{{ asset "app.css" }}">
+  <script src="{{ asset "theme-init.js" }}"></script>
+  <script src="{{ asset "htmx.min.js" }}" defer></script>
+  <script src="{{ asset "app.js" }}" defer></script>
 </head>
 <body>
   {{ if .ShowNav }}{{ template "nav" . }}{{ end }}
