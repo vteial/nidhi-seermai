@@ -93,7 +93,7 @@ Receipt (optional)   [ Choose file or take photo ]
 - Uncertain or blank parsed fields get `.needs-attention` plus a short hint under the field ("Check this: not sure").
 - Enter in the quick-add box fills the form. Enter in the form saves (FR-UI4). Focus returns to the quick-add box after save.
 - After Save, a small "Saved: ₹250 Food & Dining, 3 Dec. Undo" message appears above the box, and the recent list below updates.
-- Below the form: "Recent" shows the last 5 entries (the ledger row layout from 5.2). *From v1.6.0 (decision 44, OOR-038): the last 10 expenses added or edited, newest first, on the Add page and the Dashboard.*
+- Below the form: "Recent" shows the last 5 entries (the ledger row layout from 5.2). *From v1.6.0 (decision 44, OOR-038): the last 10 expenses added or edited, newest first, on the Add page; the Dashboard Recent card keeps 5 rows in the same order (decision 46).*
 - Empty state (first run): "No expenses yet. Try typing: 250 lunch #food" (FR-UI5).
 
 ### 5.2 Ledger
