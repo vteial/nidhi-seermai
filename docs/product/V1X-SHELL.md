@@ -58,7 +58,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 
 ### 4.3 Top bar and account panel
 
-- **SH-9 (MUST)** A slim top bar above the content: on the left the toggle (the hamburger on small screens), then the page title; on the right the avatar button. Under 768 px the bar also shows a persistent **+ Add** button, so adding stays one tap away. The avatar opens a right-hand panel (a `<dialog>`, like the receipt viewer) with: the user name and email; Settings; the theme choice (Auto, Light, Dark, the existing three-way control); Sign out. The header theme menu and the **More** menu are removed. (**PROPOSED:** a panel rather than a dropdown, because the old `dir="rtl"` dropdown clipped long Tamil labels.)
+- **SH-9 (MUST)** A slim top bar above the content: on the left the toggle (the hamburger on small screens), then the page title; on the right the avatar button. Adding stays one tap away through the floating Add button (SH-21), so the bar has no Add button. The avatar opens a right-hand panel (a `<dialog>`, like the receipt viewer) with: the user name and email; Settings; the theme choice (Auto, Light, Dark, the existing three-way control); Sign out. The header theme menu and the **More** menu are removed. (**PROPOSED:** a panel rather than a dropdown, because the old `dir="rtl"` dropdown clipped long Tamil labels.)
 - **SH-10 (MUST)** Page title: each page sets one `<h1>`; the top bar shows the section name only on small screens where the `<h1>` would scroll away. The page header pattern is in section 5.
 
 ### 4.4 Quality
@@ -68,7 +68,15 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 - **SH-13 (MUST)** Tamil: no fixed widths on links or headings; a label wraps instead of clipping; checked at 390 px, 768 px and 1280 px in Tamil. Full mode is wide enough for the longest Tamil label on one or two lines.
 - **SH-14 (MUST)** No new JS library. The new JS (toggle, drawer, fold memory, account panel) is one small addition to `app.js` and `theme-init.js`, under about 120 lines, and works with `allowEval:false`.
 - **SH-15 (MUST)** Server side: the page data gains the user's display name and email, and the active group (derived from `ActiveNav`). No new route.
-- **SH-16 (MUST)** Icons: decision 37 caps the set at 21. The shell adds `menu`, `panel-left`, `chevron-down`, `x` and `filter` (S3 uses `filter` and `x`), so the cap becomes **26** (**PROPOSED**); `icons_test.go` is updated with it.
+- **SH-16 (MUST)** Icons: decision 37 caps the set at 21. The shell adds `menu`, `panel-left`, `chevron-down`, `x` and `filter` (S3 uses `x`; `filter` is spare), so the cap becomes **26** (**PROPOSED**); `icons_test.go` is updated with it.
+
+### 4.5 Floating Add button (owner request 2026-12-13)
+
+- **SH-21 (MUST)** A floating Add button on every signed-in page except Add, Edit and the sign-in page. It links to `/add` (a normal link, no JS). On phones it is a 56 px circle with the add icon; from 768 px it is an extended pill with the icon and the word Add (**PROPOSED**, so the label is visible on wide screens). Position: bottom right, 1.25 rem from the edges plus `env(safe-area-inset-bottom)` for the installed app.
+- **SH-22 (MUST)** It never covers content: `<main>` gets bottom padding of about 5 rem so the last row, Load more and every form button can scroll clear of it.
+- **SH-23 (MUST)** It hides while the column drawer, the account panel, a filter sheet or any dialog is open, and while a text field, select or textarea has focus (`:has()`; inside the browser minimum), so it never sits over the keyboard or a Save button. It is not printed.
+- **SH-24 (MUST)** Its accessible name is the existing `nav.add` string, so no new Tamil string and no new icon. Its stacking is below dialogs and above content.
+- **SH-25 (NOT NOW)** Opening a quick-add sheet from the button instead of the Add page is a later idea, not in v1.7.0. The Ledger and Bills page headers keep their own primary actions (Bills: Add bill); the button always means Add expense.
 
 ## 5. Page pattern (S2, NS-048)
 
@@ -79,13 +87,40 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 
 ## 6. Ledger filters (S3, OOR-039)
 
-- **LF-1 (MUST)** The filter bar groups the controls by type: **Period**, **Category**, **Tag**, **Search**, and a **Saved** menu. On 768 px and wider they sit in one wrapping row above the results; under 768 px the row collapses to one **Filters (n)** button (n counts active filters) that opens a bottom sheet (`<dialog>`) with the same controls and an Apply button. (**PROPOSED:** inline on wide screens and a sheet on phones, because a row of selects does not fit 390 px in Tamil.)
-- **LF-2 (MUST)** Period is one control with two modes, **Month** and **Date range**. Choosing one clears the other, so the form never submits both and the silent "range overrides month" case cannot occur from the UI. The server keeps its rule for old links and saved filters (range wins), and the page says so only when a link carries both.
-- **LF-3 (MUST)** Active filters show as removable chips above the results, in this order: Period, Category, Tag, Search. A chip reads like `Dec 2026`, `1 Dec to 12 Dec 2026`, `Food`, `#trip`, `"rent"`. Each chip's × is a plain link that drops that one parameter (works without JS; htmx swaps the results as today). A **Clear all** link shows from two chips up. An empty period still shows the current month chip, because the Ledger always has a period.
-- **LF-4 (MUST)** The total line names the filters: `Total · Dec 2026 · Food · #trip`. Export CSV, Load more and the count follow the same filters, as in v1.5.0.
-- **LF-5 (MUST)** Saved filters move into the **Saved** menu of the same bar: apply one, **Save current filters** (name field, up to 20, as in decision 41), delete one (with the confirmation dialog). The separate Saved filters block on the page goes away. Relative periods, the fall-back to All for a missing category or tag, and the 20 limit are unchanged.
-- **LF-6 (MUST)** Behaviour and URLs are unchanged: the same query parameters, so bookmarks and saved filters keep working. No change to `ledger` queries or to `ExportFilter`.
-- **LF-7 (MUST)** Tamil and accessibility: the sheet traps focus and returns it to the Filters button; chips have an `aria-label` naming the filter and "remove"; the results region announces the new total (`aria-live="polite"`).
+Owner direction 2026-12-13: the Ledger is range-first. Most visits ask "what did I spend between these dates". The old Month select goes away; Category, Tag and Search stay (v1.4.0 and v1.5.0 features) behind a collapsed line. The wireframe is section 10.5.
+
+### 6.1 Range bar
+
+- **LF-1 (MUST)** The top of the Ledger is a form with **From** and **To** date fields (native date inputs), a **Filter** button and a **Reset** button. Defaults, in `Asia/Kolkata`: From is the 1st of the current month, To is the **last day of the current month** (owner decision; this keeps an expense dated later this month in the default view). The form is a plain GET, so the URL carries `from`, `to`, `sort` and the other filters, and Back, reload and bookmarks work.
+- **LF-2 (MUST)** Reset goes to the default range, clears Category, Tag and Search, sets the sort to newest first, and applies at once (a link to `/ledger`).
+- **LF-3 (MUST)** A second row of **quick-picks**. Clicking one **fills From and To and applies at once** (owner decision). The server computes the dates and renders them into the links, so there is no date maths in the browser, and each pick works without JS. Meanings (calendar months, ends at the last day of the current month unless stated):
+  - This month: 1st of this month.
+  - Last month: the whole previous month (ends on its last day).
+  - Last 2 months: 1st of last month.
+  - Last 3 months: 1st of two months ago.
+  - Last 6 months: 1st of five months ago.
+  - This year: 1 Jan to 31 Dec.
+  The pick that matches the current From and To shows as pressed (`aria-current="true"`). Labels reuse existing Tamil terms where they exist (This month, Last month, This year; decision 41); the others are in T31.
+- **LF-4 (MUST)** Validation: From after To, a missing date, or a range longer than 3 years (decision 41) shows an error message and keeps the previous results. An empty From or To is not allowed from the form.
+- **LF-5 (MUST)** Compatibility: old links and saved filters that carry `month` or the old `from` and `to` still work. The server turns `month=YYYY-MM` into its first and last day. A request with both `month` and a range keeps the old rule (the range wins).
+
+### 6.2 More filters and Saved
+
+- **LF-6 (MUST)** A collapsed **More filters (n)** line (a native `<details>`) holds Category, Tag and Search. It opens by itself when any of them is active, and n counts the active ones. Each active one also shows as a removable chip under the bar (its x is a plain link that drops that one parameter). The date range is not a chip, because it is always in the result header.
+- **LF-7 (MUST)** The **Saved** menu sits in the same bar: apply a saved filter, save the current filters (name, up to 20, decision 41), delete one (with the confirmation dialog). The separate Saved filters block goes away. Relative periods, the fall-back to All for a missing category or tag, and the limit of 20 are unchanged.
+- **LF-8 (MUST)** No bottom sheet on phones. The same form is used at every width: From and To side by side, the quick-picks in a row that scrolls sideways, Filter and Reset under them.
+
+### 6.3 Result header and sort
+
+- **LF-9 (MUST)** The result header names the filters: `1 Dec 2026 to 31 Dec 2026 · Food · #trip · 42 entries · Total 24,310`. Category, Tag and a search text appear only when active (search as `"rent"`). The entry count is the number of matching entries; the total and the count follow the filters, as in v1.5.0.
+- **LF-10 (MUST)** **Sort by date:** a control on the right of the header toggles **Newest first** (default) and **Oldest first** (`sort=desc|asc`). The tie-break (`created`, then `id`) follows the same direction, and Load more follows the sort; a cursor made for one direction is refused for the other. The change is in the Ledger list query and its cursor only.
+- **LF-11 (MUST)** **Export CSV stays newest first** whatever the sort (owner decision), and follows the same filters as today. `internal/ledger/csv.go` is not changed.
+- **LF-12 (MUST)** Accessibility: the results region has `aria-live="polite"` so a new total is announced; the sort control states the current order in words; quick-picks are real links or buttons with visible focus; the `<details>` is keyboard operable.
+- **LF-13 (MUST)** The detail of this section is the whole of S3: no other filter, saved view, chart or column is added now. Later extensions (more sort keys, an amount range, a payment-method filter) are separate items on need.
+
+### 6.4 Scheduled expenses (owner question 2026-12-13)
+
+The app has no scheduled or recurring expenses. A recurring bill is a reminder: Mark paid opens the Add form pre-filled with today's date, and Save writes a normal entry. A future date is possible only when the owner types one (`ledger.go` allows it). The default To of the last day of the month therefore only affects entries dated later in the current month.
 
 ## 7. Milestones and release
 
@@ -93,10 +128,11 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 |---|---|---|
 | S0 | This requirements doc, spec decision 48, backlog and build-plan rows (docs PR) | owner |
 | T30 | Tamil batch for the shell strings (group names, mode toggle, drawer, account panel, user block) | S0 |
-| NS-047 | S1: the shell (SH-1 to SH-16) | S0, T30 |
+| NS-047 | S1: the shell (SH-1 to SH-16) and the floating Add button (SH-21 to SH-24) | S0, T30 |
 | NS-048 | S2: page header and card pattern on all 13 pages (SH-17 to SH-20) | NS-047 |
+| WF-L | Ledger filter wireframe (section 10.5, drawn from the owner requirements of 2026-12-13); the owner approves it before OOR-039 is briefed | S0 |
 | T31 | Tamil batch for the filter strings | S0 |
-| OOR-039 | S3: Ledger filter bar, chips, named total, Saved menu (LF-1 to LF-7) | NS-048, T31 |
+| OOR-039 | S3: Ledger filter bar, chips, named total, Saved menu (LF-1 to LF-13) | NS-048, T31, WF-L |
 | NS-049 | S4 (not in v1.7.0, backlog): `hx-boost` content swapping | NS-048 |
 | P7 | `v1.7.0` release; the owner tags and deploys | all above |
 
@@ -105,7 +141,7 @@ Each milestone is one branch and one PR. Build NS-047 first and merge it alone b
 ## 8. Definition of Done (each milestone)
 
 - `just validate` passes (gofmt, vet, tests, build, hygiene, the Parchment drift check).
-- Tests: the nav and layout tests are rewritten for the new markup; a test per mode class; the icon test follows SH-16; the Ledger tests assert chips, the named total and that no request submits both month and range.
+- Tests: the nav and layout tests are rewritten for the new markup; a test per mode class; the icon test follows SH-16; the Ledger tests assert the default range (1st to last day of the month in `Asia/Kolkata`), each quick-pick, Reset, the validation errors, `month` links still working, the result header text, both sort directions with Load more, and that Export CSV stays newest first.
 - The Operator measures in a clean worktree, with a throwaway Chromium: sticky behaviour, the three breakpoints, focus return, `inert` while the drawer is open, contrast of the active row in both themes, and Tamil at 390 px.
 - Owner smoke rows are added to `docs/process/smoke-test.md` for the shell (both modes, the drawer, the account panel, Tamil) and the filters; the owner checks them with `just try`.
 
@@ -114,3 +150,120 @@ Each milestone is one branch and one PR. Build NS-047 first and merge it alone b
 - A new layout touches every page, so a visual regression is likely and only the owner's eye proves it. Mitigation: NS-047 ships alone, with smoke rows.
 - The installed app may cache old CSS. NS-045 versioned assets (v1.6.0) already prevent this.
 - Fold state and mode live in `localStorage`; a cleared browser returns to defaults (full, all open). That is acceptable.
+
+## 10. Wireframes (approved by the owner 2026-12-13, low fidelity)
+
+The Ledger filter wireframe is section 10.5 (milestone WF-L).
+
+### 10.1 Wide, full mode (1024 px and wider)
+
+```
++--------------------+--------------------------------------------------+
+| ^ Nidhi Seermai    | [<<]  Ledger                              (AE)   |  top bar
+| (AE) Agni E.       +--------------------------------------------------+
+|      user@mail     |  Ledger                    [Export CSV]          |  page header
+|--------------------|  +--------------------------------------------+  |
+| OVERVIEW        v  |  | filter bar (WF-L)                          |  |
+|  Dashboard         |  +--------------------------------------------+  |
+| MONEY           v  |  [Dec 2026 x] [Food x]            Clear all      |  chips
+|  Add               |  Total . Dec 2026 . Food               4,210     |
+| >Ledger<           |  12 Dec  Groceries                       820     |
+|  Bills             |  11 Dec  Dinner                          640     |
+| INSIGHTS        v  |                                                  |
+|  Summary           |                                         ( + Add )|  floating Add
+| ORGANISE        v  |                                                  |
+|  Categories        |                                                  |
+|  Tags              |                                                  |
+| DATA            v  |                                                  |
+|  Import / Export   |                                                  |
+|  Trash             |                                                  |
++--------------------+--------------------------------------------------+
+```
+
+### 10.2 Wide, icon mode (768 to 1023 px by default)
+
+```
++----+-------------------------------------------------------+
+| ^  | [>>]  Ledger                                    (AE)  |
+|(AE)|-------------------------------------------------------|
+| D  |  Ledger                                               |
+|----|  content gets the room                                |
+| +  |                                                       |
+| >L<|                                           ( + Add )   |
+| B  |                                                       |
+|----|                                                       |
+| S  |   D Dashboard  + Add  L Ledger  B Bills  S Summary    |
+|----|   each icon has a tooltip and an aria-label           |
+| C  |                                                       |
+| T  |                                                       |
++----+-------------------------------------------------------+
+```
+
+### 10.3 Phone, closed and menu open (under 768 px)
+
+```
++------------------------+   +------------------------+
+| [=]  Ledger       (AE) |   |#####+----------------+#|
++------------------------+   |#####| ^ Nidhi    [x] |#|
+|  Ledger                |   |#####| (AE) Agni E.   |#|
+|  [Filters (2)] [Saved] |   |#####| MONEY       v  |#|
+|  [Dec 2026 x] [Food x] |   |#####|  Add           |#|
+|  Total . Food    4,210 |   |#####| >Ledger<       |#|
+|  Groceries         820 |   |#####|  Bills         |#|
+|  Dinner            640 |   |#####| INSIGHTS    v  |#|
+|  Tea                40 |   |#####|  Summary       |#|
+|                  (+)   |   |#####| ORGANISE    v  |#|
++------------------------+   +-----+----------------+-+
+ floating Add, bottom right   dimmed page, Esc or tap outside closes
+```
+
+### 10.4 Account panel (avatar)
+
+```
++------------------------------+----------------------+
+| [<<]  Ledger           (AE)  |  Account        [x]  |
+|##############################| (AE) Agni Eialarasu  |
+|##### dimmed page ############| user@mail            |
+|##############################| [ Settings ]         |
+|##############################| Theme                |
+|##############################| (Auto)(Light)(Dark)  |
+|##############################| [ Sign out ]         |
++------------------------------+----------------------+
+```
+
+### 10.5 Ledger, range-first (WF-L)
+
+```
+ Ledger                                              [Export CSV]
+ +------------------------------------------------------------+
+ | From [01 Dec 2026]  To [31 Dec 2026]   [Filter]  [Reset]   |
+ | (This month)(Last month)(2 mo)(3 mo)(6 mo)(This year)      |
+ | > More filters (0)                              Saved v    |
+ +------------------------------------------------------------+
+ [Food x] [#trip x]                  <- only when a filter is active
+ 1 Dec 2026 to 31 Dec 2026 . Food . #trip . 42 entries . 24,310
+                                         Date v  Newest first
+ 12 Dec  Groceries                                         820
+ 11 Dec  Dinner  #trip                                     640
+                                                [ Load more ]
+```
+
+With More filters open:
+
+```
+ | v More filters (2)                                         |
+ |   Category [Food v]   Tag [#trip v]   Search [rent______]  |
+```
+
+Phone (From and To side by side, quick-picks scroll sideways, no sheet):
+
+```
+ Ledger
+ From [01 Dec 2026]  To [31 Dec 2026]
+ (This month)(Last month)(2 mo)(3 mo)(6 mo)(This year) ->
+ [ Filter ]  [ Reset ]
+ > More filters (0)          Saved v
+ 1 Dec to 31 Dec . 42 entries . 24,310
+ Date v Newest first
+ ...                                                    (+)
+```

@@ -107,7 +107,8 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 ## v1.7.0 working notes (2026-12-13)
 
 - **Direction (owner, with Apollo and Backfill screenshots):** a modern app shell. Sticky left column (full or icon mode, full by default on a laptop; a slide-in column under 768 px) with the logo and name, the user block and foldable link groups; a slim top bar with the toggle, page title and avatar; the avatar opens a right-hand account panel. OOR-039 (Ledger filter bar with chips) is included as S3. Requirements: `docs/product/V1X-SHELL.md`; decision 48; build-plan section v1.7.0.
-- **Order:** S0 (docs PR) then Tamil T30, NS-047 alone, NS-048, Tamil T31, OOR-039, release P7. `hx-boost` is NS-049 (backlog, not in v1.7.0).
+- **Wireframes approved 2026-12-13** (clickable mock-up in chat; ASCII copies in `V1X-SHELL.md` section 10). The owner added a floating Add button (SH-21 to SH-25). The Ledger is range-first (owner requirements 2026-12-13, `V1X-SHELL.md` section 6 and wireframe 10.5, WF-L): From and To default to the 1st and last day of the month, quick-picks apply at once, Reset, More filters, date sort, Export stays newest first. The owner approves WF-L before OOR-039 is briefed. The app has no scheduled expenses.
+- **Order:** S0 (docs PR, #140 merged) then Tamil T30, NS-047 alone, NS-048, Tamil T31, OOR-039, release P7. `hx-boost` is NS-049 (backlog, not in v1.7.0).
 - **Holds until the iMac v1.6.0 move is done:** no merge touching `scripts/` or `docs/process/deploy.md`. NS-046 (rename-home wording) waits for the same reason. Docs and app-code PRs are fine. Still open: the rollback rehearsal on staging, smoke rows 289 and 294, iMac rows 290 to 293.
 - **Next free ids:** spec decision 49, backlog NS-050.
 
