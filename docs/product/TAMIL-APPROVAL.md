@@ -66,6 +66,7 @@
 38. Batch T27 (4 strings: undo a payment, milestone F3) approved as written on 2026-12-09, including the verb form செயல்தவிர்க்கவா in the confirmation. The register now has 433 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 39. Batch T28 (3 strings: the Summary chart Last 12 months, milestone F4) approved as written on 2026-12-09; the owner chose the trend chart only. The register now has 436 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 40. Batch T29 (rebrand, decision 44): the owner gave the Tamil name நிதி சீர்மை and the subtitle செல்வ ஓட்டம் on 2026-12-11. One new key (`app.subtitle`) and 15 changed rows in which only the name changes. The register now has 437 rows. The new row reads "owner-approved, build pending" until NS-041 adds the key.
+41. Batch T30 (app shell, decision 48): the owner approved the 13 rows as written on 2026-12-13, including மெனு for menu, புள்ளிவிவரங்கள் for Insights and கண்ணோட்டம் for Overview.
 
 ## Open questions for the owner
 
@@ -865,6 +866,26 @@ Changed rows (Key, new English, new Tamil):
 - `bills.detail_title` · {name} — Nidhi Seermai · {name} — நிதி சீர்மை
 - `tags.title` · Tags — Nidhi Seermai · குறிச்சொற்கள் — நிதி சீர்மை
 
+### T30 — App shell (decision 48, NS-047)
+
+13 rows, **approved as written by the owner on 2026-12-13**. Each row reads "owner-approved, build pending" until the NS-047 build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-13`. The Tamil text is not edited. Terms: மெனு (menu, the common loanword; பட்டி was not chosen). The shell reuses the approved rows for the page links (`nav.dashboard`, `nav.add`, `nav.ledger`, `nav.bills`, `nav.summary`, `nav.categories`, `nav.tags`, `nav.data`, `nav.trash`), `nav.settings`, `nav.sign_out`, `nav.aria_label`, the theme rows (`settings.theme.legend`, `.auto`, `.light`, `.dark`) and `receipt.close`; the floating Add button uses `nav.add`. The key `nav.more` becomes unused and is removed with its Tamil row in NS-047; its row in the earlier batch stays here as history, and the register check expects the row count to follow.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `nav.group.overview` | Overview | கண்ணோட்டம் | Group heading above Dashboard (முகப்பு). | owner-approved, build pending |
+| `nav.group.money` | Money | பணம் | Group heading of Add, Ledger and Bills. | owner-approved, build pending |
+| `nav.group.insights` | Insights | புள்ளிவிவரங்கள் | Group heading of Summary. The alternative பார்வைகள் was not chosen. | owner-approved, build pending |
+| `nav.group.organise` | Organise | ஒழுங்கமைப்பு | Group heading of Categories and Tags. | owner-approved, build pending |
+| `nav.group.data` | Data | தரவு | Group heading of Import / Export and Trash. | owner-approved, build pending |
+| `nav.collapse` | Collapse menu | மெனுவைச் சுருக்கு | Toggle label and tooltip, full mode to icon mode. | owner-approved, build pending |
+| `nav.expand` | Expand menu | மெனுவை விரி | Toggle label and tooltip in icon mode. | owner-approved, build pending |
+| `nav.open` | Open menu | மெனுவைத் திற | Hamburger button on phones (under 768 px). | owner-approved, build pending |
+| `nav.close` | Close menu | மெனுவை மூடு | Close button of the slide-in column. | owner-approved, build pending |
+| `nav.skip` | Skip to content | உள்ளடக்கத்திற்குச் செல் | Skip link, read by screen readers. | owner-approved, build pending |
+| `nav.user` | Signed-in user | உள்நுழைந்த பயனர் | Accessible label of the user block in the column. | owner-approved, build pending |
+| `account.title` | Account | கணக்கு | Heading of the right-hand account panel. | owner-approved, build pending |
+| `account.open` | Account menu | கணக்கு மெனு | Accessible name of the avatar button. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -898,4 +919,5 @@ Changed rows (Key, new English, new Tamil):
 | T27 | 4 | 4 | 4 |
 | T28 | 3 | 3 | 3 |
 | T29 | 1 new (15 changed rows) | 16 | 16 |
-| **Total** | **437** | **437** | **437** |
+| T30 | 13 | 13 | 13 |
+| **Total** | **450** | **450** | **450** |
