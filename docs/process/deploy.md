@@ -1,13 +1,13 @@
 [↑ Back to Docs Index](../README.md)
 
-# Run Oorangadi on your own Macs (`just deploy`)
+# Run Nidhi Seermai on your own Macs (`just deploy`)
 
 Two Macs, one script (`scripts/deploy.sh`). Git origin is the only thing they share. Each Mac has its own `~/prod-home` and its own data.
 
 | Mac | Role | Command | Port | How it runs |
 |---|---|---|---|---|
 | MacBook | **staging** and ad-hoc testing | `just deploy staging [ref]` | 8190 | Foreground. Ctrl+C stops it. Placeholder credentials allowed with a warning. |
-| iMac | **private prod**, reached over the tailnet | `just deploy private [ref]` | 9090 | `launchd` agent `local.oorangadi`. Real credentials required. |
+| iMac | **private prod**, reached over the tailnet | `just deploy private [ref]` | 9090 | `launchd` agent `local.nidhi-seermai`. Real credentials required. |
 
 `BIND` is always `127.0.0.1`. `start.sh` forces it, whatever `env/.env` says.
 
@@ -17,7 +17,7 @@ The manual alternative to the managed setup is [launchd.md](launchd.md).
 
 On each Mac:
 
-1. Clone the repo to `~/dev-home/personal/oorangadi` (the deploy script reads `git` from that checkout and never edits its files).
+1. Clone the repo to `~/dev-home/personal/nidhi-seermai` (the deploy script reads `git` from that checkout and never edits its files).
 2. Install Go (at least the version in `go.mod`), `git`, `just` and `curl`.
 3. Run `just deploy-check`. It prints the machine, its role and whether each target is allowed.
 
@@ -25,12 +25,12 @@ On each Mac:
 
 **iMac (private):**
 
-1. `just deploy private`. It builds the latest annotated tag, creates `~/prod-home/oorangadi/env/.env`, and **stops** because the credentials are placeholders.
-2. Edit `~/prod-home/oorangadi/env/.env`: set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` (passwords at least 8 characters). The script refuses to go on while the file contains `.invalid` or `change-me`. These values are used on the first start only; once the superuser and app user exist they are ignored.
+1. `just deploy private`. It builds the latest annotated tag, creates `~/prod-home/nidhi-seermai/env/.env`, and **stops** because the credentials are placeholders.
+2. Edit `~/prod-home/nidhi-seermai/env/.env`: set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` (passwords at least 8 characters). The script refuses to go on while the file contains `.invalid` or `change-me`. These values are used on the first start only; once the superuser and app user exist they are ignored.
 3. `just deploy private` again. It starts the agent and polls `/healthz` for up to 30 seconds.
 4. Symlink the plist once, so the agent starts at login (the script never touches `~/Library/LaunchAgents`):
    ```sh
-   ln -s ~/prod-home/_shared/launchd/local.oorangadi.plist ~/Library/LaunchAgents/local.oorangadi.plist
+   ln -s ~/prod-home/_shared/launchd/local.nidhi-seermai.plist ~/Library/LaunchAgents/local.nidhi-seermai.plist
    ```
 5. Do the Tailscale steps below by hand.
 
@@ -55,13 +55,13 @@ mkdir -p ~/prod-home/_shared && echo private > ~/prod-home/_shared/machine-role
 Created only where missing. `_shared` is also used by arivagam-lab; the script never touches other apps' files.
 
 ```text
-~/prod-home/oorangadi/app/      detached git worktree of this repo at the deployed ref
-~/prod-home/oorangadi/data/     PB_DATA_DIR (the real data)
-~/prod-home/oorangadi/env/.env  ports and first-run credentials, mode 600
-~/prod-home/oorangadi/run/      oorangadi, oorangadi.prev, start.sh, DEPLOYED, oorangadi.pid
-~/prod-home/_shared/launchd/    local.oorangadi.plist (private only)
-~/prod-home/_shared/backups/oorangadi/   pb_data-<UTC>-<ref> copies
-~/prod-home/_shared/logs/oorangadi/      stdout.log, stderr.log (private)
+~/prod-home/nidhi-seermai/app/      detached git worktree of this repo at the deployed ref
+~/prod-home/nidhi-seermai/data/     PB_DATA_DIR (the real data)
+~/prod-home/nidhi-seermai/env/.env  ports and first-run credentials, mode 600
+~/prod-home/nidhi-seermai/run/      nidhi-seermai, nidhi-seermai.prev, start.sh, DEPLOYED, nidhi-seermai.pid
+~/prod-home/_shared/launchd/    local.nidhi-seermai.plist (private only)
+~/prod-home/_shared/backups/nidhi-seermai/   pb_data-<UTC>-<ref> copies
+~/prod-home/_shared/logs/nidhi-seermai/      stdout.log, stderr.log (private)
 ~/prod-home/_shared/machine-role         optional role file
 ```
 
@@ -78,9 +78,10 @@ Created only where missing. `_shared` is also used by arivagam-lab; the script n
 | `just deploy-status` | Role, `run/DEPLOYED`, `/healthz`, and whether the listener on the port is our binary. |
 | `just deploy-stop` | Private: `launchctl bootout`. Staging: stops the recorded background process, or says it runs in the foreground. |
 | `just deploy-logs` | Private: `tail -F` both logs. Staging: logs go to the terminal. |
-| `just deploy-backup` | Verified copy of `data/` to `_shared/backups/oorangadi/pb_data-<UTC>-manual`. Private stops the agent first and restarts it. Staging needs the app stopped. |
+| `just deploy-backup` | Verified copy of `data/` to `_shared/backups/nidhi-seermai/pb_data-<UTC>-manual`. Private stops the agent first and restarts it. Staging needs the app stopped. |
+| `bash scripts/deploy.sh rename-home [--dry-run]` | One-time move from the old Oorangadi names (v1.6.0). Not a `just` recipe. See [Renaming from Oorangadi (v1.6.0)](#renaming-from-oorangadi-v160). |
 
-Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod` version, free port or our own binary, disk for a backup); fetch (tags too) and `git -C app checkout --detach <ref>`; build to `run/oorangadi.new` (under 40 MB); create `env/.env` on first run; stop the app and back up `data/`; swap the binary (old one becomes `oorangadi.prev`); start; print next steps. Any failure before the stop step leaves the running app alone. If the backup fails, the app stays **stopped** until you decide; nothing is deleted. Backups are never deleted automatically; the script warns when there are more than 20.
+Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod` version, free port or our own binary, disk for a backup); fetch (tags too) and `git -C app checkout --detach <ref>`; build to `run/nidhi-seermai.new` (under 40 MB); create `env/.env` on first run; stop the app and back up `data/`; swap the binary (old one becomes `nidhi-seermai.prev`); start; print next steps. Any failure before the stop step leaves the running app alone. If the backup fails, the app stays **stopped** until you decide; nothing is deleted. Backups are never deleted automatically; the script warns when there are more than 20.
 
 `start.sh` starts the binary with a clean environment (`env -i`): only `HOME`, `PATH` and the keys `PORT`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` from `env/.env`, plus a forced `BIND=127.0.0.1` and `PB_DATA_DIR`. The repo's dev `.env` (which `just` loads), `GOFLAGS` and any other variable from your shell do not reach the app. The plist holds no credentials.
 
@@ -91,13 +92,13 @@ Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod
 **Set them before the first start:**
 
 - **Private (iMac):** the first `just deploy private` creates `env/.env` and stops. Edit it, then run the command again. The script refuses to start while the file contains `.invalid` or `change-me`.
-- **Staging (MacBook):** the first `just deploy staging` creates `env/.env` and **starts at once** with the placeholder values (`user@example.invalid` and `change-me-user-pass`), which is fine for throwaway staging. To use real values instead, create the file first: `mkdir -p ~/prod-home/oorangadi/env`, copy `.env.example` there as `.env`, edit it, `chmod 600` it, then run `just deploy staging`.
+- **Staging (MacBook):** the first `just deploy staging` creates `env/.env` and **starts at once** with the placeholder values (`user@example.invalid` and `change-me-user-pass`), which is fine for throwaway staging. To use real values instead, create the file first: `mkdir -p ~/prod-home/nidhi-seermai/env`, copy `.env.example` there as `.env`, edit it, `chmod 600` it, then run `just deploy staging`.
 
 **Change them after the first start** (the app must be running for the first method; the data keeps the new values, and the backup covers them):
 
 1. **App user (email or password):** open `http://127.0.0.1:<port>/_/` (staging 8190; private 9090, or the tailnet URL plus `/_/`), sign in as the admin, open the `users` collection, edit the record, set the new email, password and password confirm, and save. The old password stops working at once. (Verified through the REST API on a throwaway database.)
-2. **Admin password:** stop the app, then run the PocketBase command against the data folder, for example `~/prod-home/oorangadi/run/oorangadi superuser upsert admin@yourmail.example 'new-password' --dir=$HOME/prod-home/oorangadi/data`, and start the app again. (Verified on a throwaway database.)
-3. **Start over (staging only):** `just deploy-stop`, move `~/prod-home/oorangadi/data` aside (or delete it if you do not need it), edit `env/.env`, and run `just deploy staging`. This makes a new empty database. Never do this on private without a backup.
+2. **Admin password:** stop the app, then run the PocketBase command against the data folder, for example `~/prod-home/nidhi-seermai/run/nidhi-seermai superuser upsert admin@yourmail.example 'new-password' --dir=$HOME/prod-home/nidhi-seermai/data`, and start the app again. (Verified on a throwaway database.)
+3. **Start over (staging only):** `just deploy-stop`, move `~/prod-home/nidhi-seermai/data` aside (or delete it if you do not need it), edit `env/.env`, and run `just deploy staging`. This makes a new empty database. Never do this on private without a backup.
 
 Do not keep real passwords anywhere else in the repo, in chat or in the plist. For private, pick a password you would use on a phone over the tailnet, because the sign-in limit (5 wrong attempts in 15 minutes) protects it.
 
@@ -106,46 +107,76 @@ Do not keep real passwords anywhere else in the repo, in chat or in the plist. F
 Done by hand; migrations only move forward.
 
 1. `just deploy-stop`
-2. Restore the data copy that the deploy printed (`_shared/backups/oorangadi/pb_data-...`): move `data/` aside and copy the backup to `data/`.
-3. Put `run/oorangadi.prev` back as `run/oorangadi`, or run `just deploy private <previous tag>`.
-4. Start it again (`launchctl bootstrap gui/$(id -u) ~/prod-home/_shared/launchd/local.oorangadi.plist`, or `just deploy private <previous tag>`).
+2. Restore the data copy that the deploy printed (`_shared/backups/nidhi-seermai/pb_data-...`): move `data/` aside and copy the backup to `data/`.
+3. Put `run/nidhi-seermai.prev` back as `run/nidhi-seermai`, or run `just deploy private <previous tag>`.
+4. Start it again (`launchctl bootstrap gui/$(id -u) ~/prod-home/_shared/launchd/local.nidhi-seermai.plist`, or `just deploy private <previous tag>`).
 
 If the new version did not migrate (the backup equals the live data), `just deploy private <previous tag>` alone is enough. Restore steps for a backup are also in [backup-restore.md](backup-restore.md).
 
+## Renaming from Oorangadi (v1.6.0)
+
+Before v1.6.0 the app was called Oorangadi and its deploy names were `~/prod-home/oorangadi`, `_shared/backups/oorangadi`, `_shared/logs/oorangadi`, the `launchd` label `local.oorangadi`, the binary `run/oorangadi`, the Tailscale Service `svc:oorangadi` and the `OORANGADI_*` variables. v1.6.0 uses the Nidhi Seermai names everywhere in this guide. An existing install moves once, with `bash scripts/deploy.sh rename-home`. It is a `deploy.sh` subcommand, not a `just` recipe, and it takes `--dry-run`. The owner runs it on each Mac; agents never do.
+
+**Order: the MacBook (staging) first, then the iMac (private).** Do the iMac only after staging worked.
+
+**Outage windows.** MacBook: from the Ctrl+C in step 1 until `just deploy staging main` has started the app in step 4 (a few minutes: a data copy and a build). iMac: from `rename-home` (it boots the agent out) until `just deploy private v1.6.0` reports `healthz: ok` in step 4, and the tailnet URL `https://nidhi-seermai.tail1a4155.ts.net/` does not exist until step 5 is approved. The old URL points at nothing between `rename-home` and the deploy, and it should work again after the deploy only because the old Service still forwards to port 9090 (so remove `svc:oorangadi` last, step 6).
+
+**What `rename-home` refuses** (one message, nothing changed): the old home `~/prod-home/oorangadi` is absent ("nothing to rename"); the new home `~/prod-home/nidhi-seermai` already exists ("already renamed or half-done; look before you retry"); the old binary still listens on this machine's port after the private agent was booted out (on staging: press Ctrl+C in the staging terminal, then run again); any other process listens on the port. It never kills a process. The same machine guard as `deploy` applies. A second run refuses at the first check because the old home is gone.
+
+**What it does, in order:** checks the above and the free disk; private only: `launchctl bootout gui/<uid>/local.oorangadi` and waits for the port; makes a verified copy of the old `data/` to `_shared/backups/nidhi-seermai/pb_data-<UTC>-manual`; moves the app home, the backups (merged into the new backups folder, never overwriting a name) and the logs; removes the old `app/` worktree (`git worktree remove --force`, no `prune`; the next deploy re-creates it); renames `run/oorangadi`, `.prev` and `.pid`; deletes the old `run/start.sh`; private only: removes the old plist and writes the new one. `env/.env` and the credentials are kept as they are. It does not touch `~/Library/LaunchAgents`, and it runs no `tailscale` command. If a move fails it stops and prints the moves done and the `mv` that undoes each.
+
+The steps, each with its undo:
+
+1. **Stop the app.** Private: nothing to do, `rename-home` boots the agent out. Staging: press Ctrl+C in the staging terminal.
+   Undo: start it again the way you started it (private: `launchctl bootstrap gui/$(id -u) ~/prod-home/_shared/launchd/local.oorangadi.plist`, staging: `just deploy staging`), as long as step 2 has not run.
+2. **`bash scripts/deploy.sh rename-home --dry-run`**, read the output, then **`bash scripts/deploy.sh rename-home`**.
+   Undo: run the printed `mv` lines in reverse (new home to old home, new backups entries to the old backups folder, new logs to the old logs folder). The verified data copy stays in `_shared/backups/nidhi-seermai` either way. After a full run with no failure, the reverse is: `mv ~/prod-home/nidhi-seermai ~/prod-home/oorangadi`, `mv ~/prod-home/_shared/backups/nidhi-seermai ~/prod-home/_shared/backups/oorangadi`, `mv ~/prod-home/_shared/logs/nidhi-seermai ~/prod-home/_shared/logs/oorangadi`, then put back the old `run/` file names and the old plist by hand (they were renamed or deleted inside the moved home).
+3. **Replace the LaunchAgents symlink (private).** `rm ~/Library/LaunchAgents/local.oorangadi.plist`, then `ln -s ~/prod-home/_shared/launchd/local.nidhi-seermai.plist ~/Library/LaunchAgents/local.nidhi-seermai.plist`.
+   Undo: remove the new symlink and re-add the old one (`ln -s ~/prod-home/_shared/launchd/local.oorangadi.plist ~/Library/LaunchAgents/local.oorangadi.plist`, which needs the old plist from the undo of step 2).
+4. **Deploy.** iMac: `just deploy private v1.6.0`. MacBook: `just deploy staging main`. Then `just deploy-status`: expect the path `~/prod-home/nidhi-seermai` and `healthz: ok`.
+   Undo: `just deploy-stop`, then undo step 2. `just deploy private v1.5.0` cannot be used for a rollback: after the rename the deploy script knows only the new names, and the old checkout's script looks for the old home. The rollback is the verified data copy plus the old tag, built by hand with the old names (check out the old tag, build its server binary into the old home's `run/`, restore the data copy into the old `data/`, and start it the way v1.5.0 was started). This is a manual repair, so ask the owner before doing it.
+5. **New Tailscale Service (private).** Define `nidhi-seermai` (endpoint `tcp:443`) in the admin console, run `tailscale serve --service=svc:nidhi-seermai --https=443 127.0.0.1:9090` by hand, and approve the host (Services, nidhi-seermai, Service hosts). Check `https://nidhi-seermai.tail1a4155.ts.net/`.
+   Undo: remove the new Service host in the admin console and stop advertising it (`tailscale serve --help` for the exact `off` syntax of your version).
+6. **Remove `svc:oorangadi` last**, once the new URL works. Never before.
+   Undo: re-create it with the old command, `tailscale serve --service=svc:oorangadi --https=443 127.0.0.1:9090`, and approve it again.
+7. **Phone and tablet.** Remove and re-add the installed app (new name, icon and URL), and tell the MyHome chat the new private URL.
+
 ## Tailscale (by hand; the script never runs it)
 
-Tailnet-only access to the iMac, as a Tailscale Service (spec decision 35). The URL is `https://oorangadi.tail1a4155.ts.net/`.
+Tailnet-only access to the iMac, as a Tailscale Service (spec decision 35). The URL is `https://nidhi-seermai.tail1a4155.ts.net/`.
 
 One-time setup, by hand:
 
 1. **Tag the iMac.** In the admin console, Access controls, JSON editor, add `"tagOwners": { "tag:server": [] }` and save. Then Machines, the iMac's `...` menu, Edit tags, apply `tag:server`. This replaces the machine's user identity; the policy must still allow your devices to reach it (an allow-all policy does).
-2. **Define the Service.** Network, Services, Define a Service: name `oorangadi`, endpoint `tcp:443`.
+2. **Define the Service.** Network, Services, Define a Service: name `nidhi-seermai`, endpoint `tcp:443`.
 3. **Advertise it on the iMac** (check `tailscale serve --help` for the syntax of your version):
    ```sh
-   tailscale serve --service=svc:oorangadi --https=443 127.0.0.1:9090
+   tailscale serve --service=svc:nidhi-seermai --https=443 127.0.0.1:9090
    tailscale serve status
    ```
-4. **Approve the host** in the admin console (Services, oorangadi, Service hosts).
+4. **Approve the host** in the admin console (Services, nidhi-seermai, Service hosts).
 
 Tailscale 1.86 or later is needed (the iMac ran 1.104.5 when this was set up).
 
 - **Never run `tailscale funnel`.** It publishes the app to the internet.
 - Keep `BIND=127.0.0.1`.
-- The Service has its own hostname, so Oorangadi and arivagam-lab (443 and 8443 on the machine's own name) do not share a browser origin.
+- The Service has its own hostname, so Nidhi Seermai and arivagam-lab (443 and 8443 on the machine's own name) do not share a browser origin.
 - Retired: the old `tailscale serve --bg --https=10000 9090` mount. Remove it by hand with `tailscale serve --https=10000 off` (check `tailscale serve --help`), then `tailscale serve status`.
 - If the Service does not work, undo it by removing the Service host in the admin console and the tag from Edit tags. Do not guess; ask the owner.
 
 ## Known limits
 
 1. **Sign-in lockout is shared.** Behind `tailscale serve` the login limiter sees `127.0.0.1` for every request, so 5 wrong passwords from any tailnet device lock sign-in for 15 minutes for everyone (`internal/ui/ratelimit.go` ignores proxy headers by design).
-2. **Cookies no longer cross over.** Oorangadi has its own hostname (`oorangadi.tail1a4155.ts.net`), so its cookies are not sent to arivagam-lab.
+2. **Cookies no longer cross over.** Nidhi Seermai has its own hostname (`nidhi-seermai.tail1a4155.ts.net`), so its cookies are not sent to arivagam-lab.
 3. **Verified behind the Service (2026-12-07, owner):** the `Secure` flag is set, sign-in gives no 403, and adding an expense and uploading a receipt work from a Mac and an iPad Mini. A second deploy made a second backup (owner saw one backup folder per deploy on 2026-12-08). The reboot test of the launchd agent is still not done.
 4. `git tag` existence is checked in your local clone after `git fetch --tags origin`; the script does not query the remote a second time.
 
 ## Testing the script
 
-`bash scripts/deploy-selftest.sh` (by hand, not in `just gates`) clones the repo into a temp folder, uses a temp prod home, fake machine models and a stub binary, and skips `launchctl`. It picks two free local ports and exports `OORANGADI_TEST_STAGING_PORT` and `OORANGADI_TEST_PRIVATE_PORT`, so it no longer needs ports 8190 or 9090 to be free (only the extra busy-9090 independence test is skipped if 9090 is already held).
+`bash scripts/deploy-selftest.sh` (by hand, not in `just gates`) clones the repo into a temp folder, uses a temp prod home, fake machine models and a stub binary, and skips `launchctl`. It picks two free local ports and exports `NIDHI_SEERMAI_TEST_STAGING_PORT` and `NIDHI_SEERMAI_TEST_PRIVATE_PORT`, so it no longer needs ports 8190 or 9090 to be free (only the extra busy-9090 independence test is skipped if 9090 is already held).
 
-Test hooks (`OORANGADI_FAKE_HW_MODEL`, `OORANGADI_FAKE_HOSTNAME`, `OORANGADI_SKIP_LAUNCHD`, `OORANGADI_TEST_NO_EXEC`, `OORANGADI_TEST_PRIVATE_PORT`, `OORANGADI_TEST_STAGING_PORT`) are honoured only when `OORANGADI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
+The self-test also covers `rename-home` for both roles (dry run, real run, the refusals, and the old `OORANGADI_*` variables being refused with the new name). It shims `launchctl` and `tailscale` and fails if either is called. An old `OORANGADI_*` variable in the environment makes `deploy.sh` stop with a message naming the new variable; it is never read as a fallback.
+
+Test hooks (`NIDHI_SEERMAI_FAKE_HW_MODEL`, `NIDHI_SEERMAI_FAKE_HOSTNAME`, `NIDHI_SEERMAI_SKIP_LAUNCHD`, `NIDHI_SEERMAI_TEST_NO_EXEC`, `NIDHI_SEERMAI_TEST_PRIVATE_PORT`, `NIDHI_SEERMAI_TEST_STAGING_PORT`) are honoured only when `NIDHI_SEERMAI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
 
 Process ownership ("is the listener our binary?") compares the listener's executable path, read from the kernel's text mapping with `lsof -a -p <pid> -d txt`, with `ps -o comm=` as a fallback. It does not parse `ps -o command=`, which depends on argv and on what `ps` is allowed to show.

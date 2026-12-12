@@ -685,6 +685,6 @@ deploy-stop:
 # Tail the deployed app's logs (private only; staging logs to its terminal).
 deploy-logs:
     bash scripts/deploy.sh logs
-# Stop-safe verified copy of the deployed data to _shared/backups/oorangadi.
+# Stop-safe verified copy of the deployed data to _shared/backups/nidhi-seermai.
 deploy-backup:
     bash scripts/deploy.sh backup
