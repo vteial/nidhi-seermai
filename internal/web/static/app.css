@@ -1,7 +1,14 @@
 /* Nidhi Seermai V1 application stylesheet (UI-DESIGN.md sections 2-5). */
 
 :root {
-  --oor-max-width: 48rem;
+  --oor-max-width: 64rem;
+}
+/* Root size cap (owner request 2026-12-13, MacBook 13): Pico steps the root up to 125% at 1280 px
+   and 131.25% at 1536 px; from 1024 px keep it at 118.75%. Below 1024 px Pico's steps stand. */
+@media (min-width: 1024px) {
+  :root {
+    --pico-font-size: 118.75%;
+  }
 }
 
 /* Parchment palette v2 (decisions 42 and 45). Values are copied from the shared palette file
@@ -419,8 +426,9 @@ html {
 #app-content .app-main {
   padding-bottom: 5rem;
 }
-.app-main--wide {
-  max-width: 64rem;
+/* Reading text keeps a readable line length inside the 64rem page. */
+.app-main > p.muted {
+  max-width: 70ch;
 }
 .app-scrim {
   position: fixed;
@@ -730,6 +738,7 @@ dialog.account-panel {
 
 .field-hint {
   display: block;
+  max-width: 70ch;
   font-size: 0.875rem;
   color: var(--pico-muted-color);
   margin-top: 0.25rem;

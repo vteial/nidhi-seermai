@@ -54,7 +54,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
   - 1024 px and wider: sticky column, full by default (owner decision), the toggle switches to icon mode.
   - 768 to 1023 px: sticky column, icon mode by default; the toggle switches to full mode.
   - Under 768 px: no column on screen; the hamburger slides it in over a dimmed page (full mode only). Esc, the dimmed area, a link tap and the close button close it. While it is open `<main>` is `inert`, focus moves into the column, and it returns to the hamburger on close.
-- **SH-8 (MUST)** The column is `position: sticky; top: 0; height: 100dvh` with its own scroll, so a long group list never moves the page. Content keeps a readable maximum width on wide screens (the current 48 rem column can widen to about 64 rem for the Ledger and Summary; **PROPOSED**).
+- **SH-8 (MUST)** The column is `position: sticky; top: 0; height: 100dvh` with its own scroll, so a long group list never moves the page. Every page uses one content width of 64 rem; there is no Wide variant (owner decision 2026-12-13). Text blocks (intro paragraphs, field hints) are capped at 70ch. From 1024 px the root font size is capped at 118.75% (owner request 2026-12-13, MacBook 13), so rem sizes, the 17 rem column included, stop growing at 1280 px and 1536 px.
 
 ### 4.3 Top bar and account panel
 

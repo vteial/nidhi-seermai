@@ -195,19 +195,15 @@ func TestShellFloatingAddVisibility(t *testing.T) {
 	}
 }
 
-func TestShellWideAndFabCSSHooks(t *testing.T) {
+func TestShellHasNoWideVariant(t *testing.T) {
 	app, _, tok, _ := newLoggedApp(t)
 	cookie := ui.SessionCookieName + "=" + tok + "; lang=en"
-	for _, c := range []struct {
-		url  string
-		wide bool
-	}{{"/ledger", true}, {"/summary", true}, {"/", false}, {"/add", false}, {"/bills", false}, {"/settings", false}} {
-		runLang(t, app, "wide "+c.url, langCall{
-			method: http.MethodGet, url: c.url, status: http.StatusOK, cookie: cookie,
+	for _, path := range []string{"/", "/ledger", "/summary", "/add", "/bills", "/settings"} {
+		runLang(t, app, "width "+path, langCall{
+			method: http.MethodGet, url: path, status: http.StatusOK, cookie: cookie,
 			check: func(t testing.TB, _ *http.Response, body string) {
-				if got := strings.Contains(body, `class="app-main app-main--wide"`); got != c.wide {
-					t.Errorf("%s: wide = %v, want %v", c.url, got, c.wide)
-				}
+				mustContain(t, body, `<main id="main" class="app-main">`)
+				mustNotContain(t, body, "app-main--wide")
 			},
 		})
 	}

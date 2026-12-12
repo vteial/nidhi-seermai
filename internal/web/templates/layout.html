@@ -25,7 +25,7 @@
     <div id="app-scrim" class="app-scrim" hidden></div>
     <div id="app-content">
       {{ template "shell-topbar" . }}
-      <main id="main" class="app-main{{ if .Wide }} app-main--wide{{ end }}">
+      <main id="main" class="app-main">
         {{ template "content" . }}
       </main>
       {{ template "footer" . }}

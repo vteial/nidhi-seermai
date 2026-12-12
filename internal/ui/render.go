@@ -29,8 +29,6 @@ type pageData struct {
 	UserInitials string
 	// HideFab hides the floating Add button (Add and Edit pages).
 	HideFab bool
-	// Wide widens <main> to 64rem (Ledger and Summary only).
-	Wide bool
 
 	// Login page fields
 	Email    string

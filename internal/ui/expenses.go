@@ -464,7 +464,6 @@ func (h *Handler) renderLedgerPageWithSaved(e *core.RequestEvent, ctx context.Co
 		TitleKey:  "ledger.title",
 		ShowNav:   true,
 		ActiveNav: "ledger",
-		Wide:      true,
 		Ledger: ledgerPageView{
 			Months:           monthOpts,
 			SelectedMonth:    res.Month,

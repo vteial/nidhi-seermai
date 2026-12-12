@@ -23,7 +23,7 @@
   - `.amount`: right-aligned, `font-variant-numeric: tabular-nums`.
   - `.needs-attention`: highlight for uncertain pre-filled fields (FR-AI4, FR-UI2). Uses a border and a text hint, never color alone.
   - `.muted`: secondary text.
-  - A max width of `48rem` on the main container (about 768px).
+  - A max width of `64rem` on the main container (`--oor-max-width`; `48rem` before v1.7.0, NS-047). From 1024 px the root font size is capped at 118.75% (Pico would step to 125% and 131.25%).
 
 ### 2.1 Icons (OOR-004, decision 29)
 
@@ -52,7 +52,7 @@
 | Nidhi Seermai  Dashboard  Add  Ledger  More v    |   <- top nav (Pico nav), from v1.1.0
 +--------------------------------------------------+
 |                                                  |
-|   main content, one centered column, max 48rem   |
+|   main content, one centered column, max 48rem   |  (v1.6.0; 64rem since v1.7.0)
 |                                                  |
 +--------------------------------------------------+
 | footer: version - (optional) signed-in user      |
