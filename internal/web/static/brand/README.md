@@ -1,6 +1,6 @@
 # Brand artwork
 
-Oorangadi brand artwork: an awning shop on the Parchment accent (`#bf5333`). It is copyright Agni Eialarasu and is not licensed for use in forks or derived products (see `NOTICE` at the repo root). English only.
+Nidhi Seermai brand artwork: three white rising chevrons on the Parchment accent (`#bf5333`), the lowest one paler (55% opacity). It is copyright Agni Eialarasu and is not licensed for use in forks or derived products (see `NOTICE` at the repo root). English only.
 
 | File | What | Size |
 |---|---|---|
@@ -17,10 +17,11 @@ Oorangadi brand artwork: an awning shop on the Parchment accent (`#bf5333`). It 
 Headless Chrome (Playwright's `chrome-headless-shell`), one screenshot per file of an HTML page holding the SVG as an `<img>` at the exact pixel size on a transparent background:
 
 ```sh
-# $1 = svg, $2 = pixel size, $3 = output name
-printf '<!doctype html><html><body style="margin:0;background:transparent"><img src="file://$DIR/%s" width="%s" height="%s" style="display:block"></body></html>' "$1" "$2" "$2" > /tmp/p.html
+# DIR = this directory; $1 = svg, $2 = pixel size, $3 = output name
+W=$(mktemp -d)   # work folder outside the repo; remove it afterwards
+printf '<!doctype html><html><body style="margin:0;background:transparent"><img src="file://%s/%s" width="%s" height="%s" style="display:block"></body></html>' "$DIR" "$1" "$2" "$2" > "$W/p.html"
 chrome-headless-shell --no-sandbox --hide-scrollbars --default-background-color=00000000 \
-  --force-device-scale-factor=1 --window-size=$2,$2 --screenshot="$DIR/$3" file:///tmp/p.html
+  --force-device-scale-factor=1 --window-size=$2,$2 --screenshot="$DIR/$3" "file://$W/p.html"
 ```
 
 Calls used: `logo.svg 32 favicon-32.png`, `logo.svg 192 icon-192.png`, `logo.svg 512 icon-512.png`, `icon-full-bleed.svg 180 apple-touch-icon.png`, `icon-full-bleed.svg 512 icon-maskable-512.png`. `DIR` is this directory.

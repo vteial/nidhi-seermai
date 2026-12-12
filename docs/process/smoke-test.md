@@ -61,7 +61,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.3.0` | 161 to 166 (downscale); 167 to 175 (modal); 176 to 180 (CSS base swap visual pass — also run the core set plus the Bills and Dashboard rows) |
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
 | `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5); 244 to 249 (Parchment theme and header theme menu, OOR-033; rows 5, 53, 62, 81, 83, 176, 180 and 235 were reworded for it) |
-| `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it); 259 to 264 (solid focus ring and stronger field borders, OOR-035; text-field focus ring, NS-044); 265 to 273 (in-app confirmation dialog and tag delete rule, OOR-036, OOR-037); 274 to 280 (Recent shows the last added or edited, 10 on Add and 5 on the Dashboard, OOR-038; row 132 reworded for it); 281 to 284 (static assets carry a content hash in their URL, NS-045) |
+| `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it); 259 to 264 (solid focus ring and stronger field borders, OOR-035; text-field focus ring, NS-044); 265 to 273 (in-app confirmation dialog and tag delete rule, OOR-036, OOR-037); 274 to 280 (Recent shows the last added or edited, 10 on Add and 5 on the Dashboard, OOR-038; row 132 reworded for it); 281 to 284 (static assets carry a content hash in their URL, NS-045); 285 to 288 (chevron logo and icons, NS-042; rows 62, 64 and 68 were reworded for it) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -166,13 +166,13 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 ### Branding (OOR-002)
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 62 | Open `/add` at 1280px and choose Light, Dark and Auto from the header theme menu | The awning logo and the word "Nidhi Seermai" sit at the left of the header in every theme; the logo is orange (`#bf5333`) with a white awning | OOR-002 |
+| 62 | Open `/add` at 1280px and choose Light, Dark and Auto from the header theme menu | The logo (three rising chevrons) and the word "Nidhi Seermai" sit at the left of the header in every theme; the logo is orange (`#bf5333`) with three white chevrons, the lowest paler | OOR-002 |
 | 63 | Narrow the window to 390px in light and dark | The logo shows, the word is hidden visually, the one-row nav fits, and the page does not scroll sideways | OOR-002, FR-UI9 |
-| 64 | Look at the browser tab | It shows the awning icon; the tab title is unchanged | OOR-002 |
+| 64 | Look at the browser tab | It shows the three rising chevrons icon; the tab title is unchanged | OOR-002 |
 | 65 | Sign out and open `/login` | The logo, the heading "Sign in" and the line "Every rupee, in its place." are centered above the form | OOR-002 |
 | 66 | Open `/add` | A muted line under the heading reads "Type it. Check it. Save it." | OOR-002 |
 | 67 | While signed out, open `/static/brand/manifest.webmanifest` and `/static/brand/icon-192.png` directly | Both load without a redirect to sign-in | OOR-002 |
-| 68 | Install the app (Chrome: install icon in the address bar or menu "Install"; Safari: File, Add to Dock) | A standalone window opens on `/` (the Dashboard) with the awning icon | OOR-002, OOR-021 |
+| 68 | Install the app (Chrome: install icon in the address bar or menu "Install"; Safari: File, Add to Dock) | A standalone window opens on `/` (the Dashboard) with the three rising chevrons icon | OOR-002, OOR-021 |
 | 69 | Read this note | Installing on a phone needs HTTPS and cannot be tested on 127.0.0.1. Offline mode is intentionally not provided (decision 23). | OOR-002 |
 ### Tamil UI (M7a)
 | # | Step | Expect | Covers |
@@ -531,3 +531,7 @@ Run by the owner with VoiceOver on in Safari (Cmd+F5; turn off when done).
 | 282 | In DevTools, Network, reload a page normally twice | On the second load `app.js?v=...` is served from the cache (disk cache) with no request to the server. A hard reload still fetches it | NS-045 |
 | 283 | After a deploy that changes `app.js` or `app.css` (check at the v1.6.0 deploy or any staging deploy that changes them), reload normally with no hard reload | The page already runs the new file: the `?v=` value changed and the new URL was requested | NS-045 |
 | 284 | Open `/add`, use the quick-add box, open a confirmation dialog (for example delete an expense) and open the theme menu | The quick-add box works (`quickadd.js` loads with its `?v=` URL), the confirmation dialog is the in-app one, and the theme menu changes the theme | NS-045 |
+| 285 | Open `/login` and `/add` in Light and Dark | The header and sign-in logo is three white rising chevrons on an orange rounded square (the lowest chevron paler), with the word "Nidhi Seermai" beside the header logo | NS-042 |
+| 286 | Hard reload first (brand files are cached for up to an hour), then look at the browser tab in a light and a dark tab | The favicon is the chevron mark and readable at tab size | NS-042 |
+| 287 | Install the app, or open `/static/brand/icon-192.png` and `/static/brand/icon-maskable-512.png` directly | The icon is the chevron mark; the maskable one has orange to the edges and the chevrons well inside the corners | NS-042 |
+| 288 | Look at the home-screen icon of an already installed app on a phone or tablet | It may still show the old icon until the app is removed and added again (the old icon is cached). Note it; do not fail the row for it | NS-042 |
