@@ -604,9 +604,9 @@ func TestRecentDefaultLimitAndAccountScoping(t *testing.T) {
 	f := newFixture(t, nil)
 	ctx := context.Background()
 
-	// Create 7 entries for Account A and 2 for Account B.
+	// Create 12 entries for Account A and 2 for Account B.
 	var createdA []ledger.Entry
-	for i := 1; i <= 7; i++ {
+	for i := 1; i <= 12; i++ {
 		e, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
 			Amount:     fmt.Sprintf("%d0", i),
 			CategoryID: f.foodCatA,
@@ -617,6 +617,7 @@ func TestRecentDefaultLimitAndAccountScoping(t *testing.T) {
 			t.Fatalf("Create A %d: %v", i, err)
 		}
 		createdA = append(createdA, e)
+		time.Sleep(5 * time.Millisecond)
 	}
 	for i := 1; i <= 2; i++ {
 		if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
@@ -630,11 +631,11 @@ func TestRecentDefaultLimitAndAccountScoping(t *testing.T) {
 	}
 
 	// Soft-delete the newest Account A entry; it must not appear in Recent.
-	if _, err := f.svc.SoftDelete(ctx, f.accountA, createdA[6].ID); err != nil {
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, createdA[11].ID); err != nil {
 		t.Fatalf("SoftDelete newest A: %v", err)
 	}
 
-	// limit <= 0 must default to DefaultRecentLimit (5).
+	// limit <= 0 must default to DefaultRecentLimit (10).
 	recentA, err := f.svc.Recent(ctx, f.accountA, 0)
 	if err != nil {
 		t.Fatalf("Recent A: %v", err)
@@ -643,7 +644,7 @@ func TestRecentDefaultLimitAndAccountScoping(t *testing.T) {
 		t.Fatalf("Recent A len = %d, want %d", len(recentA), ledger.DefaultRecentLimit)
 	}
 	for _, e := range recentA {
-		if e.ID == createdA[6].ID {
+		if e.ID == createdA[11].ID {
 			t.Errorf("soft-deleted entry %q appeared in Recent", e.ID)
 		}
 		if e.AccountID != f.accountA {

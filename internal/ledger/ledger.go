@@ -23,8 +23,9 @@ const (
 	// DefaultPageSize is the server-side ledger pagination size (FR-9).
 	DefaultPageSize = 25
 
-	// DefaultRecentLimit is the number of recent expenses shown on the Add page.
-	DefaultRecentLimit = 5
+	// DefaultRecentLimit is the number of recently added or edited expenses
+	// shown on the Add page. The Dashboard card passes its own, smaller limit.
+	DefaultRecentLimit = 10
 
 	// MaxMonthsReturned caps the month selector list.
 	MaxMonthsReturned = 36
@@ -647,7 +648,9 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	}, nil
 }
 
-// Recent returns the most recent active expenses for accountID across all months.
+// Recent returns the active expenses of accountID across all months that were
+// last added or edited, newest first (ordered by the autodate field updated,
+// not by expense date).
 func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]Entry, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -665,7 +668,7 @@ func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]En
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE le.account = {:account}
 		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
-		ORDER BY le.occurred_on DESC, le.created DESC, le.id DESC
+		ORDER BY le.updated DESC, le.created DESC, le.id DESC
 		LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"account": accountID,

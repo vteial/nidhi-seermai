@@ -1,11 +1,13 @@
 package ui_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/vteial/nidhi-seermai/internal/bills"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
@@ -28,6 +30,8 @@ func (b *billEnv) addEntry(cat, amount, day, note string) ledger.Entry {
 	if err != nil {
 		b.t.Fatalf("addEntry: %v", err)
 	}
+	// Recent orders by the real-clock updated field; keep creates out of one millisecond.
+	time.Sleep(5 * time.Millisecond)
 	return e
 }
 
@@ -291,4 +295,73 @@ func TestNavMarksCurrentPage(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestRecentShowsLastAddedOrEditedOnAddAndDashboard checks the Recent order
+// (last added or edited first), the limits (Add 10, Dashboard 5) and that the
+// Ledger still sorts by expense date.
+func TestRecentShowsLastAddedOrEditedOnAddAndDashboard(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	food := getSeededCategoryID(t, b.app, b.acc, "Food & Dining")
+	var ids []string
+	for i := 1; i <= 12; i++ {
+		ids = append(ids, b.addEntry(food, "10", "2026-12-05", fmt.Sprintf("seq-%02d", i)).ID)
+	}
+	// A back-dated add is the newest, then an edit of the oldest entry is newer still.
+	back := b.addEntry(food, "10", "2026-11-03", "back-dated")
+	if _, err := b.lsvc.Update(t.Context(), b.acc, ids[0], ledger.Input{
+		Amount: "10", CategoryID: food, OccurredOn: "2026-12-05", Note: "seq-01 edited",
+	}); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	// Expected newest-updated first: the edited seq-01, back-dated, seq-12, seq-11, ...
+	want := []string{"seq-01 edited", "back-dated", "seq-12", "seq-11", "seq-10", "seq-09", "seq-08", "seq-07", "seq-06", "seq-05"}
+	assertOrder := func(t testing.TB, section string, notes []string) {
+		t.Helper()
+		last := -1
+		for _, n := range notes {
+			i := strings.Index(section, ">"+n+"<")
+			if i < 0 {
+				i = strings.Index(section, n)
+			}
+			if i < 0 {
+				t.Errorf("note %q missing from section", n)
+				return
+			}
+			if i <= last {
+				t.Errorf("note %q out of order", n)
+			}
+			last = i
+		}
+	}
+	b.call("en", http.MethodGet, "/add", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		section := body[strings.Index(body, `id="recent-list"`):]
+		if n := strings.Count(section, `class="expense-row"`); n != 10 {
+			t.Errorf("Add recent rows = %d, want 10", n)
+		}
+		assertOrder(t, section, want)
+		mustNotContain(t, section, "seq-04", "seq-03", "seq-02")
+	})
+	b.call("en", http.MethodGet, "/", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		_, cards := dashCards(body)
+		rec := cards["dashboard-recent-heading"]
+		if n := strings.Count(rec, `class="expense-row"`); n != 5 {
+			t.Errorf("Dashboard recent rows = %d, want 5", n)
+		}
+		assertOrder(t, rec, want[:5])
+		mustNotContain(t, rec, "seq-09", "seq-08")
+	})
+	// Ledger: December is still by expense date (same date: created order), and the
+	// back-dated entry sits under November.
+	b.call("en", http.MethodGet, "/ledger?month=2026-11", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, back.ID)
+	})
+	b.call("en", http.MethodGet, "/ledger?month=2026-12", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, back.ID)
+		// The edited entry did not move: same expense date, so it stays below the newer-created ones.
+		if hi, lo := strings.Index(body, "seq-12"), strings.Index(body, "seq-01 edited"); hi < 0 || lo < 0 || hi > lo {
+			t.Errorf("Ledger order changed by the edit: seq-12 at %d, seq-01 edited at %d", hi, lo)
+		}
+	})
 }
