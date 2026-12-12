@@ -76,14 +76,13 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 		return fmt.Errorf("init i18n bundle: %w", err)
 	}
 
-	rend, err := newRenderer(bundle)
-	if err != nil {
-		return fmt.Errorf("init templates: %w", err)
-	}
-
 	static, err := newStaticHandler()
 	if err != nil {
 		return fmt.Errorf("init static handler: %w", err)
+	}
+	rend, err := newRenderer(bundle, static.assetURL)
+	if err != nil {
+		return fmt.Errorf("init templates: %w", err)
 	}
 
 	h := &Handler{

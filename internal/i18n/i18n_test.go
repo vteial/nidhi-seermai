@@ -26,7 +26,8 @@ func TestTemplateKeysExistInEn(t *testing.T) {
 	seen := map[string]bool{}
 
 	funcs := template.FuncMap{
-		"T": func(string, ...any) string { return "" },
+		"T":     func(string, ...any) string { return "" },
+		"asset": func(string) (string, error) { return "", nil },
 	}
 
 	err = fs.WalkDir(web.Templates, "templates", func(path string, d fs.DirEntry, walkErr error) error {

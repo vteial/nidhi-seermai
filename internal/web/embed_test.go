@@ -41,7 +41,8 @@ func TestEmbeddedTemplatesParse(t *testing.T) {
 	}
 
 	funcs := template.FuncMap{
-		"T": func(key string, _ ...any) string { return key },
+		"T":     func(key string, _ ...any) string { return key },
+		"asset": func(name string) (string, error) { return "/static/" + name, nil },
 	}
 
 	for _, page := range pages {

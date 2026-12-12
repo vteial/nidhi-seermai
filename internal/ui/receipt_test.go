@@ -700,7 +700,7 @@ func TestReceiptTemplatesAreCSPSafe(t *testing.T) {
 			}
 		}
 		for _, m := range regexp.MustCompile(`<script(?:\s[^>]*)?>`).FindAllString(s, -1) {
-			if !strings.Contains(m, `src="/static/`) {
+			if !strings.Contains(m, `src="/static/`) && !strings.Contains(m, `src="{{ asset "`) {
 				t.Errorf("%s has an inline script: %s", name, m)
 			}
 		}

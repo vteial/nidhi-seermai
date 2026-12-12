@@ -17,8 +17,13 @@ import (
 type staticAsset struct {
 	data        []byte
 	etag        string
+	shortHash   string
 	contentType string
 }
+
+// shortHashLen is the number of hex characters of the sha256 digest used as
+// the ?v= value in versioned asset URLs.
+const shortHashLen = 12
 
 type staticHandler struct {
 	assets map[string]staticAsset
@@ -29,12 +34,18 @@ func newStaticHandler() (*staticHandler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("sub static fs: %w", err)
 	}
+	return newStaticHandlerFS(sub)
+}
+
+// newStaticHandlerFS hashes every file in sub once. The same sha256 digest
+// feeds the ETag and the ?v= value, so both always describe the same bytes.
+func newStaticHandlerFS(sub fs.FS) (*staticHandler, error) {
 
 	h := &staticHandler{
 		assets: make(map[string]staticAsset),
 	}
 
-	err = fs.WalkDir(sub, ".", func(p string, d fs.DirEntry, walkErr error) error {
+	err := fs.WalkDir(sub, ".", func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -49,6 +60,7 @@ func newStaticHandler() (*staticHandler, error) {
 		h.assets[p] = staticAsset{
 			data:        data,
 			etag:        `"` + hex.EncodeToString(sum[:16]) + `"`,
+			shortHash:   hex.EncodeToString(sum[:])[:shortHashLen],
 			contentType: contentTypeForPath(p, data),
 		}
 		return nil
@@ -58,6 +70,17 @@ func newStaticHandler() (*staticHandler, error) {
 	}
 
 	return h, nil
+}
+
+// assetURL returns the versioned URL for an embedded static file, for example
+// /static/app.js?v=0123456789ab. An unknown name is an error so a typo fails
+// the page render instead of silently emitting an unversioned URL.
+func (h *staticHandler) assetURL(name string) (string, error) {
+	a, ok := h.assets[name]
+	if !ok {
+		return "", fmt.Errorf("unknown static asset %q", name)
+	}
+	return "/static/" + name + "?v=" + a.shortHash, nil
 }
 
 func contentTypeForPath(p string, data []byte) string {
@@ -96,7 +119,14 @@ func (h *staticHandler) serve(e *core.RequestEvent) error {
 	}
 
 	e.Response.Header().Set("ETag", asset.etag)
-	e.Response.Header().Set("Cache-Control", "public, max-age=3600, must-revalidate")
+	// A request for the current content hash can be cached for a year. Any
+	// other (or missing) v gets the short cache, so a stale page asking for an
+	// old v receives the new bytes without poisoning long-lived caches.
+	if e.Request.URL.Query().Get("v") == asset.shortHash {
+		e.Response.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		e.Response.Header().Set("Cache-Control", "public, max-age=3600, must-revalidate")
+	}
 	e.Response.Header().Set("Content-Type", asset.contentType)
 
 	if match := e.Request.Header.Get("If-None-Match"); match == asset.etag {
