@@ -69,7 +69,7 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 ## Deploy machines
 
 - MacBook = staging (`just deploy staging`). iMac = private prod (`just deploy private`). The role comes from `~/prod-home/_shared/machine-role` or the Mac model; the script refuses the wrong target. See `docs/process/deploy.md`.
-- Agents never run `deploy private`, `launchctl` or `tailscale`, and never touch `~/prod-home` or `~/Library/LaunchAgents`. They test deploy changes only with `OORANGADI_PROD_HOME` set to a temp folder and `--dry-run` or `scripts/deploy-selftest.sh`.
+- Agents never run `deploy private`, `launchctl` or `tailscale`, and never touch `~/prod-home` or `~/Library/LaunchAgents`. They test deploy changes only with `NIDHI_SEERMAI_PROD_HOME` set to a temp folder and `--dry-run` or `scripts/deploy-selftest.sh`.
 - `scripts/deploy-selftest.sh` is run by hand; it is not part of `just gates`, CI or `just validate`.
 
 ## Tooling (Node)
