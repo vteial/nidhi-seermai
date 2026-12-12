@@ -3,6 +3,7 @@
 #   bash scripts/deploy.sh deploy <staging|private> [ref] [--dry-run]
 #   bash scripts/deploy.sh rename-home [--dry-run]   (one-time move from the old "oorangadi" names)
 #   bash scripts/deploy.sh check | status | stop | logs | backup
+#   bash scripts/deploy.sh offsite-install [--dry-run]   (private only; writes the iCloud copy agent plist)
 # Docs: docs/process/deploy.md. Works with macOS /bin/bash 3.2.
 set -euo pipefail
 
@@ -114,6 +115,9 @@ BKP="$SHARED/backups/nidhi-seermai"
 LOGS="$SHARED/logs/nidhi-seermai"
 PLIST_DIR="$SHARED/launchd"
 PLIST="$PLIST_DIR/$LABEL.plist"
+OFFSITE_LABEL="local.nidhi-seermai.offsite"
+OFFSITE_PLIST="$PLIST_DIR/$OFFSITE_LABEL.plist"
+OFFSITE_STATUS="$RUN/OFFSITE"
 ROLE_FILE="$SHARED/machine-role"
 # The pre-v1.6.0 names, used only by `rename-home`.
 OLD_ROOT="$PH/oorangadi"
@@ -829,6 +833,32 @@ cmd_status() {
     if [ -z "$pid" ]; then say "listener: nothing on port $port"
     elif pid_is_ours "$pid"; then say "listener: our binary (pid $pid)"
     else say "listener: NOT our binary (pid $pid: $(exe_of "$pid"))"; fi
+    if [ "$ROLE" = "private" ]; then offsite_status_line; fi
+}
+
+# age_text <seconds>: "5 min", "3 h", "2 d".
+age_text() {
+    local s="$1"
+    [ "$s" -lt 0 ] && s=0
+    if [ "$s" -lt 3600 ]; then printf '%s min' $((s / 60))
+    elif [ "$s" -lt 172800 ]; then printf '%s h' $((s / 3600))
+    else printf '%s d' $((s / 86400)); fi
+}
+
+# The offsite: line of `status` (private only), from run/OFFSITE written by scripts/offsite-backup.sh.
+offsite_status_line() {
+    local line mt age
+    if [ ! -s "$OFFSITE_STATUS" ]; then say "offsite:  never ran ($OFFSITE_STATUS is absent)"; return 0; fi
+    line="$(head -n 1 "$OFFSITE_STATUS" | tr -d '\r')"
+    if [ "$(uname)" = "Darwin" ]; then mt="$(stat -f %m "$OFFSITE_STATUS")"; else mt="$(stat -c %Y "$OFFSITE_STATUS")"; fi
+    age=$(( $(date +%s) - mt ))
+    case "$line" in
+        "ok "*)
+            if [ "$age" -ge 129600 ]; then say "offsite:  $line  (last run $(age_text "$age") ago: STALE, the scheduled run has not happened)"
+            else say "offsite:  $line  (last run $(age_text "$age") ago)"; fi ;;
+        "FAILED "*) say "offsite:  $line  (last run $(age_text "$age") ago)" ;;
+        *) say "offsite:  UNREADABLE status: $line" ;;
+    esac
 }
 
 cmd_stop() {
@@ -878,6 +908,98 @@ cmd_backup() {
         lctl bootstrap "$(gui_domain)" "$PLIST" || die "backup done, but restarting failed: launchctl bootstrap $(gui_domain) $PLIST"
         health_poll "$port" 30 || warn "the app did not answer /healthz within 30 s"
     fi
+}
+
+# ---------------------------------------------------------------- offsite-install (OOR-040)
+
+offsite_plist_body() {
+    cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${OFFSITE_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>$(xml_escape "$APP/scripts/offsite-backup.sh")</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict>
+      <key>Hour</key>
+      <integer>11</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>18</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+  </array>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>$(xml_escape "$LOGS/offsite.out.log")</string>
+  <key>StandardErrorPath</key>
+  <string>$(xml_escape "$LOGS/offsite.err.log")</string>
+</dict>
+</plist>
+EOF
+}
+
+cmd_offsite_install() {
+    local dry=0 a
+    for a in "$@"; do
+        case "$a" in
+            --dry-run) dry=1 ;;
+            *) die "usage: deploy.sh offsite-install [--dry-run]" ;;
+        esac
+    done
+    guard_role
+    if [ "$ROLE" != "private" ]; then
+        guard_fail "This machine ($(host_name), $(hw_model)) is role '$ROLE' (decided by $ROLE_HOW). 'offsite-install' runs only on the private-prod machine (the iMac)."
+    fi
+    say "prod home: $PH"
+    say "script:    $APP/scripts/offsite-backup.sh (the script of the deployed ref)"
+    if [ ! -f "$APP/scripts/offsite-backup.sh" ]; then
+        if [ "$dry" -eq 1 ]; then
+            warn "$APP/scripts/offsite-backup.sh does not exist yet: the real run would refuse. Deploy a ref that has it first (just deploy private <tag>)."
+        else
+            die "$APP/scripts/offsite-backup.sh does not exist: deploy a ref that has it first (just deploy private <tag>). Nothing was written."
+        fi
+    fi
+    if [ "$dry" -eq 1 ]; then
+        say "DRY RUN: nothing is written."
+        say "would: write $OFFSITE_PLIST (label $OFFSITE_LABEL), then plutil -lint it"
+        say "---- plist ----"
+        offsite_plist_body
+        say "---- end ----"
+    else
+        mkdir -p "$PLIST_DIR" "$LOGS"
+        offsite_plist_body > "$OFFSITE_PLIST"
+        if command -v plutil >/dev/null 2>&1; then plutil -lint "$OFFSITE_PLIST" >/dev/null || die "the rendered plist is invalid: $OFFSITE_PLIST"; fi
+        say "wrote $OFFSITE_PLIST"
+    fi
+    cat <<EOF
+
+Hand steps (this script runs none of them). Do them on the iMac, in this order:
+  1. ln -s "$OFFSITE_PLIST" "\$HOME/Library/LaunchAgents/$OFFSITE_LABEL.plist"
+  2. launchctl bootstrap gui/\$(id -u) "\$HOME/Library/LaunchAgents/$OFFSITE_LABEL.plist"
+  3. bash "$APP/scripts/offsite-backup.sh"
+     Run this once by hand in Terminal, so macOS shows its permission prompt for iCloud Drive. Choose Allow.
+  4. just deploy-status     (the offsite: line should say ok)
+The agent then runs at 11:30 and 18:30 local time. PocketBase makes the zip itself: set its schedule in
+the admin screen first (docs/process/deploy.md, "Offsite backup copy (iMac only)").
+
+Undo, in this order:
+  launchctl bootout gui/\$(id -u)/$OFFSITE_LABEL
+  rm "\$HOME/Library/LaunchAgents/$OFFSITE_LABEL.plist"
+  rm "$OFFSITE_PLIST"
+EOF
 }
 
 # ---------------------------------------------------------------- rename-home (NS-043)
@@ -1144,5 +1266,6 @@ case "$cmd" in
     logs) cmd_logs ;;
     backup) cmd_backup ;;
     rename-home) cmd_rename_home "$@" ;;
-    *) die "usage: deploy.sh deploy <staging|private> [ref] [--dry-run] | rename-home [--dry-run] | check | status | stop | logs | backup" ;;
+    offsite-install) cmd_offsite_install "$@" ;;
+    *) die "usage: deploy.sh deploy <staging|private> [ref] [--dry-run] | rename-home [--dry-run] | offsite-install [--dry-run] | check | status | stop | logs | backup" ;;
 esac
