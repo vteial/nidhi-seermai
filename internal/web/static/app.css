@@ -273,12 +273,18 @@ html {
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
+  min-width: 2.25rem;
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--pico-primary-background);
   color: var(--pico-primary-inverse);
   font-size: 0.85rem;
   font-weight: 600;
   line-height: 1;
+}
+/* Pico squares the right corners of the children of [role="group"]; the avatar stays round. */
+.user-block[role="group"] > .avatar {
+  border-radius: 50%;
 }
 .user-text {
   display: flex;
@@ -333,18 +339,22 @@ html {
   padding: 0;
   border: 0;
 }
-.app-sidebar details.nav-group > summary:not([role]):not(:focus) {
+.app-sidebar details.nav-group > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   margin: 0.6rem 0 0.15rem;
   padding: 0.25rem 0.6rem;
-  color: var(--pico-muted-color);
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
+}
+/* Beats Pico's open-summary colour; layout rules above must not depend on :focus, or the
+   heading would move on mouse-down and swallow the first click. */
+.app-sidebar details.nav-group > summary:not([role]):not(:focus) {
+  color: var(--pico-muted-color);
 }
 .app-sidebar details.nav-group > summary::after {
   display: none;
@@ -453,6 +463,8 @@ html {
   }
   html[data-nav="icon"] .app-sidebar .user-block {
     justify-content: center;
+    gap: 0;
+    padding-inline: 0;
   }
   html[data-nav="icon"] .app-sidebar nav li a {
     justify-content: center;
@@ -463,7 +475,7 @@ html {
     height: 1.4em;
   }
   /* Group headings become a divider; the links stay visible because every group is open. */
-  html[data-nav="icon"] .app-sidebar details.nav-group > summary:not([role]):not(:focus) {
+  html[data-nav="icon"] .app-sidebar details.nav-group > summary {
     margin: 0.4rem 0.75rem;
     padding: 0;
     border-top: 1px solid var(--pico-muted-border-color);
@@ -494,6 +506,8 @@ html {
   }
   html:not([data-nav]) .app-sidebar .user-block {
     justify-content: center;
+    gap: 0;
+    padding-inline: 0;
   }
   html:not([data-nav]) .app-sidebar nav li a {
     justify-content: center;
@@ -504,7 +518,7 @@ html {
     height: 1.4em;
   }
   /* Group headings become a divider; the links stay visible because every group is open. */
-  html:not([data-nav]) .app-sidebar details.nav-group > summary:not([role]):not(:focus) {
+  html:not([data-nav]) .app-sidebar details.nav-group > summary {
     margin: 0.4rem 0.75rem;
     padding: 0;
     border-top: 1px solid var(--pico-muted-border-color);
@@ -643,6 +657,7 @@ dialog.account-panel {
 .account-links li {
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 .account-links a {
   display: flex;
