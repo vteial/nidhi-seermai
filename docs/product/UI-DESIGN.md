@@ -28,7 +28,7 @@
 ### 2.1 Icons (OOR-004, decision 29)
 
 - **Scope:** nav and key actions only. Every icon sits beside its visible text label, in both languages. There are no icon-only controls, except the existing Edit and Delete row buttons, which keep their `aria-label` from the message table.
-- **Set (26 icons max, decision 48; 21 before v1.7.0, decision 37):** nav Dashboard, Add, Ledger, More; actions Save, Clear, Edit, Delete, Undo, Restore, Export, Import, Download backup; Settings theme (Auto, Light, Dark may share one sun/moon icon). OOR-005 adds the More menu items: Settings, Import / Export (`arrow-left-right`, distinct from the Export and Import action icons), Trash (reuses the Delete icon) and Sign out (`log-out`). Decision 37 raises the cap from 20 to 21 for the Tags icon (`tags`, distinct from the Categories `tag` icon). The dropdown is `dir="rtl"`, so the icon must sit on the same side of the label as in the nav in both languages. Decision 48 (NS-047) raises the cap from 21 to 26 for the app shell: `menu`, `panel-left`, `chevron-down` and `x` are added (24 icons are defined; `filter` is spare for the Ledger filters) and `ellipsis` (the More icon) is removed with the More menu. The toggle, close and avatar buttons are icon-only or initials-only and carry an `aria-label` and a `title`.
+- **Set (27 icons max, decision 48; 21 before v1.7.0, decision 37):** nav Dashboard, Add, Ledger, More; actions Save, Clear, Edit, Delete, Undo, Restore, Export, Import, Download backup; Settings theme (Auto, Light, Dark may share one sun/moon icon). OOR-005 adds the More menu items: Settings, Import / Export (`arrow-left-right`, distinct from the Export and Import action icons), Trash (reuses the Delete icon) and Sign out (`log-out`). Decision 37 raises the cap from 20 to 21 for the Tags icon (`tags`, distinct from the Categories `tag` icon). The dropdown is `dir="rtl"`, so the icon must sit on the same side of the label as in the nav in both languages. Decision 48 (NS-047) raises the cap from 21 to 27 for the app shell: `menu`, `panel-left`, `chevron-down` and `x` are added, plus `monitor`, `sun` and `moon` for the account panel's theme buttons (27 icons are defined) and `ellipsis` (the More icon) is removed with the More menu. The toggle, close and avatar buttons are icon-only or initials-only and carry an `aria-label` and a `title`.
 - **Source:** Lucide (ISC license), copied once as inline SVG into one Go template partial (`icon "<name>"`). The license text and exact version are recorded in `internal/web/static/VENDOR.md`. No icon font, no sprite file fetched at runtime, no CDN, no JS. The CSP does not change.
 - **Markup:** `<svg aria-hidden="true" focusable="false">` with `stroke="currentColor"`, so icons follow the accent and both themes. Size `1.1em`, aligned to the text baseline through one `.icon` rule in `app.css`.
 - **No new strings.** Icons use existing labels. Tamil needs no approval row.
@@ -44,6 +44,8 @@
 
 ## 4. Layout
 
+> **Page title (owner decision 2026-12-13):** the top bar carries each page's one `<h1>`; the page body has no title and starts with its intro paragraph and actions.
+>
 > **Since v1.7.0 (NS-047) the shell is a sticky left column, a slim top bar and a right-hand account panel** (spec decision 48; requirements and wireframes in `V1X-SHELL.md` sections 4 and 10). The diagram, the More list and the nav notes below describe `v1.6.0` and are kept as history.
 **Shell (all pages):**
 
@@ -61,7 +63,7 @@
 
 - Phone (under 640px): the nav collapses to a single row of the primary links (Dashboard, Add, Ledger) plus a **More** `<details>` dropdown. Content is full width with 1rem side padding.
 - **More** contains: Summary, Bills, Settings (language, Backup), Categories, Tags, Import / Export, Trash, Sign out (v1.1.0; in v1.0.0 Summary was a primary link and Bills did not exist; Tags added in v1.4.0).
-- The top-left product name links to the Dashboard, the home page at `/` (v1.1.0; in v1.0.0 `/` redirected to the Add page). The Dashboard has three read-only cards: Due soon, This month, Recent (`V1X-RECURRING-BILLS.md` section 4.1). The icon set has a 26-icon cap (decision 48).
+- The top-left product name links to the Dashboard, the home page at `/` (v1.1.0; in v1.0.0 `/` redirected to the Add page). The Dashboard has three read-only cards: Due soon, This month, Recent (`V1X-RECURRING-BILLS.md` section 4.1). The icon set has a 27-icon cap (decision 48).
 
 ## 5. Wireframes
 
