@@ -1,10 +1,10 @@
 # Backup and restore (V1)
 
-Two ways to keep a copy of your data. Use the first one for disaster recovery and the second for archiving and reading.
+Three ways to keep a copy of your data. Use the first and the third for disaster recovery and the second for archiving and reading. On the iMac the third runs by itself ([Scheduled backups and the iCloud Drive copy](#3-scheduled-backups-and-the-icloud-drive-copy)).
 
 ## 1. Copy `pb_data` (the real backup)
 
-`pb_data/` holds the SQLite database, your receipt files and the PocketBase state. Copying it is the only full backup in V1 (NFR-3). Run these commands from the directory holding `pb_data` (or substitute your `PB_DATA_DIR` path):
+`pb_data/` holds the SQLite database, your receipt files and the PocketBase state. Copying it is a full backup (NFR-3); the PocketBase backup zip in section 3 is the other. The copies that `just deploy`, `just deploy-backup` and `rename-home` make leave out `data/backups` (the folder of PocketBase backup zips, which have their own copy); a plain `cp -r pb_data` takes it along. Run these commands from the directory holding `pb_data` (or substitute your `PB_DATA_DIR` path):
 
 1. Stop the app (Ctrl+C, or `launchctl bootout` if using [`launchd.md`](launchd.md)).
 2. Create the backup folder if needed and copy `pb_data`:
@@ -67,7 +67,77 @@ Compare each hash and size with the `files` list in `manifest.json`. `counts.ent
 4. Start the app, sign in and open the Ledger. Check the latest entries, Trash, and a receipt. (`just validate` checks the code, not your data.)
 5. Delete `pb_data.old` only when you are sure the restored data is right.
 
-## What the zip can and cannot restore in V1
+## 3. Scheduled backups and the iCloud Drive copy
+
+PocketBase can make a full backup zip of the data on a schedule (OOR-040, spec decision 47). The zip holds `data.db` and `auxiliary.db` (and `storage/` when receipts exist), so it restores everything: users, entries, receipts, settings. A script then copies the newest zip to iCloud Drive, so a copy exists off the iMac disk. This is separate from the Settings zip in section 2, which has no restore.
+
+### Set the schedule (owner, once)
+
+Open the admin screen `/_/` (on the iMac: `https://nidhi-seermai.tail1a4155.ts.net/_/`), then Settings, Backups:
+
+| Setting | Value |
+|---|---|
+| Cron | `30 5 * * *` |
+| Max backups to keep | `7` |
+| S3 storage | off |
+
+Why `30 5`: PocketBase runs its cron in **UTC** (`tools/cron` sets `time.UTC`, checked in v0.40.6), not in the iMac's time zone. 05:30 UTC is 11:00 IST. The iMac must be awake then; a run that is missed while it sleeps is not made up later. "Backup now" on the same screen makes a zip at once.
+
+### Where the files are
+
+- PocketBase writes the zips to `~/prod-home/nidhi-seermai/data/backups`. Scheduled ones are named `@auto_pb_backup_<timestamp>.zip`, manual ones `pb_backup_<timestamp>.zip`. A `.attrs` file next to each zip is PocketBase's own and is not copied.
+- `scripts/offsite-backup.sh` (run by a launchd agent at 11:30 and 18:30 local time, installed with `bash scripts/deploy.sh offsite-install`, see [deploy.md](deploy.md#offsite-backup-copy-imac-only)) copies the newest zip to `~/Library/Mobile Documents/com~apple~CloudDocs/Nidhi Seermai Backups`. It copies to a `.partial` name, checks size and SHA-256, then renames, so iCloud never uploads half a file. It keeps the newest 14 `*pb_backup_*.zip` files there and deletes nothing else.
+- It fails loudly: if iCloud Drive is not set up, the copy does not verify, or the newest zip is older than 36 hours, it ends with `FAILED` and a reason.
+
+### How to check it
+
+- `just deploy-status` (iMac) prints an `offsite:` line from `run/OFFSITE`: `ok <time> <file> <12 hex of the sha256> <bytes>` with the age of the last run, or `FAILED <time> <reason>`, or `never ran`. The log is `~/prod-home/_shared/logs/nidhi-seermai/offsite.log`.
+- By hand: open the iCloud Drive folder "Nidhi Seermai Backups" in Finder. A file shows a cloud icon until it has uploaded.
+
+### Restore from a backup zip
+
+Rehearsed on 2026-12-12 on a throwaway server (80 seeded entries; the restored server showed the same 80 and the user signed in). The owner repeats it once on MacBook staging after the merge (smoke row 294).
+
+1. Get the zip. From the iCloud folder in Finder (click the cloud icon first if the file is not downloaded), or from `data/backups`. Put it somewhere simple, for example `~/Downloads/restore.zip`.
+2. Stop the app. Staging: Ctrl+C in its terminal, or `just deploy-stop`. Private: `just deploy-stop`.
+3. Move the data aside, make a new empty one, unzip the backup into it:
+
+   ```sh
+   PH=~/prod-home/nidhi-seermai
+   mv "$PH/data" "$PH/data.aside"
+   mkdir "$PH/data"
+   unzip -q ~/Downloads/restore.zip -d "$PH/data"
+   ls -A "$PH/data"        # expect auxiliary.db and data.db (and storage/ if there are receipts)
+   ```
+
+4. Start the app. Staging: `"$PH/run/start.sh"` (foreground, Ctrl+C stops it). Private: `launchctl bootstrap gui/$(id -u) ~/prod-home/_shared/launchd/local.nidhi-seermai.plist`.
+5. Check: `just deploy-status`, sign in, open the Ledger, look at the newest entries, the Trash and one receipt. The restored `data/backups` is empty; the old zips are in `data.aside/backups`. Check Settings, Backups in `/_/` for the schedule.
+6. Delete `data.aside` only when you are sure the restored data is right.
+
+The exact commands of the rehearsal (a scratch folder outside the repo, the fake `.env.smoke` credentials, two servers on ports 8291 and 8292):
+
+```sh
+# server A: fresh data dir, seeded, then a backup through the API
+env -i HOME="$HOME" PATH=/usr/bin:/bin ADMIN_EMAIL=... ADMIN_PASSWORD=... USER_EMAIL=... USER_PASSWORD=... \
+    PORT=8291 BIND=127.0.0.1 PB_DATA_DIR="$S/dataA" "$S/nidhi-seermai" &
+python3 scripts/smoke-seed.py --base http://127.0.0.1:8291 --user-email "$USER_EMAIL" --user-password "$USER_PASSWORD"
+ATOK=$(curl -fsS -X POST http://127.0.0.1:8291/api/collections/_superusers/auth-with-password \
+    -H 'Content-Type: application/json' -d '{"identity":"<admin email>","password":"<admin password>"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+curl -fsS -X POST http://127.0.0.1:8291/api/backups -H "Authorization: Bearer $ATOK" \
+    -H 'Content-Type: application/json' -d '{"name":"rehearsal.zip"}'      # HTTP 204; the zip is in dataA/backups
+# stop A, move its data aside, unzip into a new empty data dir, start server B on it
+mkdir "$S/offsite-copy"; cp -p "$S/dataA/backups/rehearsal.zip" "$S/offsite-copy/"    # the zip copied out
+kill -TERM <pid of A>
+mv "$S/dataA" "$S/dataA.aside"; mkdir "$S/dataB"; unzip -q "$S/offsite-copy/rehearsal.zip" -d "$S/dataB"
+env -i ... PORT=8292 BIND=127.0.0.1 PB_DATA_DIR="$S/dataB" "$S/nidhi-seermai" &
+# sign in on B (POST /api/collections/users/auth-with-password) and read /api/collections/ledger_entries/records: totalItems 80, as on A
+```
+
+### What is not protected
+
+The zip is not encrypted by the app; iCloud's own protection applies. iCloud Drive must be signed in on the iMac. With "Optimize Mac Storage" on, macOS may keep only a cloud copy of old files in that folder.
+
+## What the Settings zip (section 2) can and cannot restore in V1
 
 - It cannot be uploaded back. There is no in-app restore or zip import in V1.
 - It is the full record of expenses, categories, tags, recurring bills, saved filters and receipts for reading, spreadsheets and archiving. `ledger_entries.csv` includes `bill_id` (linking each paid entry to its bill), `tags` (names joined by `; `), `tag_ids` (ids joined by `; `) and `paid_due` (`YYYY-MM-DD` on payments recorded with a due date, empty otherwise). The zip also includes `tags.csv`, `recurring_bills.csv` (every recurring bill, deleted ones included) and `saved_filters.csv` (`category` and `tag` are stored plain ids). The CSV files can be rebuilt into a database by a script, using `id`, `category_id`, `bill_id` and `tag_ids` to keep links.

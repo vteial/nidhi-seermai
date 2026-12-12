@@ -95,6 +95,19 @@ D() {
 MAC="MacBookPro17,1"
 IMAC="iMac20,1"
 is_empty() { [ -z "$(find "$1" -mindepth 1 -print -quit 2>/dev/null)" ]; }
+# dsnap <folder>: one hash over the names and contents of every file below it.
+dsnap() { (cd "$1" && find . -type f -exec shasum -a 256 {} + 2>/dev/null | sort | shasum -a 256 | cut -d' ' -f1); }
+# no_backups_copy <label> <copy> <data>: the copy has no backups/ and matches data/ without its backups/.
+no_backups_copy() {
+    local label="$1" copy="$2" data="$3" sc dc sb db
+    [ ! -e "$copy/backups" ]; expect "$label: the copy has NO backups folder" "$?" "$(ls -A "$copy")"
+    sc="$(find "$data" -path "$data/backups" -prune -o -type f -print | wc -l | tr -d ' ')"
+    dc="$(find "$copy" -type f | wc -l | tr -d ' ')"
+    sb="$(find "$data" -path "$data/backups" -prune -o -type f -exec cat {} + | wc -c | tr -d ' ')"
+    db="$(find "$copy" -type f -exec cat {} + | wc -c | tr -d ' ')"
+    [ "$sc" = "$dc" ] && [ "$sb" = "$db" ] && [ "$dc" -gt 0 ]; expect "$label: counts and bytes match the data without backups ($dc files, $db bytes)" "$?" "src $sc/$sb copy $dc/$db"
+    [ -f "$copy/.hidden-dotfile" ]; expect "$label: dot files are copied" "$?"
+}
 
 echo "--- guard"
 H="$T/h1"; mkdir -p "$H"
@@ -352,6 +365,33 @@ grep -q "^target=private" "$HP/nidhi-seermai/run/DEPLOYED" && grep -q "^ref=v1.1
 echo "selftest-data" > "$HP/nidhi-seermai/data/selftest.txt"
 out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
 expect "private backup makes a verified -manual copy (launchd skipped)" "$([ "$rc" -eq 0 ] && ls "$HP/_shared/backups/nidhi-seermai" | grep -q -- '-manual$' && echo 0 || echo 1)" "$out"
+echo "--- data/backups is left out of the deploy and backup copies (OOR-040)"
+HD="$HP/nidhi-seermai/data"
+mkdir -p "$HD/backups" "$HD/sub"
+echo "zip one" > "$HD/backups/@auto_pb_backup_20261201053000.zip"
+echo "zip two, longer" > "$HD/backups/pb_backup_20261202053000.zip"
+echo "dot" > "$HD/.hidden-dotfile"
+echo "sub" > "$HD/sub/x.txt"
+bk_before="$(dsnap "$HD/backups")"
+BKD="$HP/_shared/backups/nidhi-seermai"
+ls "$BKD" > "$T/bk-list-0"
+out="$(D "$HP" "$IMAC" deploy private v1.1.0 --dry-run 2>&1)"
+[[ "$out" == *"except backups/"* ]]; expect "deploy dry run says the copy leaves out backups/" "$?" "$out"
+out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
+expect "deploy with a data/backups folder exits 0" "$rc" "$out"
+newb="$(ls "$BKD" | grep -vxF -f "$T/bk-list-0" | head -n 1)"
+[ -n "$newb" ]; expect "deploy made a new data copy" "$?"
+no_backups_copy "deploy" "$BKD/$newb" "$HD"
+[[ "$out" == *"data/backups left out"* ]]; expect "deploy says data/backups was left out" "$?"
+[ "$(dsnap "$HD/backups")" = "$bk_before" ]; expect "deploy: the live data/backups is untouched" "$?"
+ls "$BKD" > "$T/bk-list-1"
+out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
+expect "deploy-backup with a data/backups folder exits 0" "$rc" "$out"
+newb="$(ls "$BKD" | grep -vxF -f "$T/bk-list-1" | head -n 1)"
+[ -n "$newb" ]; expect "deploy-backup made a new data copy" "$?"
+no_backups_copy "deploy-backup" "$BKD/$newb" "$HD"
+[ "$(dsnap "$HD/backups")" = "$bk_before" ]; expect "deploy-backup: the live data/backups is untouched" "$?"
+
 out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
 expect "private default ref now picks v9.9.9 and is refused (AppVersion mismatch)" "$([ "$rc" -ne 0 ] && [[ "$out" == *v9.9.9* ]] && echo 0 || echo 1)" "$out"
 sed -i.bak -e "s/^PORT=.*/PORT=9099/" "$HP/nidhi-seermai/env/.env"
@@ -485,6 +525,23 @@ expect "rename-home: a symlinked app/ is refused and the path is named" "$([ "$r
 [ -L "$H/nidhi-seermai/app" ] && [ -f "$T/rn-applink-target/keep.txt" ]; expect "rename-home: the symlink and its target are untouched" "$?"
 [[ "$out" == *"mv '$H/nidhi-seermai' '$H/oorangadi'"* ]]; expect "rename-home: the refusal after the move prints the undo mv" "$?" "$out"
 
+# data/backups is left out of the rename-home copy; the folder itself moves with the data.
+H="$T/rn-nobk"; mkdir -p "$H"
+mk_old "$H" "$TEST_STAGING_PORT"
+mkdir -p "$H/oorangadi/data/backups"
+echo "zip one" > "$H/oorangadi/data/backups/@auto_pb_backup_20261201053000.zip"
+echo "zip two, longer" > "$H/oorangadi/data/backups/pb_backup_20261202053000.zip"
+echo "dot" > "$H/oorangadi/data/.hidden-dotfile"
+bk_before="$(dsnap "$H/oorangadi/data/backups")"
+out="$(D "$H" "$MAC" rename-home --dry-run 2>&1)"
+[[ "$out" == *"except backups/"* ]]; expect "rename-home dry run says the copy leaves out backups/" "$?" "$out"
+out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
+expect "rename-home with a data/backups folder exits 0" "$rc" "$out"
+bk="$(find "$H/_shared/backups/nidhi-seermai" -mindepth 1 -maxdepth 1 -name 'pb_data-*-manual' | head -n 1)"
+[ -n "$bk" ]; expect "rename-home made the -manual data copy" "$?"
+no_backups_copy "rename-home" "$bk" "$H/nidhi-seermai/data"
+[ "$(dsnap "$H/nidhi-seermai/data/backups")" = "$bk_before" ]; expect "rename-home: data/backups moved with the data, untouched" "$?"
+
 # Old home missing: refuse.
 H="$T/rn-missing"; mkdir -p "$H"
 out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
@@ -537,7 +594,180 @@ out="$(env NIDHI_SEERMAI_PROD_HOME="$H" OORANGADI_FAKE_HW_MODEL=iMac20,1 bash "$
 expect "an old OORANGADI_FAKE_HW_MODEL next to a new home is refused too" "$([ "$rc" -ne 0 ] && [[ "$out" == *"NIDHI_SEERMAI_FAKE_HW_MODEL"* ]] && echo 0 || echo 1)" "$out"
 is_empty "$H"; expect "the old-variable refusals created nothing" "$?"
 
-[ ! -s "$SHIMLOG" ]; expect "no launchctl or tailscale was ever run by the rename-home tests" "$?" "$(cat "$SHIMLOG")"
+echo "--- offsite-backup.sh (OOR-040): temp HOME, temp prod home, never the real iCloud folder"
+OFFSCRIPT="$REPO/scripts/offsite-backup.sh"
+OS="$T/offsite"; mkdir -p "$OS"
+ICL="Library/Mobile Documents/com~apple~CloudDocs"
+# mk_off <name> [noicloud]: a fresh temp HOME (OH) and temp prod home (OP) with one source zip.
+mk_off() {
+    OH="$OS/$1/home"; OP="$OS/$1/ph"
+    mkdir -p "$OH" "$OP/nidhi-seermai/data/backups" "$OP/nidhi-seermai/run" "$OP/_shared/logs/nidhi-seermai"
+    [ "${2:-}" = "noicloud" ] || mkdir -p "$OH/$ICL"
+    head -c 4096 /dev/urandom > "$OP/nidhi-seermai/data/backups/@auto_pb_backup_20261213053000.zip"
+    ODEST="$OH/$ICL/Nidhi Seermai Backups"
+    OSTAT="$OP/nidhi-seermai/run/OFFSITE"
+    OLOG="$OP/_shared/logs/nidhi-seermai/offsite.log"
+}
+# O <model> args...: run the offsite script against $OH and $OP.
+O() {
+    local model="$1"; shift
+    env HOME="$OH" NIDHI_SEERMAI_PROD_HOME="$OP" NIDHI_SEERMAI_FAKE_HW_MODEL="$model" bash "$OFFSCRIPT" "$@"
+}
+SRCZIP="@auto_pb_backup_20261213053000.zip"
+
+mk_off good
+out="$(O "$IMAC" 2>&1)"; rc=$?
+expect "offsite: a good run exits 0" "$rc" "$out"
+cmp -s "$OP/nidhi-seermai/data/backups/$SRCZIP" "$ODEST/$SRCZIP"; expect "offsite: the copy has the same bytes" "$?"
+[ "$(shasum -a 256 < "$OP/nidhi-seermai/data/backups/$SRCZIP")" = "$(shasum -a 256 < "$ODEST/$SRCZIP")" ]; expect "offsite: the copy has the same sha256" "$?"
+want12="$(shasum -a 256 "$ODEST/$SRCZIP" | cut -c1-12)"
+grep -Eq "^ok [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z $SRCZIP $want12 4096$" "$OSTAT"; expect "offsite: run/OFFSITE is 'ok <UTC> <file> <12 hex> <bytes>'" "$?" "$(cat "$OSTAT")"
+[ "$(wc -l < "$OSTAT" | tr -d ' ')" = "1" ]; expect "offsite: run/OFFSITE is one line" "$?"
+[ "$(grep -c '^ok ' "$OLOG")" = "1" ]; expect "offsite: offsite.log got the same line" "$?"
+find "$OH/$ICL" -name '*.partial' | grep -q .; expect "offsite: no .partial file is left after success" "$([ $? -ne 0 ] && echo 0 || echo 1)"
+d1="$(dsnap "$ODEST")"; m1="$(stat -f %m "$ODEST/$SRCZIP" 2>/dev/null || stat -c %Y "$ODEST/$SRCZIP")"
+out="$(O "$IMAC" 2>&1)"; rc=$?
+expect "offsite: the second run exits 0" "$rc" "$out"
+m2="$(stat -f %m "$ODEST/$SRCZIP" 2>/dev/null || stat -c %Y "$ODEST/$SRCZIP")"
+[ "$(dsnap "$ODEST")" = "$d1" ] && [ "$m1" = "$m2" ] && [[ "$out" == *"nothing to copy"* ]]; expect "offsite: the second run is a no-op" "$?" "$out"
+grep -q "^ok " "$OSTAT"; expect "offsite: OFFSITE still says ok after the second run" "$?"
+[ "$(grep -c '^ok ' "$OLOG")" = "2" ]; expect "offsite: the second run was logged" "$?"
+ls "$OP/nidhi-seermai/run" | grep -q 'OFFSITE.tmp'; expect "offsite: no temp status file is left" "$([ $? -ne 0 ] && echo 0 || echo 1)"
+
+mk_off noicl noicloud
+s_h="$(snap "$OH")"
+out="$(O "$IMAC" 2>&1)"; rc=$?
+expect "offsite: no iCloud Drive parent folder exits 2" "$([ "$rc" -eq 2 ] && [[ "$out" == *"iCloud Drive is not set up for this user"* ]] && echo 0 || echo 1)" "rc=$rc $out"
+[ "$(snap "$OH")" = "$s_h" ] && is_empty "$OH"; expect "offsite: nothing was created under the HOME folder" "$?"
+grep -q "^FAILED .* iCloud Drive is not set up for this user$" "$OSTAT"; expect "offsite: OFFSITE says FAILED for the missing iCloud Drive" "$?" "$(cat "$OSTAT" 2>/dev/null)"
+
+mk_off stg
+s_p="$(snap "$OP")"; s_h="$(snap "$OH")"
+out="$(O "$MAC" 2>&1)"; rc=$?
+expect "offsite: the staging role exits 2" "$([ "$rc" -eq 2 ] && [[ "$out" == *"REFUSED"* ]] && echo 0 || echo 1)" "rc=$rc $out"
+[ "$(snap "$OP")" = "$s_p" ] && [ "$(snap "$OH")" = "$s_h" ] && [ ! -e "$ODEST" ]; expect "offsite: the staging refusal changed nothing" "$?"
+
+mk_off nozip
+rm -f "$OP/nidhi-seermai/data/backups/"*.zip
+out="$(O "$IMAC" 2>&1)"; rc=$?
+expect "offsite: no zip exits 3" "$([ "$rc" -eq 3 ] && echo 0 || echo 1)" "rc=$rc $out"
+grep -q "^FAILED .* no backup zip" "$OSTAT"; expect "offsite: no zip writes FAILED" "$?" "$(cat "$OSTAT" 2>/dev/null)"
+[ ! -e "$ODEST" ]; expect "offsite: no zip creates no destination folder" "$?"
+
+mk_off stale
+old_ts="$(date -v-3d +%Y%m%d%H%M 2>/dev/null || date -d '3 days ago' +%Y%m%d%H%M)"
+touch -t "$old_ts" "$OP/nidhi-seermai/data/backups/$SRCZIP"
+out="$(O "$IMAC" 2>&1)"; rc=$?
+expect "offsite: a 3-day-old zip exits 3" "$([ "$rc" -eq 3 ] && echo 0 || echo 1)" "rc=$rc $out"
+[ -f "$ODEST/$SRCZIP" ] && cmp -s "$OP/nidhi-seermai/data/backups/$SRCZIP" "$ODEST/$SRCZIP"; expect "offsite: the stale zip was still copied" "$?"
+grep -q "^FAILED .* newest backup is stale (7[0-9] h)$" "$OSTAT"; expect "offsite: OFFSITE says the newest backup is stale (N h)" "$?" "$(cat "$OSTAT" 2>/dev/null)"
+out="$(O "$IMAC" 2>&1)"; rc=$?
+expect "offsite: a stale zip that is already copied still exits 3" "$([ "$rc" -eq 3 ] && echo 0 || echo 1)" "rc=$rc"
+
+mk_off keep
+mkdir -p "$ODEST/x_pb_backup_dir.zip" "$ODEST/some-folder"
+echo "inside" > "$ODEST/some-folder/pb_backup_inside.zip"
+echo "mine" > "$ODEST/notes.txt"
+i=1
+while [ "$i" -le 16 ]; do
+    f="$ODEST/pb_backup_202601$(printf %02d "$i").zip"
+    echo "old $i" > "$f"; touch -t "202601$(printf %02d "$i")1200" "$f"
+    i=$((i + 1))
+done
+out="$(O "$IMAC" 2>&1)"; rc=$?
+expect "offsite: a run with 16 old copies exits 0" "$rc" "$out"
+n_match="$(find "$ODEST" -maxdepth 1 -type f -name '*pb_backup_*.zip' | wc -l | tr -d ' ')"
+[ "$n_match" = "14" ]; expect "offsite: exactly 14 matching files remain" "$?" "found $n_match"
+[ ! -e "$ODEST/pb_backup_20260101.zip" ] && [ ! -e "$ODEST/pb_backup_20260102.zip" ] && [ ! -e "$ODEST/pb_backup_20260103.zip" ] && [ -f "$ODEST/pb_backup_20260104.zip" ] && [ -f "$ODEST/pb_backup_20260116.zip" ] && [ -f "$ODEST/$SRCZIP" ]
+expect "offsite: the oldest 3 matching files were deleted, the newest kept" "$?"
+[ -f "$ODEST/notes.txt" ] && [ -d "$ODEST/x_pb_backup_dir.zip" ] && [ -f "$ODEST/some-folder/pb_backup_inside.zip" ]
+expect "offsite: the non-matching file and the folders are untouched" "$?"
+[ -f "$OP/nidhi-seermai/data/backups/$SRCZIP" ]; expect "offsite: the source zip is untouched" "$?"
+
+mk_off fail
+CPSHIM="$T/cpshim"; mkdir -p "$CPSHIM"
+printf '#!/bin/sh\nhead -c 3 "$2" > "$3"\n' > "$CPSHIM/cp"; chmod 755 "$CPSHIM/cp"
+out="$(env PATH="$CPSHIM:$PATH" HOME="$OH" NIDHI_SEERMAI_PROD_HOME="$OP" NIDHI_SEERMAI_FAKE_HW_MODEL="$IMAC" bash "$OFFSCRIPT" 2>&1)"; rc=$?
+expect "offsite: a copy that does not verify exits 4" "$([ "$rc" -eq 4 ] && echo 0 || echo 1)" "rc=$rc $out"
+grep -q "^FAILED .* did not verify" "$OSTAT"; expect "offsite: a failed verify writes FAILED" "$?" "$(cat "$OSTAT" 2>/dev/null)"
+[ -z "$(find "$ODEST" -mindepth 1 -print)" ]; expect "offsite: a failed verify leaves no .partial and no final file" "$?" "$(ls -A "$ODEST")"
+
+mk_off dry
+s_p="$(snap "$OP")"; s_h="$(snap "$OH")"
+out="$(O "$IMAC" --dry-run 2>&1)"; rc=$?
+expect "offsite: --dry-run exits 0" "$rc" "$out"
+[ "$(snap "$OP")" = "$s_p" ] && [ "$(snap "$OH")" = "$s_h" ] && [ ! -e "$ODEST" ] && [ ! -e "$OSTAT" ] && [ ! -e "$OLOG" ]
+expect "offsite: --dry-run changes nothing (no folder, no copy, no status, no log)" "$?"
+[[ "$out" == *"would: copy"* ]]; expect "offsite: --dry-run says what it would do" "$?" "$out"
+
+mk_off arg
+s_p="$(snap "$OP")"
+out="$(O "$IMAC" --bogus 2>&1)"; rc=$?
+expect "offsite: an unknown argument gives usage and exit 2" "$([ "$rc" -eq 2 ] && [[ "$out" == *"usage:"* ]] && echo 0 || echo 1)" "rc=$rc $out"
+[ "$(snap "$OP")" = "$s_p" ] && [ ! -e "$ODEST" ]; expect "offsite: the usage error changed nothing" "$?"
+
+mk_off outside
+s_h="$(snap "$OH")"
+out="$(env HOME="$OH" NIDHI_SEERMAI_PROD_HOME="/usr/local/selftest-not-temp" NIDHI_SEERMAI_FAKE_HW_MODEL="$IMAC" bash "$OFFSCRIPT" --dry-run 2>&1)"; rc=$?
+[[ "$out" == *"ignored"* && "$out" == *"$OH/prod-home"* ]] || [[ "$out" == *"ignored"* && "$rc" -eq 2 ]]; expect "offsite: a prod home outside the temp folder is ignored with a warning" "$?" "$out"
+[ ! -e /usr/local/selftest-not-temp ]; expect "offsite: nothing was created at the ignored prod home" "$?"
+[ "$(snap "$OH")" = "$s_h" ]; expect "offsite: the ignored-home dry run created nothing under HOME" "$?"
+
+echo "--- offsite-install and the offsite: status line (OOR-040)"
+mk_off inst
+APPD="$OP/nidhi-seermai/app"; mkdir -p "$APPD/scripts"; cp "$OFFSCRIPT" "$APPD/scripts/offsite-backup.sh"
+OPL="$OP/_shared/launchd/local.nidhi-seermai.offsite.plist"
+s_p="$(snap "$OP")"
+out="$(D "$OP" "$IMAC" offsite-install --dry-run 2>&1)"; rc=$?
+expect "offsite-install --dry-run exits 0" "$rc" "$out"
+[ "$(snap "$OP")" = "$s_p" ] && [ ! -e "$OPL" ]; expect "offsite-install --dry-run writes nothing" "$?"
+[[ "$out" == *"would: write $OPL"* ]]; expect "offsite-install --dry-run says what it would write" "$?" "$out"
+out="$(D "$OP" "$IMAC" offsite-install 2>&1)"; rc=$?
+expect "offsite-install exits 0" "$rc" "$out"
+[ -f "$OPL" ] && plutil -lint "$OPL" >/dev/null 2>&1; expect "offsite plist exists and passes plutil -lint" "$?"
+pl() { plutil -extract "$1" raw -o - "$OPL" 2>/dev/null; }
+[ "$(pl Label)" = "local.nidhi-seermai.offsite" ]; expect "offsite plist has the label local.nidhi-seermai.offsite" "$?" "$(pl Label)"
+[ "$(pl ProgramArguments.0)" = "/bin/bash" ] && [ "$(pl ProgramArguments.1)" = "$APPD/scripts/offsite-backup.sh" ]; expect "offsite plist runs /bin/bash on the deployed script" "$?" "$(pl ProgramArguments.1)"
+[ "$(pl StartCalendarInterval)" = "2" ] && [ "$(pl StartCalendarInterval.0.Hour)" = "11" ] && [ "$(pl StartCalendarInterval.0.Minute)" = "30" ] && [ "$(pl StartCalendarInterval.1.Hour)" = "18" ] && [ "$(pl StartCalendarInterval.1.Minute)" = "30" ]
+expect "offsite plist has two calendar entries: 11:30 and 18:30" "$?"
+[ "$(pl RunAtLoad)" = "false" ]; expect "offsite plist has RunAtLoad false" "$?" "$(pl RunAtLoad)"
+[ "$(pl StandardOutPath)" = "$OP/_shared/logs/nidhi-seermai/offsite.out.log" ] && [ "$(pl StandardErrorPath)" = "$OP/_shared/logs/nidhi-seermai/offsite.err.log" ]; expect "offsite plist logs go to offsite.out.log and offsite.err.log in the logs folder" "$?"
+[[ "$out" == *"launchctl bootstrap"* && "$out" == *"launchctl bootout"* && "$out" == *"offsite-backup.sh"* && "$out" == *"just deploy-status"* && "$out" == *"Allow"* ]]; expect "offsite-install prints the hand steps and the undo" "$?" "$out"
+[ ! -e "$OH/Library/LaunchAgents" ] && [ ! -e "$HOME/Library/LaunchAgents/local.nidhi-seermai.offsite.plist" ]; expect "offsite-install did not install a symlink" "$?"
+
+mk_off instfail
+s_p="$(snap "$OP")"
+out="$(D "$OP" "$IMAC" offsite-install 2>&1)"; rc=$?
+expect "offsite-install refuses when the deployed ref has no offsite script" "$([ "$rc" -ne 0 ] && [[ "$out" == *"does not exist"* ]] && echo 0 || echo 1)" "$out"
+[ "$(snap "$OP")" = "$s_p" ]; expect "offsite-install: that refusal wrote nothing" "$?"
+
+mk_off instmac
+mkdir -p "$OP/nidhi-seermai/app/scripts"; cp "$OFFSCRIPT" "$OP/nidhi-seermai/app/scripts/"
+s_p="$(snap "$OP")"
+out="$(D "$OP" "$MAC" offsite-install 2>&1)"; rc=$?
+expect "offsite-install is refused on staging (exit 2)" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc $out"
+[ "$(snap "$OP")" = "$s_p" ]; expect "offsite-install: the staging refusal wrote nothing" "$?"
+out="$(D "$OP" "$MAC" offsite-install --dry-run 2>&1)"; rc=$?
+expect "offsite-install --dry-run is refused on staging too" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc"
+out="$(D "$OP" "$IMAC" offsite-install --bogus 2>&1)"; rc=$?
+expect "offsite-install rejects an unknown flag" "$([ "$rc" -ne 0 ] && [[ "$out" == *"usage"* ]] && echo 0 || echo 1)" "$out"
+
+mk_off stat
+out="$(D "$OP" "$IMAC" status 2>&1)"
+[[ "$out" == *"offsite:  never ran"* ]]; expect "status (private): offsite: never ran" "$?" "$out"
+echo "ok 2026-12-13T05:31:07Z @auto_pb_backup_20261213053000.zip 3f9a1c0d2b7e 372736" > "$OP/nidhi-seermai/run/OFFSITE"
+out="$(D "$OP" "$IMAC" status 2>&1)"
+[[ "$out" == *"offsite:  ok 2026-12-13T05:31:07Z @auto_pb_backup_20261213053000.zip 3f9a1c0d2b7e 372736"*"ago"* ]]; expect "status (private): offsite: ok line with its age" "$?" "$out"
+touch -t "$old_ts" "$OP/nidhi-seermai/run/OFFSITE"
+out="$(D "$OP" "$IMAC" status 2>&1)"
+[[ "$out" == *"offsite:  ok "*"STALE"* ]]; expect "status (private): an ok line from days ago is flagged STALE" "$?" "$out"
+echo "FAILED 2026-12-13T05:31:07Z iCloud Drive is not set up for this user" > "$OP/nidhi-seermai/run/OFFSITE"
+out="$(D "$OP" "$IMAC" status 2>&1)"
+[[ "$out" == *"offsite:  FAILED 2026-12-13T05:31:07Z iCloud Drive is not set up for this user"* ]]; expect "status (private): offsite: FAILED line" "$?" "$out"
+out="$(D "$OP" "$MAC" status 2>&1)"; rc=$?
+[[ "$out" != *"offsite:"* ]]; expect "status (staging): no offsite line" "$?" "$out"
+
+[ ! -s "$SHIMLOG" ]; expect "no launchctl or tailscale was ever run by the rename-home or offsite tests" "$?" "$(cat "$SHIMLOG")"
 PATH="$RN_OLDPATH"
 
 echo
