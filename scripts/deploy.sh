@@ -297,26 +297,52 @@ stop_app() {
     fi
 }
 
+# The data copies (deploy, backup, rename-home) leave out the top-level data/backups folder: it holds
+# PocketBase's own scheduled backup zips, which have their own offsite copy (OOR-040). These helpers
+# count and size a data folder WITHOUT it. The same helpers run on the copy, which has no such folder.
 dir_bytes() {
     if [ "$(uname)" = "Darwin" ]; then
-        find "$1" -type f -exec stat -f %z {} + 2>/dev/null | awk '{s += $1} END {print s + 0}'
+        find "$1" -path "$1/backups" -prune -o -type f -exec stat -f %z {} + 2>/dev/null | awk '{s += $1} END {print s + 0}'
     else
-        find "$1" -type f -exec stat -c %s {} + 2>/dev/null | awk '{s += $1} END {print s + 0}'
+        find "$1" -path "$1/backups" -prune -o -type f -exec stat -c %s {} + 2>/dev/null | awk '{s += $1} END {print s + 0}'
     fi
 }
-file_count() { find "$1" -type f | wc -l | tr -d ' '; }
+file_count() { find "$1" -path "$1/backups" -prune -o -type f -print | wc -l | tr -d ' '; }
+# data_size_kb <data dir>: du -sk of every top-level entry except backups, summed.
+data_size_kb() {
+    local e k total=0
+    for e in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+        [ -e "$e" ] || [ -L "$e" ] || continue
+        [ "$(basename "$e")" = "backups" ] && continue
+        k="$(du -sk "$e" 2>/dev/null | awk '{print $1}')"
+        total=$((total + ${k:-0}))
+    done
+    printf '%s' "$total"
+}
+file_mode() { if [ "$(uname)" = "Darwin" ]; then stat -f %Lp "$1"; else stat -c %a "$1"; fi; }
 dir_has_content() { [ -d "$1" ] && [ -n "$(find "$1" -mindepth 1 -print -quit 2>/dev/null)" ]; }
 utc_stamp() { date -u +%Y%m%dT%H%M%SZ; }
 slugify() { printf '%s' "$1" | tr -c 'A-Za-z0-9._\n-' '-' | sed 's/^-*//; s/-*$//' | cut -c1-40; }
 
 # copy_data_verified <suffix>: copies data/ to the backups folder; sets BACKUP_DIR.
+# data/backups is left out (no rsync): each other top-level entry, dot files included, is copied
+# with cp -Rp into a new empty folder, and the count and bytes are compared without data/backups.
 BACKUP_DIR=""
 copy_data_verified() {
     local suffix="$1" dest sc dc ss ds
     dest="$BKP/pb_data-$(utc_stamp)-$suffix"
     [ -e "$dest" ] && die "backup target $dest already exists"
     mkdir -p "$BKP"
-    if ! cp -Rp "$DATA" "$dest"; then
+    local e mode copy_ok=1
+    mkdir "$dest" || die "could not create $dest"
+    mode="$(file_mode "$DATA" 2>/dev/null || true)"
+    [ -n "$mode" ] && chmod "$mode" "$dest" 2>/dev/null || true
+    for e in "$DATA"/* "$DATA"/.[!.]* "$DATA"/..?*; do
+        [ -e "$e" ] || [ -L "$e" ] || continue
+        [ "$(basename "$e")" = "backups" ] && continue
+        cp -Rp "$e" "$dest/" || { copy_ok=0; break; }
+    done
+    if [ "$copy_ok" -ne 1 ]; then
         mv "$dest" "$dest.INCOMPLETE" 2>/dev/null || true
         die "backup copy failed. The app is STOPPED and was not restarted. Nothing was deleted. Decide by hand (check disk space, then rerun)."
     fi
@@ -327,7 +353,7 @@ copy_data_verified() {
         die "backup verification failed (files $sc vs $dc, bytes $ss vs $ds). Copy kept as $dest.INCOMPLETE. The app is STOPPED and was not restarted."
     fi
     BACKUP_DIR="$dest"
-    say "  backup: $dest ($dc files, $ds bytes, verified)"
+    say "  backup: $dest ($dc files, $ds bytes, verified; data/backups left out)"
     local n
     n="$(find "$BKP" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | wc -l | tr -d ' ')"
     if [ "$n" -gt 20 ]; then
@@ -339,7 +365,7 @@ copy_data_verified() {
 check_disk() {
     local probe="$PH" data_kb=0 need_kb avail_kb
     while [ ! -d "$probe" ]; do probe="$(dirname "$probe")"; done
-    [ -d "$1" ] && data_kb="$(du -sk "$1" 2>/dev/null | awk '{print $1}')"
+    [ -d "$1" ] && data_kb="$(data_size_kb "$1")"
     need_kb=$((data_kb + MIN_FREE_KB_MARGIN))
     avail_kb="$(df -Pk "$probe" | awk 'NR==2 {print $4}')"
     [ "$avail_kb" -ge "$need_kb" ] || die "not enough disk on $probe: ${avail_kb} KB free, need about ${need_kb} KB (data ${data_kb} KB plus margin)"
@@ -636,7 +662,7 @@ cmd_deploy() {
         if [ "$target" = "private" ]; then say "  would: launchctl bootout $(gui_domain)/$LABEL (ignore 'not loaded')"; fi
         say "  would: stop our binary if it listens on port $port"
         if dir_has_content "$DATA"; then
-            say "  would: cp -Rp $DATA $BKP/pb_data-<UTC>-$suffix and verify file count and bytes"
+            say "  would: cp -Rp each entry of $DATA except backups/ into $BKP/pb_data-<UTC>-$suffix and verify file count and bytes (without data/backups)"
         else
             say "  data/ is empty or absent: no backup needed"
         fi
@@ -989,7 +1015,7 @@ cmd_rename_home() {
     if [ "$has_data" -eq 1 ]; then
         if [ "$dry" -eq 1 ]; then
             say "  would: mkdir -p $BKP"
-            say "  would: cp -Rp $OLD_ROOT/data $BKP/pb_data-<UTC>-manual and verify file count and bytes"
+            say "  would: cp -Rp each entry of $OLD_ROOT/data except backups/ into $BKP/pb_data-<UTC>-manual and verify file count and bytes (without data/backups)"
         else
             local save_data="$DATA"
             DATA="$OLD_ROOT/data"

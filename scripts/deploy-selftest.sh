@@ -95,6 +95,19 @@ D() {
 MAC="MacBookPro17,1"
 IMAC="iMac20,1"
 is_empty() { [ -z "$(find "$1" -mindepth 1 -print -quit 2>/dev/null)" ]; }
+# dsnap <folder>: one hash over the names and contents of every file below it.
+dsnap() { (cd "$1" && find . -type f -exec shasum -a 256 {} + 2>/dev/null | sort | shasum -a 256 | cut -d' ' -f1); }
+# no_backups_copy <label> <copy> <data>: the copy has no backups/ and matches data/ without its backups/.
+no_backups_copy() {
+    local label="$1" copy="$2" data="$3" sc dc sb db
+    [ ! -e "$copy/backups" ]; expect "$label: the copy has NO backups folder" "$?" "$(ls -A "$copy")"
+    sc="$(find "$data" -path "$data/backups" -prune -o -type f -print | wc -l | tr -d ' ')"
+    dc="$(find "$copy" -type f | wc -l | tr -d ' ')"
+    sb="$(find "$data" -path "$data/backups" -prune -o -type f -exec cat {} + | wc -c | tr -d ' ')"
+    db="$(find "$copy" -type f -exec cat {} + | wc -c | tr -d ' ')"
+    [ "$sc" = "$dc" ] && [ "$sb" = "$db" ] && [ "$dc" -gt 0 ]; expect "$label: counts and bytes match the data without backups ($dc files, $db bytes)" "$?" "src $sc/$sb copy $dc/$db"
+    [ -f "$copy/.hidden-dotfile" ]; expect "$label: dot files are copied" "$?"
+}
 
 echo "--- guard"
 H="$T/h1"; mkdir -p "$H"
@@ -352,6 +365,33 @@ grep -q "^target=private" "$HP/nidhi-seermai/run/DEPLOYED" && grep -q "^ref=v1.1
 echo "selftest-data" > "$HP/nidhi-seermai/data/selftest.txt"
 out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
 expect "private backup makes a verified -manual copy (launchd skipped)" "$([ "$rc" -eq 0 ] && ls "$HP/_shared/backups/nidhi-seermai" | grep -q -- '-manual$' && echo 0 || echo 1)" "$out"
+echo "--- data/backups is left out of the deploy and backup copies (OOR-040)"
+HD="$HP/nidhi-seermai/data"
+mkdir -p "$HD/backups" "$HD/sub"
+echo "zip one" > "$HD/backups/@auto_pb_backup_20261201053000.zip"
+echo "zip two, longer" > "$HD/backups/pb_backup_20261202053000.zip"
+echo "dot" > "$HD/.hidden-dotfile"
+echo "sub" > "$HD/sub/x.txt"
+bk_before="$(dsnap "$HD/backups")"
+BKD="$HP/_shared/backups/nidhi-seermai"
+ls "$BKD" > "$T/bk-list-0"
+out="$(D "$HP" "$IMAC" deploy private v1.1.0 --dry-run 2>&1)"
+[[ "$out" == *"except backups/"* ]]; expect "deploy dry run says the copy leaves out backups/" "$?" "$out"
+out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
+expect "deploy with a data/backups folder exits 0" "$rc" "$out"
+newb="$(ls "$BKD" | grep -vxF -f "$T/bk-list-0" | head -n 1)"
+[ -n "$newb" ]; expect "deploy made a new data copy" "$?"
+no_backups_copy "deploy" "$BKD/$newb" "$HD"
+[[ "$out" == *"data/backups left out"* ]]; expect "deploy says data/backups was left out" "$?"
+[ "$(dsnap "$HD/backups")" = "$bk_before" ]; expect "deploy: the live data/backups is untouched" "$?"
+ls "$BKD" > "$T/bk-list-1"
+out="$(D "$HP" "$IMAC" backup 2>&1)"; rc=$?
+expect "deploy-backup with a data/backups folder exits 0" "$rc" "$out"
+newb="$(ls "$BKD" | grep -vxF -f "$T/bk-list-1" | head -n 1)"
+[ -n "$newb" ]; expect "deploy-backup made a new data copy" "$?"
+no_backups_copy "deploy-backup" "$BKD/$newb" "$HD"
+[ "$(dsnap "$HD/backups")" = "$bk_before" ]; expect "deploy-backup: the live data/backups is untouched" "$?"
+
 out="$(D "$HP" "$IMAC" deploy private --dry-run 2>&1)"; rc=$?
 expect "private default ref now picks v9.9.9 and is refused (AppVersion mismatch)" "$([ "$rc" -ne 0 ] && [[ "$out" == *v9.9.9* ]] && echo 0 || echo 1)" "$out"
 sed -i.bak -e "s/^PORT=.*/PORT=9099/" "$HP/nidhi-seermai/env/.env"
@@ -484,6 +524,23 @@ out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
 expect "rename-home: a symlinked app/ is refused and the path is named" "$([ "$rc" -ne 0 ] && [[ "$out" == *"refusing to remove $H/nidhi-seermai/app"*"symlink"* ]] && echo 0 || echo 1)" "$out"
 [ -L "$H/nidhi-seermai/app" ] && [ -f "$T/rn-applink-target/keep.txt" ]; expect "rename-home: the symlink and its target are untouched" "$?"
 [[ "$out" == *"mv '$H/nidhi-seermai' '$H/oorangadi'"* ]]; expect "rename-home: the refusal after the move prints the undo mv" "$?" "$out"
+
+# data/backups is left out of the rename-home copy; the folder itself moves with the data.
+H="$T/rn-nobk"; mkdir -p "$H"
+mk_old "$H" "$TEST_STAGING_PORT"
+mkdir -p "$H/oorangadi/data/backups"
+echo "zip one" > "$H/oorangadi/data/backups/@auto_pb_backup_20261201053000.zip"
+echo "zip two, longer" > "$H/oorangadi/data/backups/pb_backup_20261202053000.zip"
+echo "dot" > "$H/oorangadi/data/.hidden-dotfile"
+bk_before="$(dsnap "$H/oorangadi/data/backups")"
+out="$(D "$H" "$MAC" rename-home --dry-run 2>&1)"
+[[ "$out" == *"except backups/"* ]]; expect "rename-home dry run says the copy leaves out backups/" "$?" "$out"
+out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
+expect "rename-home with a data/backups folder exits 0" "$rc" "$out"
+bk="$(find "$H/_shared/backups/nidhi-seermai" -mindepth 1 -maxdepth 1 -name 'pb_data-*-manual' | head -n 1)"
+[ -n "$bk" ]; expect "rename-home made the -manual data copy" "$?"
+no_backups_copy "rename-home" "$bk" "$H/nidhi-seermai/data"
+[ "$(dsnap "$H/nidhi-seermai/data/backups")" = "$bk_before" ]; expect "rename-home: data/backups moved with the data, untouched" "$?"
 
 # Old home missing: refuse.
 H="$T/rn-missing"; mkdir -p "$H"
