@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"strings"
+	"unicode"
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/vteial/nidhi-seermai/internal/i18n"
@@ -21,6 +23,14 @@ type pageData struct {
 	ActiveNav string
 	Version   string
 	UserEmail string
+	// UserName is the account's display name; the shell falls back to UserEmail when empty.
+	UserName string
+	// UserInitials is the one or two letters shown in the shell's avatar.
+	UserInitials string
+	// HideFab hides the floating Add button (Add and Edit pages).
+	HideFab bool
+	// Wide widens <main> to 64rem (Ledger and Summary only).
+	Wide bool
 
 	// Login page fields
 	Email    string
@@ -132,6 +142,8 @@ func (r *renderer) render(e *core.RequestEvent, status int, page string, data pa
 
 	if sess, ok := SessionFromContext(e.Request.Context()); ok && sess.User != nil {
 		data.UserEmail = sess.User.Email()
+		data.UserName = strings.TrimSpace(sess.User.GetString("name"))
+		data.UserInitials = initials(data.UserName, data.UserEmail)
 	}
 
 	cloned, err := base.Clone()
@@ -174,4 +186,27 @@ func (r *renderer) renderPartial(e *core.RequestEvent, status int, name string, 
 	e.Response.WriteHeader(status)
 	_, err = e.Response.Write(buf.Bytes())
 	return err
+}
+
+// initials returns up to two upper-case letters for the shell avatar: the first letters of the
+// first two words of the display name, or of the e-mail's local part when the name is empty.
+func initials(name, email string) string {
+	src := name
+	if src == "" {
+		src, _, _ = strings.Cut(email, "@")
+	}
+	words := strings.FieldsFunc(src, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !unicode.IsMark(r)
+	})
+	var out []rune
+	for _, w := range words {
+		if len(out) == 2 {
+			break
+		}
+		out = append(out, unicode.ToUpper([]rune(w)[0]))
+	}
+	if len(out) == 0 {
+		return "?"
+	}
+	return string(out)
 }

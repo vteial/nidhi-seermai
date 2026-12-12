@@ -1,0 +1,103 @@
+{{/*
+App shell (NS-047, V1X-SHELL.md section 4): the left column, the top bar, the account panel and
+the floating Add button. layout.html renders these only when ShowNav is true. The column is
+progressive enhancement: without JS every group is open and the column stacks above the content.
+*/}}
+
+{{ define "shell-sidebar" -}}
+<aside id="app-sidebar" class="app-sidebar">
+  <div class="sidebar-head">
+    <a href="/" class="brand-link"><img src="/static/brand/logo.svg" alt="" width="28" height="28"><strong>{{ T "app.name" }}</strong></a>
+    <button type="button" class="nav-close secondary outline" data-nav-close aria-label="{{ T "nav.close" }}" title="{{ T "nav.close" }}">{{ template "icon-x" }}</button>
+  </div>
+  <div class="user-block" role="group" aria-label="{{ T "nav.user" }}">
+    <span class="avatar" aria-hidden="true">{{ .UserInitials }}</span>
+    <span class="user-text">
+      <span class="user-name">{{ if .UserName }}{{ .UserName }}{{ else }}{{ .UserEmail }}{{ end }}</span>
+      {{- if .UserName }}
+      <span class="user-email">{{ .UserEmail }}</span>
+      {{- end }}
+    </span>
+  </div>
+  <nav aria-label="{{ T "nav.aria_label" }}">
+    <details class="nav-group" data-group="overview" open>
+      <summary><span class="nav-group-label">{{ T "nav.group.overview" }}</span>{{ template "icon-chevron-down" }}</summary>
+      <ul>
+        <li><a href="/"{{ if eq .ActiveNav "dashboard" }} aria-current="page"{{ end }} title="{{ T "nav.dashboard" }}">{{ template "icon-dashboard" }}<span class="nav-label">{{ T "nav.dashboard" }}</span></a></li>
+      </ul>
+    </details>
+    <details class="nav-group" data-group="money" open>
+      <summary><span class="nav-group-label">{{ T "nav.group.money" }}</span>{{ template "icon-chevron-down" }}</summary>
+      <ul>
+        <li><a href="/add"{{ if eq .ActiveNav "add" }} aria-current="page"{{ end }} title="{{ T "nav.add" }}">{{ template "icon-add" }}<span class="nav-label">{{ T "nav.add" }}</span></a></li>
+        <li><a href="/ledger"{{ if eq .ActiveNav "ledger" }} aria-current="page"{{ end }} title="{{ T "nav.ledger" }}">{{ template "icon-ledger" }}<span class="nav-label">{{ T "nav.ledger" }}</span></a></li>
+        <li><a href="/bills"{{ if eq .ActiveNav "bills" }} aria-current="page"{{ end }} title="{{ T "nav.bills" }}">{{ template "icon-bills" }}<span class="nav-label">{{ T "nav.bills" }}</span></a></li>
+      </ul>
+    </details>
+    <details class="nav-group" data-group="insights" open>
+      <summary><span class="nav-group-label">{{ T "nav.group.insights" }}</span>{{ template "icon-chevron-down" }}</summary>
+      <ul>
+        <li><a href="/summary"{{ if eq .ActiveNav "summary" }} aria-current="page"{{ end }} title="{{ T "nav.summary" }}">{{ template "icon-summary" }}<span class="nav-label">{{ T "nav.summary" }}</span></a></li>
+      </ul>
+    </details>
+    <details class="nav-group" data-group="organise" open>
+      <summary><span class="nav-group-label">{{ T "nav.group.organise" }}</span>{{ template "icon-chevron-down" }}</summary>
+      <ul>
+        <li><a href="/categories"{{ if eq .ActiveNav "categories" }} aria-current="page"{{ end }} title="{{ T "nav.categories" }}">{{ template "icon-categories" }}<span class="nav-label">{{ T "nav.categories" }}</span></a></li>
+        <li><a href="/tags"{{ if eq .ActiveNav "tags" }} aria-current="page"{{ end }} title="{{ T "nav.tags" }}">{{ template "icon-tags" }}<span class="nav-label">{{ T "nav.tags" }}</span></a></li>
+      </ul>
+    </details>
+    <details class="nav-group" data-group="data" open>
+      <summary><span class="nav-group-label">{{ T "nav.group.data" }}</span>{{ template "icon-chevron-down" }}</summary>
+      <ul>
+        <li><a href="/data"{{ if eq .ActiveNav "data" }} aria-current="page"{{ end }} title="{{ T "nav.data" }}">{{ template "icon-data" }}<span class="nav-label">{{ T "nav.data" }}</span></a></li>
+        <li><a href="/trash"{{ if eq .ActiveNav "trash" }} aria-current="page"{{ end }} title="{{ T "nav.trash" }}">{{ template "icon-delete" }}<span class="nav-label">{{ T "nav.trash" }}</span></a></li>
+      </ul>
+    </details>
+  </nav>
+</aside>
+{{- end }}
+
+{{ define "shell-topbar" -}}
+<header class="app-topbar">
+  <button type="button" id="nav-toggle" class="nav-toggle secondary outline" aria-controls="app-sidebar" aria-expanded="false" aria-label="{{ T "nav.open" }}" title="{{ T "nav.open" }}" data-label-open="{{ T "nav.open" }}" data-label-close="{{ T "nav.close" }}" data-label-collapse="{{ T "nav.collapse" }}" data-label-expand="{{ T "nav.expand" }}"><span class="toggle-menu">{{ template "icon-menu" }}</span><span class="toggle-panel">{{ template "icon-panel-left" }}</span></button>
+  <span class="topbar-title">{{ T (printf "nav.%s" .ActiveNav) }}</span>
+  <button type="button" class="avatar avatar-button" data-account-open aria-haspopup="dialog" aria-controls="account-panel" aria-label="{{ T "account.open" }}" title="{{ T "account.open" }}">{{ .UserInitials }}</button>
+</header>
+{{- end }}
+
+{{ define "shell-account" -}}
+<dialog id="account-panel" class="account-panel" aria-labelledby="account-panel-title">
+  <article class="account-panel-card">
+    <header class="account-panel-header">
+      <h2 id="account-panel-title">{{ T "account.title" }}</h2>
+      <button type="button" class="secondary outline btn-compact" data-account-close>{{ T "receipt.close" }}</button>
+    </header>
+    <div class="user-block">
+      <span class="avatar" aria-hidden="true">{{ .UserInitials }}</span>
+      <span class="user-text">
+        <span class="user-name">{{ if .UserName }}{{ .UserName }}{{ else }}{{ .UserEmail }}{{ end }}</span>
+        {{- if .UserName }}
+        <span class="user-email">{{ .UserEmail }}</span>
+        {{- end }}
+      </span>
+    </div>
+    <ul class="account-links">
+      <li><a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }}>{{ template "icon-settings" }}{{ T "nav.settings" }}</a></li>
+    </ul>
+    <div class="account-theme" data-theme-control role="group" aria-labelledby="account-theme-legend">
+      <p id="account-theme-legend">{{ template "icon-theme" }}{{ T "settings.theme.legend" }}</p>
+      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="auto" aria-pressed="false">{{ T "settings.theme.auto" }}</button>
+      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="light" aria-pressed="false">{{ T "settings.theme.light" }}</button>
+      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="dark" aria-pressed="false">{{ T "settings.theme.dark" }}</button>
+    </div>
+    <form method="post" action="/logout" class="account-signout">
+      <button type="submit" class="secondary outline">{{ template "icon-signout" }}{{ T "nav.sign_out" }}</button>
+    </form>
+  </article>
+</dialog>
+{{- end }}
+
+{{ define "shell-fab" -}}
+<a class="fab" href="/add" aria-label="{{ T "nav.add" }}">{{ template "icon-add" }}<span class="fab-label">{{ T "nav.add" }}</span></a>
+{{- end }}

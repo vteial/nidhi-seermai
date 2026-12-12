@@ -129,6 +129,7 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 		TitleKey:  "summary.title",
 		ShowNav:   true,
 		ActiveNav: "summary",
+		Wide:      true,
 		Summary: summaryPageView{
 			Month:             summary.Month,
 			MonthLabel:        formatMonthLabel(tr, summary.Month),

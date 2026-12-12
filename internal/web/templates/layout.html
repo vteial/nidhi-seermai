@@ -18,11 +18,27 @@
   <script src="{{ asset "app.js" }}" defer></script>
 </head>
 <body>
-  {{ if .ShowNav }}{{ template "nav" . }}{{ end }}
+  {{ if .ShowNav -}}
+  <a class="skip-link" href="#main">{{ T "nav.skip" }}</a>
+  <div class="app-shell">
+    {{ template "shell-sidebar" . }}
+    <div id="app-scrim" class="app-scrim" hidden></div>
+    <div id="app-content">
+      {{ template "shell-topbar" . }}
+      <main id="main" class="app-main{{ if .Wide }} app-main--wide{{ end }}">
+        {{ template "content" . }}
+      </main>
+      {{ template "footer" . }}
+    </div>
+  </div>
+  {{ if not .HideFab }}{{ template "shell-fab" . }}{{ end }}
+  {{ template "shell-account" . }}
+  {{- else -}}
   <main class="app-main">
     {{ template "content" . }}
   </main>
   {{ template "footer" . }}
+  {{- end }}
   <div id="receipt-dialog-host"></div>
   <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-dialog-message">
     <article class="confirm-dialog-card">
