@@ -294,12 +294,12 @@ Run by the owner on the real machines. Agents never run these.
 |---|---|---|---|
 | 135 | On the MacBook run `just deploy private`. On the iMac run `just deploy staging` | Each refuses with exit code 2 and a message naming the machine, its role, how the role was decided and the command to run instead. No folder is created | OOR-011 guard |
 | 136 | On each Mac run `just deploy-check` | Prints hostname, `hw.model`, role (MacBook `staging`, iMac `private`), the prod-home path, which target is allowed here and whether the app is running | OOR-011 |
-| 137 | On the iMac run `just deploy private` for the first time | Builds the latest tag, creates `~/prod-home/oorangadi/env/.env` (mode 600) and refuses to start while it still has `.invalid` or `change-me` values | OOR-011 |
+| 137 | On the iMac run `just deploy private` for the first time | Builds the latest tag, creates `~/prod-home/nidhi-seermai/env/.env` (mode 600) and refuses to start while it still has `.invalid` or `change-me` values | OOR-011 |
 | 138 | Edit `env/.env` with real credentials, run `just deploy private` again, then `just deploy-status` | The launchd agent starts, `/healthz` answers within 30 s, status shows the tag, the sha and "our binary" | OOR-011 |
 | 139 | Do the Tailscale steps from `docs/process/deploy.md` by hand, then open the tailnet HTTPS URL on another device and sign in | The sign-in page loads and sign-in works. If it returns 403, the cross-origin check is the suspect: report it | OOR-011 (limit 3) |
 | 140 | In DevTools open Application, Cookies for the tailnet URL | The `nidhi_seermai_session` cookie has the Secure flag. If not, `X-Forwarded-Proto` is not reaching the app: report it | OOR-011 (limit 3) |
 | 141 | From a phone on the tailnet, add an expense and upload a receipt photo, then open it | The upload succeeds and the photo opens | OOR-011 |
-| 142 | On the iMac run `just deploy private <same tag>` again | A new folder appears in `~/prod-home/_shared/backups/oorangadi/`, the agent restarts, `/healthz` answers and the data is unchanged | OOR-011 |
+| 142 | On the iMac run `just deploy private <same tag>` again | A new folder appears in `~/prod-home/_shared/backups/nidhi-seermai/`, the agent restarts, `/healthz` answers and the data is unchanged | OOR-011 |
 | 143 | Roll back: run `just deploy private <previous tag>` (or follow the rollback steps in `docs/process/deploy.md`) | The older version runs and `just deploy-status` shows it. If the newer version had migrated the data, restore the backup first | OOR-011 |
 | 144 | Run `just deploy-stop`, then `just deploy-status` | The agent is unloaded, `/healthz` has no answer and nothing listens on 9090. `just deploy private` starts it again | OOR-011 |
 | 145 | On the MacBook run `just deploy staging` (it stays in the foreground), open `http://127.0.0.1:8190/healthz`, then press Ctrl+C | `/healthz` returns 200 and Ctrl+C stops the app | OOR-011 |
