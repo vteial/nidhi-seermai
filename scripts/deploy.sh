@@ -1031,9 +1031,9 @@ cmd_rename_home() {
             say "  no worktree is registered at $old_app"
         fi
         if [ -L "$APP" ]; then
-            rh_die "$APP is a symlink; remove it by hand"
-        elif [ -d "$APP" ]; then
-            case "$APP" in "$ROOT"/*) ;; *) rh_die "refusing to remove $APP: it is not inside $ROOT" ;; esac
+            rh_die "refusing to remove $APP: it is a symlink. Look at it and remove it by hand."
+        elif [ -e "$APP" ]; then
+            [ "$(canon_path "$APP")" = "$(canon_path "$ROOT")/app" ] || rh_die "refusing to remove $APP: it does not resolve to a plain folder inside $ROOT. Look at it and remove it by hand."
             rm -rf "$APP" || rh_die "could not remove the leftover folder $APP"
             say "  removed the leftover folder $APP"
         fi

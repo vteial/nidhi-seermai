@@ -134,7 +134,10 @@ The steps, each with its undo:
 3. **Replace the LaunchAgents symlink (private).** `rm ~/Library/LaunchAgents/local.oorangadi.plist`, then `ln -s ~/prod-home/_shared/launchd/local.nidhi-seermai.plist ~/Library/LaunchAgents/local.nidhi-seermai.plist`.
    Undo: remove the new symlink and re-add the old one (`ln -s ~/prod-home/_shared/launchd/local.oorangadi.plist ~/Library/LaunchAgents/local.oorangadi.plist`, which needs the old plist from the undo of step 2).
 4. **Deploy.** iMac: `just deploy private v1.6.0`. MacBook: `just deploy staging main`. Then `just deploy-status`: expect the path `~/prod-home/nidhi-seermai` and `healthz: ok`.
-   Undo: `just deploy-stop`, then undo step 2. `just deploy private v1.5.0` cannot be used for a rollback: after the rename the deploy script knows only the new names, and the old checkout's script looks for the old home. The rollback is the verified data copy plus the old tag, built by hand with the old names (check out the old tag, build its server binary into the old home's `run/`, restore the data copy into the old `data/`, and start it the way v1.5.0 was started). This is a manual repair, so ask the owner before doing it.
+   Undo (not rehearsed; the owner rehearses it on the MacBook before the iMac move):
+   a. Stop the app (`just deploy-stop`) and reverse the `rename-home` moves with the `mv` lines it printed.
+   b. `git worktree add ../nidhi-seermai-v150 v1.5.0`, then from that folder run `bash scripts/deploy.sh deploy private v1.5.0` (MacBook: `bash scripts/deploy.sh deploy staging v1.5.0`).
+   c. `git worktree remove ../nidhi-seermai-v150`.
 5. **New Tailscale Service (private).** Define `nidhi-seermai` (endpoint `tcp:443`) in the admin console, run `tailscale serve --service=svc:nidhi-seermai --https=443 127.0.0.1:9090` by hand, and approve the host (Services, nidhi-seermai, Service hosts). Check `https://nidhi-seermai.tail1a4155.ts.net/`.
    Undo: remove the new Service host in the admin console and stop advertising it (`tailscale serve --help` for the exact `off` syntax of your version).
 6. **Remove `svc:oorangadi` last**, once the new URL works. Never before.

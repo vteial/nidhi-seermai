@@ -449,6 +449,11 @@ for role in staging private; do
     [[ "$out" == *"DOWN"* && "$out" == *"svc:nidhi-seermai"* || "$role" = "staging" ]]
     expect "rename-home $role: output says the app is down and names the new Service (private)" "$?"
 
+    if [ "$role" = "staging" ]; then
+        out="$(D "$H" "$model" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
+        expect "rename-home staging: a deploy after a good rename-home is not refused" "$([[ "$out" == *"worktree $R/app at"* && "$out" != *"not a worktree"* ]] && echo 0 || echo 1)" "$out"
+        # The stub data/ is not a real database, so the app itself cannot start here; only the worktree step matters.
+    fi
     s2="$(snap "$H")"
     out="$(D "$H" "$model" rename-home 2>&1)"; rc=$?
     expect "rename-home $role: a second run refuses (old home gone)" "$([ "$rc" -ne 0 ] && [[ "$out" == *"nothing to rename"* ]] && echo 0 || echo 1)" "$out"
@@ -468,6 +473,17 @@ for role in staging private; do
     out="$(D "$H" "$model" rename-home --dry-run 2>&1)"; rc=$?
     expect "rename-home $role: --dry-run refuses too when the new home exists" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)" "$out"
 done
+
+# A symlinked app/ is never deleted: refuse and name the path.
+H="$T/rn-applink"; mkdir -p "$H" "$T/rn-applink-target"
+mk_old "$H" "$TEST_STAGING_PORT"
+git -C "$T/work" worktree remove --force "$H/oorangadi/app"
+echo keep > "$T/rn-applink-target/keep.txt"
+ln -s "$T/rn-applink-target" "$H/oorangadi/app"
+out="$(D "$H" "$MAC" rename-home 2>&1)"; rc=$?
+expect "rename-home: a symlinked app/ is refused and the path is named" "$([ "$rc" -ne 0 ] && [[ "$out" == *"refusing to remove $H/nidhi-seermai/app"*"symlink"* ]] && echo 0 || echo 1)" "$out"
+[ -L "$H/nidhi-seermai/app" ] && [ -f "$T/rn-applink-target/keep.txt" ]; expect "rename-home: the symlink and its target are untouched" "$?"
+[[ "$out" == *"mv '$H/nidhi-seermai' '$H/oorangadi'"* ]]; expect "rename-home: the refusal after the move prints the undo mv" "$?" "$out"
 
 # Old home missing: refuse.
 H="$T/rn-missing"; mkdir -p "$H"
