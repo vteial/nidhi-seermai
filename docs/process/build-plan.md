@@ -170,7 +170,7 @@ Source of truth: `docs/product/V1X-SHELL.md` (decision 48). NS-047 merges alone 
 | [ ] | NS-048 | S2: page header and card pattern on all pages (SH-17 to SH-20) | NS-047 |
 | [ ] | WF-L | Detailed Ledger filter wireframe, approved by the owner before OOR-039 is briefed | S0 |
 | [ ] | T31 | Tamil batch for the filter strings | S0 |
-| [ ] | OOR-039 | S3: Ledger filter bar, chips, named total, Saved menu, phone sheet (LF-1 to LF-7) | NS-048, T31 |
+| [ ] | OOR-039 | S3: range-first Ledger (From and To, quick-picks, Reset, More filters, Saved menu, result header, sort by date; LF-1 to LF-13) | NS-048, T31 |
 | [ ] | P7 | `v1.7.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing
