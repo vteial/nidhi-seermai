@@ -1,6 +1,5 @@
 {{ define "content" -}}
 <section>
-  <h1>{{ T "summary.heading" }}</h1>
 
   <div class="month-stepper" role="group" aria-label="{{ T "summary.month_label" }}">
     <span class="muted">{{ T "summary.month_label" }}</span>
@@ -67,3 +66,4 @@
   {{ end }}
 </section>
 {{- end }}
+{{ define "heading" }}{{ T "summary.heading" }}{{ end }}

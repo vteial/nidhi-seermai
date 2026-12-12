@@ -233,7 +233,7 @@ func TestDataPageAndNav(t *testing.T) {
 	run(t, app, "data page", call{
 		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/data",
 		want: []string{
-			"<h1>Import / Export</h1>",
+			">Import / Export</h1>",
 			`href="/export.csv?month=all"`,
 			`href="/import-sample.csv"`,
 			`accept=".csv,text/csv"`,

@@ -4,3 +4,4 @@
   {{ template "bill_detail_body" .BillDetail }}
 </section>
 {{- end }}
+{{ define "heading" }}{{ .BillDetail.Bill.Name }}{{ end }}

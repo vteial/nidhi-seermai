@@ -3,7 +3,6 @@
   <div id="bill-detail-status" role="status" aria-live="polite">{{ if .Status }}<p{{ if .StatusError }} class="alert-error" role="alert"{{ end }}>{{ .Status }}</p>{{ end }}</div>
 
   <div class="bill-detail-header">
-    <h1>{{ .Bill.Name }}</h1>
     <span class="bill-badge bill-badge-{{ .Bill.BadgeKind }}">{{ T .Bill.BadgeKey }}</span>
   </div>
 

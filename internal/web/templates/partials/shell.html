@@ -55,13 +55,23 @@ progressive enhancement: without JS every group is open and the column stacks ab
       </ul>
     </details>
   </nav>
+  <noscript>
+    <ul class="noscript-account">
+      <li><a href="/settings">{{ template "icon-settings" }}{{ T "nav.settings" }}</a></li>
+      <li>
+        <form method="post" action="/logout" class="account-signout">
+          <button type="submit" class="secondary outline">{{ template "icon-signout" }}{{ T "nav.sign_out" }}</button>
+        </form>
+      </li>
+    </ul>
+  </noscript>
 </aside>
 {{- end }}
 
 {{ define "shell-topbar" -}}
 <header class="app-topbar">
   <button type="button" id="nav-toggle" class="nav-toggle secondary outline" aria-controls="app-sidebar" aria-expanded="false" aria-label="{{ T "nav.open" }}" title="{{ T "nav.open" }}" data-label-open="{{ T "nav.open" }}" data-label-close="{{ T "nav.close" }}" data-label-collapse="{{ T "nav.collapse" }}" data-label-expand="{{ T "nav.expand" }}"><span class="toggle-menu">{{ template "icon-menu" }}</span><span class="toggle-panel">{{ template "icon-panel-left" }}</span></button>
-  <span class="topbar-title">{{ T (printf "nav.%s" .ActiveNav) }}</span>
+  <h1 class="topbar-title" title="{{ template "heading" . }}">{{ template "heading" . }}</h1>
   <button type="button" class="avatar avatar-button" data-account-open aria-haspopup="dialog" aria-controls="account-panel" aria-label="{{ T "account.open" }}" title="{{ T "account.open" }}">{{ .UserInitials }}</button>
 </header>
 {{- end }}
@@ -71,7 +81,7 @@ progressive enhancement: without JS every group is open and the column stacks ab
   <article class="account-panel-card">
     <header class="account-panel-header">
       <h2 id="account-panel-title">{{ T "account.title" }}</h2>
-      <button type="button" class="secondary outline btn-compact" data-account-close>{{ T "receipt.close" }}</button>
+      <button type="button" class="secondary outline btn-compact nav-close account-close" data-account-close aria-label="{{ T "receipt.close" }}" title="{{ T "receipt.close" }}">{{ template "icon-x" }}</button>
     </header>
     <div class="user-block">
       <span class="avatar" aria-hidden="true">{{ .UserInitials }}</span>
@@ -87,9 +97,9 @@ progressive enhancement: without JS every group is open and the column stacks ab
     </ul>
     <div class="account-theme" data-theme-control role="group" aria-labelledby="account-theme-legend">
       <p id="account-theme-legend">{{ template "icon-theme" }}{{ T "settings.theme.legend" }}</p>
-      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="auto" aria-pressed="false">{{ T "settings.theme.auto" }}</button>
-      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="light" aria-pressed="false">{{ T "settings.theme.light" }}</button>
-      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="dark" aria-pressed="false">{{ T "settings.theme.dark" }}</button>
+      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="auto" aria-pressed="false">{{ template "icon-monitor" }}{{ T "settings.theme.auto" }}</button>
+      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="light" aria-pressed="false">{{ template "icon-sun" }}{{ T "settings.theme.light" }}</button>
+      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="dark" aria-pressed="false">{{ template "icon-moon" }}{{ T "settings.theme.dark" }}</button>
     </div>
     <form method="post" action="/logout" class="account-signout">
       <button type="submit" class="secondary outline">{{ template "icon-signout" }}{{ T "nav.sign_out" }}</button>

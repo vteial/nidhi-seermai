@@ -1,6 +1,5 @@
 {{ define "content" -}}
 <section>
-  <h1>{{ T "categories.heading" }}</h1>
   <p class="muted">{{ T "categories.hint" }}</p>
   {{ template "categories_status" .Categories }}
   <h2>{{ T "categories.add_heading" }}</h2>
@@ -9,3 +8,4 @@
   {{ template "categories_list" .Categories }}
 </section>
 {{- end }}
+{{ define "heading" }}{{ T "categories.heading" }}{{ end }}

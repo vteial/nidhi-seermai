@@ -102,6 +102,7 @@
     side.classList.toggle("is-open", open);
     scrim.hidden = !open;
     content.inert = open;
+    document.querySelector(".skip-link").inert = open;
     sync();
     if (open) side.querySelector("[data-nav-close]").focus();
     else if (returnFocus) toggle.focus();

@@ -131,7 +131,7 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 
 	b.call("en", http.MethodGet, "/bills/"+recurring.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body,
-			`<h1>Home Fiber</h1>`,
+			`>Home Fiber</h1>`,
 			`bill-badge-due-soon`,
 			esc(tr.T("bills.status_due_soon")),
 			`href="/bills"`, esc(tr.T("bills.back")),
@@ -477,7 +477,7 @@ func TestBillDetailTamilBilingualHistoryLinkAndTitles(t *testing.T) {
 	// 2. Detail page in Tamil (bilingual English bill name + Tamil UI), pure Tamil (Tamil bill name), and English.
 	ta := b.tr("ta")
 	b.call("ta", http.MethodGet, "/bills/"+active.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `<html lang="ta">`, `<h1>House Rent</h1>`)
+		mustContain(t, body, `<html lang="ta">`, `>House Rent</h1>`)
 		assertLocalized(t, enKeys(t), body, false)
 		for _, key := range []string{
 			"bills.back", "bills.summary_count", "bills.summary_total", "bills.summary_last",

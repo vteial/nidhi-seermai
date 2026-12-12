@@ -221,8 +221,77 @@ func TestShellTamilStrings(t *testing.T) {
 				`data-label-open="மெனுவைத் திற"`, `data-label-close="மெனுவை மூடு"`,
 				`>உள்ளடக்கத்திற்குச் செல்</a>`, `aria-label="உள்நுழைந்த பயனர்"`,
 				`<h2 id="account-panel-title">கணக்கு</h2>`, `aria-label="கணக்கு மெனு"`,
-				`<span class="topbar-title">பதிவுகள்</span>`,
+				`<h1 class="topbar-title" title="`+bundleT(t, "ta", "ledger.heading")+`">`+bundleT(t, "ta", "ledger.heading")+`</h1>`,
 			)
+		},
+	})
+}
+
+func bundleT(t testing.TB, lang, key string) string {
+	t.Helper()
+	bundle, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return esc(bundle.Translator(lang).T(key))
+}
+
+// TestShellOneH1InTopBar: every signed-in page has exactly one <h1>, inside the top bar <header>,
+// and none in <main>; the sign-in page keeps its own <h1> in the body.
+func TestShellOneH1InTopBar(t *testing.T) {
+	app, _, tok, _ := newLoggedApp(t)
+	for _, lang := range []string{"en", "ta"} {
+		cookie := ui.SessionCookieName + "=" + tok + "; lang=" + lang
+		for _, p := range shellPages {
+			runLang(t, app, lang+" h1 "+p.path, langCall{
+				method: http.MethodGet, url: p.path, status: http.StatusOK, cookie: cookie,
+				check: func(t testing.TB, _ *http.Response, body string) {
+					if n := strings.Count(body, "<h1"); n != 1 {
+						t.Fatalf("h1 count = %d, want 1", n)
+					}
+					header := regexp.MustCompile(`(?s)<header class="app-topbar">.*?</header>`).FindString(body)
+					m := regexp.MustCompile(`(?s)<h1 class="topbar-title" title="([^"]+)">([^<]+)</h1>`).FindStringSubmatch(header)
+					if m == nil || m[1] != m[2] {
+						t.Fatalf("top bar h1 missing or title differs from its text: %q", m)
+					}
+					mainHTML := body[strings.Index(body, "<main"):strings.Index(body, "</main>")]
+					mustNotContain(t, mainHTML, "<h1")
+				},
+			})
+		}
+	}
+	runLang(t, app, "login h1", langCall{
+		method: http.MethodGet, url: "/login", status: http.StatusOK,
+		check: func(t testing.TB, _ *http.Response, body string) {
+			mainHTML := body[strings.Index(body, "<main"):strings.Index(body, "</main>")]
+			if strings.Count(body, "<h1") != 1 || !strings.Contains(mainHTML, "<h1>") {
+				t.Errorf("sign-in page must hold exactly one <h1> in <main>")
+			}
+		},
+	})
+}
+
+func TestShellNoScriptFallbackAndThemeIcons(t *testing.T) {
+	app, _, tok, _ := newLoggedApp(t)
+	cookie := ui.SessionCookieName + "=" + tok + "; lang=en"
+	runLang(t, app, "noscript", langCall{
+		method: http.MethodGet, url: "/ledger", status: http.StatusOK, cookie: cookie,
+		check: func(t testing.TB, _ *http.Response, body string) {
+			ns := regexp.MustCompile(`(?s)<noscript>.*?</noscript>`).FindString(body)
+			if ns == "" {
+				t.Fatal("no <noscript> block in the column")
+			}
+			mustContain(t, ns, `<a href="/settings">`, `>Settings</a>`, `<form method="post" action="/logout"`, "Sign out")
+			if !strings.Contains(body[:strings.Index(body, "<noscript>")], "</nav>") {
+				t.Error("noscript block must come after the nav")
+			}
+			// Theme buttons carry an icon before the label; Close is an icon button.
+			for _, c := range []struct{ value, label string }{{"auto", "Auto (follow system)"}, {"light", "Light"}, {"dark", "Dark"}} {
+				if !iconThenLabel(body, `<button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="`+c.value+`"`, `</button>`, c.label) {
+					t.Errorf("theme button %s: icon then label not found", c.value)
+				}
+			}
+			mustContain(t, body, `data-account-close aria-label="Close" title="Close"><svg class="icon"`)
 		},
 	})
 }

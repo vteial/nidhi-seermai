@@ -9,7 +9,7 @@ The licenses below (MIT, 0BSD, ISC and SIL OFL) are permissive and compatible wi
 | `pico.min.css` | Blades CSS (`@sveti/blades` Pico core fork `css/pico.min.css`, 71,584 bytes) | `3.1.4` | MIT | [`BLADES-LICENSE`](BLADES-LICENSE), [`PICO-LICENSE`](PICO-LICENSE) | `https://cdn.jsdelivr.net/npm/@sveti/blades@3.1.4/css/pico.min.css` (cross-checked against `https://github.com/open-sveti/blades/blob/v3.1.4/css/pico.min.css`) | `b73c43f4864c539f530abe0083b510dd4bccf15bee758a3fa4dc8bb64aef89a9` |
 | `htmx.min.js` | htmx | `v2.0.11` | 0BSD (Zero-Clause BSD) | [`HTMX-LICENSE`](HTMX-LICENSE) | `https://github.com/bigskysoftware/htmx/blob/v2.0.11/dist/htmx.min.js` | `d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717` |
 | `fonts/NotoSansTamil-Variable.woff2` | Noto Sans Tamil, variable (wght 100 to 900), Tamil subset from Google Fonts `v31` (covers U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC; no Latin) | `v31` | SIL Open Font License 1.1 | [`fonts/NOTO-SANS-TAMIL-LICENSE`](fonts/NOTO-SANS-TAMIL-LICENSE) | `https://fonts.gstatic.com/s/notosanstamil/v31/ieVp2YdFI3GCY6SyQy1KfStzYKZgzN1z4LKDbeZce-048cFpwFNLIdyzxg.woff2` (found through `https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@100..900`; license text from `https://github.com/google/fonts/blob/main/ofl/notosanstamil/OFL.txt`) | `638b641579abe5d74506bbceeec8f92048baa2a62f0a1b0a19a2fcb7985b7c14` |
-| `templates/partials/icon.html` (inline SVG, 24 icons) | Lucide icons | `1.88.0` | ISC (some icons derived from Feather, MIT; both texts in the license file) | [`LUCIDE-LICENSE`](LUCIDE-LICENSE) | `https://github.com/lucide-icons/lucide/tree/1.88.0/icons` (license: `https://github.com/lucide-icons/lucide/blob/1.88.0/LICENSE`) | n/a (paths copied from the files listed below) |
+| `templates/partials/icon.html` (inline SVG, 27 icons) | Lucide icons | `1.88.0` | ISC (some icons derived from Feather, MIT; both texts in the license file) | [`LUCIDE-LICENSE`](LUCIDE-LICENSE) | `https://github.com/lucide-icons/lucide/tree/1.88.0/icons` (license: `https://github.com/lucide-icons/lucide/blob/1.88.0/LICENSE`) | n/a (paths copied from the files listed below) |
 
 The Tamil font is requested only by pages with `<html lang="ta">` (see the `:lang(ta)` rule in `app.css`). It is served from `/static/fonts/`, so the CSP (`default-src 'self'`) covers it.
 
@@ -44,7 +44,10 @@ Lucide `1.88.0`, ISC license (full text, including the MIT notice for icons deri
 | `icon-tags` | `tags` | Nav: Tags |
 | `icon-bills` | `receipt-indian-rupee` | Nav: Bills |
 | `icon-dashboard` | `layout-dashboard` | Nav: Dashboard |
-| `icon-theme` | `sun-moon` | Account panel theme choice (Auto, Light, Dark) |
+| `icon-theme` | `sun-moon` | Account panel theme heading |
+| `icon-monitor` | `monitor` | Account panel: Auto theme |
+| `icon-sun` | `sun` | Account panel: Light theme |
+| `icon-moon` | `moon` | Account panel: Dark theme |
 | `icon-menu` | `menu` | Top bar hamburger (phone) |
 | `icon-panel-left` | `panel-left` | Top bar full and icon mode toggle |
 | `icon-chevron-down` | `chevron-down` | Column group heading |
@@ -52,4 +55,4 @@ Lucide `1.88.0`, ISC license (full text, including the MIT notice for icons deri
 
 To change an icon, copy the new paths from the same Lucide tag (or record a new tag here). Go tests in `internal/web/icons_test.go` fail if a template names an icon that does not exist, or if an icon is defined and never used.
 - **Colours (decision 42, OOR-033, `v1.5.0`):** `app.css` now carries the Parchment palette (the same `--pico-*` variables and selector structure as above) in place of the earlier green values; the values are copied from the owner's shared palette file and checked by the last step of `just validate`. The theme switch moved from Settings to the header.
-- **App shell (decision 48, NS-047, `v1.7.0`):** the icon cap is 26 (24 defined). `menu`, `panel-left`, `chevron-down` and `x` were copied from the same Lucide `1.88.0` tag with the same wrapper; `ellipsis` (`icon-more`) was removed with the More menu. The theme switch moved from the header to the account panel, and `app.css` lost the `.app-header`, dropdown, `nav-logout` and theme-menu rules.
+- **App shell (decision 48, NS-047, `v1.7.0`):** the icon cap is 27 (27 defined; `monitor`, `sun` and `moon` came later for the theme buttons). `menu`, `panel-left`, `chevron-down` and `x` were copied from the same Lucide `1.88.0` tag with the same wrapper; `ellipsis` (`icon-more`) was removed with the More menu. The theme switch moved from the header to the account panel, and `app.css` lost the `.app-header`, dropdown, `nav-logout` and theme-menu rules.
