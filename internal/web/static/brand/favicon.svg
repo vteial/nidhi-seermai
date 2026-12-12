@@ -1,17 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Oorangadi">
-
-  <title>Oorangadi</title>
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Nidhi Seermai">
+  <title>Nidhi Seermai</title>
   <rect width="64" height="64" rx="14" fill="#bf5333"/>
-
-  <g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-
-    <path stroke="none" d="M12 18 H52 L56 30 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/>
-
-    <path fill="none" stroke-width="3.5" d="M14 37 V50 H50 V37"/>
-
-    <rect stroke="none" x="28" y="40" width="8" height="10"/>
-
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 25 L32 11 L48 25"/>
+    <path d="M16 39 L32 25 L48 39"/>
+    <path d="M16 53 L32 39 L48 53" stroke-opacity=".55"/>
   </g>
-
 </svg>
