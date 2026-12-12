@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -773,12 +774,17 @@ func TestTagChipsOnAllFourListsAndTrashKeepsTags(t *testing.T) {
 			_, cards := dashCards(body)
 			recentCard := cards["dashboard-recent-heading"]
 			mustContain(t, recentCard, activeChipGroup(tr), `<li class="tag-chip">Office</li>`, `<li class="tag-chip">Trip</li>`)
-			// Extract the second article (plain-active) and confirm no chip markup inside it.
+			// Recent is ordered by last added or edited, so find the plain-active article by
+			// its note instead of by position and confirm no chip markup inside it.
 			articles := regexp.MustCompile(`(?s)<article class="expense-row">.*?</article>`).FindAllString(recentCard, -1)
 			if len(articles) != 2 {
 				t.Fatalf("dashboard recent articles = %d, want 2", len(articles))
 			}
-			mustNotContain(t, articles[1], "tag-chips", "tag-chip")
+			plainIdx := slices.IndexFunc(articles, func(a string) bool { return strings.Contains(a, "plain-active") })
+			if plainIdx < 0 {
+				t.Fatalf("dashboard recent has no plain-active article")
+			}
+			mustNotContain(t, articles[plainIdx], "tag-chips", "tag-chip")
 			if lang == "ta" {
 				assertLocalized(t, enKeys(t), body, true)
 			}

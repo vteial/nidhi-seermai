@@ -460,7 +460,8 @@ func (s *Service) RenameTag(ctx context.Context, accountID, id, name string) (Ta
 
 // DeleteTag removes a tag of accountID from every entry (including trashed
 // entries, TG-5) and deletes the tag record in one transaction. Entries are
-// otherwise unchanged.
+// otherwise unchanged, including their updated timestamp, so removing a tag
+// never reorders Recent.
 func (s *Service) DeleteTag(ctx context.Context, accountID, id string) (Tag, error) {
 	if err := ctx.Err(); err != nil {
 		return Tag{}, err
@@ -499,8 +500,15 @@ func (s *Service) DeleteTag(ctx context.Context, accountID, id string) (Tag, err
 				}
 			}
 			entryRec.Set("tags", remaining)
+			// The autodate field renews updated on every save. Keep the old
+			// value and write it back below.
+			prevUpdated := entryRec.GetString("updated")
 			if err := tx.SaveNoValidate(entryRec); err != nil {
 				return fmt.Errorf("remove tag from entry %s: %w", entryID, err)
+			}
+			if _, err := tx.DB().NewQuery(`UPDATE ledger_entries SET updated = {:updated} WHERE id = {:id}`).
+				Bind(dbx.Params{"updated": prevUpdated, "id": entryID}).Execute(); err != nil {
+				return fmt.Errorf("restore updated of entry %s: %w", entryID, err)
 			}
 		}
 

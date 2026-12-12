@@ -153,7 +153,7 @@ Source of truth: `docs/product/V1X-REBRAND.md` (decision 44). NS-041 goes first;
 | [ ] | NS-042 | Logo A (rising chevrons) and the five PNGs (RB-10 to RB-12) | NS-041 |
 | [x] | NS-043 | Deploy rename and the one-time `rename-home` move (RB-13 to RB-16) | NS-041 |
 | [x] | OOR-036, OOR-037 | In-app confirmation dialog; tag delete asks only when in use (MF-1, MF-2) | NS-041 |
-| [ ] | OOR-038, OOR-034 | Recent shows the last 10 added or edited on Add (Dashboard keeps 5, same order); the flaky test (MF-3, MF-4, decision 46) | NS-041 |
+| [x] | OOR-038, OOR-034 | Recent shows the last 10 added or edited on Add (Dashboard keeps 5, same order); the flaky test (MF-3, MF-4, decision 46) | NS-041 |
 | [ ] | OOR-040 | Scheduled PocketBase backups (MF-5) | NS-043, owner's off-machine choice |
 | [ ] | P6 | `v1.6.0` release (the steps in `docs/process/release.md`; the owner tags, moves both Macs and deploys) | all above |
 
