@@ -182,8 +182,10 @@ func TestTagsPageRendersLabelsEmptyAndUsageCounts(t *testing.T) {
 			mustContain(t, unusedRow,
 				`<td class="tag-name">Unused</td>`,
 				`<td class="tag-count">0</td>`,
-				`hx-confirm="`+esc(tr.T("tags.delete_confirm", "name", "Unused", "n", 0))+`"`,
 			)
+			if strings.Contains(unusedRow, "hx-confirm") {
+				t.Errorf("tag with 0 expenses must not ask for confirmation:\n%s", unusedRow)
+			}
 
 			assertIconsDecorative(t, body)
 			if lang == "ta" {

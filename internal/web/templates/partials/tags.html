@@ -108,7 +108,7 @@
       method="post"
       action="/tags/{{ .ID }}/delete"
       hx-post="/tags/{{ .ID }}/delete"
-      hx-confirm="{{ T "tags.delete_confirm" "name" .Name "n" .Count }}"
+      {{ if gt .Count 0 }}hx-confirm="{{ T "tags.delete_confirm" "name" .Name "n" .Count }}"{{ end }}
       hx-target="#tags-list"
       hx-swap="outerHTML">
       <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "tags.delete_aria" "name" .Name }}">{{ template "icon-delete" }}{{ T "tags.delete" }}</button>
