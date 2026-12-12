@@ -1255,6 +1255,37 @@ dialog.receipt-dialog > article > footer.receipt-dialog-footer [role="button"] {
   }
 }
 
+.confirm-dialog-card {
+  width: min(92vw, 28rem);
+  max-width: min(92vw, 28rem);
+  margin: var(--pico-spacing);
+}
+.confirm-dialog-card p {
+  margin: 0 0 var(--pico-spacing);
+  overflow-wrap: anywhere;
+}
+.confirm-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
+  margin: 0;
+  width: auto;
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .confirm-dialog-card {
+    width: calc(100vw - 1.5rem);
+    max-width: calc(100vw - 1.5rem);
+    margin: 0.75rem;
+  }
+  .confirm-dialog-footer button {
+    flex: 1 1 auto;
+  }
+}
 /* Tags page, Tags form field, and read-only tag chips (OOR-023 / G2). */
 #tags-status {
   margin-bottom: 1rem;

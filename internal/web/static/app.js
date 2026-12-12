@@ -112,3 +112,63 @@
   document.addEventListener("htmx:responseError", fallback);
   document.addEventListener("htmx:sendError", fallback);
 })();
+// In-app confirmation dialog (OOR-036). Replaces the browser confirm() that htmx
+// opens for hx-confirm. Without dialog support, htmx falls back to confirm().
+(function () {
+  var dlg = document.getElementById("confirm-dialog");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  var msg = document.getElementById("confirm-dialog-message");
+  var okBtn = dlg.querySelector("[data-confirm-ok]");
+  var cancelBtn = dlg.querySelector("[data-confirm-cancel]");
+  if (!msg || !okBtn || !cancelBtn) return;
+
+  function actionLabel(elt) {
+    var btn = null;
+    if (elt.tagName === "FORM") btn = elt.querySelector('button[type="submit"]');
+    else if (elt.tagName === "BUTTON") btn = elt;
+    if (!btn) return "";
+    var copy = btn.cloneNode(true);
+    var icons = copy.querySelectorAll("svg");
+    for (var i = 0; i < icons.length; i++) icons[i].remove();
+    return (copy.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  document.addEventListener("htmx:confirm", function (e) {
+    var d = e.detail;
+    if (!d || !d.question) return;
+    if (dlg.open) return;
+    var label = actionLabel(d.elt);
+    if (!label) return;
+    e.preventDefault();
+
+    var opener = d.elt;
+    var proceed = false;
+    msg.textContent = d.question;
+    okBtn.textContent = label;
+
+    function onClick(ev) {
+      if (ev.target === okBtn) {
+        proceed = true;
+        dlg.close();
+      } else if (ev.target === dlg || ev.target === cancelBtn) {
+        dlg.close();
+      }
+    }
+    function onClose() {
+      dlg.removeEventListener("click", onClick);
+      dlg.removeEventListener("close", onClose);
+      document.documentElement.classList.remove("modal-is-open");
+      if (proceed) {
+        d.issueRequest(true);
+      } else if (opener && opener.isConnected) {
+        var target = opener.tagName === "FORM" ? opener.querySelector('button[type="submit"]') : opener;
+        if (target) target.focus();
+      }
+    }
+    dlg.addEventListener("click", onClick);
+    dlg.addEventListener("close", onClose);
+    document.documentElement.classList.add("modal-is-open");
+    dlg.showModal();
+    cancelBtn.focus();
+  });
+})();
