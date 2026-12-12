@@ -327,8 +327,8 @@ func TestTrashPageListPagingRestoreAndIsolation(t *testing.T) {
 			sIdx := strings.Index(body, `href="/settings"`)
 			tIdx := strings.Index(body, `href="/trash"`)
 			lIdx := strings.Index(body, `action="/logout"`)
-			if !(sIdx > 0 && tIdx > sIdx && lIdx > tIdx) {
-				t.Errorf("nav More order wrong: settings=%d trash=%d logout=%d", sIdx, tIdx, lIdx)
+			if !(tIdx > 0 && sIdx > tIdx && lIdx > sIdx) {
+				t.Errorf("shell order wrong (column Trash, then account panel Settings and Sign out): trash=%d settings=%d logout=%d", tIdx, sIdx, lIdx)
 			}
 		},
 	}).Test(t)
