@@ -197,7 +197,7 @@ func TestBillsPageRequiresSignInAndRefusesCrossSite(t *testing.T) {
 	}
 }
 
-func TestBillsPageEmptyStateAndMoreNav(t *testing.T) {
+func TestBillsPageEmptyStateAndNav(t *testing.T) {
 	b := newBillEnv(t, defaultBillNow(t))
 
 	// Also verify an archived category does not appear in the add form category dropdown.
@@ -220,10 +220,10 @@ func TestBillsPageEmptyStateAndMoreNav(t *testing.T) {
 			} {
 				mustContain(t, body, esc(tr.T(key)))
 			}
-			// Top nav is Dashboard, Add, Ledger, More; Summary and Bills sit in More (B4).
-			mustContain(t, body, `<a href="/add"`, `<a href="/ledger"`, `<a href="/summary"`, `<a href="/bills" aria-current="page">`)
+			// The left column links every page; Bills is the current one.
+			mustContain(t, body, `<a href="/add"`, `<a href="/ledger"`, `<a href="/summary"`, `<a href="/bills" aria-current="page" title=`)
 			if !iconThenLabel(body, `<a href="/bills"`, `</a>`, tr.T("nav.bills")) {
-				t.Error("More menu Bills link lacks icon-bills before label")
+				t.Error("column Bills link lacks icon-bills before label")
 			}
 			// Default due date is today in APP_TZ (2026-12-10) and monthly selected.
 			mustContain(t, body, `value="2026-12-10"`, `<option value="monthly" selected>`)

@@ -15,9 +15,10 @@ import (
 
 var svgRE = regexp.MustCompile(`(?s)<svg\b[^>]*>.*?</svg>`)
 
-// iconThenLabel reports whether body holds `<tag ...>` + icon svg + label + `</closing>`.
+// iconThenLabel reports whether body holds `<tag ...>` + icon svg + label + `</closing>`; a shell
+// link wraps its label in `<span class="nav-label">`.
 func iconThenLabel(body, openTagStart, closing, label string) bool {
-	re := regexp.MustCompile(`(?s)` + regexp.QuoteMeta(openTagStart) + `[^>]*>\s*<svg class="icon"[^>]*>.*?</svg>` + regexp.QuoteMeta(label) + regexp.QuoteMeta(closing))
+	re := regexp.MustCompile(`(?s)` + regexp.QuoteMeta(openTagStart) + `[^>]*>\s*<svg class="icon"[^>]*>.*?</svg>(?:<span class="nav-label">)?` + regexp.QuoteMeta(label) + `(?:</span>)?` + regexp.QuoteMeta(closing))
 	return re.MatchString(body)
 }
 
@@ -60,37 +61,29 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 			runLang(t, app, lang+" nav", langCall{
 				method: http.MethodGet, url: "/ledger?month=2026-12", status: http.StatusOK, cookie: cookie,
 				check: func(t testing.TB, _ *http.Response, body string) {
-					for _, c := range []struct{ href, key string }{
-						{"/", "nav.dashboard"}, {"/add", "nav.add"}, {"/ledger", "nav.ledger"},
-					} {
-						if !iconThenLabel(body, `<a href="`+c.href+`"`, `</a>`, tr.T(c.key)) {
-							t.Errorf("nav link %s: icon then %q not found", c.href, tr.T(c.key))
-						}
-					}
-					if !strings.Contains(body, `aria-label="`+tr.T("settings.theme.legend")+`"><svg class="icon"`) {
-						t.Errorf("header theme button: aria-label then icon not found")
-					}
-					if !iconThenLabel(body, `<summary`, `</summary>`, tr.T("nav.more")) {
-						t.Errorf("More: icon then %q not found", tr.T("nav.more"))
-					}
-					// More items: icon then label, each icon distinct.
+					// Column links: icon then label, one icon per link.
 					for _, c := range []struct{ open, closing, key, icon string }{
-						{`<a href="/summary"`, `</a>`, "nav.summary", "icon-summary"},
+						{`<a href="/"`, `</a>`, "nav.dashboard", "icon-dashboard"},
+						{`<a href="/add"`, `</a>`, "nav.add", "icon-add"},
+						{`<a href="/ledger"`, `</a>`, "nav.ledger", "icon-ledger"},
 						{`<a href="/bills"`, `</a>`, "nav.bills", "icon-bills"},
-						{`<a href="/settings"`, `</a>`, "nav.settings", "icon-settings"},
+						{`<a href="/summary"`, `</a>`, "nav.summary", "icon-summary"},
 						{`<a href="/categories"`, `</a>`, "nav.categories", "icon-categories"},
 						{`<a href="/tags"`, `</a>`, "nav.tags", "icon-tags"},
 						{`<a href="/data"`, `</a>`, "nav.data", "icon-data"},
 						{`<a href="/trash"`, `</a>`, "nav.trash", "icon-delete"},
-						{`<button type="submit" class="nav-logout-btn"`, `</button>`, "nav.sign_out", "icon-signout"},
+						// Account panel: Settings, the theme legend and Sign out.
+						{`<a href="/settings"`, `</a>`, "nav.settings", "icon-settings"},
+						{`<p id="account-theme-legend"`, `</p>`, "settings.theme.legend", "icon-theme"},
+						{`<button type="submit" class="secondary outline"`, `</button>`, "nav.sign_out", "icon-signout"},
 					} {
 						if !iconThenLabel(body, c.open, c.closing, tr.T(c.key)) {
-							t.Errorf("More item %s: icon then %q not found", c.open, tr.T(c.key))
+							t.Errorf("shell item %s: icon then %q not found", c.open, tr.T(c.key))
 						}
 					}
 					navHTML := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
-					if n := len(svgRE.FindAllString(navHTML, -1)); n != 13 {
-						t.Errorf("nav should hold 13 icons (4 top row, 8 More items, 1 theme button), got %d", n)
+					if n := len(svgRE.FindAllString(navHTML, -1)); n != 14 {
+						t.Errorf("nav should hold 14 icons (9 links, 5 group chevrons), got %d", n)
 					}
 					assertIconsDecorative(t, body)
 				},
@@ -141,7 +134,7 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						t.Errorf("Download backup: icon then label not found")
 					}
 					if strings.Contains(body, `name="theme"`) || strings.Contains(body, "<fieldset data-theme-control") {
-						t.Errorf("Settings still has the theme control; it lives in the header")
+						t.Errorf("Settings still has the theme control; it lives in the account panel")
 					}
 					assertIconsDecorative(t, body)
 				},

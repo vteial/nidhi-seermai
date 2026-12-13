@@ -204,7 +204,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `nav.add` | Add | சேர் | G04. | approved 2026-12-05 |
 | `nav.ledger` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
 | `nav.summary` | Summary | சுருக்கம் | G03. | approved 2026-12-05 |
-| `nav.more` | More | மேலும் | G05. | approved 2026-12-05 |
+| `nav.more` | More | மேலும் | G05. | retired 2026-12-13 (NS-047) |
 | `nav.settings` | Settings | அமைப்புகள் | G06. | approved 2026-12-05 |
 | `nav.sign_out` | Sign out | வெளியேறு | G07. | approved 2026-12-05 |
 | `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | approved 2026-12-05 |
@@ -868,23 +868,23 @@ Changed rows (Key, new English, new Tamil):
 
 ### T30 — App shell (decision 48, NS-047)
 
-13 rows, **approved as written by the owner on 2026-12-13**. Each row reads "owner-approved, build pending" until the NS-047 build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-13`. The Tamil text is not edited. Terms: மெனு (menu, the common loanword; பட்டி was not chosen). The shell reuses the approved rows for the page links (`nav.dashboard`, `nav.add`, `nav.ledger`, `nav.bills`, `nav.summary`, `nav.categories`, `nav.tags`, `nav.data`, `nav.trash`), `nav.settings`, `nav.sign_out`, `nav.aria_label`, the theme rows (`settings.theme.legend`, `.auto`, `.light`, `.dark`) and `receipt.close`; the floating Add button uses `nav.add`. The key `nav.more` becomes unused and is removed with its Tamil row in NS-047; its row in the earlier batch stays here as history, and the register check expects the row count to follow.
+13 rows, **approved as written by the owner on 2026-12-13**. NS-047 added the keys to `en.json` and `ta.json` and changed only the status to `approved 2026-12-13`. The Tamil text was not edited. Terms: மெனு (menu, the common loanword; பட்டி was not chosen). The shell reuses the approved rows for the page links (`nav.dashboard`, `nav.add`, `nav.ledger`, `nav.bills`, `nav.summary`, `nav.categories`, `nav.tags`, `nav.data`, `nav.trash`), `nav.settings`, `nav.sign_out`, `nav.aria_label`, the theme rows (`settings.theme.legend`, `.auto`, `.light`, `.dark`) and `receipt.close`; the floating Add button uses `nav.add`. The key `nav.more` became unused and NS-047 removed it from `en.json` and `ta.json`; its row in the earlier batch stays here as history with the status `retired 2026-12-13 (NS-047)`.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `nav.group.overview` | Overview | கண்ணோட்டம் | Group heading above Dashboard (முகப்பு). | owner-approved, build pending |
-| `nav.group.money` | Money | பணம் | Group heading of Add, Ledger and Bills. | owner-approved, build pending |
-| `nav.group.insights` | Insights | புள்ளிவிவரங்கள் | Group heading of Summary. The alternative பார்வைகள் was not chosen. | owner-approved, build pending |
-| `nav.group.organise` | Organise | ஒழுங்கமைப்பு | Group heading of Categories and Tags. | owner-approved, build pending |
-| `nav.group.data` | Data | தரவு | Group heading of Import / Export and Trash. | owner-approved, build pending |
-| `nav.collapse` | Collapse menu | மெனுவைச் சுருக்கு | Toggle label and tooltip, full mode to icon mode. | owner-approved, build pending |
-| `nav.expand` | Expand menu | மெனுவை விரி | Toggle label and tooltip in icon mode. | owner-approved, build pending |
-| `nav.open` | Open menu | மெனுவைத் திற | Hamburger button on phones (under 768 px). | owner-approved, build pending |
-| `nav.close` | Close menu | மெனுவை மூடு | Close button of the slide-in column. | owner-approved, build pending |
-| `nav.skip` | Skip to content | உள்ளடக்கத்திற்குச் செல் | Skip link, read by screen readers. | owner-approved, build pending |
-| `nav.user` | Signed-in user | உள்நுழைந்த பயனர் | Accessible label of the user block in the column. | owner-approved, build pending |
-| `account.title` | Account | கணக்கு | Heading of the right-hand account panel. | owner-approved, build pending |
-| `account.open` | Account menu | கணக்கு மெனு | Accessible name of the avatar button. | owner-approved, build pending |
+| `nav.group.overview` | Overview | கண்ணோட்டம் | Group heading above Dashboard (முகப்பு). | approved 2026-12-13 |
+| `nav.group.money` | Money | பணம் | Group heading of Add, Ledger and Bills. | approved 2026-12-13 |
+| `nav.group.insights` | Insights | புள்ளிவிவரங்கள் | Group heading of Summary. The alternative பார்வைகள் was not chosen. | approved 2026-12-13 |
+| `nav.group.organise` | Organise | ஒழுங்கமைப்பு | Group heading of Categories and Tags. | approved 2026-12-13 |
+| `nav.group.data` | Data | தரவு | Group heading of Import / Export and Trash. | approved 2026-12-13 |
+| `nav.collapse` | Collapse menu | மெனுவைச் சுருக்கு | Toggle label and tooltip, full mode to icon mode. | approved 2026-12-13 |
+| `nav.expand` | Expand menu | மெனுவை விரி | Toggle label and tooltip in icon mode. | approved 2026-12-13 |
+| `nav.open` | Open menu | மெனுவைத் திற | Hamburger button on phones (under 768 px). | approved 2026-12-13 |
+| `nav.close` | Close menu | மெனுவை மூடு | Close button of the slide-in column. | approved 2026-12-13 |
+| `nav.skip` | Skip to content | உள்ளடக்கத்திற்குச் செல் | Skip link, read by screen readers. | approved 2026-12-13 |
+| `nav.user` | Signed-in user | உள்நுழைந்த பயனர் | Accessible label of the user block in the column. | approved 2026-12-13 |
+| `account.title` | Account | கணக்கு | Heading of the right-hand account panel. | approved 2026-12-13 |
+| `account.open` | Account menu | கணக்கு மெனு | Accessible name of the avatar button. | approved 2026-12-13 |
 
 ## Coverage
 

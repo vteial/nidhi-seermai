@@ -255,6 +255,7 @@ func (h *Handler) renderAddPage(e *core.RequestEvent, status int, svc *ledger.Se
 		TitleKey:    "add.title",
 		ShowNav:     true,
 		ActiveNav:   "add",
+		HideFab:     true,
 		ExpenseForm: form,
 		QuickAdd:    qa,
 		Recent:      toRowViews(tr, recent, true),

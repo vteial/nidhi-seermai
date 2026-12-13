@@ -67,25 +67,30 @@ func TestDashboardStructureNavAndEmptyStates(t *testing.T) {
 			mustContain(t, body,
 				"<title>"+esc(tr.T("dashboard.title"))+"</title>",
 				`<a href="/" class="brand-link">`,
-				`<a href="/" aria-current="page">`,
+				`<a href="/" aria-current="page" title=`,
 			)
 			if n := strings.Count(body, `aria-current="page"`); n != 1 {
 				t.Errorf("aria-current count = %d, want 1", n)
 			}
-			// Nav order: Dashboard, Add, Ledger, More; More: Summary, Bills, Settings, Categories, Tags, Data, Trash, Sign out.
+			// Column order: Dashboard; Add, Ledger, Bills; Summary; Categories, Tags; Import / Export, Trash.
+			// Settings and Sign out are in the account panel, after the column.
 			nav := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
-			from := strings.Index(nav, `</ul>`) // skip the brand list
 			last := -1
 			for _, needle := range []string{
-				`<a href="/"`, `<a href="/add"`, `<a href="/ledger"`, `<summary`,
-				`<a href="/summary"`, `<a href="/bills"`, `<a href="/settings"`, `<a href="/categories"`,
-				`<a href="/tags"`, `<a href="/data"`, `<a href="/trash"`, `action="/logout"`,
+				`<a href="/"`, `<a href="/add"`, `<a href="/ledger"`, `<a href="/bills"`,
+				`<a href="/summary"`, `<a href="/categories"`, `<a href="/tags"`, `<a href="/data"`, `<a href="/trash"`,
 			} {
-				i := strings.Index(nav[from:], needle)
-				if i < 0 || from+i <= last {
-					t.Fatalf("nav order broken at %s (pos %d, last %d)", needle, from+i, last)
+				i := strings.Index(nav, needle)
+				if i < 0 || i <= last {
+					t.Fatalf("nav order broken at %s (pos %d, last %d)", needle, i, last)
 				}
-				last = from + i
+				last = i
+			}
+			if strings.Contains(nav, `href="/settings"`) || strings.Contains(nav, `/logout`) {
+				t.Error("Settings and Sign out must not be in the column")
+			}
+			if si, lo := strings.Index(body, `<a href="/settings"`), strings.Index(body, `action="/logout"`); si < strings.LastIndex(body, `</nav>`) || lo < si {
+				t.Errorf("account panel order wrong: settings=%d logout=%d", si, lo)
 			}
 			ids, cards := dashCards(body)
 			want := []string{"dashboard-due-heading", "dashboard-month-heading", "dashboard-recent-heading"}
@@ -103,7 +108,7 @@ func TestDashboardStructureNavAndEmptyStates(t *testing.T) {
 			mustContain(t, cards["dashboard-month-heading"], esc(tr.T("dashboard.month_empty")),
 				esc(tr.T("summary.empty_cta")), `href="/add"`)
 			mustContain(t, cards["dashboard-recent-heading"], esc(tr.T("dashboard.recent_empty")), esc(tr.T("add.recent_heading")))
-			mainHTML := body[strings.Index(body, "<main"):]
+			mainHTML := body[strings.Index(body, "<main"):strings.Index(body, "</main>")]
 			mustNotContain(t, mainHTML, "<form", "<input", "quickadd.js")
 			if lang == "ta" {
 				assertLocalized(t, enKeys(t), body, true)
@@ -289,7 +294,7 @@ func TestNavMarksCurrentPage(t *testing.T) {
 	b := newBillEnv(t, defaultBillNow(t))
 	for _, path := range []string{"/summary", "/bills", "/add", "/ledger"} {
 		b.call("en", http.MethodGet, path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body, `<a href="`+path+`" aria-current="page">`)
+			mustContain(t, body, `<a href="`+path+`" aria-current="page" title=`)
 			if n := strings.Count(body, `aria-current="page"`); n != 1 {
 				t.Errorf("%s: aria-current count = %d", path, n)
 			}

@@ -177,6 +177,7 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 		TitleKey:    "add.title",
 		ShowNav:     true,
 		ActiveNav:   "add",
+		HideFab:     true,
 		ExpenseForm: form,
 		QuickAdd:    qa,
 		Recent:      toRowViews(tr, recentEntries, true),
@@ -552,6 +553,7 @@ func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
 		TitleKey:  "expense.edit_title",
 		ShowNav:   true,
 		ActiveNav: "ledger",
+		HideFab:   true,
 		EditForm:  editView,
 	})
 }
@@ -633,6 +635,7 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 			TitleKey:  "expense.edit_title",
 			ShowNav:   true,
 			ActiveNav: "ledger",
+			HideFab:   true,
 			EditForm:  editView,
 		})
 	}

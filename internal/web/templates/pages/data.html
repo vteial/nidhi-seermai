@@ -1,6 +1,5 @@
 {{ define "content" -}}
 <section>
-  <h1>{{ T "data.heading" }}</h1>
   {{ if .Data.ErrorText }}
   <p class="alert-error" role="alert">{{ .Data.ErrorText }}</p>
   {{ end }}
@@ -35,3 +34,4 @@
   {{ end }}
 </section>
 {{- end }}
+{{ define "heading" }}{{ T "data.heading" }}{{ end }}

@@ -1,5 +1,10 @@
 (function () {
+  var html = document.documentElement;
+  html.classList.add("js");
   try {
+    // Column mode (SH-6): set before first paint. No stored value: CSS decides by width.
+    var nav = localStorage.getItem("nidhi-seermai.nav");
+    if (nav === "full" || nav === "icon") html.setAttribute("data-nav", nav);
     var key = "nidhi-seermai.theme";
     var oldKey = "oorangadi.theme";
     var pref = localStorage.getItem(key);

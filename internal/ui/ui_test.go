@@ -314,7 +314,7 @@ func TestLoginLogoutAndSecurityHeaders(t *testing.T) {
 			ExpectedStatus: http.StatusOK,
 			ExpectedContent: []string{
 				`<html lang="ta">`,
-				`<h1>` + taText(t, "settings.heading") + `</h1>`,
+				`>` + taText(t, "settings.heading") + `</h1>`,
 				`data-theme-control`,
 				`data-theme-value="auto"`, `data-theme-value="light"`, `data-theme-value="dark"`,
 				`aria-current="page"`,

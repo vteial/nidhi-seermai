@@ -1,6 +1,5 @@
 {{ define "content" -}}
 <section>
-  <h1>{{ T "trash.heading" }}</h1>
   <p class="muted">{{ T "trash.retention_note" }}</p>
 
   <div id="trash-status" role="status" aria-live="polite"></div>
@@ -14,3 +13,4 @@
   </div>
 </section>
 {{- end }}
+{{ define "heading" }}{{ T "trash.heading" }}{{ end }}

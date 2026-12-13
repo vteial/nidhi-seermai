@@ -54,12 +54,12 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
   - 1024 px and wider: sticky column, full by default (owner decision), the toggle switches to icon mode.
   - 768 to 1023 px: sticky column, icon mode by default; the toggle switches to full mode.
   - Under 768 px: no column on screen; the hamburger slides it in over a dimmed page (full mode only). Esc, the dimmed area, a link tap and the close button close it. While it is open `<main>` is `inert`, focus moves into the column, and it returns to the hamburger on close.
-- **SH-8 (MUST)** The column is `position: sticky; top: 0; height: 100dvh` with its own scroll, so a long group list never moves the page. Content keeps a readable maximum width on wide screens (the current 48 rem column can widen to about 64 rem for the Ledger and Summary; **PROPOSED**).
+- **SH-8 (MUST)** The column is `position: sticky; top: 0; height: 100dvh` with its own scroll, so a long group list never moves the page. Every page uses one content width of 64 rem; there is no Wide variant (owner decision 2026-12-13). Text blocks (intro paragraphs, field hints) are capped at 70ch. From 1024 px the root font size is capped at 118.75% (owner request 2026-12-13, MacBook 13), so rem sizes, the 17 rem column included, stop growing at 1280 px and 1536 px.
 
 ### 4.3 Top bar and account panel
 
 - **SH-9 (MUST)** A slim top bar above the content: on the left the toggle (the hamburger on small screens), then the page title; on the right the avatar button. Adding stays one tap away through the floating Add button (SH-21), so the bar has no Add button. The avatar opens a right-hand panel (a `<dialog>`, like the receipt viewer) with: the user name and email; Settings; the theme choice (Auto, Light, Dark, the existing three-way control); Sign out. The header theme menu and the **More** menu are removed. (**PROPOSED:** a panel rather than a dropdown, because the old `dir="rtl"` dropdown clipped long Tamil labels.)
-- **SH-10 (MUST)** Page title: each page sets one `<h1>`; the top bar shows the section name only on small screens where the `<h1>` would scroll away. The page header pattern is in section 5.
+- **SH-10 (MUST)** Page title (owner decision 2026-12-13): the top bar carries the page's `<h1>` (one line, ellipsis when long, full text in `title`); the page body has no title. Pages define the heading text once and the layout puts it in the top bar. Sign-in has no shell and keeps its `<h1>` in the card. The page header pattern is in section 5.
 
 ### 4.4 Quality
 
@@ -68,7 +68,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 - **SH-13 (MUST)** Tamil: no fixed widths on links or headings; a label wraps instead of clipping; checked at 390 px, 768 px and 1280 px in Tamil. Full mode is wide enough for the longest Tamil label on one or two lines.
 - **SH-14 (MUST)** No new JS library. The new JS (toggle, drawer, fold memory, account panel) is one small addition to `app.js` and `theme-init.js`, under about 120 lines, and works with `allowEval:false`.
 - **SH-15 (MUST)** Server side: the page data gains the user's display name and email, and the active group (derived from `ActiveNav`). No new route.
-- **SH-16 (MUST)** Icons: decision 37 caps the set at 21. The shell adds `menu`, `panel-left`, `chevron-down`, `x` and `filter` (S3 uses `x`; `filter` is spare), so the cap becomes **26** (**PROPOSED**); `icons_test.go` is updated with it.
+- **SH-16 (MUST)** Icons: decision 37 caps the set at 21. The shell adds `menu`, `panel-left`, `chevron-down`, `x` and `filter` (S3 uses `x`; `filter` is spare), so the cap becomes **26** (**PROPOSED**); `icons_test.go` is updated with it. The account panel adds `monitor`, `sun` and `moon` for the theme buttons (owner decision 2026-12-13), so the cap is **27** (24 + 3 = 27 defined).
 
 ### 4.5 Floating Add button (owner request 2026-12-13)
 
@@ -80,7 +80,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 
 ## 5. Page pattern (S2, NS-048)
 
-- **SH-17 (MUST)** Every page starts with a page header: the `<h1>`, an optional one-line description, and the page's primary action on the right (for example Add on the Ledger, Add bill on Bills). Under 640 px the action goes under the title.
+- **SH-17 (MUST)** Every page starts with a page header: an optional one-line description and the page's primary action on the right (for example Add on the Ledger, Add bill on Bills). It has no title, because the top bar carries the `<h1>` (SH-10). Under 640 px the action goes under the description.
 - **SH-18 (MUST)** Content blocks are cards (Pico `<article>`) with consistent spacing; tables and lists keep their current markup and behaviour.
 - **SH-19 (SHOULD)** The bill detail page gets a breadcrumb (Bills, then the bill) and, from 1024 px, its summary in a side card beside the history. No new data.
 - **SH-20 (MUST)** Behaviour does not change: forms, validation, htmx swaps, the confirmation dialog, the receipt viewer and every existing test keep working. Only markup structure and CSS move.
@@ -129,7 +129,7 @@ The app has no scheduled or recurring expenses. A recurring bill is a reminder: 
 | S0 | This requirements doc, spec decision 48, backlog and build-plan rows (docs PR) | owner |
 | T30 | Tamil batch for the shell strings (group names, mode toggle, drawer, account panel, user block) | S0 |
 | NS-047 | S1: the shell (SH-1 to SH-16) and the floating Add button (SH-21 to SH-24) | S0, T30 |
-| NS-048 | S2: page header and card pattern on all 13 pages (SH-17 to SH-20) | NS-047 |
+| NS-048 | S2: page header (description and action, no title) and card pattern on all 13 pages (SH-17 to SH-20) | NS-047 |
 | WF-L | Ledger filter wireframe (section 10.5, drawn from the owner requirements of 2026-12-13); the owner approves it before OOR-039 is briefed | S0 |
 | T31 | Tamil batch for the filter strings | S0 |
 | OOR-039 | S3: Ledger filter bar, chips, named total, Saved menu (LF-1 to LF-13) | NS-048, T31, WF-L |
@@ -161,7 +161,7 @@ The Ledger filter wireframe is section 10.5 (milestone WF-L).
 +--------------------+--------------------------------------------------+
 | ^ Nidhi Seermai    | [<<]  Ledger                              (AE)   |  top bar
 | (AE) Agni E.       +--------------------------------------------------+
-|      user@mail     |  Ledger                    [Export CSV]          |  page header
+|      user@mail     |  one-line description      [Export CSV]          |  page header (no title)
 |--------------------|  +--------------------------------------------+  |
 | OVERVIEW        v  |  | filter bar (WF-L)                          |  |
 |  Dashboard         |  +--------------------------------------------+  |
@@ -186,7 +186,7 @@ The Ledger filter wireframe is section 10.5 (milestone WF-L).
 +----+-------------------------------------------------------+
 | ^  | [>>]  Ledger                                    (AE)  |
 |(AE)|-------------------------------------------------------|
-| D  |  Ledger                                               |
+| D  |  (page header: description and action, no title)      |
 |----|  content gets the room                                |
 | +  |                                                       |
 | >L<|                                           ( + Add )   |
@@ -205,7 +205,7 @@ The Ledger filter wireframe is section 10.5 (milestone WF-L).
 +------------------------+   +------------------------+
 | [=]  Ledger       (AE) |   |#####+----------------+#|
 +------------------------+   |#####| ^ Nidhi    [x] |#|
-|  Ledger                |   |#####| (AE) Agni E.   |#|
+|  (description, action) |   |#####| (AE) Agni E.   |#|
 |  [Filters (2)] [Saved] |   |#####| MONEY       v  |#|
 |  [Dec 2026 x] [Food x] |   |#####|  Add           |#|
 |  Total . Food    4,210 |   |#####| >Ledger<       |#|
