@@ -1170,7 +1170,11 @@ cmd_rename_home() {
     reg="$(registered_worktree "$old_app")"
     if [ "$dry" -eq 1 ]; then
         if [ -n "$reg" ]; then say "  would: git -C $REPO worktree remove --force $reg"; else say "  no worktree is registered at $old_app"; fi
-        say "  would: remove the leftover folder $APP (the next deploy re-creates it)"
+        if [ -L "$old_app" ]; then
+            say "  would: refuse to remove $APP ($old_app is a symlink)"
+        elif [ -e "$old_app" ]; then
+            say "  would: remove the leftover folder $APP (the next deploy re-creates it)"
+        fi
     else
         if [ -n "$reg" ]; then
             git -C "$REPO" worktree remove --force "$reg" || rh_die "git worktree remove --force '$reg' failed"
@@ -1227,14 +1231,18 @@ cmd_rename_home() {
     fi
 
     step "8/8" "Hand steps (this script runs none of them)"
-    say "The app is DOWN from rename-home until the next deploy, and the old URL keeps pointing at nothing."
+    if [ "$ROLE" = "private" ]; then
+        say "The app is DOWN from rename-home until the next deploy, and the old URL keeps pointing at nothing."
+    else
+        say "The app is DOWN from rename-home until the next deploy."
+    fi
     say "Do these by hand, in this order:"
     if [ "$ROLE" = "private" ]; then
         cat <<EOF
   1. Replace the LaunchAgents symlink (the old one now dangles):
        rm "\$HOME/Library/LaunchAgents/$OLD_LABEL.plist"
        ln -s "$PLIST" "\$HOME/Library/LaunchAgents/$LABEL.plist"
-  2. just deploy private v1.6.0
+  2. just deploy private v1.7.0
   3. just deploy-status
   4. The new Tailscale Service (by hand, never by this script):
        tailscale serve --service=svc:nidhi-seermai --https=443 127.0.0.1:${PRIVATE_PORT}
