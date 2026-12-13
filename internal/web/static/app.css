@@ -1204,11 +1204,14 @@ html:not(.js) [data-account-open] {
   margin-bottom: 0.5rem;
 }
 .result-summary {
-  flex: 1 1 20rem;
+  flex: 1 1 0;
+  min-width: min(20rem, 100%);
   margin: 0;
   overflow-wrap: anywhere;
 }
 .sort-control {
+  display: block;
+  width: auto;
   flex: 0 0 auto;
   margin-inline-start: auto;
   font-size: 0.9rem;
