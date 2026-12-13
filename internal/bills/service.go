@@ -33,6 +33,7 @@ type Input struct {
 	Name          string
 	Amount        string
 	CategoryID    string
+	ProjectID     string
 	PaymentMethod string
 	Cycle         Cycle
 	DueDate       string // YYYY-MM-DD in APP_TZ
@@ -88,6 +89,8 @@ type validatedInput struct {
 	amountMinor   int64
 	categoryID    string
 	categoryName  string
+	projectID     string
+	projectName   string
 	paymentMethod string
 	cycle         Cycle
 	dueDate       time.Time
@@ -114,7 +117,7 @@ func normalizeName(raw string) (string, Reason) {
 	return name, ""
 }
 
-func (s *Service) validateInput(accountID string, in Input) (validatedInput, error) {
+func (s *Service) validateInput(accountID string, in Input, existingProjectID string) (validatedInput, error) {
 	var errs []FieldError
 	var out validatedInput
 
@@ -205,6 +208,24 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 		out.note = note
 	}
 
+	// 9. Project (optional; must belong to same account, and a closed project
+	// cannot be newly assigned while an existing closed link stays valid).
+	if projID := strings.TrimSpace(in.ProjectID); projID != "" {
+		proj, err := s.app.FindFirstRecordByFilter(
+			"projects",
+			"id = {:id} && account = {:account}",
+			dbx.Params{"id": projID, "account": accountID},
+		)
+		if err != nil || proj == nil {
+			errs = append(errs, FieldError{Field: "project", Reason: ReasonProjectInvalid})
+		} else if proj.GetString("status") == "closed" && proj.Id != existingProjectID {
+			errs = append(errs, FieldError{Field: "project", Reason: ReasonProjectClosed})
+		} else {
+			out.projectID = proj.Id
+			out.projectName = proj.GetString("name")
+		}
+	}
+
 	if len(errs) > 0 {
 		return validatedInput{}, &ValidationError{Fields: errs}
 	}
@@ -220,7 +241,7 @@ func (s *Service) Create(ctx context.Context, accountID string, in Input) (Bill,
 		return Bill{}, ErrNotFound
 	}
 
-	v, err := s.validateInput(accountID, in)
+	v, err := s.validateInput(accountID, in, "")
 	if err != nil {
 		return Bill{}, err
 	}
@@ -251,12 +272,15 @@ func (s *Service) Create(ctx context.Context, accountID string, in Input) (Bill,
 	rec.Set("anchor_day", anchorDay)
 	rec.Set("note", v.note)
 	rec.Set("active", active)
+	if v.projectID != "" {
+		rec.Set("project", v.projectID)
+	}
 
 	if err := s.app.Save(rec); err != nil {
 		return Bill{}, fmt.Errorf("save recurring bill: %w", err)
 	}
 
-	return recordToBill(rec, v.amountMinor, v.categoryName, s.loc), nil
+	return recordToBill(rec, v.amountMinor, v.categoryName, v.projectName, s.loc), nil
 }
 
 // Get fetches a single non-deleted bill scoped to accountID.
@@ -274,10 +298,12 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (Bill, error) {
 	err := s.app.DB().NewQuery(`
 		SELECT rb.id, rb.account, rb.name, rb.amount_minor,
 		       rb.category, COALESCE(c.name, '') AS category_name,
+		       rb.project, COALESCE(p.name, '') AS project_name,
 		       rb.payment_method, rb.cycle, rb.due_date, rb.anchor_day,
 		       rb.note, rb.active, rb.created, rb.updated, rb.deleted_at
 		FROM recurring_bills rb
 		LEFT JOIN categories c ON c.id = rb.category AND c.account = rb.account
+		LEFT JOIN projects p ON p.id = rb.project AND p.account = rb.account
 		WHERE rb.id = {:id}
 		  AND rb.account = {:account}
 		  AND (rb.deleted_at = '' OR rb.deleted_at IS NULL)
@@ -317,10 +343,12 @@ func (s *Service) List(ctx context.Context, accountID string, opts ListOptions) 
 	if err := s.app.DB().NewQuery(`
 		SELECT rb.id, rb.account, rb.name, rb.amount_minor,
 		       rb.category, COALESCE(c.name, '') AS category_name,
+		       rb.project, COALESCE(p.name, '') AS project_name,
 		       rb.payment_method, rb.cycle, rb.due_date, rb.anchor_day,
 		       rb.note, rb.active, rb.created, rb.updated, rb.deleted_at
 		FROM recurring_bills rb
 		LEFT JOIN categories c ON c.id = rb.category AND c.account = rb.account
+		LEFT JOIN projects p ON p.id = rb.project AND p.account = rb.account
 		WHERE ` + strings.Join(where, " AND ") + `
 		ORDER BY rb.active DESC, rb.due_date ASC, LOWER(rb.name) ASC, rb.id ASC
 	`).Bind(dbx.Params{
@@ -347,7 +375,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (B
 		return Bill{}, err
 	}
 
-	v, err := s.validateInput(accountID, in)
+	v, err := s.validateInput(accountID, in, rec.GetString("project"))
 	if err != nil {
 		return Bill{}, err
 	}
@@ -371,6 +399,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (B
 	rec.Set("due_date", toPBDateTime(v.dueDate))
 	rec.Set("anchor_day", anchorDay)
 	rec.Set("note", v.note)
+	rec.Set("project", v.projectID)
 	if in.Active != nil {
 		rec.Set("active", *in.Active)
 	}
@@ -379,7 +408,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (B
 		return Bill{}, fmt.Errorf("update recurring bill: %w", err)
 	}
 
-	return recordToBill(rec, v.amountMinor, v.categoryName, s.loc), nil
+	return recordToBill(rec, v.amountMinor, v.categoryName, v.projectName, s.loc), nil
 }
 
 // SetActive pauses (active=false) or resumes (active=true) a non-deleted bill of accountID.
@@ -610,6 +639,8 @@ type billRow struct {
 	AmountMinor   int64  `db:"amount_minor"`
 	CategoryID    string `db:"category"`
 	CategoryName  string `db:"category_name"`
+	ProjectID     string `db:"project"`
+	ProjectName   string `db:"project_name"`
 	PaymentMethod string `db:"payment_method"`
 	Cycle         string `db:"cycle"`
 	DueDate       string `db:"due_date"`
@@ -629,6 +660,8 @@ func (r billRow) toBill(loc *time.Location) Bill {
 		AmountMinor:   r.AmountMinor,
 		CategoryID:    r.CategoryID,
 		CategoryName:  r.CategoryName,
+		ProjectID:     r.ProjectID,
+		ProjectName:   r.ProjectName,
 		PaymentMethod: r.PaymentMethod,
 		Cycle:         Cycle(r.Cycle),
 		DueDate:       parseStoredDate(r.DueDate, loc),
@@ -641,7 +674,7 @@ func (r billRow) toBill(loc *time.Location) Bill {
 	}
 }
 
-func recordToBill(rec *core.Record, amountMinor int64, categoryName string, loc *time.Location) Bill {
+func recordToBill(rec *core.Record, amountMinor int64, categoryName, projectName string, loc *time.Location) Bill {
 	return Bill{
 		ID:            rec.Id,
 		AccountID:     rec.GetString("account"),
@@ -649,6 +682,8 @@ func recordToBill(rec *core.Record, amountMinor int64, categoryName string, loc 
 		AmountMinor:   amountMinor,
 		CategoryID:    rec.GetString("category"),
 		CategoryName:  categoryName,
+		ProjectID:     rec.GetString("project"),
+		ProjectName:   projectName,
 		PaymentMethod: rec.GetString("payment_method"),
 		Cycle:         Cycle(rec.GetString("cycle")),
 		DueDate:       parseStoredDate(rec.GetString("due_date"), loc),

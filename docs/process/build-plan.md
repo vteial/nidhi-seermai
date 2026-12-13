@@ -183,7 +183,7 @@ Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alo
 |---|---|---|---|
 | [ ] | S0 | Requirements and owner request (2026-12-13; spec decision 49), backlog rows NS-052 to NS-059 | owner |
 | [ ] | G0 | Glossary term "Project" and Tamil batch T32 (owner approves each string) | S0 |
-| [ ] | NS-052 | Data layer: `projects` collection, `project` on entries and bills, service, filter; no UI | S0 |
+| [x] | NS-052 | Data layer: `projects` collection, `project` on entries and bills, service, filter; no UI | S0 |
 | [ ] | NS-053 | Projects page under Organise, nav link, icon cap 28 | NS-052, G0 |
 | [ ] | NS-054 | Project field on Add and Edit, rows, Ledger Project filter and saved filters | NS-053 |
 | [ ] | NS-055 | Project detail page | NS-054 |
