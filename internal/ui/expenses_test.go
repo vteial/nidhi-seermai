@@ -552,7 +552,7 @@ func TestLedgerTotalOOBRefresh(t *testing.T) {
 		},
 		ExpectedStatus: http.StatusOK,
 		ExpectedContent: []string{
-			`<p id="ledger-total" class="ledger-total">Total this filter: ₹350</p>`,
+			`<span id="ledger-total" class="ledger-total">Total this filter: ₹350</span>`,
 		},
 		DisableTestAppCleanup: true,
 		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
@@ -579,7 +579,7 @@ func TestLedgerTotalOOBRefresh(t *testing.T) {
 		ExpectedStatus: http.StatusOK,
 		ExpectedContent: []string{
 			`₹175`,
-			`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</p>`,
+			`<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</span>`,
 		},
 		DisableTestAppCleanup: true,
 		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
@@ -598,7 +598,7 @@ func TestLedgerTotalOOBRefresh(t *testing.T) {
 		ExpectedStatus: http.StatusOK,
 		ExpectedContent: []string{
 			`Deleted: ₹175 Food &amp; Dining.`,
-			`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹250</p>`,
+			`<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹250</span>`,
 		},
 		DisableTestAppCleanup: true,
 		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
@@ -617,7 +617,7 @@ func TestLedgerTotalOOBRefresh(t *testing.T) {
 		ExpectedStatus: http.StatusOK,
 		ExpectedContent: []string{
 			`₹175`,
-			`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</p>`,
+			`<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</span>`,
 		},
 		DisableTestAppCleanup: true,
 		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
@@ -660,7 +660,7 @@ func TestLedgerTotalOOBRefresh(t *testing.T) {
 				Body:           strings.NewReader(f.Encode()),
 				ExpectedStatus: http.StatusOK,
 				ExpectedContent: []string{
-					`<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ` + tc.wantTotal + `</p>`,
+					`<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ` + tc.wantTotal + `</span>`,
 				},
 				DisableTestAppCleanup: true,
 				TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },

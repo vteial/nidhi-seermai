@@ -129,7 +129,7 @@ func TestColumnFooterShowsVersionAndCommit(t *testing.T) {
 // i18nMore is the English or Tamil text of the retired "More" menu.
 func i18nMore(lang string) string {
 	if lang == "ta" {
-		return "மேலும்"
+		return ">மேலும்<"
 	}
 	return ">More<"
 }

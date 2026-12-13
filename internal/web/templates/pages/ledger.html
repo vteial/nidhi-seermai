@@ -1,68 +1,86 @@
 {{ define "content" -}}
-<section>
+<section class="page">
+  {{ template "page-header-actions" . }}
 
-  <form
-    method="get"
-    action="/ledger"
-    class="filter-form"
-    hx-get="/ledger"
-    hx-target="#ledger-results"
-    hx-push-url="true">
-    <div class="filter-field">
-      <label for="filter-month">{{ T "ledger.filter_month" }}</label>
-      <select id="filter-month" name="month">
-        {{ range .Ledger.Months }}
-        <option value="{{ .Value }}"{{ if eq .Value $.Ledger.SelectedMonth }} selected{{ end }}>{{ .Label }}</option>
+  <article class="ledger-bar">
+    <form
+      id="ledger-filter-form"
+      method="get"
+      action="/ledger"
+      class="range-form">
+      <input type="hidden" name="sort" value="{{ .Ledger.Sort }}">
+      <input type="hidden" name="f" value="1">
+
+      {{ template "ledger_range_fields" .Ledger.Range }}
+
+      <div class="quick-picks" role="group" aria-label="{{ T "ledger.picks_aria" }}">
+        {{ range .Ledger.Picks }}
+        <a href="{{ .Href }}" class="quick-pick"{{ if .Current }} aria-current="true"{{ end }}>{{ .Label }}</a>
         {{ end }}
-      </select>
-    </div>
+      </div>
 
-    <div class="filter-field">
-      <label for="filter-category">{{ T "ledger.filter_category" }}</label>
-      <select id="filter-category" name="category">
-        <option value="">{{ T "ledger.filter_category_all" }}</option>
-        {{ range .Ledger.Categories }}
-        <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedCategory }} selected{{ end }}>{{ if .Archived }}{{ T "ledger.filter_category_archived" "name" .Name }}{{ else }}{{ .Name }}{{ end }}</option>
-        {{ end }}
-      </select>
-    </div>
+      <details class="more-filters"{{ if .Ledger.MoreCount }} open{{ end }}>
+        <summary>{{ if .Ledger.MoreCount }}{{ T "ledger.more_filters_count" "count" .Ledger.MoreCount }}{{ else }}{{ T "ledger.more_filters" }}{{ end }}{{ template "icon-chevron-down" }}</summary>
+        <div class="more-filters-fields">
+          <div class="filter-field">
+            <label for="filter-category">{{ T "ledger.filter_category" }}</label>
+            <select id="filter-category" name="category">
+              <option value="">{{ T "ledger.filter_category_all" }}</option>
+              {{ range .Ledger.Categories }}
+              <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedCategory }} selected{{ end }}>{{ if .Archived }}{{ T "ledger.filter_category_archived" "name" .Name }}{{ else }}{{ .Name }}{{ end }}</option>
+              {{ end }}
+            </select>
+          </div>
 
-    <div class="filter-field">
-      <label for="filter-tag">{{ T "ledger.filter_tag" }}</label>
-      <select id="filter-tag" name="tag">
-        <option value=""{{ if eq $.Ledger.SelectedTag "" }} selected{{ end }}>{{ T "ledger.filter_tag_all" }}</option>
-        {{ range .Ledger.Tags }}
-        <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedTag }} selected{{ end }}>{{ .Name }}</option>
-        {{ end }}
-      </select>
-    </div>
+          <div class="filter-field">
+            <label for="filter-tag">{{ T "ledger.filter_tag" }}</label>
+            <select id="filter-tag" name="tag">
+              <option value=""{{ if eq $.Ledger.SelectedTag "" }} selected{{ end }}>{{ T "ledger.filter_tag_all" }}</option>
+              {{ range .Ledger.Tags }}
+              <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedTag }} selected{{ end }}>{{ .Name }}</option>
+              {{ end }}
+            </select>
+          </div>
 
-    {{ template "ledger_range_fields" .Ledger.Range }}
+          <div class="filter-field filter-search">
+            <label for="filter-q">{{ T "ledger.filter_search" }}</label>
+            <input
+              id="filter-q"
+              name="q"
+              type="search"
+              placeholder="{{ T "ledger.filter_search_placeholder" }}"
+              value="{{ .Ledger.Query }}">
+          </div>
+        </div>
+      </details>
+    </form>
 
-    <div class="filter-field filter-search">
-      <label for="filter-q">{{ T "ledger.filter_search" }}</label>
-      <input
-        id="filter-q"
-        name="q"
-        type="search"
-        placeholder="{{ T "ledger.filter_search_placeholder" }}"
-        value="{{ .Ledger.Query }}">
-    </div>
+    <details class="saved-menu">
+      <summary>{{ T "ledger.saved_menu" }}{{ template "icon-chevron-down" }}</summary>
+      <div class="saved-menu-body">
+        {{ template "ledger_status" .Ledger.SavedFilters }}
+        {{ template "saved_filter_form" .Ledger.SavedFilters }}
+        {{ template "saved_filters_list" .Ledger.SavedFilters }}
+      </div>
+    </details>
+  </article>
 
-    <div>
-      <button type="submit">{{ T "ledger.filter_apply" }}</button>
-    </div>
-  </form>
+  {{ if .Ledger.Chips }}
+  <ul class="filter-chips" role="list">
+    {{ range .Ledger.Chips }}
+    <li class="filter-chip"><span>{{ .Label }}</span><a href="{{ .Href }}" aria-label="{{ .RemoveLabel }}">{{ template "icon-x" }}</a></li>
+    {{ end }}
+  </ul>
+  {{ end }}
 
-  {{ template "saved_filter_form" .Ledger.SavedFilters }}
-
-  {{ template "ledger_status" .Ledger.SavedFilters }}
-
-  {{ template "saved_filters_list" .Ledger.SavedFilters }}
-
-  <div id="ledger-results">
+  <div id="ledger-results" aria-live="polite">
     {{ template "ledger_results" .Ledger.Results }}
   </div>
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "ledger.heading" }}{{ end }}
+{{ define "page-actions" }}
+  <div class="ledger-actions">
+    <a href="{{ .Ledger.ExportURL }}" role="button" class="btn-compact">{{ template "icon-export" }}{{ T "ledger.export_csv" }}</a>
+  </div>
+{{ end }}

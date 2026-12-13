@@ -113,6 +113,21 @@ type ListFilter struct {
 	CategoryID string // optional
 	TagID      string // optional
 	Query      string // optional case-insensitive substring match on note
+	Sort       string // "asc" lists oldest first; anything else lists newest first (OOR-039)
+}
+
+// Sort directions for the Ledger list (OOR-039, LF-10).
+const (
+	SortDesc = "desc"
+	SortAsc  = "asc"
+)
+
+// NormalizeSort returns SortAsc for "asc" and SortDesc for any other value.
+func NormalizeSort(s string) string {
+	if strings.TrimSpace(s) == SortAsc {
+		return SortAsc
+	}
+	return SortDesc
 }
 
 // ListResult holds one page of ledger entries, the next keyset cursor (if any),
@@ -121,13 +136,18 @@ type ListResult struct {
 	Entries    []Entry
 	NextCursor string
 	TotalMinor int64
-	Month      string
+	// Count is the number of entries matching the whole filter (not one page).
+	Count int
+	Month string
 }
 
 type pageCursor struct {
 	OccurredOn string `json:"o"`
 	Created    string `json:"c"`
 	ID         string `json:"i"`
+	// Dir is the sort direction the cursor was made for. Empty means newest
+	// first (cursors made before OOR-039 and the CSV export have no direction).
+	Dir string `json:"d,omitempty"`
 }
 
 // Service implements account-scoped expense business logic over PocketBase.
@@ -165,6 +185,39 @@ func (s *Service) Today() string {
 // CurrentMonth returns the current year-month (YYYY-MM) in APP_TZ.
 func (s *Service) CurrentMonth() string {
 	return s.now().In(s.loc).Format(MonthLayout)
+}
+
+// ResolveRange turns a request filter into an explicit date range (OOR-039,
+// LF-1 and LF-5). It leaves Month empty on the result.
+//   - From or To set: the range wins and Month is dropped; a single bound stays
+//     open-ended on its other side.
+//   - Otherwise a valid Month becomes its first and last day.
+//   - Otherwise the range is the whole current month in APP_TZ.
+//
+// An invalid Month returns ErrMonthInvalid.
+func (s *Service) ResolveRange(f ListFilter) (ListFilter, error) {
+	f.From = strings.TrimSpace(f.From)
+	f.To = strings.TrimSpace(f.To)
+	month := strings.TrimSpace(f.Month)
+	f.Month = ""
+	if f.From != "" || f.To != "" {
+		return f, nil
+	}
+	if month == "" {
+		month = s.CurrentMonth()
+	}
+	t, err := time.Parse(MonthLayout, month)
+	if err != nil || t.Format(MonthLayout) != month {
+		return f, &Error{Reason: ReasonMonthInvalid, Detail: month}
+	}
+	f.From = t.Format(DateLayout)
+	f.To = t.AddDate(0, 1, -1).Format(DateLayout)
+	return f, nil
+}
+
+// Clock returns the service's current time in APP_TZ (uses the WithNow seam).
+func (s *Service) Clock() time.Time {
+	return s.now().In(s.loc)
 }
 
 type validatedInput struct {
@@ -588,19 +641,34 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	// Total across the entire filter (independent of cursor and page size).
 	var totalRow struct {
 		Total int64 `db:"total"`
+		Count int   `db:"n"`
 	}
 	if err := s.app.DB().NewQuery(
-		"SELECT COALESCE(SUM(le.amount_minor), 0) AS total FROM ledger_entries le WHERE " + baseWhere,
+		"SELECT COALESCE(SUM(le.amount_minor), 0) AS total, COUNT(*) AS n FROM ledger_entries le WHERE " + baseWhere,
 	).Bind(params).One(&totalRow); err != nil {
 		return ListResult{}, fmt.Errorf("sum ledger entries: %w", err)
 	}
 
 	// Apply keyset cursor for the page query.
+	sortDir := NormalizeSort(filter.Sort)
+	orderDir := "DESC"
+	if sortDir == SortAsc {
+		orderDir = "ASC"
+	}
 	var curPtr *pageCursor
 	if trimmedCur := strings.TrimSpace(cursor); trimmedCur != "" {
 		cur, err := decodeCursor(trimmedCur)
 		if err != nil {
 			return ListResult{}, err
+		}
+		// A cursor made for the other direction is refused like any invalid
+		// cursor. A cursor with no direction counts as newest first.
+		curDir := cur.Dir
+		if curDir == "" {
+			curDir = SortDesc
+		}
+		if curDir != sortDir {
+			return ListResult{}, &Error{Reason: ReasonCursorInvalid, Detail: "cursor direction"}
 		}
 		curPtr = &cur
 	}
@@ -615,7 +683,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
 		WHERE ` + pageWhere + `
-		ORDER BY le.occurred_on DESC, le.created DESC, le.id DESC
+		ORDER BY le.occurred_on ` + orderDir + `, le.created ` + orderDir + `, le.id ` + orderDir + `
 		LIMIT {:limit}
 	`).Bind(pageParams).All(&rows); err != nil {
 		return ListResult{}, fmt.Errorf("list ledger entries: %w", err)
@@ -629,6 +697,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 			OccurredOn: last.OccurredOn,
 			Created:    last.Created,
 			ID:         last.ID,
+			Dir:        sortDir,
 		})
 	}
 
@@ -644,6 +713,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 		Entries:    entries,
 		NextCursor: nextCursor,
 		TotalMinor: totalRow.Total,
+		Count:      totalRow.Count,
 		Month:      month,
 	}, nil
 }
@@ -944,6 +1014,9 @@ func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, query strin
 	return strings.Join(where, " AND "), params, nil
 }
 
+// applyKeysetCursor narrows baseWhere to the rows after cur. The direction
+// comes from cur.Dir: "asc" pages forward in time, anything else (including
+// the empty direction the CSV export uses) pages newest first as before.
 func applyKeysetCursor(baseWhere string, baseParams dbx.Params, cur *pageCursor) (string, dbx.Params) {
 	p := make(dbx.Params, len(baseParams)+4)
 	for k, v := range baseParams {
@@ -955,10 +1028,14 @@ func applyKeysetCursor(baseWhere string, baseParams dbx.Params, cur *pageCursor)
 	p["curOcc"] = cur.OccurredOn
 	p["curCreated"] = cur.Created
 	p["curID"] = cur.ID
+	op := "<"
+	if cur.Dir == SortAsc {
+		op = ">"
+	}
 	return baseWhere + ` AND (
-		le.occurred_on < {:curOcc}
-		OR (le.occurred_on = {:curOcc} AND le.created < {:curCreated})
-		OR (le.occurred_on = {:curOcc} AND le.created = {:curCreated} AND le.id < {:curID})
+		le.occurred_on ` + op + ` {:curOcc}
+		OR (le.occurred_on = {:curOcc} AND le.created ` + op + ` {:curCreated})
+		OR (le.occurred_on = {:curOcc} AND le.created = {:curCreated} AND le.id ` + op + ` {:curID})
 	)`, p
 }
 

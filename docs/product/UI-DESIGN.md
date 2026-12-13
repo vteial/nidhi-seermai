@@ -101,31 +101,28 @@ Receipt (optional)   [ Choose file or take photo ]
 - Empty state (first run): "No expenses yet. Try typing: 250 lunch #food" (FR-UI5).
 
 ### 5.2 Ledger
-
+Range-first from v1.7.0 (OOR-039, `V1X-SHELL.md` section 6 and wireframe 10.5):
 ```
-Ledger
-Month [ Dec 2026 v ]  Category [ All v ]  Search [ lunch...   ]
-
-Total this filter: ₹18,420
-
+                                          [Export CSV]
++----------------------------------------------------------+
+| From [01/12/2026]  To [31/12/2026]   [Filter] [Reset]    |
+| (This month)(Last month)(Last 2 months)(3)(6)(This year) |
+| > More filters (0)                                Saved > |
++----------------------------------------------------------+
+[Food x] [#trip x]                  <- only when a filter is active
+1 Dec 2026 to 31 Dec 2026 . Food . #trip . 42 expenses . Total this filter: 24,310
+                                                   Newest first v
 Thu 3 Dec
 +--------------------------------------------------+
-| Food & Dining                          ₹250      |
+| Food & Dining                          Rs 250    |
 | lunch  - Cash                          [Edit][x] |
 +--------------------------------------------------+
-| Transport                              ₹120      |
-| auto  - UPI                            [Edit][x] |
-+--------------------------------------------------+
-Wed 2 Dec
-...
                 [ Load more ]  (25 per page)
 ```
-
-- Rows grouped by date, newest first. Amount right-aligned. The receipt shows a small "Receipt" link when present.
+- The range bar is one card. The Filter form is a plain GET (`from`, `to`, `sort`, `category`, `tag`, `q`, and the marker `f=1`). Quick-picks are plain links computed on the server; the one equal to the range on screen is pressed (`aria-current="true"`, filled pill). Under 640 px From and To sit side by side, the picks scroll sideways and Filter and Reset share a row.
+- Rows are grouped by date, in the chosen sort order. Amount right-aligned. The receipt shows a small "Receipt" link when present.
 - Edit swaps the row for the inline form (htmx). Delete (x) soft-deletes with a confirm step (FR-3), then offers Undo.
-- The total is for the whole filter, not just the visible page (FR-13 / FR-9).
-- Phone: filters stack vertically; rows keep the same two-line layout.
-
+- The count and total are for the whole filter, not just the visible page (FR-13 / FR-9). Export CSV follows the filter and stays newest first.
 ### 5.3 Summary
 
 ```

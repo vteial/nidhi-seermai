@@ -78,7 +78,7 @@ func TestLedgerFilterByArchivedCategory(t *testing.T) {
 			mustNotContain(t, body, "in-active")
 			mustContain(t, optionTag(t, body, arch.ID), " selected")
 			// Export CSV keeps the category parameter.
-			mustContain(t, body, "/export.csv?category="+arch.ID+"&amp;month=2026-12")
+			mustContain(t, body, "/export.csv?category="+arch.ID+"&amp;from=2026-12-01&amp;to=2026-12-31")
 		})
 	}
 }
@@ -187,7 +187,8 @@ func TestLedgerFilterTagSelectRendersAndPreservesState(t *testing.T) {
 			mustNotContain(t, optionTag(t, sel, ""), "selected")
 			mustNotContain(t, optionTag(t, sel, alpha.ID), "selected")
 			mustContain(t, optionTag(t, sel, trip.ID), " selected")
-			mustContain(t, optionTag(t, body, "2026-12"), " selected")
+			// The month converts to its first and last day in the From and To inputs.
+			mustContain(t, body, `id="filter-from"`, `value="2026-12-01"`, `value="2026-12-31"`)
 			mustContain(t, optionTag(t, body, food), " selected")
 			mustContain(t, body, `value="taxi"`)
 		})
@@ -228,7 +229,7 @@ func TestLedgerFilterByTagAndCombinations(t *testing.T) {
 			wantTotal: 30000,
 			want:      []string{"flight", "taxi"},
 			notWant:   []string{"dinner", "lunch", "hotel", "trashed trip"},
-			wantCSV:   "/export.csv?month=2026-12&amp;tag=" + trip.ID,
+			wantCSV:   "/export.csv?from=2026-12-01&amp;tag=" + trip.ID + "&amp;to=2026-12-31",
 		},
 		{
 			name:      "tag and different month",
@@ -236,7 +237,7 @@ func TestLedgerFilterByTagAndCombinations(t *testing.T) {
 			wantTotal: 30000,
 			want:      []string{"hotel"},
 			notWant:   []string{"flight", "taxi", "trashed trip"},
-			wantCSV:   "/export.csv?month=2026-11&amp;tag=" + trip.ID,
+			wantCSV:   "/export.csv?from=2026-11-01&amp;tag=" + trip.ID + "&amp;to=2026-11-30",
 		},
 		{
 			name:      "tag and category",
@@ -244,7 +245,7 @@ func TestLedgerFilterByTagAndCombinations(t *testing.T) {
 			wantTotal: 10000,
 			want:      []string{"flight"},
 			notWant:   []string{"taxi", "dinner", "lunch", "trashed trip"},
-			wantCSV:   "/export.csv?category=" + food + "&amp;month=2026-12&amp;tag=" + trip.ID,
+			wantCSV:   "/export.csv?category=" + food + "&amp;from=2026-12-01&amp;tag=" + trip.ID + "&amp;to=2026-12-31",
 		},
 		{
 			name:      "tag and note search",
@@ -252,7 +253,7 @@ func TestLedgerFilterByTagAndCombinations(t *testing.T) {
 			wantTotal: 20000,
 			want:      []string{"taxi"},
 			notWant:   []string{"flight", "dinner", "lunch", "trashed trip"},
-			wantCSV:   "/export.csv?month=2026-12&amp;q=taxi&amp;tag=" + trip.ID,
+			wantCSV:   "/export.csv?from=2026-12-01&amp;q=taxi&amp;tag=" + trip.ID + "&amp;to=2026-12-31",
 		},
 		{
 			name:      "tag category month and note search",
@@ -260,7 +261,7 @@ func TestLedgerFilterByTagAndCombinations(t *testing.T) {
 			wantTotal: 10000,
 			want:      []string{"flight"},
 			notWant:   []string{"taxi", "dinner", "lunch", "hotel", "trashed trip"},
-			wantCSV:   "/export.csv?category=" + food + "&amp;month=2026-12&amp;q=flight&amp;tag=" + trip.ID,
+			wantCSV:   "/export.csv?category=" + food + "&amp;from=2026-12-01&amp;q=flight&amp;tag=" + trip.ID + "&amp;to=2026-12-31",
 		},
 	}
 
@@ -286,19 +287,15 @@ func TestLedgerFilterByTagAndCombinations(t *testing.T) {
 		})
 	}
 
-	// htmx filter submit swaps #ledger-results with tag total and export URL.
-	runLang(t, e.app, "htmx filter submit with tag", langCall{
+	// The Filter button is a plain GET (OOR-039): a full page with the tag total and export URL.
+	runLang(t, e.app, "filter submit with tag", langCall{
 		method: http.MethodGet,
 		url:    "/ledger?month=2026-12&tag=" + trip.ID,
 		status: http.StatusOK,
 		cookie: e.cookie("en"),
-		headers: map[string]string{
-			"HX-Request": "true",
-			"HX-Target":  "ledger-results",
-		},
 		check: func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body, "Total this filter: ₹300", "/export.csv?month=2026-12&amp;tag="+trip.ID, "flight", "taxi")
-			mustNotContain(t, body, "dinner", "trashed trip", "<html")
+			mustContain(t, body, "Total this filter: ₹300", "/export.csv?from=2026-12-01&amp;tag="+trip.ID+"&amp;to=2026-12-31", "flight", "taxi", "<html")
+			mustNotContain(t, body, "dinner", "trashed trip")
 		},
 	})
 }
@@ -520,7 +517,7 @@ func TestLedgerFilterTagTotalOOBRefresh(t *testing.T) {
 		},
 		status: http.StatusOK,
 		check: func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body, `<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</p>`)
+			mustContain(t, body, `<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</span>`)
 		},
 	})
 
@@ -535,7 +532,7 @@ func TestLedgerFilterTagTotalOOBRefresh(t *testing.T) {
 		},
 		status: http.StatusOK,
 		check: func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body, `<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹250</p>`)
+			mustContain(t, body, `<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹250</span>`)
 		},
 	})
 
@@ -550,7 +547,7 @@ func TestLedgerFilterTagTotalOOBRefresh(t *testing.T) {
 		},
 		status: http.StatusOK,
 		check: func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body, `<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</p>`)
+			mustContain(t, body, `<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹425</span>`)
 		},
 	})
 }
@@ -640,7 +637,7 @@ func TestLedgerDateRangeFilterCombinationsAndExport(t *testing.T) {
 			wantTotal:  20000,
 			want:       []string{"nov-taxi"},
 			notWant:    []string{"oct-meal", "dec-lunch", "dec-flight", "trashed-range-row", "foreign-range-row"},
-			wantExport: "/export.csv?month=2026-11",
+			wantExport: "/export.csv?from=2026-11-01&amp;to=2026-11-30",
 		},
 	}
 
@@ -651,10 +648,8 @@ func TestLedgerDateRangeFilterCombinationsAndExport(t *testing.T) {
 				// Plain request.
 				e.call(lang, http.MethodGet, tc.path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 					mustContain(t, body,
-						esc(tr.T("ledger.filter_range")),
 						esc(tr.T("ledger.filter_from")),
 						esc(tr.T("ledger.filter_to")),
-						esc(tr.T("ledger.range_hint")),
 						esc(tr.T("ledger.total_this_filter", "amount", money.Format(tc.wantTotal, money.List))),
 						tc.wantExport,
 						`id="filter-from"`,
@@ -664,28 +659,6 @@ func TestLedgerDateRangeFilterCombinationsAndExport(t *testing.T) {
 					)
 					mustContain(t, body, tc.want...)
 					mustNotContain(t, body, tc.notWant...)
-				})
-
-				// htmx filter submit targeting #ledger-results.
-				runLang(t, e.app, lang+" htmx "+tc.name, langCall{
-					method: http.MethodGet,
-					url:    tc.path,
-					cookie: e.cookie(lang),
-					headers: map[string]string{
-						"HX-Request": "true",
-						"HX-Target":  "ledger-results",
-					},
-					status: http.StatusOK,
-					check: func(t testing.TB, _ *http.Response, body string) {
-						mustContain(t, body,
-							esc(tr.T("ledger.total_this_filter", "amount", money.Format(tc.wantTotal, money.List))),
-							tc.wantExport,
-							`id="ledger-range-fields" class="filter-range" hx-swap-oob="true"`,
-						)
-						mustContain(t, body, tc.want...)
-						mustNotContain(t, body, tc.notWant...)
-						mustNotContain(t, body, "<html")
-					},
 				})
 			})
 		}
@@ -813,46 +786,6 @@ func TestLedgerDateRangeErrorsKeepTypedAndPreviousResult(t *testing.T) {
 					},
 				})
 			})
-
-			t.Run(lang+"/htmx/"+tc.name, func(t *testing.T) {
-				q := url.Values{
-					"month": {"2026-12"},
-					"from":  {tc.from},
-					"to":    {tc.to},
-				}
-				runLang(t, e.app, lang+" htmx error "+tc.name, langCall{
-					method: http.MethodGet,
-					url:    "/ledger?" + q.Encode(),
-					cookie: e.cookie(lang),
-					headers: map[string]string{
-						"HX-Request": "true",
-						"HX-Target":  "ledger-results",
-					},
-					status: http.StatusUnprocessableEntity,
-					check: func(t testing.TB, res *http.Response, body string) {
-						if got := res.Header.Get("HX-Retarget"); got != "#ledger-range-fields" {
-							t.Errorf("HX-Retarget = %q, want #ledger-range-fields", got)
-						}
-						if got := res.Header.Get("HX-Reswap"); got != "outerHTML" {
-							t.Errorf("HX-Reswap = %q, want outerHTML", got)
-						}
-						if got := res.Header.Get("HX-Push-Url"); got != "false" {
-							t.Errorf("HX-Push-Url = %q, want false", got)
-						}
-						mustContain(t, body,
-							esc(tr.T(tc.key)),
-							`value="`+tc.from+`"`,
-							`value="`+tc.to+`"`,
-						)
-						if tc.invalidFrom && !strings.Contains(body, `id="filter-from"`) {
-							t.Errorf("missing filter-from in %s", body)
-						}
-						if tc.invalidTo && !strings.Contains(body, `id="filter-to"`) {
-							t.Errorf("missing filter-to in %s", body)
-						}
-					},
-				})
-			})
 		}
 	}
 
@@ -955,7 +888,7 @@ func TestLedgerDateRangeLoadMoreAndOOBTotal(t *testing.T) {
 		},
 		status: http.StatusOK,
 		check: func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body, `<p id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹3,050</p>`)
+			mustContain(t, body, `<span id="ledger-total" class="ledger-total" hx-swap-oob="true">Total this filter: ₹3,050</span>`)
 		},
 	})
 }

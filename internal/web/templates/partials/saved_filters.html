@@ -1,5 +1,5 @@
 {{ define "saved_filter_params" -}}
-<div id="saved-filter-params"{{ if .OOB }} hx-swap-oob="true"{{ end }}>
+<div id="saved-filter-params">
   <input type="hidden" name="month" value="{{ .Month }}">
   <input type="hidden" name="from" value="{{ .From }}">
   <input type="hidden" name="to" value="{{ .To }}">
