@@ -235,7 +235,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 105 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil. Look at the right edge of Settings, Categories, Import / Export, Trash and Sign out | All five items end at the same right edge, with the icon to the left of each label. Sign out is not indented or left-aligned. Hovering Sign out highlights the full row width, like the links. | OOR-007, OOR-005 |
-| 106 | Open any page and read the footer, in English and in Tamil | English reads "Nidhi Seermai v1.6.0" and Tamil reads "நிதி சீர்மை v1.6.0". | Release, OOR-006 |
+| 106 | Open the sign-in page and read its footer, then sign in and read the bottom of the left column, in English and in Tamil | The sign-in footer reads "Nidhi Seermai v1.7.0" in English and "நிதி சீர்மை v1.7.0" in Tamil. The column footer reads `v1.7.0 · <7 characters>` (the same commit as `just deploy-status`; in icon mode only `v1.7.0`); there is no footer at the bottom of signed-in pages. | Release, OOR-006, SH-26, SH-27 |
 
 ### Ledger filter and archived categories (OOR-008)
 | # | Step | Expect | Covers |
@@ -606,6 +606,6 @@ Rows 88, 177 and 190 and the OOR-033 section name the More menu and the header t
 | 336 | Read the header with one entry, with a search text, and with a category and tag | One entry reads "1 expense"; the search shows as `Search: text`; parts are joined with ` · ` in the order range, category, #tag, search, count, total | LF-9 |
 | 337 | With a sort of Oldest first, click Export CSV | The file lists the newest entry first; the filter (range, category, tag, search) is applied | LF-11 |
 | 338 | Open Saved; save a filter with period As shown above; apply it; delete it (confirm dialog) | The saved filter stores the From and To on screen; apply returns to that range; delete asks first; the Saved list is not a separate block | LF-7 |
-| 339 | Open an old link `/ledger?month=2026-11&category=&tag=&from=&to=&q=`, then a Summary category link | Both show the whole month in From and To (1 to 30 Nov for the first) and filter as before | LF-5 |
+| 339 | Open an old link `/ledger?month=<previous month as YYYY-MM>&category=&tag=&from=&to=&q=` (for example `month=2026-11` in December 2026), then a Summary category link | Both show the whole month in From and To (for the example, 1 to 30 Nov) and filter as before | LF-5 |
 | 340 | At 390 px open `/ledger` (default, More filters open, Saved open) in English | No sideways scroll of the page; From and To side by side; quick-picks scroll inside their row; Filter and Reset under them; header and sort control wrap cleanly; no bottom sheet | LF-8 |
 | 341 | Repeat row 340 in Tamil at 390 px and 1440 px; also see the sort control and chips | All labels are Tamil (quick-picks, More filters, Saved, header, sort); no overlap or cut-off text at either width | LF-8, T31 |
