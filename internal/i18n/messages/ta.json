@@ -164,7 +164,6 @@
   "error.receipt.type": "புகைப்படம் (JPEG, PNG, WebP, GIF, HEIC, AVIF) அல்லது PDF-ஐப் பயன்படுத்தவும். கோப்பை மீண்டும் தேர்ந்தெடுக்கவும்.",
   "nav.data": "இறக்குமதி / ஏற்றுமதி",
   "ledger.export_csv": "CSV ஏற்றுமதி",
-  "ledger.import_export": "இறக்குமதி / ஏற்றுமதி",
   "data.title": "இறக்குமதி / ஏற்றுமதி — நிதி சீர்மை",
   "data.heading": "இறக்குமதி / ஏற்றுமதி",
   "data.export.heading": "ஏற்றுமதி",

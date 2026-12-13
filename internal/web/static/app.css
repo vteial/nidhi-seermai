@@ -1225,9 +1225,6 @@ html:not(.js) [data-account-open] {
 .ledger-actions a[role="button"] {
   margin: 0;
 }
-.ledger-actions a:not([role]) {
-  font-size: 0.9rem;
-}
 .ledger-total {
   font-weight: 600;
   font-variant-numeric: tabular-nums;

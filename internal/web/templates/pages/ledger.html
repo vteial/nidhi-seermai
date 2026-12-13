@@ -82,6 +82,5 @@
 {{ define "page-actions" }}
   <div class="ledger-actions">
     <a href="{{ .Ledger.ExportURL }}" role="button" class="btn-compact">{{ template "icon-export" }}{{ T "ledger.export_csv" }}</a>
-    <a href="/data">{{ T "ledger.import_export" }}</a>
   </div>
 {{ end }}

@@ -164,7 +164,6 @@
   "error.receipt.type": "Use a photo (JPEG, PNG, WebP, GIF, HEIC, AVIF) or a PDF. Choose the file again.",
   "nav.data": "Import / Export",
   "ledger.export_csv": "Export CSV",
-  "ledger.import_export": "Import / Export",
   "data.title": "Import / Export — Nidhi Seermai",
   "data.heading": "Import / Export",
   "data.export.heading": "Export",

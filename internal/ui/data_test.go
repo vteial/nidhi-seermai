@@ -246,9 +246,11 @@ func TestDataPageAndNav(t *testing.T) {
 		},
 		notWant: []string{"Confirm import"},
 	})
-	run(t, app, "more menu on the ledger", call{
+	// The Ledger reaches Import / Export through the sidebar only (OOR-039): its header holds just Export CSV.
+	run(t, app, "sidebar link on the ledger", call{
 		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/ledger",
-		want: []string{`<a href="/data">Import / Export</a>`},
+		want:    []string{`<a href="/data" title="Import / Export">`, `class="ledger-actions"`},
+		notWant: []string{`<a href="/data">Import / Export</a>`},
 	})
 }
 

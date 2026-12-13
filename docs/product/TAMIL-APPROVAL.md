@@ -255,7 +255,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `nav.trash` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
 | `nav.data` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
 | `ledger.export_csv` | Export CSV | CSV ஏற்றுமதி | G34. CSV stays Latin. | approved 2026-12-05 |
-| `ledger.import_export` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | approved 2026-12-05 |
+| `ledger.import_export` | Import / Export | இறக்குமதி / ஏற்றுமதி | G33, G34. | retired 2026-12-13 (OOR-039) |
 
 ### T3 — Summary, Trash and dates (month and weekday names are short forms)
 

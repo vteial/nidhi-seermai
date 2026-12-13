@@ -103,7 +103,7 @@ Receipt (optional)   [ Choose file or take photo ]
 ### 5.2 Ledger
 Range-first from v1.7.0 (OOR-039, `V1X-SHELL.md` section 6 and wireframe 10.5):
 ```
-                                          [Export CSV]  Import / Export
+                                          [Export CSV]
 +----------------------------------------------------------+
 | From [01/12/2026]  To [31/12/2026]   [Filter] [Reset]    |
 | (This month)(Last month)(Last 2 months)(3)(6)(This year) |
