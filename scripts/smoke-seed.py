@@ -111,9 +111,16 @@ def ensure_tags(base: str, token: str, account_id: str) -> dict[str, str]:
 # Expenses (invented entries over three months, 3 soft-deleted)
 # ---------------------------------------------------------------------------
 
+def month_end(d: date) -> date:
+    """Last day of d's calendar month."""
+    if d.month == 12:
+        return date(d.year, 12, 31)
+    return date(d.year, d.month + 1, 1) - timedelta(days=1)
+
+
 def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tag, today: date):
     """Create the invented expense entries; return (created_ids, per_month, trash_ids, tag_counts)."""
-    # Build ~32 invented expenses spread over three months (Asia/Kolkata).
+    # Build 61 invented expenses spread over three months (Asia/Kolkata).
 
     def month_start(months_back: int) -> date:
         y, m = today.year, today.month - months_back
@@ -131,6 +138,7 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tag
         return d.strftime("%Y-%m-%d 00:00:00.000Z")
 
     m0_start = month_start(0)
+    m0_end = month_end(today)
     m1_start = month_start(1)
     m2_start = month_start(2)
 
@@ -445,6 +453,15 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tag
             category=cat("Groceries"),
             payment_method="upi",
             note="Fruits and vegetables",
+        ),
+        # One entry dated later this month (month-end) so the default Ledger
+        # range (1st to last day of the month) displays it.
+        dict(
+            occurred_on=fmt_date(m0_end),
+            amount_minor=95000,       # ₹950.00
+            category=cat("Shopping"),
+            payment_method="card",
+            note="Month-end pre-booked order",
         ),
     ]
 
@@ -924,8 +941,8 @@ def main() -> None:
     print("  Undo payment: available on the newest active payment of Phone and of Rent (older payments have none)")
     print("  Mark paid on Rent: date moves one cycle; on Month-end loan: lands on the 31st rule")
     print("  Skip on Old broadband: date advances, no entry; still overdue")
-    print("  Ledger: filter by the archived category Old hobby; filter by 'office' for Load more (26 rows)")
-    print(f"  Saved filters: on Ledger, apply Office this month, Last 90 days, or Trip {today.year}")
+    print(f"  Ledger: default range (this month) includes the month-end entry ({month_end(today)}); under More filters, filter by archived category Old hobby or tag 'office' for Load more (26 rows)")
+    print(f"  Saved filters: on Ledger, open Saved and apply Office this month, Last 90 days, or Trip {today.year}")
     print("  Backup zip: format_version 4, tags.csv (5 rows), recurring_bills.csv (13 rows), saved_filters.csv (3 rows), paid_due on newest Phone/Rent payments, bill_id on 18 entries")
     print()
 

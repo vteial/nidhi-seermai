@@ -117,6 +117,8 @@ If the new version did not migrate (the backup equals the live data), `just depl
 
 ## Renaming from Oorangadi (v1.6.0)
 
+> **Completed (2026-12-13):** The rename is now complete on both the MacBook (staging) and the iMac (private). The v1.6.0 text below describes the historical one-time migration steps, not something to redo.
+
 Before v1.6.0 the app was called Oorangadi and its deploy names were `~/prod-home/oorangadi`, `_shared/backups/oorangadi`, `_shared/logs/oorangadi`, the `launchd` label `local.oorangadi`, the binary `run/oorangadi`, the Tailscale Service `svc:oorangadi` and the `OORANGADI_*` variables. v1.6.0 uses the Nidhi Seermai names everywhere in this guide. An existing install moves once, with `bash scripts/deploy.sh rename-home`. It is a `deploy.sh` subcommand, not a `just` recipe, and it takes `--dry-run`. The owner runs it on each Mac; agents never do.
 
 **Order: the MacBook (staging) first, then the iMac (private).** Do the iMac only after staging worked.
