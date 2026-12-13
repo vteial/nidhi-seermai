@@ -590,3 +590,22 @@ Rows 88, 177 and 190 and the OOR-033 section name the More menu and the header t
 | 325 | Switch the column to icon mode (the toggle in the top bar) | The footer shows only the version, centred and not cut off; the commit is hidden | SH-27 |
 | 326 | Make the window short (about 500 px high) in full mode and in icon mode | The links scroll inside the column; the brand and user block stay on top and the footer stays at the bottom without covering a link | SH-27 |
 | 327 | Sign out and open `/login` (English and Tamil) | The sign-in page still shows its footer line with the app name and version, and no column | SH-26 |
+
+### Range-first Ledger (OOR-039)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 328 | Open `/ledger` with no query (staging or `just try`) | From is the 1st and To the last day of the current month; the pressed pick is This month; the header reads `1 Dec 2026 to 31 Dec 2026 · N expenses · Total this filter: ...`; no Month select | LF-1, LF-9 |
+| 329 | Click each quick-pick in turn: Last month, Last 2 months, Last 3 months, Last 6 months, This year, This month | Each click is one page load; From and To fill with the dates in the wireframe meaning (last month ends on its own last day, the others on the last day of this month, This year is 1 Jan to 31 Dec); the clicked pick is pressed | LF-3 |
+| 330 | Set From and To by hand, press Filter, then press Reset | Filter applies the range (URL carries `from`, `to`, `sort`, `f=1`); Reset goes to `/ledger` with the default range, no category, tag or search, and newest first | LF-1, LF-2 |
+| 331 | Type From after To and press Filter | The error "The From date must not be after the To date." shows under the fields; the previous results stay; the page status is not a blank page | LF-4 |
+| 332 | Clear only From (keep To) and press Filter; then open `/ledger?from=2026-11-15` | The first shows "Enter a From date." and keeps the previous results; the second (no form marker) still works as an open-ended From | LF-4, LF-5 |
+| 333 | Pick a category and a tag, press Filter | More filters opens by itself and reads More filters (2); two chips show under the card; the header names the category and #tag | LF-6, LF-9 |
+| 334 | Click the x on one chip | Only that filter drops; the range, sort and the other chip stay | LF-6 |
+| 335 | Click Newest first (it flips to Oldest first); click Load more; flip again | Oldest first starts on the earliest date, Load more continues in the same direction with no repeated or missing row; flipping keeps range and filters | LF-10 |
+| 336 | Read the header with one entry, with a search text, and with a category and tag | One entry reads "1 expense"; the search shows as `Search: text`; parts are joined with ` · ` in the order range, category, #tag, search, count, total | LF-9 |
+| 337 | With a sort of Oldest first, click Export CSV | The file lists the newest entry first; the filter (range, category, tag, search) is applied | LF-11 |
+| 338 | Open Saved; save a filter with period As shown above; apply it; delete it (confirm dialog) | The saved filter stores the From and To on screen; apply returns to that range; delete asks first; the Saved list is not a separate block | LF-7 |
+| 339 | Open an old link `/ledger?month=2026-11&category=&tag=&from=&to=&q=`, then a Summary category link | Both show the whole month in From and To (1 to 30 Nov for the first) and filter as before | LF-5 |
+| 340 | At 390 px open `/ledger` (default, More filters open, Saved open) in English | No sideways scroll of the page; From and To side by side; quick-picks scroll inside their row; Filter and Reset under them; header and sort control wrap cleanly; no bottom sheet | LF-8 |
+| 341 | Repeat row 340 in Tamil at 390 px and 1440 px; also see the sort control and chips | All labels are Tamil (quick-picks, More filters, Saved, header, sort); no overlap or cut-off text at either width | LF-8, T31 |

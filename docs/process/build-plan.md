@@ -172,7 +172,7 @@ Source of truth: `docs/product/V1X-SHELL.md` (decision 48). NS-047 merges alone 
 | [x] | NS-051 | Page footer out; app version and 7-character commit id in the column footer (SH-26, SH-27); `footer.signed_in_as` retired | NS-048 |
 | [x] | WF-L | Detailed Ledger filter wireframe, approved by the owner before OOR-039 is briefed | S0 |
 | [x] | T31 | Tamil batch for the filter strings | S0 |
-| [ ] | OOR-039 | S3: range-first Ledger (From and To, quick-picks, Reset, More filters, Saved menu, result header, sort by date; LF-1 to LF-13) | NS-048, T31 |
+| [x] | OOR-039 | S3: range-first Ledger (From and To, quick-picks, Reset, More filters, Saved menu, result header, sort by date; LF-1 to LF-13) | NS-048, T31 |
 | [ ] | P7 | `v1.7.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing

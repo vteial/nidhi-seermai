@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the Nidhi Seermai project". (Until v1.6.0 this app was called Oorangadi; the repo was renamed to `vteial/nidhi-seermai` on 2026-12-11.)
 
-Last updated: 2026-12-13 (v1.6.0 is tagged at `58b71b2` and live on MacBook staging; the iMac move is the owner's evening step. v1.7.0: the shell (NS-047), page pattern (NS-048), theme row (NS-050) and column footer (NS-051) are merged; OOR-039 and the release remain. Plan: `docs/product/V1X-SHELL.md`, spec decision 48.)
+Last updated: 2026-12-13 (v1.6.0 is tagged at `58b71b2` and live on MacBook staging; the iMac move is the owner's evening step. v1.7.0: the shell (NS-047), page pattern (NS-048), theme row (NS-050) and column footer (NS-051) are merged; OOR-039 (range-first Ledger, S3) is built on `feat/oor-039-range-ledger` and awaits the owner's review and merge; the release remains. Plan: `docs/product/V1X-SHELL.md`, spec decision 48.)
 
 ## Where we are
 
@@ -113,7 +113,7 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 - **NS-051 merged as #147 (`e6d3d53`):** page footer removed from signed-in pages; the column footer shows the version and the 7-character commit (Go build info); `footer.signed_in_as` retired; smoke rows 323 to 327.
 - **NS-048 merged as #146 (`3d7184b`):** page header and cards on all pages except the Ledger; one gap `--page-gap`; Summary stepper in the header; Bill detail in two columns from 1024 px; no new string or icon; smoke rows 315 to 322.
 - **NS-047 merged as #143 (`b70eb71`); NS-050 (theme buttons in one row) merged as #145 (`8101546`):** the left column, top bar, account panel and floating Add; Tamil T30 keys added, `nav.more` retired; icon cap 27 (27 defined); smoke rows 295 to 314. The owner checked it locally.
-- **Next:** OOR-039 (the range-first Ledger, S3; Tamil T31 is approved and recorded) and then the `v1.7.0` release (P7). **Next free ids:** spec decision 49, backlog NS-052.
+- **Next:** review and merge OOR-039 (the range-first Ledger, S3; T31 is built), then the `v1.7.0` release (P7). **Next free ids:** spec decision 49, backlog NS-052.
 
 ## Notes for whoever resumes
 
