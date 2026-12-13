@@ -1,11 +1,16 @@
 {{ define "content" -}}
-<section>
-  <p class="muted">{{ T "categories.hint" }}</p>
+<section class="page">
+  {{ template "page-header-desc" . }}
   {{ template "categories_status" .Categories }}
-  <h2>{{ T "categories.add_heading" }}</h2>
-  {{ template "category_add_form" .Categories }}
-  <h2>{{ T "categories.list_heading" }}</h2>
-  {{ template "categories_list" .Categories }}
+  <article>
+    <h2>{{ T "categories.add_heading" }}</h2>
+    {{ template "category_add_form" .Categories }}
+  </article>
+  <article>
+    <h2>{{ T "categories.list_heading" }}</h2>
+    {{ template "categories_list" .Categories }}
+  </article>
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "categories.heading" }}{{ end }}
+{{ define "page-desc" }}{{ T "categories.hint" }}{{ end }}

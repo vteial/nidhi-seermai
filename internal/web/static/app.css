@@ -2,6 +2,7 @@
 
 :root {
   --oor-max-width: 64rem;
+  --page-gap: 1.25rem;
 }
 /* Root size cap (owner request 2026-12-13, MacBook 13): Pico steps the root up to 125% at 1280 px
    and 131.25% at 1536 px; from 1024 px keep it at 118.75%. Below 1024 px Pico's steps stand. */
@@ -435,6 +436,100 @@ html {
 /* Reading text keeps a readable line length inside the 64rem page. */
 .app-main > p.muted {
   max-width: 70ch;
+}
+/* Page pattern (NS-048, V1X-SHELL.md section 5): an optional header, then cards separated by one gap.
+   The status regions are page children too; when empty they leave the flow so they add no gap. */
+.page,
+.bills-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+.page > *,
+.bills-body > * {
+  margin: 0;
+}
+.page > [role="status"]:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.page article > :last-child,
+.bills-body article > :last-child {
+  margin-bottom: 0;
+}
+.page article > h2:first-child {
+  margin-top: 0;
+}
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.page-desc {
+  flex: 1 1 20rem;
+  max-width: 70ch;
+  margin: 0;
+}
+.page-actions {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .page-actions {
+    margin-inline-start: 0;
+  }
+}
+/* Bill detail: from 1024 px the summary sits beside the history. */
+#bill-detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--page-gap);
+}
+#bill-detail-body > * {
+  margin: 0;
+  min-width: 0;
+}
+#bill-detail-status:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (min-width: 1024px) {
+  #bill-detail-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "status status"
+      "head head"
+      "card hist"
+      "sum hist";
+    align-items: start;
+  }
+  #bill-detail-status {
+    grid-area: status;
+  }
+  .bill-detail-header {
+    grid-area: head;
+  }
+  .bill-detail-card {
+    grid-area: card;
+  }
+  .bill-summary {
+    grid-area: sum;
+  }
+  .bill-history-section {
+    grid-area: hist;
+  }
 }
 .app-scrim {
   position: fixed;
@@ -895,9 +990,6 @@ html:not(.js) [data-account-open] {
   margin-bottom: 0;
 }
 
-.recent-section {
-  margin-top: 2rem;
-}
 
 .filter-form {
   display: grid;
@@ -1056,7 +1148,6 @@ html:not(.js) [data-account-open] {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 1.25rem;
 }
 
 .month-stepper-controls {
@@ -1092,7 +1183,7 @@ html:not(.js) [data-account-open] {
   align-items: baseline;
   gap: 0.75rem;
   padding: 0.9rem 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
   background: var(--pico-card-background-color);
   border: 1px solid var(--pico-muted-border-color);
   border-radius: var(--pico-border-radius);
@@ -1182,7 +1273,7 @@ html:not(.js) [data-account-open] {
 
 /* M4b quick-add (additive). */
 .quick-add {
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
 }
 
 .quick-add input[type="text"] {
@@ -1448,7 +1539,6 @@ html:lang(ta) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  margin-bottom: 1.5rem;
 }
 .bills-cashflow-card {
   display: flex;
@@ -1463,9 +1553,6 @@ html:lang(ta) {
   text-align: start;
   font-size: 1.25rem;
   font-weight: 700;
-}
-.bills-section {
-  margin-bottom: 1.5rem;
 }
 .bills-section-heading {
   font-size: 1.05rem;
@@ -1560,9 +1647,6 @@ html:lang(ta) {
 }
 
 /* Dashboard (B4). Cards reuse the bill, expense and summary row styles. */
-.dashboard-card {
-  margin-bottom: 2rem;
-}
 .dashboard-subheading {
   font-size: 1rem;
   margin-bottom: 0.5rem;
@@ -1575,9 +1659,6 @@ html:lang(ta) {
 }
 
 /* Bill detail and payment history (OOR-016). */
-#bill-detail-status {
-  margin-bottom: 1rem;
-}
 #bill-detail-status p {
   margin: 0;
   padding: 0.5rem 0.75rem;
@@ -1599,9 +1680,6 @@ html:lang(ta) {
 .bill-detail-header h1 {
   margin-bottom: 0;
   overflow-wrap: anywhere;
-}
-.bill-detail-card {
-  margin-bottom: 1.5rem;
 }
 .bill-facts {
   display: grid;
@@ -1632,7 +1710,6 @@ html:lang(ta) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0.75rem;
-  margin-bottom: 1.5rem;
 }
 .bill-summary-value {
   font-size: 1.25rem;
@@ -1999,14 +2076,7 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
 }
 
 /* Summary 12-month trend chart (OOR-031 / F4). */
-.summary-trend {
-  margin-bottom: 1.5rem;
-}
 .summary-trend-card {
-  padding: 0.75rem 0.75rem 0.5rem;
-  background: var(--pico-card-background-color);
-  border: 1px solid var(--pico-muted-border-color);
-  border-radius: var(--pico-border-radius);
   max-width: 100%;
   overflow: hidden;
 }

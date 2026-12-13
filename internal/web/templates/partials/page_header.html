@@ -1,0 +1,28 @@
+{{/*
+Page header (NS-048, V1X-SHELL.md SH-17): an optional one-line description and the page's primary
+action. It has no title: the top bar carries the page's <h1>. A page calls one of these and defines
+the hook(s) it needs:
+  page-header          calls "page-desc" and "page-actions"
+  page-header-desc     calls "page-desc" only
+  page-header-actions  calls "page-actions" only
+A page with nothing to put in the header does not call any of them, so no empty header is rendered.
+*/}}
+
+{{ define "page-header" -}}
+<div class="page-header">
+  <p class="page-desc muted">{{ template "page-desc" . }}</p>
+  <div class="page-actions">{{ template "page-actions" . }}</div>
+</div>
+{{- end }}
+
+{{ define "page-header-desc" -}}
+<div class="page-header">
+  <p class="page-desc muted">{{ template "page-desc" . }}</p>
+</div>
+{{- end }}
+
+{{ define "page-header-actions" -}}
+<div class="page-header">
+  <div class="page-actions">{{ template "page-actions" . }}</div>
+</div>
+{{- end }}

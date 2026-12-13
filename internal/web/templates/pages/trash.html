@@ -1,16 +1,17 @@
 {{ define "content" -}}
-<section>
-  <p class="muted">{{ T "trash.retention_note" }}</p>
-
+<section class="page">
+  {{ template "page-header-desc" . }}
   <div id="trash-status" role="status" aria-live="polite"></div>
-
-  <div id="trash-rows">
-    {{ if .Trash.Rows }}
-      {{ template "trash_page_rows" .Trash }}
-    {{ else }}
-      <p class="muted">{{ T "trash.empty" }}</p>
-    {{ end }}
-  </div>
+  <article>
+    <div id="trash-rows">
+      {{ if .Trash.Rows }}
+        {{ template "trash_page_rows" .Trash }}
+      {{ else }}
+        <p class="muted">{{ T "trash.empty" }}</p>
+      {{ end }}
+    </div>
+  </article>
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "trash.heading" }}{{ end }}
+{{ define "page-desc" }}{{ T "trash.retention_note" }}{{ end }}

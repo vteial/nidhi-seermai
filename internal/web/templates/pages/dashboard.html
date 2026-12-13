@@ -1,6 +1,8 @@
 {{ define "content" -}}
-{{ template "dashboard_due" .Dashboard }}
-{{ template "dashboard_month" .Dashboard }}
-{{ template "dashboard_recent" .Dashboard }}
+<section class="page">
+  {{ template "dashboard_due" .Dashboard }}
+  {{ template "dashboard_month" .Dashboard }}
+  {{ template "dashboard_recent" .Dashboard }}
+</section>
 {{- end }}
 {{ define "heading" }}{{ T "dashboard.heading" }}{{ end }}

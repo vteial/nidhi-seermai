@@ -1,11 +1,16 @@
 {{ define "content" -}}
-<section>
-  <p class="muted">{{ T "tags.hint" }}</p>
+<section class="page">
+  {{ template "page-header-desc" . }}
   {{ template "tags_status" .Tags }}
-  <h2>{{ T "tags.add_heading" }}</h2>
-  {{ template "tag_add_form" .Tags }}
-  <h2>{{ T "tags.list_heading" }}</h2>
-  {{ template "tags_list" .Tags }}
+  <article>
+    <h2>{{ T "tags.add_heading" }}</h2>
+    {{ template "tag_add_form" .Tags }}
+  </article>
+  <article>
+    <h2>{{ T "tags.list_heading" }}</h2>
+    {{ template "tags_list" .Tags }}
+  </article>
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "tags.heading" }}{{ end }}
+{{ define "page-desc" }}{{ T "tags.hint" }}{{ end }}

@@ -1,5 +1,5 @@
 {{ define "summary_trend_chart" -}}
-<section class="summary-trend" aria-labelledby="summary-trend-heading">
+<article class="summary-trend" aria-labelledby="summary-trend-heading">
   <h2 id="summary-trend-heading">{{ T "summary.trend_heading" }}</h2>
   <div class="summary-trend-card">
     <svg
@@ -40,7 +40,7 @@
       {{- end }}
     </tbody>
   </table>
-</section>
+</article>
 {{- end }}
 
 {{ define "summary_trend_slot_inner" -}}
