@@ -1046,67 +1046,187 @@ html:not(.js) [data-account-open] {
 }
 
 
-.filter-form {
+/* Ledger range bar (OOR-039, V1X-SHELL.md section 6). The form is display: contents so
+   the Saved menu (a sibling, because forms cannot nest) can share the More filters row. */
+.ledger-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+.ledger-bar .range-form {
+  display: contents;
+}
+.ledger-bar .filter-field {
+  min-width: 0;
+}
+.ledger-bar label {
+  margin-bottom: 0.25rem;
+}
+.ledger-bar select,
+.ledger-bar input,
+.ledger-bar button,
+.ledger-bar a[role="button"] {
+  margin-bottom: 0;
+}
+.range-fields {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+.range-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(9rem, 12rem));
+  gap: 0.75rem;
+}
+.range-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+.range-buttons button,
+.range-buttons a[role="button"] {
+  width: auto;
+  white-space: nowrap;
+}
+.range-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.quick-picks {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+.quick-pick {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--pico-color);
+  border: var(--pico-border-width) solid var(--pico-muted-border-color);
+  border-radius: 999px;
+}
+.quick-pick:hover {
+  border-color: var(--pico-primary);
+}
+.quick-pick[aria-current="true"] {
+  font-weight: 700;
+  color: var(--pico-primary-inverse);
+  background: var(--pico-primary-background);
+  border-color: var(--pico-primary-background);
+}
+.ledger-bar details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ledger-bar details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.ledger-bar details > summary::after {
+  display: none;
+}
+.ledger-bar details > summary .icon {
+  transition: transform 0.2s ease;
+}
+.ledger-bar details:not([open]) > summary .icon {
+  transform: rotate(-90deg);
+}
+.more-filters {
+  grid-column: 1;
+}
+.saved-menu {
+  grid-column: 2;
+  justify-self: end;
+}
+.ledger-bar details[open] {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+.more-filters-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
-  align-items: end;
+  margin-top: 0.5rem;
+}
+.saved-menu-body {
+  margin-top: 0.5rem;
+}
+.saved-menu-body .saved-filter-form {
   margin-bottom: 1rem;
 }
-
-.filter-form .filter-field {
-  min-width: 0;
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
-
-.filter-form .filter-search {
-  grid-column: span 2;
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.1rem 0.25rem 0.1rem 0.7rem;
+  font-size: 0.85rem;
+  list-style: none;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 999px;
+  background: var(--pico-card-sectioning-background-color);
 }
-
-.filter-form label {
-  margin-bottom: 0.25rem;
+.filter-chip a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  color: var(--pico-muted-color);
 }
-
-.filter-form select,
-.filter-form input,
-.filter-form button {
-  margin-bottom: 0;
+.result-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
 }
-
-.filter-form .filter-range {
-  grid-column: 1 / -1;
-  margin-bottom: 0;
-  padding: 0.65rem 0.75rem;
-  border: var(--pico-border-width) solid var(--pico-muted-border-color);
-  border-radius: var(--pico-border-radius);
+.result-summary {
+  flex: 1 1 20rem;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-
-.filter-form .filter-range legend {
-  width: auto;
-  padding-inline: 0.35rem;
-  margin-bottom: 0.25rem;
+.sort-control {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
   font-size: 0.9rem;
 }
-
-.filter-form .filter-range-inputs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+.ledger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }
-
-.filter-form .filter-range .field-error {
-  margin-top: 0.35rem;
-  margin-bottom: 0;
+.ledger-actions a[role="button"] {
+  margin: 0;
 }
-
-.filter-form .filter-range .field-hint {
-  margin-top: 0.35rem;
-  margin-bottom: 0;
+.ledger-actions a:not([role]) {
+  font-size: 0.9rem;
 }
-
 .ledger-total {
   font-weight: 600;
-  font-size: 1.05rem;
-  margin-bottom: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1180,23 +1300,25 @@ html:not(.js) [data-account-open] {
 }
 
 @media (max-width: 640px) {
-  .filter-form {
+  .range-inputs {
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .range-buttons {
+    flex: 1 1 100%;
+  }
+  .range-buttons button,
+  .range-buttons a[role="button"] {
+    flex: 1 1 0;
+    text-align: center;
+  }
+  .more-filters-fields {
     grid-template-columns: 1fr;
   }
-
-  .filter-form .filter-range-inputs {
-    grid-template-columns: 1fr;
-  }
-
-  .filter-form .filter-search {
-    grid-column: auto;
-  }
-
-  .filter-form button {
-    width: 100%;
+  .sort-control {
+    margin-inline-start: 0;
   }
 }
-
 /* M3 summary and trash styles (additive for parallel merge safety). */
 .month-stepper {
   display: flex;

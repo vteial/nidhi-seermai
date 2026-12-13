@@ -141,10 +141,15 @@ func TestPagePatternSpecifics(t *testing.T) {
 		mustContain(t, body, `<section class="page">`, `action="/import"`)
 		mustNotContain(t, body, "page-header")
 	})
-	// Ledger is not part of this PR: it keeps its old structure.
+	// Ledger (OOR-039): page header with Export CSV as its action and no description; the range bar is a card.
 	b.call("en", http.MethodGet, "/ledger", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
 		m := mainBody(body)
-		mustContain(t, m, `<section>`)
-		mustNotContain(t, m, `class="page"`, "page-header", "page-desc")
+		hdr := pageHeaderHTML(m)
+		mustContain(t, m, `<section class="page">`, `<article class="ledger-bar">`)
+		mustContain(t, hdr, `<div class="page-actions">`, "Export CSV")
+		mustNotContain(t, hdr, "page-desc")
+		if strings.Index(m, "page-header") > strings.Index(m, `<article class="ledger-bar">`) {
+			t.Error("page header must come before the range bar")
+		}
 	})
 }

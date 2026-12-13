@@ -456,31 +456,20 @@ func TestLedgerExportLinkCarriesFilter(t *testing.T) {
 	food := getSeededCategoryID(t, app, acc, "Food & Dining")
 	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", Note: "dosai"})
 
-	wantLink := `href="/export.csv?category=` + food + `&amp;month=2026-12&amp;q=dos"`
+	wantLink := `href="/export.csv?category=` + food + `&amp;from=2026-12-01&amp;q=dos&amp;to=2026-12-31"`
 	q := url.Values{"month": {"2026-12"}, "category": {food}, "q": {"dos"}}.Encode()
 
 	run(t, app, "full page", call{
 		method: http.MethodGet, url: "/ledger?" + q, tok: tok, status: http.StatusOK,
 		want: []string{wantLink, "Export CSV"},
 	})
-	// htmx filter change swaps #ledger-results; the link inside must follow the new filter.
-	(&tests.ApiScenario{
-		Name: "htmx swap", Method: http.MethodGet, URL: "/ledger?" + q,
-		Headers: map[string]string{
-			"Cookie": cookieFor(tok), "HX-Request": "true", "HX-Target": "ledger-results",
-		},
-		ExpectedStatus:        http.StatusOK,
-		ExpectedContent:       []string{wantLink, "Export CSV", `id="ledger-total"`},
-		NotExpectedContent:    []string{"<html", "month=2026-11"},
-		DisableTestAppCleanup: true,
-		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
-	}).Test(t)
-
-	// With no filter the link carries the current month only.
-	cur := time.Now().In(ist(t)).Format("2006-01")
+	// With no filter the link carries the whole current month as From and To.
+	first := time.Now().In(ist(t))
+	first = time.Date(first.Year(), first.Month(), 1, 0, 0, 0, 0, time.UTC)
+	curFrom, curTo := first.Format("2006-01-02"), first.AddDate(0, 1, -1).Format("2006-01-02")
 	run(t, app, "default filter", call{
 		method: http.MethodGet, url: "/ledger", tok: tok, status: http.StatusOK,
-		want: []string{`href="/export.csv?month=` + cur + `"`},
+		want: []string{`href="/export.csv?from=` + curFrom + `&amp;to=` + curTo + `"`},
 	})
 }
 

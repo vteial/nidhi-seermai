@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"fmt"
+	"html"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -580,28 +581,67 @@ func TestSavedFilterDeleteAndAccountIsolation(t *testing.T) {
 	})
 }
 
-func TestLedgerFilterSubmitUpdatesSavedFilterParamsOOB(t *testing.T) {
+// hiddenSavedParams reads the hidden inputs of #saved-filter-params the way a browser would post them.
+func hiddenSavedParams(t testing.TB, body string) url.Values {
+	t.Helper()
+	i := strings.Index(body, `id="saved-filter-params"`)
+	if i < 0 {
+		t.Fatalf("saved-filter-params missing in:\n%s", body)
+	}
+	chunk := body[i:]
+	chunk = chunk[:strings.Index(chunk, "</div>")]
+	re := regexp.MustCompile(`<input type="hidden" name="([a-z]+)" value="([^"]*)">`)
+	v := url.Values{}
+	for _, m := range re.FindAllStringSubmatch(chunk, -1) {
+		v.Set(m[1], html.UnescapeString(m[2]))
+	}
+	return v
+}
+
+// OOR-039 D9: "As shown above" saves the range on screen as a fixed From and To.
+func TestSavedFilterAsShownAboveStoresShownRange(t *testing.T) {
 	now := time.Date(2026, time.December, 9, 10, 0, 0, 0, ist(t))
 	e := newSavedFilterEnv(t, now)
 	food := e.foodID()
-
-	runLang(t, e.app, "htmx filter updates saved-filter-params OOB", langCall{
-		method: http.MethodGet,
-		url:    "/ledger?from=2026-11-01&to=2026-11-30&category=" + food + "&q=tea",
-		cookie: e.cookie("en"),
-		headers: map[string]string{
-			"HX-Request": "true",
-			"HX-Target":  "ledger-results",
-		},
-		status: http.StatusOK,
-		check: func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body,
-				`<div id="saved-filter-params" hx-swap-oob="true">`,
-				`<input type="hidden" name="from" value="2026-11-01">`,
-				`<input type="hidden" name="to" value="2026-11-30">`,
-				`<input type="hidden" name="category" value="`+food+`">`,
-				`<input type="hidden" name="q" value="tea">`,
-			)
-		},
-	})
+	cases := []struct {
+		name         string
+		path         string
+		wantFrom     string
+		wantTo       string
+		wantCategory string
+		wantQ        string
+	}{
+		{"default range", "/ledger", "2026-12-01", "2026-12-31", "", ""},
+		{"explicit range with filters", "/ledger?from=2026-11-01&to=2026-11-30&category=" + food + "&q=tea", "2026-11-01", "2026-11-30", food, "tea"},
+		{"old month URL", "/ledger?month=2026-02", "2026-02-01", "2026-02-28", "", ""},
+	}
+	for i, tc := range cases {
+		var params url.Values
+		e.call("en", http.MethodGet, tc.path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			params = hiddenSavedParams(t, body)
+		})
+		if params.Get("from") != tc.wantFrom || params.Get("to") != tc.wantTo {
+			t.Errorf("%s: hidden params from=%q to=%q, want %q %q", tc.name, params.Get("from"), params.Get("to"), tc.wantFrom, tc.wantTo)
+		}
+		params.Set("name", fmt.Sprintf("Shown %d", i))
+		params.Set("period", "")
+		e.call("en", http.MethodPost, "/filters", params, true, http.StatusOK, nil)
+	}
+	list, err := e.svc.ListSavedFilters(t.Context(), e.acc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]ledger.SavedFilter{}
+	for _, sf := range list {
+		byName[sf.Name] = sf
+	}
+	for i, tc := range cases {
+		sf, ok := byName[fmt.Sprintf("Shown %d", i)]
+		if !ok {
+			t.Fatalf("%s: saved filter missing", tc.name)
+		}
+		if sf.Period != ledger.PeriodRange || sf.FromDate != tc.wantFrom || sf.ToDate != tc.wantTo || sf.CategoryID != tc.wantCategory || sf.Query != tc.wantQ {
+			t.Errorf("%s: stored %+v, want range %s..%s category %q q %q", tc.name, sf, tc.wantFrom, tc.wantTo, tc.wantCategory, tc.wantQ)
+		}
+	}
 }

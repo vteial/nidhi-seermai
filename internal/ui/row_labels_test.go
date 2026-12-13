@@ -182,7 +182,7 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 						t.Errorf("same-amount/category rows on different days produced identical delete aria-label %q", del1)
 					}
 
-					exportRow := extractTagBySubstr(t, body, "<p", "</p>", `id="ledger-export"`)
+					exportRow := extractTagBySubstr(t, body, "<div", "</div>", `class="ledger-actions"`)
 					mustNotContain(t, exportRow, "aria-label")
 				},
 			})

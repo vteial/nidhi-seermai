@@ -223,7 +223,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `add.saved_status` | Saved: {amount} {category}, {date}. | சேமிக்கப்பட்டது: {amount} {category}, {date}. | Keep all three placeholders. | approved 2026-12-05 |
 | `ledger.title` | Ledger — Nidhi Seermai | பதிவுகள் — நிதி சீர்மை | Browser tab title. | approved 2026-12-11 |
 | `ledger.heading` | Ledger | பதிவுகள் | G02. | approved 2026-12-05 |
-| `ledger.filter_month` | Month | மாதம் | G28. | approved 2026-12-05 |
+| `ledger.filter_month` | Month | மாதம் | G28. | retired 2026-12-13 (OOR-039) |
 | `ledger.filter_category` | Category | வகை | G18. | approved 2026-12-05 |
 | `ledger.filter_category_all` | All | அனைத்தும் |  | approved 2026-12-05 |
 | `ledger.filter_search` | Search | தேடு | G26. | approved 2026-12-05 |
@@ -776,10 +776,10 @@ The date range reuses the approved rows for Filter, Month, Category, Search, "To
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.filter_range` | Date range | தேதி வரம்பு | G84. Legend of the From and To group on the filter bar. | approved 2026-12-09 |
+| `ledger.filter_range` | Date range | தேதி வரம்பு | G84. Legend of the From and To group on the filter bar. | retired 2026-12-13 (OOR-039) |
 | `ledger.filter_from` | From | தொடக்கத் தேதி | Label of the From date. "Start date" in Tamil, so a screen reader hears what the field is. | approved 2026-12-09 |
 | `ledger.filter_to` | To | முடிவுத் தேதி | Label of the To date. "End date" in Tamil. | approved 2026-12-09 |
-| `ledger.range_hint` | Enter From or To to use a date range. The month is then ignored. | தேதி வரம்பைப் பயன்படுத்த தொடக்கத் தேதி அல்லது முடிவுத் தேதியை உள்ளிடவும். அப்போது மாதம் புறக்கணிக்கப்படும். | Under the From and To fields. | approved 2026-12-09 |
+| `ledger.range_hint` | Enter From or To to use a date range. The month is then ignored. | தேதி வரம்பைப் பயன்படுத்த தொடக்கத் தேதி அல்லது முடிவுத் தேதியை உள்ளிடவும். அப்போது மாதம் புறக்கணிக்கப்படும். | Under the From and To fields. | retired 2026-12-13 (OOR-039) |
 | `error.range.from_invalid` | The From date is not valid. | தொடக்கத் தேதி சரியானதல்ல. | Same pattern as `import.row_error.date_invalid`. | approved 2026-12-09 |
 | `error.range.to_invalid` | The To date is not valid. | முடிவுத் தேதி சரியானதல்ல. |  | approved 2026-12-09 |
 | `error.range.order` | The From date must not be after the To date. | தொடக்கத் தேதி முடிவுத் தேதிக்குப் பிறகு இருக்கக் கூடாது. |  | approved 2026-12-09 |
@@ -893,25 +893,25 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.reset` | Reset | மீட்டமை | Button next to Filter. Goes back to the default range and clears the extra filters. | owner-approved, build pending |
-| `ledger.pick_2_months` | Last 2 months | கடந்த 2 மாதங்கள் | Quick-pick. Calendar months, in the style of கடந்த 30 நாட்கள். | owner-approved, build pending |
-| `ledger.pick_3_months` | Last 3 months | கடந்த 3 மாதங்கள் | Quick-pick. | owner-approved, build pending |
-| `ledger.pick_6_months` | Last 6 months | கடந்த 6 மாதங்கள் | Quick-pick. | owner-approved, build pending |
-| `ledger.picks_aria` | Quick date ranges | விரைவு தேதி வரம்புகள் | Label of the quick-pick group, for screen readers. | owner-approved, build pending |
-| `ledger.more_filters` | More filters | மேலும் வடிகட்டிகள் | The collapsed line when no extra filter is active. | owner-approved, build pending |
-| `ledger.more_filters_count` | More filters ({count}) | மேலும் வடிகட்டிகள் ({count}) | The same line when {count} extra filters are active. | owner-approved, build pending |
-| `ledger.saved_menu` | Saved | சேமித்தவை | Label of the Saved menu. The existing heading சேமித்த வடிகட்டிகள் stays inside it. | owner-approved, build pending |
-| `ledger.sort_label` | Sort by date | தேதிப்படி வரிசைப்படுத்து | Accessible label of the sort control. | owner-approved, build pending |
-| `ledger.sort_newest` | Newest first | புதியது முதலில் | Sort state and button text (default). | owner-approved, build pending |
-| `ledger.sort_oldest` | Oldest first | பழையது முதலில் | Sort state and button text. | owner-approved, build pending |
-| `ledger.sort_to_oldest_aria` | Sorted newest first. Switch to oldest first. | புதியது முதலில் வரிசைப்படுத்தப்பட்டுள்ளது. பழையது முதலில் என மாற்று. | Spoken state and action. | owner-approved, build pending |
-| `ledger.sort_to_newest_aria` | Sorted oldest first. Switch to newest first. | பழையது முதலில் வரிசைப்படுத்தப்பட்டுள்ளது. புதியது முதலில் என மாற்று. | Spoken state and action. | owner-approved, build pending |
-| `ledger.result_count` | {count} expenses | {count} செலவுகள் | Count in the result header. The UI says expenses, as `ledger.empty` does, not entries. | owner-approved, build pending |
-| `ledger.result_count_one` | 1 expense | 1 செலவு | Singular form. | owner-approved, build pending |
-| `ledger.search_chip` | Search: {q} | தேடல்: {q} | Chip for an active search text. | owner-approved, build pending |
-| `ledger.chip_remove_aria` | Remove filter: {name} | வடிகட்டியை நீக்கு: {name} | Accessible name of a chip's x link. Category and tag chips show just the name. | owner-approved, build pending |
-| `error.range.from_required` | Enter a From date. | தொடக்கத் தேதியை உள்ளிடவும். | Empty From. | owner-approved, build pending |
-| `error.range.to_required` | Enter a To date. | முடிவுத் தேதியை உள்ளிடவும். | Empty To. | owner-approved, build pending |
+| `ledger.reset` | Reset | மீட்டமை | Button next to Filter. Goes back to the default range and clears the extra filters. | approved 2026-12-13 |
+| `ledger.pick_2_months` | Last 2 months | கடந்த 2 மாதங்கள் | Quick-pick. Calendar months, in the style of கடந்த 30 நாட்கள். | approved 2026-12-13 |
+| `ledger.pick_3_months` | Last 3 months | கடந்த 3 மாதங்கள் | Quick-pick. | approved 2026-12-13 |
+| `ledger.pick_6_months` | Last 6 months | கடந்த 6 மாதங்கள் | Quick-pick. | approved 2026-12-13 |
+| `ledger.picks_aria` | Quick date ranges | விரைவு தேதி வரம்புகள் | Label of the quick-pick group, for screen readers. | approved 2026-12-13 |
+| `ledger.more_filters` | More filters | மேலும் வடிகட்டிகள் | The collapsed line when no extra filter is active. | approved 2026-12-13 |
+| `ledger.more_filters_count` | More filters ({count}) | மேலும் வடிகட்டிகள் ({count}) | The same line when {count} extra filters are active. | approved 2026-12-13 |
+| `ledger.saved_menu` | Saved | சேமித்தவை | Label of the Saved menu. The existing heading சேமித்த வடிகட்டிகள் stays inside it. | approved 2026-12-13 |
+| `ledger.sort_label` | Sort by date | தேதிப்படி வரிசைப்படுத்து | Accessible label of the sort control. | approved 2026-12-13 |
+| `ledger.sort_newest` | Newest first | புதியது முதலில் | Sort state and button text (default). | approved 2026-12-13 |
+| `ledger.sort_oldest` | Oldest first | பழையது முதலில் | Sort state and button text. | approved 2026-12-13 |
+| `ledger.sort_to_oldest_aria` | Sorted newest first. Switch to oldest first. | புதியது முதலில் வரிசைப்படுத்தப்பட்டுள்ளது. பழையது முதலில் என மாற்று. | Spoken state and action. | approved 2026-12-13 |
+| `ledger.sort_to_newest_aria` | Sorted oldest first. Switch to newest first. | பழையது முதலில் வரிசைப்படுத்தப்பட்டுள்ளது. புதியது முதலில் என மாற்று. | Spoken state and action. | approved 2026-12-13 |
+| `ledger.result_count` | {count} expenses | {count} செலவுகள் | Count in the result header. The UI says expenses, as `ledger.empty` does, not entries. | approved 2026-12-13 |
+| `ledger.result_count_one` | 1 expense | 1 செலவு | Singular form. | approved 2026-12-13 |
+| `ledger.search_chip` | Search: {q} | தேடல்: {q} | Chip for an active search text. | approved 2026-12-13 |
+| `ledger.chip_remove_aria` | Remove filter: {name} | வடிகட்டியை நீக்கு: {name} | Accessible name of a chip's x link. Category and tag chips show just the name. | approved 2026-12-13 |
+| `error.range.from_required` | Enter a From date. | தொடக்கத் தேதியை உள்ளிடவும். | Empty From. | approved 2026-12-13 |
+| `error.range.to_required` | Enter a To date. | முடிவுத் தேதியை உள்ளிடவும். | Empty To. | approved 2026-12-13 |
 
 ## Coverage
 

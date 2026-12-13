@@ -11,7 +11,6 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
-	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 type savedFilterRowView struct {
@@ -27,7 +26,6 @@ type savedFilterParamsView struct {
 	CategoryID string
 	TagID      string
 	Query      string
-	OOB        bool
 }
 
 type savedFiltersView struct {
@@ -41,7 +39,7 @@ type savedFiltersView struct {
 	IncludeForm bool
 }
 
-func savedFilterParamsFromFilter(f ledger.ListFilter, resolvedMonth string, oob bool) savedFilterParamsView {
+func savedFilterParamsFromFilter(f ledger.ListFilter, resolvedMonth string) savedFilterParamsView {
 	month := strings.TrimSpace(f.Month)
 	if f.From == "" && f.To == "" && month == "" {
 		month = resolvedMonth
@@ -56,7 +54,6 @@ func savedFilterParamsFromFilter(f ledger.ListFilter, resolvedMonth string, oob 
 		CategoryID: strings.TrimSpace(f.CategoryID),
 		TagID:      strings.TrimSpace(f.TagID),
 		Query:      strings.TrimSpace(f.Query),
-		OOB:        oob,
 	}
 }
 
@@ -109,7 +106,7 @@ func (h *Handler) buildSavedFiltersView(ctx context.Context, svc *ledger.Service
 	}
 	return savedFiltersView{
 		Rows:   rows,
-		Params: savedFilterParamsFromFilter(filter, resolvedMonth, false),
+		Params: savedFilterParamsFromFilter(filter, resolvedMonth),
 	}, nil
 }
 
@@ -269,7 +266,7 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 		}
 		return h.renderer.renderPartial(e, http.StatusOK, "saved_filters_response", savedFiltersView{
 			Rows:        rows,
-			Params:      savedFilterParamsFromFilter(submittedFilter, resolvedMonth, false),
+			Params:      savedFilterParamsFromFilter(submittedFilter, resolvedMonth),
 			Status:      tr.T("ledger.saved_saved_status", "name", created.Name),
 			Fragment:    true,
 			IncludeForm: true,
@@ -295,7 +292,7 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 		NameValue:   rawName,
 		PeriodValue: rawPeriod,
 		NameError:   errText,
-		Params:      savedFilterParamsFromFilter(submittedFilter, resolvedMonth, false),
+		Params:      savedFilterParamsFromFilter(submittedFilter, resolvedMonth),
 		Fragment:    isHTMX(e.Request),
 		IncludeForm: true,
 	}
@@ -308,34 +305,31 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 }
 
 func (h *Handler) renderLedgerWithSavedFilterError(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, tr *i18n.Translator, submitted ledger.ListFilter, sfView savedFiltersView) error {
-	res, activeFilter, _, err := listWithFallback(ctx, svc, accountID, submitted, "", ledger.DefaultPageSize)
+	active := resolveLedgerRange(svc, submitted)
+	res, active, _, err := listWithFallback(ctx, svc, accountID, active, "", ledger.DefaultPageSize)
 	if err != nil {
 		return h.internalError(e, err)
 	}
 	var tags []ledger.TagCount
 	var tagsLoaded bool
-	if activeFilter.TagID != "" {
-		activeFilter.TagID, tags, err = normalizeTagFilter(ctx, svc, accountID, activeFilter.TagID)
+	if active.TagID != "" {
+		active.TagID, tags, err = normalizeTagFilter(ctx, svc, accountID, active.TagID)
 		if err != nil {
 			return h.internalError(e, err)
 		}
 		tagsLoaded = true
 	}
-	groups, pageLastDate := groupRowsByDate(tr, res.Entries, "")
-	loadMoreURL := ""
-	if res.NextCursor != "" {
-		loadMoreURL = buildLoadMoreURL(res.Month, activeFilter.From, activeFilter.To, activeFilter.CategoryID, activeFilter.TagID, activeFilter.Query, res.NextCursor, pageLastDate)
-	}
-	resultsView := ledgerResultsView{
-		TotalFormatted: money.Format(res.TotalMinor, money.List),
-		Groups:         groups,
-		LoadMoreURL:    loadMoreURL,
-		ExportURL:      exportURL(res.Month, activeFilter.From, activeFilter.To, activeFilter.CategoryID, activeFilter.TagID, activeFilter.Query),
-	}
-	return h.renderLedgerPageWithSaved(e, ctx, svc, accountID, http.StatusUnprocessableEntity, tr, res, activeFilter, ledgerRangeView{
-		From: activeFilter.From,
-		To:   activeFilter.To,
-	}, resultsView, tags, tagsLoaded, &sfView)
+	return h.renderLedgerPage(e, ledgerPageModel{
+		Status:     http.StatusUnprocessableEntity,
+		Account:    accountID,
+		Form:       active,
+		Range:      ledgerRangeView{From: active.From, To: active.To},
+		Active:     active,
+		Res:        res,
+		Tags:       tags,
+		TagsLoaded: tagsLoaded,
+		Saved:      &sfView,
+	})
 }
 
 func (h *Handler) handleFilterApply(e *core.RequestEvent) error {
