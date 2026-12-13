@@ -62,7 +62,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.4.0` | 181 to 182 (installed-app start page and rupee prefix tint); 183 to 191 (Tags UI, G2); 192 to 196 (Ledger tag filter, G3); 197 to 202 (Quick add `+tag` token, G4); 203 to 210 (CSV tags, backup format 3 and seed, G5) |
 | `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5); 244 to 249 (Parchment theme and header theme menu, OOR-033; rows 5, 53, 62, 81, 83, 176, 180 and 235 were reworded for it) |
 | `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it); 259 to 264 (solid focus ring and stronger field borders, OOR-035; text-field focus ring, NS-044); 265 to 273 (in-app confirmation dialog and tag delete rule, OOR-036, OOR-037); 274 to 280 (Recent shows the last added or edited, 10 on Add and 5 on the Dashboard, OOR-038; row 132 reworded for it); 281 to 284 (static assets carry a content hash in their URL, NS-045); 285 to 288 (chevron logo and icons, NS-042; rows 62, 64 and 68 were reworded for it); 289 to 294 (scheduled PocketBase backups and the iCloud Drive copy, OOR-040) |
-| `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047) |
+| `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047); 315 to 322 (page header and cards, NS-048) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -569,3 +569,16 @@ Rows 88, 177 and 190 and the OOR-033 section name the More menu and the header t
 | 312 | Open `/ledger`, `/bills/<id>` of a bill with a very long name, and `/add` at 390 px in Tamil | The top bar shows the page's own heading on one line and cuts a long one with an ellipsis; hovering shows the full text. The page body has no second title | SH-10 |
 | 313 | At 390 px open the column and press Tab repeatedly | Focus stays inside the column (close button, brand, links); it never reaches the skip link, the top bar or the page behind | SH-7, SH-11 |
 | 314 | Turn JavaScript off in the browser and open `/ledger` | The column shows Settings and Sign out under the links, the initials button is hidden, and Sign out works | SH-9 |
+
+### Page header and cards (NS-048)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 315 | Open `/add`, `/bills`, `/categories`, `/tags` and `/trash` at 1440 px, light theme | Each page starts with one grey line of description (and no title below the top bar), then cards: Add has Quick add, the expense form and Recent; Bills has New bill and the bill lists; Categories and Tags have a new-item card and a list card; Trash has one list card. The space between every pair of cards looks the same on all five pages | SH-17, SH-18 |
+| 316 | Open `/`, `/data`, `/settings` and an expense's Edit page at 1440 px | No description line. Dashboard shows three cards (Due soon, This month, Recent); Data and Settings show their two cards; Edit shows the one form card. The spacing between cards matches the pages in row 315 | SH-18 |
+| 317 | Open `/summary` at 1440 px and at 390 px | The month stepper (previous, month, next) is at the top right at 1440 px and sits on its own line at the top at 390 px; below it Total spent, Last 12 months and By category are separate cards. An empty month shows one card with the empty message and the Add button | SH-17, SH-18 |
+| 318 | Open a bill's History page (`/bills/<id>`) at 1440 px, 1000 px and 390 px | "Back to Bills" is the first line. At 1440 px the bill facts card and the two small totals are on the left and Payment history is on the right; at 1000 px and 390 px everything is one column. The Mark paid and Skip buttons still work | SH-19 |
+| 319 | Open `/bills` and press Mark paid on a bill, then use Skip this cycle and add a new bill | Each action updates the list in place as before, and the bill cards keep the same spacing afterwards | SH-20 |
+| 320 | At 390 px open `/bills`, `/summary`, `/add`, `/categories`, `/tags` and `/trash` in English | Header lines wrap, nothing scrolls sideways, the floating Add button does not cover a card button, and the gap between cards is the same on every page | SH-17, SH-18 |
+| 321 | Switch to Tamil and open `/bills` and `/summary` at 390 px | Tamil descriptions and card headings wrap without clipping; the month stepper stays usable | SH-13, SH-17 |
+| 322 | Repeat rows 315 to 317 in Dark | Cards are the dark card surface with the same spacing; text is readable; no card looks double-bordered | SH-18 |

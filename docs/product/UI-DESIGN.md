@@ -44,6 +44,8 @@
 
 ## 4. Layout
 
+> **Page pattern (NS-048, v1.7.0):** a shell page is a `<section class="page">` of cards (Pico `<article>`) separated by one gap, `--page-gap` (1.25 rem), after an optional page header (one-line description and the primary action; no title). Bill detail shows its summary beside the history from 1024 px.
+>
 > **Page title (owner decision 2026-12-13):** the top bar carries each page's one `<h1>`; the page body has no title and starts with its intro paragraph and actions.
 >
 > **Since v1.7.0 (NS-047) the shell is a sticky left column, a slim top bar and a right-hand account panel** (spec decision 48; requirements and wireframes in `V1X-SHELL.md` sections 4 and 10). The diagram, the More list and the nav notes below describe `v1.6.0` and are kept as history.
