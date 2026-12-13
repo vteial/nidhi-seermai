@@ -69,6 +69,7 @@
 41. Batch T30 (app shell, decision 48): the owner approved the 13 rows as written on 2026-12-13, including மெனு for menu, புள்ளிவிவரங்கள் for Insights and கண்ணோட்டம் for Overview.
 42. Batch T31 (Ledger filters, decision 48): the owner approved the 19 rows as written on 2026-12-13, including சேமித்தவை for the Saved menu, மீட்டமை for Reset and புதியது முதலில் / பழையது முதலில் for the sort.
 43. The term G85 (திட்டம், Project; plural திட்டங்கள்) approved on 2026-12-13 for v1.8.0 Projects (`V1X-PROJECTS.md`, spec decision 49), chosen over பணித்திட்டம், செயல்திட்டம், ப்ராஜெக்ட், முயற்சி and பணி. The word is already in the approved `tags.hint`. Because வரவு செலவுத் திட்டம் (budget) contains திட்டம், the term for Budget is decided separately, with its own comparison, in batch T32 and must not reuse திட்டம். The terms for Open, Closed, Close and Reopen are also decided there. The register row count is unchanged; batch T32 is not drafted yet.
+44. The terms G86 (பட்ஜெட், Budget) and G87 (திறந்தது and மூடப்பட்டது for Open and Closed, மூடு and மீண்டும் திற for Close and Reopen) and batch T32 (66 rows: the Projects page, form, detail page, filter, chips and errors, milestone NS-053 onward, spec decision 49) approved as written by the owner on 2026-12-13. The register now has 535 rows. The rows read "owner-approved, build pending" until the builds add the keys. Batch T33 (the By tag card and a bill's project field, about 10 strings) is not drafted yet.
 
 ## Open questions for the owner
 
@@ -521,6 +522,8 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | G83 | Saved filter (a named Ledger filter; plural சேமித்த வடிகட்டிகள்) | **சேமித்த வடிகட்டி** | சேமித்த வடிகட்டல், சேமித்த தேடல், பிடித்த வடிகட்டி | approved 2026-12-09 (for v1.5.0, `V1X-FILTERS-UNDO-CHARTS.md`) |
 | G84 | Date range (the From and To dates on the Ledger; also the "fixed range" choice of a saved filter) | **தேதி வரம்பு** | தேதி இடைவெளி, காலவரம்பு | approved 2026-12-09 (for v1.5.0) |
 | G85 | Project (a named, bounded effort with dates and a budget; plural திட்டங்கள்) | **திட்டம்** | பணித்திட்டம், செயல்திட்டம், ப்ராஜெக்ட், முயற்சி, பணி | approved 2026-12-13 (for v1.8.0, `V1X-PROJECTS.md`) |
+| G86 | Budget (a project's optional spending target) | **பட்ஜெட்** | ஒதுக்கீடு, செலவு வரம்பு, வரவு செலவுத் திட்டம் | approved 2026-12-13 (for v1.8.0; a loanword like G73 பில், and வரவு செலவுத் திட்டம் was ruled out because it contains திட்டம்) |
+| G87 | Project status and actions: Open, Closed, Close, Reopen | **திறந்தது, மூடப்பட்டது, மூடு, மீண்டும் திற** | செயலில் / முடிந்தது / முடி / மீண்டும் செயல்படுத்து; நடப்பில் / நிறைவுற்றது / நிறைவுசெய் / மீண்டும் தொடங்கு | approved 2026-12-13 (for v1.8.0; முடிந்தது is kept for a settled bill) |
 
 ### T11 — Dashboard and navigation (B4)
 
@@ -915,6 +918,79 @@ Changed rows (Key, new English, new Tamil):
 | `error.range.from_required` | Enter a From date. | தொடக்கத் தேதியை உள்ளிடவும். | Empty From. | approved 2026-12-13 |
 | `error.range.to_required` | Enter a To date. | முடிவுத் தேதியை உள்ளிடவும். | Empty To. | approved 2026-12-13 |
 
+### T32 — Projects (decision 49, v1.8.0)
+
+66 rows, **approved as written by the owner on 2026-12-13**, with the new terms G86 (பட்ஜெட், Budget) and G87 (திறந்தது and மூடப்பட்டது for Open and Closed, மூடு and மீண்டும் திற for Close and Reopen). Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-13`. The Tamil text is not edited. None of these keys is in `en.json` yet. The Projects pages reuse the approved rows for Total spent (`summary.total_spent`), spending by category (`summary.by_category`), Save, Cancel and the chip remove label (`ledger.chip_remove_aria`). Machine-drafted, not checked by a native speaker: read every row critically.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `nav.projects` | Projects | திட்டங்கள் | Nav link under Organise. | owner-approved, build pending |
+| `projects.title` | Projects — Nidhi Seermai | திட்டங்கள் — நிதி சீர்மை | Page title, same pattern as the other titles. | owner-approved, build pending |
+| `projects.heading` | Projects | திட்டங்கள் |  | owner-approved, build pending |
+| `projects.hint` | Projects group the expenses of one effort, such as a renovation or a wedding. An expense can be in one project. | திட்டங்கள் வீடு புதுப்பித்தல் அல்லது திருமணம் போன்ற ஒரு பணியின் செலவுகளைத் தொகுக்கின்றன. ஒரு செலவு ஒரு திட்டத்தில் மட்டுமே இருக்க முடியும். | PJ-7. பணி is used for "effort". | owner-approved, build pending |
+| `projects.add_heading` | New project | புதிய திட்டம் |  | owner-approved, build pending |
+| `projects.edit_heading` | Edit project | திட்டத்தைத் திருத்து |  | owner-approved, build pending |
+| `projects.name_label` | Project name | திட்டத்தின் பெயர் |  | owner-approved, build pending |
+| `projects.start_label` | Start date (optional) | தொடக்கத் தேதி (விருப்பமானது) | PJ-1. | owner-approved, build pending |
+| `projects.end_label` | End date (optional) | முடிவுத் தேதி (விருப்பமானது) | PJ-1. | owner-approved, build pending |
+| `projects.budget_label` | Budget (optional) | பட்ஜெட் (விருப்பமானது) | PJ-3, term G86. | owner-approved, build pending |
+| `projects.add_button` | Add | சேர் | Decision 8. | owner-approved, build pending |
+| `projects.list_heading` | Your projects | உங்கள் திட்டங்கள் |  | owner-approved, build pending |
+| `projects.col_name` | Name | பெயர் | Table column. | owner-approved, build pending |
+| `projects.col_status` | Status | நிலை | Table column. | owner-approved, build pending |
+| `projects.col_dates` | Dates | தேதிகள் | Table column. | owner-approved, build pending |
+| `projects.col_spent` | Spent | செலவானது | Table column. | owner-approved, build pending |
+| `projects.col_budget` | Budget | பட்ஜெட் | Table column, term G86. | owner-approved, build pending |
+| `projects.col_share` | Share | பங்கு | Column of spending by category on the detail page. | owner-approved, build pending |
+| `projects.empty` | No projects yet. Add one here. | இன்னும் திட்டங்கள் இல்லை. இங்கே ஒன்றைச் சேர்க்கவும். | Shown when the account has none. | owner-approved, build pending |
+| `projects.status_open` | Open | திறந்தது | Status, term G87. | owner-approved, build pending |
+| `projects.status_closed` | Closed | மூடப்பட்டது | Status, term G87. | owner-approved, build pending |
+| `projects.edit` | Edit | திருத்து | Button. | owner-approved, build pending |
+| `projects.close` | Close | மூடு | Button, term G87. | owner-approved, build pending |
+| `projects.reopen` | Reopen | மீண்டும் திற | Button, term G87. | owner-approved, build pending |
+| `projects.delete` | Delete | நீக்கு | Button. | owner-approved, build pending |
+| `projects.edit_aria` | Edit {name} | {name} திட்டத்தைத் திருத்து | aria-label on the Edit button of a project row. | owner-approved, build pending |
+| `projects.close_aria` | Close {name} | {name} திட்டத்தை மூடு | aria-label on the Close button. | owner-approved, build pending |
+| `projects.reopen_aria` | Reopen {name} | {name} திட்டத்தை மீண்டும் திற | aria-label on the Reopen button. | owner-approved, build pending |
+| `projects.delete_aria` | Delete {name} | {name} திட்டத்தை நீக்கு | aria-label on the Delete button. | owner-approved, build pending |
+| `projects.delete_confirm` | Delete the project {name}? | {name} திட்டத்தை நீக்கவா? | PJ-5. Confirmation dialog. | owner-approved, build pending |
+| `projects.added_status` | Added project: {name}. | திட்டம் சேர்க்கப்பட்டது: {name}. |  | owner-approved, build pending |
+| `projects.updated_status` | Updated project: {name}. | திட்டம் புதுப்பிக்கப்பட்டது: {name}. |  | owner-approved, build pending |
+| `projects.closed_status` | Closed project: {name}. | திட்டம் மூடப்பட்டது: {name}. |  | owner-approved, build pending |
+| `projects.reopened_status` | Reopened project: {name}. | திட்டம் மீண்டும் திறக்கப்பட்டது: {name}. |  | owner-approved, build pending |
+| `projects.deleted_status` | Deleted project: {name}. | திட்டம் நீக்கப்பட்டது: {name}. |  | owner-approved, build pending |
+| `projects.in_use_note` | Used by expenses or bills. Close it instead of deleting. | செலவுகள் அல்லது பில்களில் உள்ளது. நீக்குவதற்குப் பதிலாக மூடவும். | PJ-5. Shown on a row that cannot be deleted. | owner-approved, build pending |
+| `projects.progress_text` | {spent} of {budget} | {budget}-இல் {spent} | PJ-14. Text first, the bar is decoration. | owner-approved, build pending |
+| `projects.left_text` | {amount} left | {amount} மீதம் | PJ-14. | owner-approved, build pending |
+| `projects.over_text` | {amount} over budget | பட்ஜெட்டை விட {amount} அதிகம் | PJ-14. Over budget is stated in words, not colour alone. | owner-approved, build pending |
+| `projects.no_budget` | No budget set | பட்ஜெட் அமைக்கப்படவில்லை | PJ-3. | owner-approved, build pending |
+| `projects.progress_aria` | Budget used: {spent} of {budget} | பயன்படுத்திய பட்ஜெட்: {budget}-இல் {spent} | Accessible name of the progress bar. | owner-approved, build pending |
+| `projects.back` | Back to Projects | திட்டங்களுக்குத் திரும்பு | Link on the detail page, like `bills.back`. | owner-approved, build pending |
+| `projects.detail_title` | {name} — Nidhi Seermai | {name} — நிதி சீர்மை | Detail page title. | owner-approved, build pending |
+| `projects.detail_entries` | Entries: {n} | பதிவுகள்: {n} | Count card on the detail page. | owner-approved, build pending |
+| `projects.detail_latest` | Latest entries | சமீபத்திய பதிவுகள் | PJ-15. | owner-approved, build pending |
+| `projects.detail_view_all` | View all in the Ledger | அனைத்தையும் பதிவுகளில் பார் | PJ-15. | owner-approved, build pending |
+| `projects.detail_empty` | No expenses in this project yet. | இந்தத் திட்டத்தில் இன்னும் செலவுகள் இல்லை. |  | owner-approved, build pending |
+| `projects.dates_range` | {start} to {end} | {start} முதல் {end} வரை | Both dates set. | owner-approved, build pending |
+| `projects.dates_from` | From {start} | {start} முதல் | Only a start date. | owner-approved, build pending |
+| `projects.dates_until` | Until {end} | {end} வரை | Only an end date. | owner-approved, build pending |
+| `form.project_label` | Project | திட்டம் | Label of the Project select on Add and Edit, term G85. | owner-approved, build pending |
+| `form.project_none` | None | இல்லை | First option of the Project select. | owner-approved, build pending |
+| `form.project_closed_option` | {name} (closed) | {name} (மூடப்பட்டது) | PJ-8. An entry that keeps a closed project. | owner-approved, build pending |
+| `expense.project_aria` | Project: {name} | திட்டம்: {name} | aria-label on the project text of a row. | owner-approved, build pending |
+| `ledger.filter_project` | Project | திட்டம் | PJ-11. Label in More filters. | owner-approved, build pending |
+| `ledger.filter_project_all` | All | அனைத்தும் | PJ-11. | owner-approved, build pending |
+| `ledger.filter_project_none` | No project | திட்டம் இல்லை | PJ-11. | owner-approved, build pending |
+| `error.project_name.required` | Enter a project name. | திட்டத்தின் பெயரை உள்ளிடவும். |  | owner-approved, build pending |
+| `error.project_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | Limit 60 (PJ-1). | owner-approved, build pending |
+| `error.project_name.duplicate` | A project with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு திட்டம் உள்ளது. | The check ignores capitals. | owner-approved, build pending |
+| `error.project.invalid` | Choose a valid project. | சரியான திட்டத்தைத் தேர்ந்தெடுக்கவும். |  | owner-approved, build pending |
+| `error.project.closed` | That project is closed; choose an open project. | அந்தத் திட்டம் மூடப்பட்டுள்ளது; திறந்த திட்டத்தைத் தேர்ந்தெடுக்கவும். | PJ-8. | owner-approved, build pending |
+| `error.project.not_found` | That project was not found. | அந்தத் திட்டம் கிடைக்கவில்லை. | PJ-6. | owner-approved, build pending |
+| `error.project.dates_order` | The end date must be on or after the start date. | முடிவுத் தேதி தொடக்கத் தேதிக்கு முன் இருக்கக் கூடாது. | PJ-2. | owner-approved, build pending |
+| `error.project.budget_invalid` | Enter a budget greater than zero. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும். | PJ-3. | owner-approved, build pending |
+| `error.project.in_use` | {name} is used by expenses or bills, so it cannot be deleted. Close it instead. | {name} செலவுகள் அல்லது பில்களில் பயன்படுத்தப்படுவதால் நீக்க முடியாது. அதற்குப் பதிலாக மூடவும். | PJ-5. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -950,4 +1026,5 @@ Changed rows (Key, new English, new Tamil):
 | T29 | 1 new (15 changed rows) | 16 | 16 |
 | T30 | 13 | 13 | 13 |
 | T31 | 19 | 19 | 19 |
-| **Total** | **469** | **469** | **469** |
+| T32 | 66 | 66 | 66 |
+| **Total** | **535** | **535** | **535** |
