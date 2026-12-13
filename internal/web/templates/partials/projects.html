@@ -1,0 +1,306 @@
+{{ define "projects_status" -}}
+<div id="projects-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Status }}<p{{ if .StatusError }} class="alert-error" role="alert"{{ end }}>{{ .Status }}</p>{{ end }}</div>
+{{- end }}
+
+{{ define "project_add_form" -}}
+<form
+  id="project-add-form"
+  class="project-form"
+  method="post"
+  action="/projects"
+  hx-post="/projects"
+  hx-target="#projects-list"
+  hx-swap="outerHTML"{{ if and .Fragment .IncludeAdd }}
+  hx-swap-oob="outerHTML"{{ end }}>
+  {{ if .AddForm.HasErrors }}
+  <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
+  {{ end }}
+
+  <div class="grid">
+    <div>
+      <label for="project-add-name">{{ T "projects.name_label" }}</label>
+      <input
+        id="project-add-name"
+        name="name"
+        type="text"
+        maxlength="60"
+        autocomplete="off"{{ if .AddForm.Focus }}
+        autofocus{{ end }}
+        value="{{ .AddForm.Values.Name }}"{{ if .AddForm.Errors.Name }}
+        aria-invalid="true"
+        aria-describedby="project-add-name-error"
+        class="needs-attention"{{ end }}>
+      {{ if .AddForm.Errors.Name }}
+      <small id="project-add-name-error" class="field-error">{{ .AddForm.Errors.Name }}</small>
+      {{ end }}
+    </div>
+
+    <div>
+      <label for="project-add-budget">{{ T "projects.budget_label" }}</label>
+      <div class="amount-input">
+        <span class="rupee-prefix" aria-hidden="true">₹</span>
+        <input
+          id="project-add-budget"
+          name="budget"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          value="{{ .AddForm.Values.Budget }}"{{ if .AddForm.Errors.Budget }}
+          aria-invalid="true"
+          aria-describedby="project-add-budget-error"
+          class="needs-attention"{{ end }}>
+      </div>
+      {{ if .AddForm.Errors.Budget }}
+      <small id="project-add-budget-error" class="field-error">{{ .AddForm.Errors.Budget }}</small>
+      {{ end }}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <label for="project-add-start">{{ T "projects.start_label" }}</label>
+      <input
+        id="project-add-start"
+        name="start"
+        type="date"
+        value="{{ .AddForm.Values.Start }}"{{ if .AddForm.Errors.Start }}
+        aria-invalid="true"
+        aria-describedby="project-add-start-error"
+        class="needs-attention"{{ end }}>
+      {{ if .AddForm.Errors.Start }}
+      <small id="project-add-start-error" class="field-error">{{ .AddForm.Errors.Start }}</small>
+      {{ end }}
+    </div>
+
+    <div>
+      <label for="project-add-end">{{ T "projects.end_label" }}</label>
+      <input
+        id="project-add-end"
+        name="end"
+        type="date"
+        value="{{ .AddForm.Values.End }}"{{ if .AddForm.Errors.End }}
+        aria-invalid="true"
+        aria-describedby="project-add-end-error"
+        class="needs-attention"{{ end }}>
+      {{ if .AddForm.Errors.End }}
+      <small id="project-add-end-error" class="field-error">{{ .AddForm.Errors.End }}</small>
+      {{ end }}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit">{{ template "icon-add" }}{{ T "projects.add_button" }}</button>
+  </div>
+</form>
+{{- end }}
+
+{{ define "projects_list" -}}
+<div id="projects-list" class="projects-list">
+  {{ if .Rows }}
+  <table class="projects-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ T "projects.col_name" }}</th>
+        <th scope="col">{{ T "projects.col_status" }}</th>
+        <th scope="col">{{ T "projects.col_dates" }}</th>
+        <th scope="col" class="project-spent-col">{{ T "projects.col_spent" }}</th>
+        <th scope="col">{{ T "projects.col_budget" }}</th>
+        <td></td>
+      </tr>
+    </thead>
+    <tbody>
+      {{ range .Rows }}
+      {{ template "project_row" . }}
+      {{ end }}
+    </tbody>
+  </table>
+  {{ else }}
+  <p class="muted">{{ T "projects.empty" }}</p>
+  {{ end }}
+</div>
+{{- end }}
+
+{{ define "project_row" -}}
+{{ if .Editing -}}
+<tr id="project-row-{{ .ID }}" class="project-row project-row-editing">
+  <td colspan="6">
+    <p class="project-edit-heading"><strong>{{ T "projects.edit_heading" }}</strong></p>
+    <form
+      method="post"
+      action="/projects/{{ .ID }}"
+      hx-post="/projects/{{ .ID }}"
+      hx-target="#projects-list"
+      hx-swap="outerHTML">
+      {{ if .EditForm.HasErrors }}
+      <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
+      {{ end }}
+
+      <div class="grid">
+        <div>
+          <label for="project-edit-name-{{ .ID }}">{{ T "projects.name_label" }}</label>
+          <input
+            id="project-edit-name-{{ .ID }}"
+            name="name"
+            type="text"
+            maxlength="60"
+            autocomplete="off"
+            autofocus
+            value="{{ .EditForm.Values.Name }}"{{ if .EditForm.Errors.Name }}
+            aria-invalid="true"
+            aria-describedby="project-edit-name-error-{{ .ID }}"
+            class="needs-attention"{{ end }}>
+          {{ if .EditForm.Errors.Name }}
+          <small id="project-edit-name-error-{{ .ID }}" class="field-error">{{ .EditForm.Errors.Name }}</small>
+          {{ end }}
+        </div>
+
+        <div>
+          <label for="project-edit-budget-{{ .ID }}">{{ T "projects.budget_label" }}</label>
+          <div class="amount-input">
+            <span class="rupee-prefix" aria-hidden="true">₹</span>
+            <input
+              id="project-edit-budget-{{ .ID }}"
+              name="budget"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="{{ .EditForm.Values.Budget }}"{{ if .EditForm.Errors.Budget }}
+              aria-invalid="true"
+              aria-describedby="project-edit-budget-error-{{ .ID }}"
+              class="needs-attention"{{ end }}>
+          </div>
+          {{ if .EditForm.Errors.Budget }}
+          <small id="project-edit-budget-error-{{ .ID }}" class="field-error">{{ .EditForm.Errors.Budget }}</small>
+          {{ end }}
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="project-edit-start-{{ .ID }}">{{ T "projects.start_label" }}</label>
+          <input
+            id="project-edit-start-{{ .ID }}"
+            name="start"
+            type="date"
+            value="{{ .EditForm.Values.Start }}"{{ if .EditForm.Errors.Start }}
+            aria-invalid="true"
+            aria-describedby="project-edit-start-error-{{ .ID }}"
+            class="needs-attention"{{ end }}>
+          {{ if .EditForm.Errors.Start }}
+          <small id="project-edit-start-error-{{ .ID }}" class="field-error">{{ .EditForm.Errors.Start }}</small>
+          {{ end }}
+        </div>
+
+        <div>
+          <label for="project-edit-end-{{ .ID }}">{{ T "projects.end_label" }}</label>
+          <input
+            id="project-edit-end-{{ .ID }}"
+            name="end"
+            type="date"
+            value="{{ .EditForm.Values.End }}"{{ if .EditForm.Errors.End }}
+            aria-invalid="true"
+            aria-describedby="project-edit-end-error-{{ .ID }}"
+            class="needs-attention"{{ end }}>
+          {{ if .EditForm.Errors.End }}
+          <small id="project-edit-end-error-{{ .ID }}" class="field-error">{{ .EditForm.Errors.End }}</small>
+          {{ end }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-compact">{{ template "icon-save" }}{{ T "form.save" }}</button>
+        <a
+          href="/projects"
+          role="button"
+          class="secondary outline btn-compact"
+          hx-get="/projects"
+          hx-select="#projects-list"
+          hx-target="#projects-list"
+          hx-swap="outerHTML">{{ T "form.cancel" }}</a>
+      </div>
+    </form>
+  </td>
+</tr>
+{{- else -}}
+<tr id="project-row-{{ .ID }}" class="project-row{{ if .Closed }} project-row-closed{{ end }}">
+  <td class="project-name">{{ .Name }}</td>
+  <td class="project-status">
+    <span class="project-badge {{ if .Closed }}project-badge-closed{{ else }}project-badge-open{{ end }}">{{ if .Closed }}{{ T "projects.status_closed" }}{{ else }}{{ T "projects.status_open" }}{{ end }}</span>
+  </td>
+  <td class="project-dates">{{ if .DatesText }}{{ .DatesText }}{{ else }}<span class="muted">—</span>{{ end }}</td>
+  <td class="project-spent amount"><span class="project-cell-label muted" aria-hidden="true">{{ T "projects.col_spent" }}</span>{{ .SpentFormatted }}</td>
+  <td class="project-budget">
+    {{- if .HasBudget }}
+    <div class="project-progress-block">
+      <div class="project-progress-text">
+        <span>{{ .ProgressText }}</span>
+        <span class="{{ if .OverBudget }}project-over{{ else }}muted{{ end }}">{{ .ProgressStatus }}</span>
+      </div>
+      <progress
+        class="project-progress{{ if .OverBudget }} project-progress-over{{ end }}"
+        role="progressbar"
+        value="{{ .ProgressPct }}"
+        max="100"
+        aria-valuenow="{{ .ProgressPct }}"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-label="{{ .ProgressAria }}"></progress>
+    </div>
+    {{- else }}
+    <span class="muted">{{ T "projects.no_budget" }}</span>
+    {{- end }}
+  </td>
+  <td class="project-actions">
+    <a
+      href="/projects/{{ .ID }}/edit"
+      role="button"
+      class="secondary outline btn-compact"
+      aria-label="{{ T "projects.edit_aria" "name" .Name }}"
+      hx-get="/projects/{{ .ID }}/edit"
+      hx-target="#project-row-{{ .ID }}"
+      hx-swap="outerHTML"{{ if eq .Focus "edit" }}
+      autofocus{{ end }}>{{ template "icon-edit" }}{{ T "projects.edit" }}</a>
+    {{- if .Closed }}
+    <form
+      method="post"
+      action="/projects/{{ .ID }}/reopen"
+      hx-post="/projects/{{ .ID }}/reopen"
+      hx-target="#projects-list"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "projects.reopen_aria" "name" .Name }}"{{ if eq .Focus "reopen" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "projects.reopen" }}</button>
+    </form>
+    {{- else }}
+    <form
+      method="post"
+      action="/projects/{{ .ID }}/close"
+      hx-post="/projects/{{ .ID }}/close"
+      hx-target="#projects-list"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "projects.close_aria" "name" .Name }}"{{ if eq .Focus "close" }} autofocus{{ end }}>{{ T "projects.close" }}</button>
+    </form>
+    {{- end }}
+    {{- if .InUseRefused }}
+    <small class="muted project-in-use-note">{{ T "projects.in_use_note" }}</small>
+    {{- else }}
+    <form
+      method="post"
+      action="/projects/{{ .ID }}/delete"
+      hx-post="/projects/{{ .ID }}/delete"
+      hx-confirm="{{ T "projects.delete_confirm" "name" .Name }}"
+      hx-target="#projects-list"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "projects.delete_aria" "name" .Name }}">{{ template "icon-delete" }}{{ T "projects.delete" }}</button>
+    </form>
+    {{- end }}
+  </td>
+</tr>
+{{- end }}
+{{- end }}
+
+{{ define "projects_response" -}}
+{{ template "projects_list" . }}
+{{ template "projects_status" . }}
+{{- if .IncludeAdd }}
+{{ template "project_add_form" . }}
+{{- end }}
+{{- end }}

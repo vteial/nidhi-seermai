@@ -60,6 +60,7 @@ func TestPagePatternHeaderAndCards(t *testing.T) {
 			{"bill detail", "/bills/" + bill.ID, 200, "", true, 2, []string{`id="bill-detail-body"`, `id="bill-detail-status"`}},
 			{"categories", "/categories", 200, "categories.hint", true, 2, []string{`id="categories-list"`, `id="categories-status"`, `id="category-add-form"`}},
 			{"tags", "/tags", 200, "tags.hint", true, 2, []string{`id="tags-list"`, `id="tags-status"`}},
+			{"projects", "/projects", 200, "projects.hint", true, 2, []string{`id="projects-list"`, `id="projects-status"`, `id="project-add-form"`}},
 			{"trash", "/trash", 200, "trash.retention_note", true, 1, []string{`id="trash-rows"`, `id="trash-status"`}},
 			{"data", "/data", 200, "", false, 2, nil},
 			{"settings", "/settings", 200, "", false, 2, nil},

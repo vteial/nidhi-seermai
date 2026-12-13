@@ -70,6 +70,7 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						{`<a href="/summary"`, `</a>`, "nav.summary", "icon-summary"},
 						{`<a href="/categories"`, `</a>`, "nav.categories", "icon-categories"},
 						{`<a href="/tags"`, `</a>`, "nav.tags", "icon-tags"},
+						{`<a href="/projects"`, `</a>`, "nav.projects", "icon-projects"},
 						{`<a href="/data"`, `</a>`, "nav.data", "icon-data"},
 						{`<a href="/trash"`, `</a>`, "nav.trash", "icon-delete"},
 						// Account panel: Settings, the theme legend and Sign out.
@@ -82,8 +83,8 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						}
 					}
 					navHTML := regexp.MustCompile(`(?s)<nav\b.*?</nav>`).FindString(body)
-					if n := len(svgRE.FindAllString(navHTML, -1)); n != 14 {
-						t.Errorf("nav should hold 14 icons (9 links, 5 group chevrons), got %d", n)
+					if n := len(svgRE.FindAllString(navHTML, -1)); n != 15 {
+						t.Errorf("nav should hold 15 icons (10 links, 5 group chevrons), got %d", n)
 					}
 					assertIconsDecorative(t, body)
 				},

@@ -45,6 +45,7 @@ progressive enhancement: without JS every group is open and the column stacks ab
       <ul>
         <li><a href="/categories"{{ if eq .ActiveNav "categories" }} aria-current="page"{{ end }} title="{{ T "nav.categories" }}">{{ template "icon-categories" }}<span class="nav-label">{{ T "nav.categories" }}</span></a></li>
         <li><a href="/tags"{{ if eq .ActiveNav "tags" }} aria-current="page"{{ end }} title="{{ T "nav.tags" }}">{{ template "icon-tags" }}<span class="nav-label">{{ T "nav.tags" }}</span></a></li>
+        <li><a href="/projects"{{ if eq .ActiveNav "projects" }} aria-current="page"{{ end }} title="{{ T "nav.projects" }}">{{ template "icon-projects" }}<span class="nav-label">{{ T "nav.projects" }}</span></a></li>
       </ul>
     </details>
     <details class="nav-group" data-group="data" open>
