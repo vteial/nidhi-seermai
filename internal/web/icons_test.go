@@ -17,9 +17,9 @@ var (
 	iconDefineRE = regexp.MustCompile(`\{\{-?\s*define\s+"icon-([A-Za-z0-9_-]+)"`)
 )
 
-// maxIcons is the cap from decision 29, raised to 21 in decision 37 and to 27 in decision 48
-// (UI-DESIGN.md section 2.1).
-const maxIcons = 27
+// maxIcons is the cap from decision 29, raised to 21 in decision 37, to 27 in decision 48,
+// and to 28 in decision 49 (V1X-PROJECTS.md section 5).
+const maxIcons = 28
 
 func iconSet(t *testing.T) map[string]bool {
 	t.Helper()

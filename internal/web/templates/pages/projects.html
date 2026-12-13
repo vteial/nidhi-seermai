@@ -1,0 +1,16 @@
+{{ define "content" -}}
+<section class="page">
+  {{ template "page-header-desc" . }}
+  {{ template "projects_status" .Projects }}
+  <article>
+    <h2>{{ T "projects.add_heading" }}</h2>
+    {{ template "project_add_form" .Projects }}
+  </article>
+  <article>
+    <h2>{{ T "projects.list_heading" }}</h2>
+    {{ template "projects_list" .Projects }}
+  </article>
+</section>
+{{- end }}
+{{ define "heading" }}{{ T "projects.heading" }}{{ end }}
+{{ define "page-desc" }}{{ T "projects.hint" }}{{ end }}

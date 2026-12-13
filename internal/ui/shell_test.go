@@ -22,6 +22,7 @@ var shellPages = []struct{ path, href, group string }{
 	{"/summary", "/summary", "insights"},
 	{"/categories", "/categories", "organise"},
 	{"/tags", "/tags", "organise"},
+	{"/projects", "/projects", "organise"},
 	{"/data", "/data", "data"},
 	{"/trash", "/trash", "data"},
 	{"/settings", "/settings", ""},
@@ -207,7 +208,7 @@ func TestShellFloatingAddVisibility(t *testing.T) {
 		want bool
 	}{
 		{"/", true}, {"/ledger", true}, {"/bills", true}, {"/summary", true}, {"/categories", true},
-		{"/tags", true}, {"/data", true}, {"/trash", true}, {"/settings", true},
+		{"/tags", true}, {"/projects", true}, {"/data", true}, {"/trash", true}, {"/settings", true},
 		{"/add", false}, {"/expenses/" + entry.ID + "/edit", false},
 	} {
 		runLang(t, app, "fab "+c.url, langCall{

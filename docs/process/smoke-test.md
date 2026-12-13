@@ -63,6 +63,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5); 244 to 249 (Parchment theme and header theme menu, OOR-033; rows 5, 53, 62, 81, 83, 176, 180 and 235 were reworded for it) |
 | `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it); 259 to 264 (solid focus ring and stronger field borders, OOR-035; text-field focus ring, NS-044); 265 to 273 (in-app confirmation dialog and tag delete rule, OOR-036, OOR-037); 274 to 280 (Recent shows the last added or edited, 10 on Add and 5 on the Dashboard, OOR-038; row 132 reworded for it); 281 to 284 (static assets carry a content hash in their URL, NS-045); 285 to 288 (chevron logo and icons, NS-042; rows 62, 64 and 68 were reworded for it); 289 to 294 (scheduled PocketBase backups and the iCloud Drive copy, OOR-040) |
 | `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047); 315 to 322 (page header and cards, NS-048) |
+| `v1.8.0` | 342 to 348 (Projects page under Organise, NS-053) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -609,3 +610,15 @@ Rows 88, 177 and 190 and the OOR-033 section name the More menu and the header t
 | 339 | Open an old link `/ledger?month=<previous month as YYYY-MM>&category=&tag=&from=&to=&q=` (for example `month=2026-11` in December 2026), then a Summary category link | Both show the whole month in From and To (for the example, 1 to 30 Nov) and filter as before | LF-5 |
 | 340 | At 390 px open `/ledger` (default, More filters open, Saved open) in English | No sideways scroll of the page; From and To side by side; quick-picks scroll inside their row; Filter and Reset under them; header and sort control wrap cleanly; no bottom sheet | LF-8 |
 | 341 | Repeat row 340 in Tamil at 390 px and 1440 px; also see the sort control and chips | All labels are Tamil (quick-picks, More filters, Saved, header, sort); no overlap or cut-off text at either width | LF-8, T31 |
+
+### Projects page (NS-053)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 342 | Open Organise → Projects (`/projects`) on a fresh account | Nav shows Projects under Organise (with folder icon); page shows description, New project form card (name, budget with `₹` prefix, optional start and end dates), and Your projects card with empty state "No projects yet. Add one here." | PJ-13 |
+| 343 | Add a project with name, start date, end date and budget; then add one with name only; then submit empty name, start after end, and budget `0` | Valid projects save and appear Open before Closed, ordered by name; errors highlight fields and keep entered text | PJ-1, PJ-2, PJ-3, PJ-13 |
+| 344 | Click Edit on a project, change name and budget, Save; click Edit then Cancel | Inline form pre-fills name, dates and budget; Save updates row; Cancel discards edits | PJ-13 |
+| 345 | Click Close on an Open project, then Reopen on a Closed project | Status flips Open ↔ Closed, row moves between Open and Closed groups, past entries and budget stay intact | PJ-4, PJ-13 |
+| 346 | Click Delete on an unused project and confirm in the in-app dialog | In-app dialog names the project; confirming deletes it with a status line | PJ-5 |
+| 347 | Click Delete on a project used by an expense (active or trashed) or a bill and confirm | Deletion is refused (422), status shows the in-use error, row shows "Used by expenses or bills. Close it instead of deleting." and focuses Close | PJ-5 |
+| 348 | Check projects under budget, at budget, over budget and with no budget at 390 px, 768 px and 1280 px in English and Tamil | Progress text appears above the bar; over-budget states the amount over in words (not colour alone) and the bar caps at 100%; no budget shows "No budget set"; no sideways scroll or clipped Tamil labels | PJ-14 |
