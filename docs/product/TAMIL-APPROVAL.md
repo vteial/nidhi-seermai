@@ -210,7 +210,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `nav.sign_out` | Sign out | வெளியேறு | G07. | approved 2026-12-05 |
 | `nav.aria_label` | Primary navigation | முதன்மை வழிசெலுத்தல் | Read aloud by screen readers. | approved 2026-12-05 |
 | `footer.version` | Nidhi Seermai {version} | நிதி சீர்மை {version} | Tamil app name plus version number. | approved 2026-12-11 |
-| `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | approved 2026-12-05 |
+| `footer.signed_in_as` | Signed in as {email} | உள்நுழைந்தவர்: {email} | Literally "signed in: {email}". | retired 2026-12-13 (NS-051) |
 | `login.title` | Sign in — Nidhi Seermai | உள்நுழை — நிதி சீர்மை | Browser tab title. | approved 2026-12-11 |
 | `login.heading` | Sign in | உள்நுழை | G07. | approved 2026-12-05 |
 | `login.email` | Email | மின்னஞ்சல் | G41. | approved 2026-12-05 |

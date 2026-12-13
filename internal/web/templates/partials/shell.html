@@ -65,6 +65,9 @@ progressive enhancement: without JS every group is open and the column stacks ab
       </li>
     </ul>
   </noscript>
+  <div class="sidebar-foot" title="{{ .Version }}{{ if .CommitShort }} · {{ .Commit }}{{ end }}">
+    <span class="app-version">{{ .Version }}</span>{{ if .CommitShort }} · <code class="app-commit" title="{{ .Commit }}">{{ .CommitShort }}</code>{{ end }}
+  </div>
 </aside>
 {{- end }}
 

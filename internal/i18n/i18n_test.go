@@ -190,10 +190,6 @@ func TestParamSubstitution(t *testing.T) {
 	if got, want := en.T("footer.version", "version", "v1.0.0"), "Nidhi Seermai v1.0.0"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	if got, want := en.T("footer.signed_in_as", "email", "user@example.invalid"), "Signed in as user@example.invalid"; got != want {
-		t.Errorf("got %q, want %q", got, want)
-	}
-
 	// Odd argument count logs a warning and still substitutes complete pairs.
 	got := en.T("footer.version", "version", "v1.0.0", "dangling")
 	if got != "Nidhi Seermai v1.0.0" {

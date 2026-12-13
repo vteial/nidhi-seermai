@@ -302,7 +302,7 @@ func TestLoginLogoutAndSecurityHeaders(t *testing.T) {
 		}
 	})
 
-	t.Run("authenticated pages render with nav, footer, security headers, and lang cookie", func(t *testing.T) {
+	t.Run("authenticated pages render with nav, column footer, security headers, and lang cookie", func(t *testing.T) {
 		app, user, tok := newSeededApp(t)
 		(&tests.ApiScenario{
 			Name:   "GET /settings authenticated",
