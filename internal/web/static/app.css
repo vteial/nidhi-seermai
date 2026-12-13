@@ -484,6 +484,10 @@ html {
     flex-direction: column;
     align-items: stretch;
   }
+  /* In a column the base flex-basis (20rem) would become a 20rem height. */
+  .page-desc {
+    flex: 0 1 auto;
+  }
   .page-actions {
     margin-inline-start: 0;
   }
