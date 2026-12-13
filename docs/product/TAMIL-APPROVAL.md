@@ -67,6 +67,7 @@
 39. Batch T28 (3 strings: the Summary chart Last 12 months, milestone F4) approved as written on 2026-12-09; the owner chose the trend chart only. The register now has 436 rows. The rows read "owner-approved, build pending" until the build adds the keys.
 40. Batch T29 (rebrand, decision 44): the owner gave the Tamil name நிதி சீர்மை and the subtitle செல்வ ஓட்டம் on 2026-12-11. One new key (`app.subtitle`) and 15 changed rows in which only the name changes. The register now has 437 rows. The new row reads "owner-approved, build pending" until NS-041 adds the key.
 41. Batch T30 (app shell, decision 48): the owner approved the 13 rows as written on 2026-12-13, including மெனு for menu, புள்ளிவிவரங்கள் for Insights and கண்ணோட்டம் for Overview.
+42. Batch T31 (Ledger filters, decision 48): the owner approved the 19 rows as written on 2026-12-13, including சேமித்தவை for the Saved menu, மீட்டமை for Reset and புதியது முதலில் / பழையது முதலில் for the sort.
 
 ## Open questions for the owner
 
@@ -886,6 +887,32 @@ Changed rows (Key, new English, new Tamil):
 | `account.title` | Account | கணக்கு | Heading of the right-hand account panel. | approved 2026-12-13 |
 | `account.open` | Account menu | கணக்கு மெனு | Accessible name of the avatar button. | approved 2026-12-13 |
 
+### T31 — Ledger filters (decision 48, OOR-039)
+
+19 rows, **approved as written by the owner on 2026-12-13**. Each row reads "owner-approved, build pending" until the OOR-039 build adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-13`. The Tamil text is not edited. The Ledger reuses the approved rows for From and To (`ledger.filter_from`, `ledger.filter_to`), Filter (`ledger.filter_apply`), Category, Tag, Search and its placeholder, Load more, Export CSV, the empty message, the periods This month, Last month and This year (`ledger.period_*`), "{from} to {to}" (`ledger.period_range_both`), "Total this filter: {amount}", the saved-filter strings and the existing range errors. `ledger.filter_month`, `ledger.filter_range` and `ledger.range_hint` become unused (the Month select and the "month is ignored" hint go away) and are retired in the OOR-039 build in the way `nav.more` was retired in NS-047: set the register row status to "retired <date> (OOR-039)" and delete the key from `en.json` and `ta.json`.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `ledger.reset` | Reset | மீட்டமை | Button next to Filter. Goes back to the default range and clears the extra filters. | owner-approved, build pending |
+| `ledger.pick_2_months` | Last 2 months | கடந்த 2 மாதங்கள் | Quick-pick. Calendar months, in the style of கடந்த 30 நாட்கள். | owner-approved, build pending |
+| `ledger.pick_3_months` | Last 3 months | கடந்த 3 மாதங்கள் | Quick-pick. | owner-approved, build pending |
+| `ledger.pick_6_months` | Last 6 months | கடந்த 6 மாதங்கள் | Quick-pick. | owner-approved, build pending |
+| `ledger.picks_aria` | Quick date ranges | விரைவு தேதி வரம்புகள் | Label of the quick-pick group, for screen readers. | owner-approved, build pending |
+| `ledger.more_filters` | More filters | மேலும் வடிகட்டிகள் | The collapsed line when no extra filter is active. | owner-approved, build pending |
+| `ledger.more_filters_count` | More filters ({count}) | மேலும் வடிகட்டிகள் ({count}) | The same line when {count} extra filters are active. | owner-approved, build pending |
+| `ledger.saved_menu` | Saved | சேமித்தவை | Label of the Saved menu. The existing heading சேமித்த வடிகட்டிகள் stays inside it. | owner-approved, build pending |
+| `ledger.sort_label` | Sort by date | தேதிப்படி வரிசைப்படுத்து | Accessible label of the sort control. | owner-approved, build pending |
+| `ledger.sort_newest` | Newest first | புதியது முதலில் | Sort state and button text (default). | owner-approved, build pending |
+| `ledger.sort_oldest` | Oldest first | பழையது முதலில் | Sort state and button text. | owner-approved, build pending |
+| `ledger.sort_to_oldest_aria` | Sorted newest first. Switch to oldest first. | புதியது முதலில் வரிசைப்படுத்தப்பட்டுள்ளது. பழையது முதலில் என மாற்று. | Spoken state and action. | owner-approved, build pending |
+| `ledger.sort_to_newest_aria` | Sorted oldest first. Switch to newest first. | பழையது முதலில் வரிசைப்படுத்தப்பட்டுள்ளது. புதியது முதலில் என மாற்று. | Spoken state and action. | owner-approved, build pending |
+| `ledger.result_count` | {count} expenses | {count} செலவுகள் | Count in the result header. The UI says expenses, as `ledger.empty` does, not entries. | owner-approved, build pending |
+| `ledger.result_count_one` | 1 expense | 1 செலவு | Singular form. | owner-approved, build pending |
+| `ledger.search_chip` | Search: {q} | தேடல்: {q} | Chip for an active search text. | owner-approved, build pending |
+| `ledger.chip_remove_aria` | Remove filter: {name} | வடிகட்டியை நீக்கு: {name} | Accessible name of a chip's x link. Category and tag chips show just the name. | owner-approved, build pending |
+| `error.range.from_required` | Enter a From date. | தொடக்கத் தேதியை உள்ளிடவும். | Empty From. | owner-approved, build pending |
+| `error.range.to_required` | Enter a To date. | முடிவுத் தேதியை உள்ளிடவும். | Empty To. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -920,4 +947,5 @@ Changed rows (Key, new English, new Tamil):
 | T28 | 3 | 3 | 3 |
 | T29 | 1 new (15 changed rows) | 16 | 16 |
 | T30 | 13 | 13 | 13 |
-| **Total** | **450** | **450** | **450** |
+| T31 | 19 | 19 | 19 |
+| **Total** | **469** | **469** | **469** |
