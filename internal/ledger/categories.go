@@ -271,12 +271,16 @@ func (s *Service) setCategoryArchived(ctx context.Context, accountID, id string,
 	return recordToCategory(rec), nil
 }
 
-// unwrapServiceError returns the typed *Error carried through a transaction
-// callback unchanged, so errors.Is and errors.As work for callers.
+// unwrapServiceError returns the typed *Error or *ValidationError carried
+// through a transaction callback unchanged, so errors.Is and errors.As work.
 func unwrapServiceError(err error) error {
 	var se *Error
 	if errors.As(err, &se) {
 		return se
+	}
+	var ve *ValidationError
+	if errors.As(err, &ve) {
+		return ve
 	}
 	return err
 }

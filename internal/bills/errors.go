@@ -20,6 +20,8 @@ const (
 	ReasonCategoryRequired     Reason = "category_required"
 	ReasonCategoryInvalid      Reason = "category_invalid"
 	ReasonCategoryArchived     Reason = "category_archived"
+	ReasonProjectInvalid       Reason = "project_invalid"
+	ReasonProjectClosed        Reason = "project_closed"
 	ReasonPaymentMethodInvalid Reason = "payment_method_invalid"
 	ReasonCycleRequired        Reason = "cycle_required"
 	ReasonCycleInvalid         Reason = "cycle_invalid"

@@ -76,6 +76,11 @@ type Input struct {
 	// Tags lists optional tag names (0..5 after deduplication). Unknown names are
 	// created in the same transaction as the entry.
 	Tags []string
+
+	// ProjectID optionally links the expense to an open project belonging to the
+	// same account (PJ-7). On Update, an existing closed project may be kept
+	// unchanged, while a closed project cannot be newly assigned (PJ-8).
+	ProjectID string
 }
 
 // Entry represents an expense row belonging to an account.
@@ -93,6 +98,8 @@ type Entry struct {
 	ReceiptName   string // stored filename; empty when the entry has no receipt
 	BillID        string // linked recurring bill id, empty when unlinked
 	PaidDue       string // YYYY-MM-DD bill due date paid, empty unless set by Mark paid
+	ProjectID     string // linked project id, empty when unlinked
+	ProjectName   string
 	Tags          []Tag
 	Created       string
 	DeletedAt     string
@@ -105,6 +112,9 @@ type Category struct {
 	Archived bool
 }
 
+// ProjectFilterNone matches ledger entries with no project assigned (PJ-11).
+const ProjectFilterNone = "none"
+
 // ListFilter narrows Ledger listing and total queries.
 type ListFilter struct {
 	Month      string // YYYY-MM; defaults to current month in APP_TZ when empty (ignored when From or To is set)
@@ -112,6 +122,7 @@ type ListFilter struct {
 	To         string // YYYY-MM-DD; optional inclusive upper date bound
 	CategoryID string // optional
 	TagID      string // optional
+	ProjectID  string // optional: project ID, ProjectFilterNone ("none") for unlinked entries, or "" for all
 	Query      string // optional case-insensitive substring match on note
 	Sort       string // "asc" lists oldest first; anything else lists newest first (OOR-039)
 }
@@ -231,10 +242,12 @@ type validatedInput struct {
 	receipt      *filesystem.File // validated, renamed copy; nil when none given
 	billID       string
 	paidDue      string
+	projectID    string
+	projectName  string
 	tagNames     []string
 }
 
-func (s *Service) validateInput(accountID string, in Input) (validatedInput, error) {
+func (s *Service) validateInput(accountID string, in Input, existingProjectID string) (validatedInput, error) {
 	var errs []FieldError
 	var out validatedInput
 
@@ -342,6 +355,24 @@ func (s *Service) validateInput(accountID string, in Input) (validatedInput, err
 		out.tagNames = tagNames
 	}
 
+	// 9. Project (optional; must belong to same account, and a closed project
+	// cannot be newly assigned, while an existing closed link stays valid).
+	if projID := strings.TrimSpace(in.ProjectID); projID != "" {
+		proj, err := s.app.FindFirstRecordByFilter(
+			"projects",
+			"id = {:id} && account = {:account}",
+			dbx.Params{"id": projID, "account": accountID},
+		)
+		if err != nil || proj == nil {
+			errs = append(errs, FieldError{Field: "project", Reason: ReasonProjectInvalid})
+		} else if proj.GetString("status") == string(ProjectStatusClosed) && proj.Id != existingProjectID {
+			errs = append(errs, FieldError{Field: "project", Reason: ReasonProjectClosed})
+		} else {
+			out.projectID = proj.Id
+			out.projectName = proj.GetString("name")
+		}
+	}
+
 	if len(errs) > 0 {
 		return validatedInput{}, &ValidationError{Fields: errs}
 	}
@@ -356,7 +387,7 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 		return Entry{}, err
 	}
 
-	v, err := s.validateInput(accountID, in)
+	v, err := s.validateInput(accountID, in, "")
 	if err != nil {
 		return Entry{}, err
 	}
@@ -384,6 +415,9 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 			if v.paidDue != "" {
 				rec.Set("paid_due", v.paidDue)
 			}
+		}
+		if v.projectID != "" {
+			rec.Set("project", v.projectID)
 		}
 
 		if v.receipt != nil {
@@ -425,7 +459,7 @@ func (s *Service) Create(ctx context.Context, accountID, userID string, in Input
 			sortTags(tags)
 		}
 
-		created = recordToEntry(rec, v.categoryName, tags)
+		created = recordToEntry(rec, v.categoryName, v.projectName, tags)
 		return nil
 	})
 	if err != nil {
@@ -468,9 +502,12 @@ func (s *Service) getEntry(ctx context.Context, accountID, id string, includeDel
 	err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due, le.tags, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due,
+		       le.project, COALESCE(p.name, '') AS project_name,
+		       le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		LEFT JOIN projects p ON p.id = le.project AND p.account = le.account
 		WHERE ` + where + `
 		LIMIT 1
 	`).Bind(dbx.Params{
@@ -497,7 +534,8 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 		return Entry{}, err
 	}
 
-	if _, err := findActiveLedgerRecord(s.app, accountID, id); err != nil {
+	existingRec, err := findActiveLedgerRecord(s.app, accountID, id)
+	if err != nil {
 		return Entry{}, err
 	}
 
@@ -505,7 +543,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 		in.BillID = ""
 		in.PaidDue = ""
 		return in
-	}())
+	}(), existingRec.GetString("project"))
 	if err != nil {
 		return Entry{}, err
 	}
@@ -539,6 +577,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 		rec.Set("occurred_on", v.storedDate)
 		rec.Set("payment_method", v.payment)
 		rec.Set("note", v.note)
+		rec.Set("project", v.projectID)
 		rec.Set("tags", tagIDs)
 		switch {
 		case v.receipt != nil:
@@ -554,7 +593,7 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (E
 			return fmt.Errorf("update ledger entry: %w", err)
 		}
 
-		updated = recordToEntry(rec, v.categoryName, tags)
+		updated = recordToEntry(rec, v.categoryName, v.projectName, tags)
 		return nil
 	})
 	if err != nil {
@@ -633,7 +672,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 		}
 	}
 
-	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.Query)
+	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.ProjectID, filter.Query)
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -679,9 +718,12 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due, le.tags, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due,
+		       le.project, COALESCE(p.name, '') AS project_name,
+		       le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		LEFT JOIN projects p ON p.id = le.project AND p.account = le.account
 		WHERE ` + pageWhere + `
 		ORDER BY le.occurred_on ` + orderDir + `, le.created ` + orderDir + `, le.id ` + orderDir + `
 		LIMIT {:limit}
@@ -733,9 +775,12 @@ func (s *Service) Recent(ctx context.Context, accountID string, limit int) ([]En
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due, le.tags, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due,
+		       le.project, COALESCE(p.name, '') AS project_name,
+		       le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		LEFT JOIN projects p ON p.id = le.project AND p.account = le.account
 		WHERE le.account = {:account}
 		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
 		ORDER BY le.updated DESC, le.created DESC, le.id DESC
@@ -870,6 +915,8 @@ type entryRow struct {
 	Receipt       string `db:"receipt"`
 	BillID        string `db:"bill"`
 	PaidDue       string `db:"paid_due"`
+	ProjectID     string `db:"project"`
+	ProjectName   string `db:"project_name"`
 	TagsJSON      string `db:"tags"`
 	Created       string `db:"created"`
 	DeletedAt     string `db:"deleted_at"`
@@ -894,12 +941,14 @@ func (r entryRow) toEntry() Entry {
 		ReceiptName:   r.Receipt,
 		BillID:        r.BillID,
 		PaidDue:       r.PaidDue,
+		ProjectID:     r.ProjectID,
+		ProjectName:   r.ProjectName,
 		Created:       r.Created,
 		DeletedAt:     r.DeletedAt,
 	}
 }
 
-func recordToEntry(rec *core.Record, categoryName string, tags []Tag) Entry {
+func recordToEntry(rec *core.Record, categoryName, projectName string, tags []Tag) Entry {
 	occ := rec.GetString("occurred_on")
 	if len(occ) >= 10 {
 		occ = occ[:10]
@@ -918,6 +967,8 @@ func recordToEntry(rec *core.Record, categoryName string, tags []Tag) Entry {
 		ReceiptName:   rec.GetString("receipt"),
 		BillID:        rec.GetString("bill"),
 		PaidDue:       rec.GetString("paid_due"),
+		ProjectID:     rec.GetString("project"),
+		ProjectName:   projectName,
 		Tags:          tags,
 		Created:       rec.GetString("created"),
 		DeletedAt:     rec.GetString("deleted_at"),
@@ -962,7 +1013,7 @@ func ValidateDateRange(from, to string) error {
 
 // buildLedgerWhere builds the shared WHERE clause and bound parameters for
 // non-deleted expense (direction = 'out') listing and CSV export queries.
-func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, query string) (string, dbx.Params, error) {
+func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, projectID, query string) (string, dbx.Params, error) {
 	where := []string{
 		"le.account = {:account}",
 		"le.direction = 'out'",
@@ -1004,6 +1055,15 @@ func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, query strin
 	if tID := strings.TrimSpace(tagID); tID != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag}) AND EXISTS (SELECT 1 FROM tags t WHERE t.id = {:tag} AND t.account = le.account)")
 		params["tag"] = tID
+	}
+
+	if pID := strings.TrimSpace(projectID); pID != "" {
+		if pID == ProjectFilterNone {
+			where = append(where, "(le.project = '' OR le.project IS NULL)")
+		} else {
+			where = append(where, "le.project = {:project} AND EXISTS (SELECT 1 FROM projects p WHERE p.id = {:project} AND p.account = le.account)")
+			params["project"] = pID
+		}
 	}
 
 	if q := strings.TrimSpace(query); q != "" {

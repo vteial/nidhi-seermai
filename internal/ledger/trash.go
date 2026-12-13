@@ -59,9 +59,12 @@ func (s *Service) Trash(ctx context.Context, accountID, cursor string, limit int
 	if err := s.app.DB().NewQuery(`
 		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
 		       le.category, COALESCE(c.name, '') AS category_name,
-		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due, le.tags, le.created, le.deleted_at
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due,
+		       le.project, COALESCE(p.name, '') AS project_name,
+		       le.tags, le.created, le.deleted_at
 		FROM ledger_entries le
 		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		LEFT JOIN projects p ON p.id = le.project AND p.account = le.account
 		WHERE ` + strings.Join(where, " AND ") + `
 		ORDER BY le.deleted_at DESC, le.id DESC
 		LIMIT {:limit}

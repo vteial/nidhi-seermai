@@ -864,3 +864,161 @@ func TestRewindDue(t *testing.T) {
 		t.Errorf("deleted bill RewindDue err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestBillProjectValidationAndClosedRule(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	projectsCol, err := f.app.FindCollectionByNameOrId("projects")
+	if err != nil {
+		t.Fatalf("find projects: %v", err)
+	}
+	makeProj := func(acc, name, status string) *core.Record {
+		r := core.NewRecord(projectsCol)
+		r.Set("account", acc)
+		r.Set("name", name)
+		r.Set("status", status)
+		if err := f.app.Save(r); err != nil {
+			t.Fatalf("save project %q: %v", name, err)
+		}
+		return r
+	}
+
+	openA := makeProj(f.accountA, "Kitchen", "open")
+	otherOpenA := makeProj(f.accountA, "Bathroom", "open")
+	closedA := makeProj(f.accountA, "Old Reno", "closed")
+	openB := makeProj(f.accountB, "Foreign", "open")
+
+	// 1. Foreign or nonexistent project rejected on Create.
+	for _, badID := range []string{openB.Id, "doesnotexist"} {
+		_, err := f.svc.Create(ctx, f.accountA, bills.Input{
+			Name: "Internet", Amount: "999", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+			ProjectID: badID,
+		})
+		var ve *bills.ValidationError
+		if !errors.As(err, &ve) {
+			t.Fatalf("Create with bad project %q err = %v, want ValidationError", badID, err)
+		}
+		if fe, ok := ve.HasField("project"); !ok || fe.Reason != bills.ReasonProjectInvalid {
+			t.Errorf("Create bad project %q field = (%+v, %v), want project_invalid", badID, fe, ok)
+		}
+	}
+
+	// 2. Closed project rejected on Create.
+	_, err = f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Internet", Amount: "999", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+		ProjectID: closedA.Id,
+	})
+	var ve *bills.ValidationError
+	if !errors.As(err, &ve) {
+		t.Fatalf("Create with closed project err = %v, want ValidationError", err)
+	}
+	if fe, ok := ve.HasField("project"); !ok || fe.Reason != bills.ReasonProjectClosed {
+		t.Errorf("Create closed project field = (%+v, %v), want project_closed", fe, ok)
+	}
+
+	// 3. Open project accepted on Create and returned on Get and List.
+	created, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Tile Installment", Amount: "5000", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+		ProjectID: openA.Id,
+	})
+	if err != nil {
+		t.Fatalf("Create with open project: %v", err)
+	}
+	if created.ProjectID != openA.Id || created.ProjectName != "Kitchen" {
+		t.Fatalf("created bill project = (%q, %q), want (%q, Kitchen)", created.ProjectID, created.ProjectName, openA.Id)
+	}
+	got, err := f.svc.Get(ctx, f.accountA, created.ID)
+	if err != nil || got.ProjectID != openA.Id || got.ProjectName != "Kitchen" {
+		t.Fatalf("Get bill = (%+v, %v)", got, err)
+	}
+	list, err := f.svc.List(ctx, f.accountA, bills.ListOptions{})
+	if err != nil || len(list) != 1 || list[0].ProjectID != openA.Id || list[0].ProjectName != "Kitchen" {
+		t.Fatalf("List bills = (%+v, %v)", list, err)
+	}
+
+	// Bill without project cannot assign closed project on Update.
+	plain, err := f.svc.Create(ctx, f.accountA, bills.Input{
+		Name: "Plain", Amount: "100", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-11",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.svc.Update(ctx, f.accountA, plain.ID, bills.Input{
+		Name: "Plain", Amount: "100", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-11",
+		ProjectID: closedA.Id,
+	})
+	if !errors.As(err, &ve) {
+		t.Fatalf("Update plain bill to closed project err = %v", err)
+	}
+	if fe, ok := ve.HasField("project"); !ok || fe.Reason != bills.ReasonProjectClosed {
+		t.Errorf("Update plain bill closed project field = (%+v, %v)", fe, ok)
+	}
+
+	// 4. Close openA: existing bill keeping openA on Update succeeds (PJ-8 / BP-1).
+	openA.Set("status", "closed")
+	if err := f.app.Save(openA); err != nil {
+		t.Fatal(err)
+	}
+	kept, err := f.svc.Update(ctx, f.accountA, created.ID, bills.Input{
+		Name: "Tile Installment 2", Amount: "5500", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+		ProjectID: openA.Id,
+	})
+	if err != nil {
+		t.Fatalf("Update bill keeping closed project failed: %v", err)
+	}
+	if kept.ProjectID != openA.Id || kept.ProjectName != "Kitchen" {
+		t.Fatalf("kept bill = %+v, want project Kitchen kept", kept)
+	}
+
+	// Switching away from closed project to another open project succeeds, and switching back to closed fails.
+	switched, err := f.svc.Update(ctx, f.accountA, created.ID, bills.Input{
+		Name: "Tile Installment 2", Amount: "5500", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+		ProjectID: otherOpenA.Id,
+	})
+	if err != nil || switched.ProjectID != otherOpenA.Id || switched.ProjectName != "Bathroom" {
+		t.Fatalf("switch to other open project = (%+v, %v)", switched, err)
+	}
+	_, err = f.svc.Update(ctx, f.accountA, created.ID, bills.Input{
+		Name: "Tile Installment 2", Amount: "5500", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+		ProjectID: openA.Id,
+	})
+	if !errors.As(err, &ve) {
+		t.Fatalf("re-assign closed project err = %v", err)
+	}
+	if fe, ok := ve.HasField("project"); !ok || fe.Reason != bills.ReasonProjectClosed {
+		t.Errorf("re-assign closed project field = (%+v, %v)", fe, ok)
+	}
+
+	// Update bill with foreign project fails.
+	_, err = f.svc.Update(ctx, f.accountA, created.ID, bills.Input{
+		Name: "Tile Installment 2", Amount: "5500", CategoryID: f.billsCatA, Cycle: bills.CycleMonthly, DueDate: "2026-12-10",
+		ProjectID: openB.Id,
+	})
+	if !errors.As(err, &ve) {
+		t.Fatalf("Update bill foreign project err = %v", err)
+	}
+	if fe, ok := ve.HasField("project"); !ok || fe.Reason != bills.ReasonProjectInvalid {
+		t.Errorf("Update bill foreign project field = (%+v, %v)", fe, ok)
+	}
+
+	// SetActive, ApplyAdvance, RewindDue, SoftDelete, Restore preserve the bill's project.
+	if paused, err := f.svc.SetActive(ctx, f.accountA, created.ID, false); err != nil || paused.ProjectID != otherOpenA.Id {
+		t.Fatalf("SetActive(false) = (%+v, %v)", paused, err)
+	}
+	if resumed, err := f.svc.SetActive(ctx, f.accountA, created.ID, true); err != nil || resumed.ProjectID != otherOpenA.Id {
+		t.Fatalf("SetActive(true) = (%+v, %v)", resumed, err)
+	}
+	if adv, err := f.svc.ApplyAdvance(ctx, f.accountA, created.ID, "2026-12-10", true); err != nil || adv.ProjectID != otherOpenA.Id {
+		t.Fatalf("ApplyAdvance = (%+v, %v)", adv, err)
+	}
+	if rew, err := f.svc.RewindDue(ctx, f.accountA, created.ID, "2026-12-10", "2027-01-10"); err != nil || rew.ProjectID != otherOpenA.Id {
+		t.Fatalf("RewindDue = (%+v, %v)", rew, err)
+	}
+	if del, err := f.svc.SoftDelete(ctx, f.accountA, created.ID); err != nil || del.ProjectID != otherOpenA.Id {
+		t.Fatalf("SoftDelete = (%+v, %v)", del, err)
+	}
+	if rest, err := f.svc.Restore(ctx, f.accountA, created.ID); err != nil || rest.ProjectID != otherOpenA.Id {
+		t.Fatalf("Restore = (%+v, %v)", rest, err)
+	}
+}

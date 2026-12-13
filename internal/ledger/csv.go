@@ -353,7 +353,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 			month = m
 		}
 	}
-	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.Query)
+	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, "", filter.Query)
 	if err != nil {
 		return 0, err
 	}
@@ -894,7 +894,7 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 				PaymentMethod: row.PaymentMethod,
 				Note:          row.Note,
 				Tags:          row.Tags,
-			})
+			}, "")
 			if err != nil {
 				var ve *ValidationError
 				if errors.As(err, &ve) {

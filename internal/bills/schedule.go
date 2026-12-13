@@ -66,6 +66,8 @@ type Bill struct {
 	AmountMinor   int64
 	CategoryID    string
 	CategoryName  string
+	ProjectID     string
+	ProjectName   string
 	PaymentMethod string
 	Cycle         Cycle
 	DueDate       time.Time // midnight in APP_TZ

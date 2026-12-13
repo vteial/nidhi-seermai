@@ -48,6 +48,17 @@ const (
 
 	// Undo a bill payment (decision 41).
 	ReasonNotUndoable Reason = "not_undoable"
+
+	// Projects (decision 49).
+	ReasonProjectNameRequired  Reason = "project_name_required"
+	ReasonProjectNameInvalid   Reason = "project_name_invalid"
+	ReasonProjectNameTooLong   Reason = "project_name_too_long"
+	ReasonProjectNameDuplicate Reason = "project_name_duplicate"
+	ReasonProjectInvalid       Reason = "project_invalid"
+	ReasonProjectClosed        Reason = "project_closed"
+	ReasonProjectDatesOrder    Reason = "project_dates_order"
+	ReasonProjectBudgetInvalid Reason = "project_budget_invalid"
+	ReasonProjectInUse         Reason = "project_in_use"
 )
 
 // Error is a typed service error with a machine-readable Reason.
@@ -93,6 +104,16 @@ var (
 	ErrRangeTooWide     = &Error{Reason: ReasonRangeTooWide}
 
 	ErrNotUndoable = &Error{Reason: ReasonNotUndoable}
+
+	ErrProjectNameRequired  = &Error{Reason: ReasonProjectNameRequired}
+	ErrProjectNameInvalid   = &Error{Reason: ReasonProjectNameInvalid}
+	ErrProjectNameTooLong   = &Error{Reason: ReasonProjectNameTooLong}
+	ErrProjectNameDuplicate = &Error{Reason: ReasonProjectNameDuplicate}
+	ErrProjectInvalid       = &Error{Reason: ReasonProjectInvalid}
+	ErrProjectClosed        = &Error{Reason: ReasonProjectClosed}
+	ErrProjectDatesOrder    = &Error{Reason: ReasonProjectDatesOrder}
+	ErrProjectBudgetInvalid = &Error{Reason: ReasonProjectBudgetInvalid}
+	ErrProjectInUse         = &Error{Reason: ReasonProjectInUse}
 )
 
 // FieldError describes a single validation failure on an expense input field.
