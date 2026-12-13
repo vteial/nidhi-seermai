@@ -70,6 +70,7 @@
 42. Batch T31 (Ledger filters, decision 48): the owner approved the 19 rows as written on 2026-12-13, including சேமித்தவை for the Saved menu, மீட்டமை for Reset and புதியது முதலில் / பழையது முதலில் for the sort.
 43. The term G85 (திட்டம், Project; plural திட்டங்கள்) approved on 2026-12-13 for v1.8.0 Projects (`V1X-PROJECTS.md`, spec decision 49), chosen over பணித்திட்டம், செயல்திட்டம், ப்ராஜெக்ட், முயற்சி and பணி. The word is already in the approved `tags.hint`. Because வரவு செலவுத் திட்டம் (budget) contains திட்டம், the term for Budget is decided separately, with its own comparison, in batch T32 and must not reuse திட்டம். The terms for Open, Closed, Close and Reopen are also decided there. The register row count is unchanged; batch T32 is not drafted yet.
 44. The terms G86 (பட்ஜெட், Budget) and G87 (திறந்தது and மூடப்பட்டது for Open and Closed, மூடு and மீண்டும் திற for Close and Reopen) and batch T32 (66 rows: the Projects page, form, detail page, filter, chips and errors, milestone NS-053 onward, spec decision 49) approved as written by the owner on 2026-12-13. The register now has 535 rows. The rows read "owner-approved, build pending" until the builds add the keys. Batch T33 (the By tag card and a bill's project field, about 10 strings) is not drafted yet.
+45. Batch T33 (11 strings: the By tag card on Summary, NS-057, and a bill's project field, NS-056, spec decision 49) approved as written by the owner on 2026-12-13, including the non-additive note `summary.by_tag_note` and the hint wording செலவுப் படிவத்தில் for the expense form. The register now has 546 rows. The rows read "owner-approved, build pending" until the builds add the keys.
 
 ## Open questions for the owner
 
@@ -991,6 +992,24 @@ Changed rows (Key, new English, new Tamil):
 | `error.project.budget_invalid` | Enter a budget greater than zero. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும். | PJ-3. | owner-approved, build pending |
 | `error.project.in_use` | {name} is used by expenses or bills, so it cannot be deleted. Close it instead. | {name} செலவுகள் அல்லது பில்களில் பயன்படுத்தப்படுவதால் நீக்க முடியாது. அதற்குப் பதிலாக மூடவும். | PJ-5. | owner-approved, build pending |
 
+### T33 — By tag on Summary and a bill's project (decision 49, v1.8.0)
+
+11 rows, **approved as written by the owner on 2026-12-13**. Each row reads "owner-approved, build pending" until the build adds its key to `en.json` and `ta.json` (NS-057 for the Summary rows, NS-056 for the bill rows); that PR then changes only the status to `approved 2026-12-13`. The Tamil text is not edited. None of these keys is in `en.json` yet. The rows reuse the approved Project select label, None and closed option from T32 (`form.project_label`, `form.project_none`, `form.project_closed_option`) and the project errors (`error.project.*`). Machine-drafted, not checked by a native speaker: read every row critically.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `summary.by_tag` | By tag | குறிச்சொல் வாரியாக | Card heading. Same pattern as `summary.by_category`. | owner-approved, build pending |
+| `summary.by_tag_note` | An expense counts under each of its tags, so these rows do not add up to the month's total. | ஒரு செலவு அதன் ஒவ்வொரு குறிச்சொல்லின் கீழும் கணக்கிடப்படும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை மாதத்தின் மொத்தத்துக்குச் சமமாக இருக்காது. | TT-2. States that the card is not additive. | owner-approved, build pending |
+| `summary.by_tag_empty` | No tagged expenses in {month}. | {month}-இல் குறிச்சொற்கள் உள்ள செலவுகள் இல்லை. | Same pattern as `summary.empty`. | owner-approved, build pending |
+| `summary.by_tag_caption` | Spent by tag, {month} | {month}: குறிச்சொல் வாரியாகச் செலவு | Table caption for screen readers, like `summary.trend_table_caption`. | owner-approved, build pending |
+| `summary.by_tag_col_tag` | Tag | குறிச்சொல் | Column heading, term G82. | owner-approved, build pending |
+| `summary.by_tag_col_count` | Expenses | செலவுகள் | Column heading. | owner-approved, build pending |
+| `summary.by_tag_col_amount` | Amount | தொகை | Column heading. | owner-approved, build pending |
+| `summary.by_tag_link_aria` | View {tag} expenses in the Ledger | {tag} குறிச்சொல் உள்ள செலவுகளைப் பதிவுகளில் பார் | TT-3. aria-label of the row link; the visible text stays the tag name. | owner-approved, build pending |
+| `bills.project_label` | Project (optional) | திட்டம் (விருப்பமானது) | BP-1. Label of the Project select on the bill form. | owner-approved, build pending |
+| `bills.project_hint` | Mark paid fills this project into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தத் திட்டம் செலவுப் படிவத்தில் நிரப்பப்படும். | BP-1. Under the select. "Mark paid" follows `bills.mark_paid`. | owner-approved, build pending |
+| `bills.project_line` | Project: {name} | திட்டம்: {name} | BP-2. Visible line on a bill row and on the bill detail page. | owner-approved, build pending |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -1027,4 +1046,5 @@ Changed rows (Key, new English, new Tamil):
 | T30 | 13 | 13 | 13 |
 | T31 | 19 | 19 | 19 |
 | T32 | 66 | 66 | 66 |
-| **Total** | **535** | **535** | **535** |
+| T33 | 11 | 11 | 11 |
+| **Total** | **546** | **546** | **546** |
