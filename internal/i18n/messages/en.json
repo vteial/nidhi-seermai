@@ -23,7 +23,6 @@
   "account.title": "Account",
   "account.open": "Account menu",
   "footer.version": "Nidhi Seermai {version}",
-  "footer.signed_in_as": "Signed in as {email}",
   "login.title": "Sign in — Nidhi Seermai",
   "login.heading": "Sign in",
   "login.email": "Email",

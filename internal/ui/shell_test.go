@@ -55,6 +55,7 @@ func TestShellOnEverySignedInPageAndAbsentOnSignIn(t *testing.T) {
 						`role="group" aria-label="`+esc(tr.T("nav.user"))+`"`,
 						`<div id="receipt-dialog-host"></div>`, `<dialog id="confirm-dialog"`,
 						`<form method="post" action="/logout"`,
+						`<div class="sidebar-foot"`, `<span class="app-version">`+ui.AppVersion+`</span>`,
 						`data-theme-control`, `data-theme-value="auto"`, `data-theme-value="light"`, `data-theme-value="dark"`,
 					)
 					for _, key := range []string{
@@ -65,6 +66,8 @@ func TestShellOnEverySignedInPageAndAbsentOnSignIn(t *testing.T) {
 					}
 					// The old header, the More menu and the header theme menu are gone.
 					mustNotContain(t, body, "app-header", "nav-logout", "theme-menu", `class="dropdown`, esc(i18nMore(lang)))
+					// NS-051: no page footer and no "Signed in as" line on shell pages.
+					mustNotContain(t, body, `<footer class="app-footer`, "Signed in as", esc(tr.T("footer.version", "version", ui.AppVersion)))
 					// The account panel and the confirm dialog stay outside #app-content.
 					content := body[strings.Index(body, `<div id="app-content">`):]
 					content = content[:strings.Index(content, `</main>`)]
@@ -84,8 +87,42 @@ func TestShellOnEverySignedInPageAndAbsentOnSignIn(t *testing.T) {
 			check: func(t testing.TB, _ *http.Response, body string) {
 				mustNotContain(t, body, "app-sidebar", "app-topbar", "app-content", "account-panel", `class="fab"`, "skip-link", "app-header", `id="nav-toggle"`)
 				mustContain(t, body, `<main class="app-main">`)
+				// The sign-in page keeps its footer line, without a signed-in email.
+				mustContain(t, body, `<footer class="app-footer muted">`, esc(tr.T("footer.version", "version", ui.AppVersion)))
+				mustNotContain(t, body, "sidebar-foot", "Signed in as")
 			},
 		})
+	}
+}
+
+func TestColumnFooterShowsVersionAndCommit(t *testing.T) {
+	app, _, tok, _ := newLoggedApp(t)
+	const full = "0123456789abcdef0123456789abcdef01234567"
+	foot := func(body string) string {
+		return regexp.MustCompile(`(?s)<div class="sidebar-foot".*?</div>`).FindString(body)
+	}
+	for _, lang := range []string{"en", "ta"} {
+		cookie := ui.SessionCookieName + "=" + tok + "; lang=" + lang
+		restore := ui.SetBuildCommitForTest(func() string { return full })
+		runLang(t, app, lang+" with commit", langCall{
+			method: http.MethodGet, url: "/ledger", status: http.StatusOK, cookie: cookie,
+			check: func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, foot(body),
+					`title="`+ui.AppVersion+` · `+full+`"`,
+					`<span class="app-version">`+ui.AppVersion+`</span> · <code class="app-commit" title="`+full+`">0123456</code>`)
+			},
+		})
+		restore()
+		restore = ui.SetBuildCommitForTest(func() string { return "" })
+		runLang(t, app, lang+" without commit", langCall{
+			method: http.MethodGet, url: "/ledger", status: http.StatusOK, cookie: cookie,
+			check: func(t testing.TB, _ *http.Response, body string) {
+				f := foot(body)
+				mustContain(t, f, `<span class="app-version">`+ui.AppVersion+`</span>`, `title="`+ui.AppVersion+`"`)
+				mustNotContain(t, f, "app-commit", "·")
+			},
+		})
+		restore()
 	}
 }
 

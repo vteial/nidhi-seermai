@@ -168,6 +168,7 @@ Source of truth: `docs/product/V1X-SHELL.md` (decision 48). NS-047 merges alone 
 | [x] | T30 | Tamil batch for the shell strings (owner approves each string) | S0 |
 | [x] | NS-047 | S1: sticky left column with foldable groups, full and icon modes, slide-in column under 768 px, top bar, account panel, floating Add button, icon cap 27 (SH-1 to SH-16, SH-21 to SH-24) | S0, T30 |
 | [x] | NS-048 | S2: page header (description and primary action, no title; the top bar carries the h1) and card pattern on all pages (SH-17 to SH-20) | NS-047 |
+| [x] | NS-051 | Page footer out; app version and 7-character commit id in the column footer (SH-26, SH-27); `footer.signed_in_as` retired | NS-048 |
 | [ ] | WF-L | Detailed Ledger filter wireframe, approved by the owner before OOR-039 is briefed | S0 |
 | [x] | T31 | Tamil batch for the filter strings | S0 |
 | [ ] | OOR-039 | S3: range-first Ledger (From and To, quick-picks, Reset, More filters, Saved menu, result header, sort by date; LF-1 to LF-13) | NS-048, T31 |

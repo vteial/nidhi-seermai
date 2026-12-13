@@ -59,10 +59,9 @@
 |   main content, one centered column, max 48rem   |  (v1.6.0; 64rem since v1.7.0)
 |                                                  |
 +--------------------------------------------------+
-| footer: version - (optional) signed-in user      |
-+--------------------------------------------------+
 ```
 
+- Footer (NS-051): this top-nav layout is superseded by the left column (`V1X-SHELL.md`). There is no page footer on signed-in pages; the column's own footer shows the app version and the 7-character commit id (SH-26, SH-27). Only the sign-in page keeps a footer line (the version).
 - Phone (under 640px): the nav collapses to a single row of the primary links (Dashboard, Add, Ledger) plus a **More** `<details>` dropdown. Content is full width with 1rem side padding.
 - **More** contains: Summary, Bills, Settings (language, Backup), Categories, Tags, Import / Export, Trash, Sign out (v1.1.0; in v1.0.0 Summary was a primary link and Bills did not exist; Tags added in v1.4.0).
 - The top-left product name links to the Dashboard, the home page at `/` (v1.1.0; in v1.0.0 `/` redirected to the Add page). The Dashboard has three read-only cards: Due soon, This month, Recent (`V1X-RECURRING-BILLS.md` section 4.1). The icon set has a 27-icon cap (decision 48).

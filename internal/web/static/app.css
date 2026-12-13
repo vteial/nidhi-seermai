@@ -247,8 +247,9 @@ html {
   flex: 0 0 var(--nav-w);
   width: var(--nav-w);
   height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 0.75rem 0.5rem;
   background: var(--pico-card-sectioning-background-color);
   border-inline-end: 1px solid var(--pico-muted-border-color);
@@ -316,6 +317,34 @@ html {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* The head and user block stay on top, the links scroll, the footer stays at the bottom (NS-051). */
+.sidebar-head,
+.user-block {
+  flex: none;
+}
+.app-sidebar nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+.sidebar-foot {
+  flex: none;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.5rem 0.25rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+  color: var(--pico-muted-color);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.sidebar-foot .app-commit {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
 }
 .app-sidebar nav li a {
   display: flex;
@@ -574,6 +603,17 @@ html {
     white-space: nowrap;
     border: 0;
   }
+  html[data-nav="icon"] .app-sidebar .sidebar-foot {
+    padding-inline: 0;
+    text-align: center;
+    font-size: 0;
+  }
+  html[data-nav="icon"] .app-sidebar .sidebar-foot .app-commit {
+    display: none;
+  }
+  html[data-nav="icon"] .app-sidebar .sidebar-foot .app-version {
+    font-size: 0.75rem;
+  }
   html[data-nav="icon"] .app-sidebar .user-block {
     justify-content: center;
     gap: 0;
@@ -617,6 +657,17 @@ html {
     white-space: nowrap;
     border: 0;
   }
+  html:not([data-nav]) .app-sidebar .sidebar-foot {
+    padding-inline: 0;
+    text-align: center;
+    font-size: 0;
+  }
+  html:not([data-nav]) .app-sidebar .sidebar-foot .app-commit {
+    display: none;
+  }
+  html:not([data-nav]) .app-sidebar .sidebar-foot .app-version {
+    font-size: 0.75rem;
+  }
   html:not([data-nav]) .app-sidebar .user-block {
     justify-content: center;
     gap: 0;
@@ -659,7 +710,7 @@ html {
     inset-inline-start: 0;
     width: min(20rem, 85vw);
     height: 100dvh;
-    overflow-y: auto;
+    overflow: hidden;
     z-index: 50;
     transform: translateX(-100%);
     visibility: hidden;

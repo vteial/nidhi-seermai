@@ -582,3 +582,11 @@ Rows 88, 177 and 190 and the OOR-033 section name the More menu and the header t
 | 320 | At 390 px open `/bills`, `/summary`, `/add`, `/categories`, `/tags` and `/trash` in English | Header lines wrap, nothing scrolls sideways, the floating Add button does not cover a card button, and the gap between cards is the same on every page | SH-17, SH-18 |
 | 321 | Switch to Tamil and open `/bills` and `/summary` at 390 px | Tamil descriptions and card headings wrap without clipping; the month stepper stays usable | SH-13, SH-17 |
 | 322 | Repeat rows 315 to 317 in Dark | Cards are the dark card surface with the same spacing; text is readable; no card looks double-bordered | SH-18 |
+### Column footer (NS-051)
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 323 | Open `/`, `/add`, `/ledger`, `/bills`, `/summary`, `/categories`, `/tags`, `/data`, `/trash` and `/settings` at 1440 px, scroll to the bottom | No footer line at the bottom of any page, and no "Signed in as" text anywhere | SH-26 |
+| 324 | On staging (`just deploy staging`) look at the bottom of the left column; run `just deploy-status` | The column footer reads the version and a 7-character commit, for example `v1.6.0 · 3d7184b`; the sha in `just deploy-status` starts with the same 7 characters; hovering shows the full commit | SH-27 |
+| 325 | Switch the column to icon mode (the toggle in the top bar) | The footer shows only the version, centred and not cut off; the commit is hidden | SH-27 |
+| 326 | Make the window short (about 500 px high) in full mode and in icon mode | The links scroll inside the column; the brand and user block stay on top and the footer stays at the bottom without covering a link | SH-27 |
+| 327 | Sign out and open `/login` (English and Tamil) | The sign-in page still shows its footer line with the app name and version, and no column | SH-26 |

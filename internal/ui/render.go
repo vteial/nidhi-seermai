@@ -12,7 +12,7 @@ import (
 	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
-// AppVersion is displayed in the footer (rendered through the footer.version i18n key).
+// AppVersion is shown in the column footer and, through the footer.version i18n key, on the sign-in page.
 const AppVersion = "v1.6.0"
 
 type pageData struct {
@@ -22,7 +22,11 @@ type pageData struct {
 	ShowNav   bool
 	ActiveNav string
 	Version   string
-	UserEmail string
+	// Commit is the full VCS revision of the build; CommitShort is its first 7 characters.
+	// Both are empty when Go recorded no revision.
+	Commit      string
+	CommitShort string
+	UserEmail   string
 	// UserName is the account's display name; the shell falls back to UserEmail when empty.
 	UserName string
 	// UserInitials is the one or two letters shown in the shell's avatar.
@@ -137,6 +141,8 @@ func (r *renderer) render(e *core.RequestEvent, status int, page string, data pa
 
 	data.Lang = tr.Lang()
 	data.Version = AppVersion
+	data.Commit = buildCommit()
+	data.CommitShort = shortCommit(data.Commit)
 
 	if sess, ok := SessionFromContext(e.Request.Context()); ok && sess.User != nil {
 		data.UserEmail = sess.User.Email()
