@@ -35,18 +35,24 @@ func (b *billEnv) addEntry(cat, amount, day, note string) ledger.Entry {
 	return e
 }
 
-var dashCardRE = regexp.MustCompile(`(?s)<section class="dashboard-card" aria-labelledby="([^"]+)">(.*?)</section>`)
+var dashCardRE = regexp.MustCompile(`<article class="dashboard-card" aria-labelledby="([^"]+)">`)
 
-// dashCards returns the card bodies keyed by heading id, plus the ids in page order.
+// dashCards returns the card bodies keyed by heading id, plus the ids in page order. A card runs
+// from its opening tag to the next card (or the end of the page section); its rows are nested articles.
 func dashCards(body string) (ids []string, cards map[string]string) {
 	cards = map[string]string{}
-	for _, m := range dashCardRE.FindAllStringSubmatch(body, -1) {
-		ids = append(ids, m[1])
-		cards[m[1]] = m[2]
+	locs := dashCardRE.FindAllStringSubmatchIndex(body, -1)
+	for n, m := range locs {
+		end := strings.Index(body[m[1]:], "</section>")
+		if n+1 < len(locs) {
+			end = locs[n+1][0] - m[1]
+		}
+		id := body[m[2]:m[3]]
+		ids = append(ids, id)
+		cards[id] = body[m[1] : m[1]+end]
 	}
 	return ids, cards
 }
-
 func TestDashboardSignedOutGoesToSignIn(t *testing.T) {
 	b := newBillEnv(t, defaultBillNow(t))
 	runLang(t, b.app, "signed out /", langCall{

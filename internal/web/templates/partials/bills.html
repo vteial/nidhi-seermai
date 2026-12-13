@@ -180,12 +180,12 @@
       </div>
     </div>
     {{ range .Sections }}
-    <section class="bills-section" data-bill-section="{{ .Kind }}">
+    <article class="bills-section" data-bill-section="{{ .Kind }}">
       <h2 class="bills-section-heading">{{ T .HeadingKey }}</h2>
       {{ range .Rows }}
         {{ template "bill_row" . }}
       {{ end }}
-    </section>
+    </article>
     {{ end }}
   {{ else }}
     <p class="muted">{{ T "bills.empty" }}</p>

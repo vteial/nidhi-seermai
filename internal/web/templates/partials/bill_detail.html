@@ -78,7 +78,7 @@
     {{- end }}
   </div>
 
-  <section class="bill-history-section">
+  <article class="bill-history-section">
     <h2>{{ T "bills.history_heading" }}</h2>
     {{ if .Rows }}
     <div id="bill-history-rows">
@@ -87,7 +87,7 @@
     {{ else }}
     <p class="muted">{{ T "bills.history_empty" }}</p>
     {{ end }}
-  </section>
+  </article>
 </div>
 {{- end }}
 

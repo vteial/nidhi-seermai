@@ -1,0 +1,150 @@
+package ui_test
+
+import (
+	"net/http"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/vteial/nidhi-seermai/internal/bills"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
+)
+
+var headingRE = regexp.MustCompile(`<h[1-6][\s>]`)
+
+// pageHeaderHTML returns the page header block (up to the first card or id-bearing block), or "".
+func pageHeaderHTML(body string) string {
+	i := strings.Index(body, `<div class="page-header">`)
+	if i < 0 {
+		return ""
+	}
+	rest := body[i+len(`<div class="page-header">`):]
+	end := len(rest)
+	for _, m := range []string{"<article", `<div id="`, "</section>"} {
+		if k := strings.Index(rest, m); k >= 0 && k < end {
+			end = k
+		}
+	}
+	return rest[:end]
+}
+
+func mainBody(body string) string {
+	return body[strings.Index(body, "<main"):strings.Index(body, "</main>")]
+}
+
+func TestPagePatternHeaderAndCards(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	bill := b.createBill(bills.Input{Name: "Rent", Amount: "12000", Cycle: bills.CycleMonthly, DueDate: "2026-12-09"})
+	usr, err := b.app.FindAuthRecordByEmail("users", testConfig().UserEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry, err := b.lsvc.Create(t.Context(), b.acc, usr.Id, ledger.Input{Amount: "250", CategoryID: b.catID, OccurredOn: "2026-12-04", Note: "lunch"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		for _, c := range []struct {
+			name, path string
+			status     int
+			descKey    string   // "" when the page has no description in its header
+			header     bool     // a .page-header is rendered
+			minCards   int      // at least this many <article> cards in <main>
+			ids        []string // ids htmx or tests rely on, unchanged
+		}{
+			{"add", "/add", 200, "add.flow_hint", true, 3, []string{`id="expense-form-wrap"`, `id="recent-list"`, `id="add-status"`}},
+			{"dashboard", "/", 200, "", false, 3, []string{`id="dashboard-due-heading"`, `id="dashboard-month-heading"`, `id="dashboard-recent-heading"`}},
+			{"bills", "/bills", 200, "bills.hint", true, 2, []string{`id="bills-body"`, `id="bills-status"`, `id="bills-cashflow"`}},
+			{"pay", "/bills/" + bill.ID + "/pay", 200, "bills.pay_hint", true, 1, []string{`id="bills-status"`}},
+			{"bill detail", "/bills/" + bill.ID, 200, "", true, 2, []string{`id="bill-detail-body"`, `id="bill-detail-status"`}},
+			{"categories", "/categories", 200, "categories.hint", true, 2, []string{`id="categories-list"`, `id="categories-status"`, `id="category-add-form"`}},
+			{"tags", "/tags", 200, "tags.hint", true, 2, []string{`id="tags-list"`, `id="tags-status"`}},
+			{"trash", "/trash", 200, "trash.retention_note", true, 1, []string{`id="trash-rows"`, `id="trash-status"`}},
+			{"data", "/data", 200, "", false, 2, nil},
+			{"settings", "/settings", 200, "", false, 2, nil},
+			{"summary", "/summary?month=2026-12", 200, "", true, 2, nil},
+			{"edit", "/expenses/" + entry.ID + "/edit", 200, "", false, 1, []string{`id="expense-row-` + entry.ID + `"`}},
+		} {
+			b.call(lang, http.MethodGet, c.path, nil, false, c.status, func(t testing.TB, _ *http.Response, body string) {
+				m := mainBody(body)
+				if n := strings.Count(m, `<section class="page">`); n != 1 {
+					t.Errorf("%s: page sections = %d, want 1", c.name, n)
+				}
+				if n := strings.Count(m, "<article"); n < c.minCards {
+					t.Errorf("%s: cards = %d, want at least %d", c.name, n, c.minCards)
+				}
+				if n := strings.Count(body, "<h1"); n != 1 {
+					t.Errorf("%s: h1 count = %d, want 1", c.name, n)
+				}
+				mustNotContain(t, m, "<h1")
+				for _, id := range c.ids {
+					mustContain(t, body, id)
+				}
+				hdr := pageHeaderHTML(m)
+				if got := hdr != ""; got != c.header {
+					t.Fatalf("%s: page header present = %v, want %v", c.name, got, c.header)
+				}
+				if hdr == "" {
+					return
+				}
+				if headingRE.MatchString(hdr) {
+					t.Errorf("%s: heading element inside the page header: %s", c.name, hdr)
+				}
+				if c.descKey != "" {
+					mustContain(t, hdr, `<p class="page-desc muted">`+esc(tr.T(c.descKey))+`</p>`)
+				}
+			})
+		}
+	}
+}
+
+func TestPagePatternSpecifics(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+	bill := b.createBill(bills.Input{Name: "Rent", Amount: "12000", Cycle: bills.CycleMonthly, DueDate: "2026-12-09"})
+	tr := b.tr("en")
+	// Add: the expense form card is the htmx target wrapper.
+	b.call("en", http.MethodGet, "/add", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `<article id="expense-form-wrap">`, `hx-target="#expense-form-wrap"`, `<article class="recent-section">`)
+	})
+	// Dashboard: three cards and no page header.
+	b.call("en", http.MethodGet, "/", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, "page-header")
+		ids, _ := dashCards(body)
+		if len(ids) != 3 {
+			t.Errorf("dashboard cards = %v", ids)
+		}
+	})
+	// Bills: a bill section is a card.
+	b.call("en", http.MethodGet, "/bills", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `<article class="bills-section" data-bill-section=`, `hx-target="#bills-body"`)
+		mustNotContain(t, body, "<section class=\"bills-section\"")
+	})
+	// Bill detail: the back link is the first line of the page header; summary and history are cards.
+	b.call("en", http.MethodGet, "/bills/"+bill.ID, nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, pageHeaderHTML(mainBody(body)), `<a href="/bills">`+esc(tr.T("bills.back"))+`</a>`)
+		mustContain(t, body, `<article class="bill-detail-card">`, `<article class="bill-history-section">`)
+	})
+	// Summary: the month stepper sits in the header's action area; total and categories are cards.
+	b.call("en", http.MethodGet, "/summary?month=2026-12", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		m := mainBody(body)
+		hdr := pageHeaderHTML(m)
+		mustContain(t, hdr, `<div class="page-actions">`, `class="month-stepper"`)
+		mustNotContain(t, hdr, "page-desc")
+		mustContain(t, m, `<article class="summary-total">`, `<article class="summary-empty">`)
+		if strings.Index(m, `class="month-stepper"`) > strings.Index(m, `<article class="summary-total">`) {
+			t.Error("month stepper must come before the cards")
+		}
+	})
+	// Data keeps its cards and has no page header.
+	b.call("en", http.MethodGet, "/data", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, `<section class="page">`, `action="/import"`)
+		mustNotContain(t, body, "page-header")
+	})
+	// Ledger is not part of this PR: it keeps its old structure.
+	b.call("en", http.MethodGet, "/ledger", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		m := mainBody(body)
+		mustContain(t, m, `<section>`)
+		mustNotContain(t, m, `class="page"`, "page-header", "page-desc")
+	})
+}

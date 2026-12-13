@@ -78,13 +78,11 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 - **SH-24 (MUST)** Its accessible name is the existing `nav.add` string, so no new Tamil string and no new icon. Its stacking is below dialogs and above content.
 - **SH-25 (NOT NOW)** Opening a quick-add sheet from the button instead of the Add page is a later idea, not in v1.7.0. The Ledger and Bills page headers keep their own primary actions (Bills: Add bill); the button always means Add expense.
 
-## 5. Page pattern (S2, NS-048)
-
-- **SH-17 (MUST)** Every page starts with a page header: an optional one-line description and the page's primary action on the right (for example Add on the Ledger, Add bill on Bills). It has no title, because the top bar carries the `<h1>` (SH-10). Under 640 px the action goes under the description.
-- **SH-18 (MUST)** Content blocks are cards (Pico `<article>`) with consistent spacing; tables and lists keep their current markup and behaviour.
-- **SH-19 (SHOULD)** The bill detail page gets a breadcrumb (Bills, then the bill) and, from 1024 px, its summary in a side card beside the history. No new data.
-- **SH-20 (MUST)** Behaviour does not change: forms, validation, htmx swaps, the confirmation dialog, the receipt viewer and every existing test keep working. Only markup structure and CSS move.
-
+## 5. Page pattern (S2, NS-048) - built in v1.7.0
+- **SH-17 (MUST, built)** Every page that has something to put there starts with a page header: an optional one-line description and the page's primary action on the right. It has no title, because the top bar carries the `<h1>` (SH-10). Under 640 px the action goes under the description. It is one shared set of partials (`page-header`, `page-header-desc`, `page-header-actions`; each page defines the `page-desc` and `page-actions` hooks it needs) and a page with nothing to show does not call it, so no empty header is rendered. Used by Add, Bills (list and pay form), Bill detail, Categories, Tags, Trash (description) and Summary (the month stepper as the action). Dashboard, Data, Settings and Edit have no header. The Ledger keeps its old top until OOR-039.
+- **SH-18 (MUST, built)** Content blocks are cards (Pico `<article>`) in a `<section class="page">` whose children are separated by one gap, `--page-gap` (1.25 rem), defined once in `app.css`. Inside a card the `<h2>` sits first. Tables, lists, forms, htmx targets and element ids are unchanged (for example `#expense-form-wrap` is now the card itself and keeps receiving the swapped form).
+- **SH-19 (SHOULD, built differently)** The bill detail page keeps its existing "Back to Bills" link as the first line of its page header instead of a breadcrumb, because a breadcrumb label would be a new Tamil string. From 1024 px the summary cards sit beside the payment history in two columns (pure CSS grid). No new data and no new string.
+- **SH-20 (MUST, built)** Behaviour does not change: forms, validation, htmx swaps, the confirmation dialog, the receipt viewer and every existing test keep working. Only markup structure and CSS moved. No i18n key and no icon was added.
 ## 6. Ledger filters (S3, OOR-039)
 
 Owner direction 2026-12-13: the Ledger is range-first. Most visits ask "what did I spend between these dates". The old Month select goes away; Category, Tag and Search stay (v1.4.0 and v1.5.0 features) behind a collapsed line. The wireframe is section 10.5.

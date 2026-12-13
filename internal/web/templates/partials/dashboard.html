@@ -1,5 +1,5 @@
 {{ define "dashboard_due" -}}
-<section class="dashboard-card" aria-labelledby="dashboard-due-heading">
+<article class="dashboard-card" aria-labelledby="dashboard-due-heading">
   <h2 id="dashboard-due-heading">{{ T "dashboard.due_heading" }}</h2>
   {{ if .DueRows }}
   {{ range .DueRows }}
@@ -31,11 +31,11 @@
   <p class="muted">{{ T "dashboard.due_empty_no_bills" }}</p>
   <p><a href="/bills" role="button" class="secondary outline">{{ T "dashboard.add_bill_cta" }}</a></p>
   {{ end }}
-</section>
+</article>
 {{- end }}
 
 {{ define "dashboard_month" -}}
-<section class="dashboard-card" aria-labelledby="dashboard-month-heading">
+<article class="dashboard-card" aria-labelledby="dashboard-month-heading">
   <h2 id="dashboard-month-heading">{{ T "dashboard.month_heading" }}</h2>
   {{ if .HasMonthData }}
   <p class="summary-total">
@@ -58,11 +58,11 @@
   <p class="muted">{{ T "dashboard.month_empty" }}</p>
   <p><a href="/add" role="button" class="secondary outline">{{ T "summary.empty_cta" }}</a></p>
   {{ end }}
-</section>
+</article>
 {{- end }}
 
 {{ define "dashboard_recent" -}}
-<section class="dashboard-card" aria-labelledby="dashboard-recent-heading">
+<article class="dashboard-card" aria-labelledby="dashboard-recent-heading">
   <h2 id="dashboard-recent-heading">{{ T "add.recent_heading" }}</h2>
   {{ if .Recent }}
   {{ range .Recent }}
@@ -85,5 +85,5 @@
   {{ else }}
   <p class="muted">{{ T "dashboard.recent_empty" }}</p>
   {{ end }}
-</section>
+</article>
 {{- end }}

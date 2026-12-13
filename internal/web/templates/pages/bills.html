@@ -1,18 +1,23 @@
 {{ define "content" -}}
 {{- if .Bills.PayForm }}
-<section>
-  <p class="muted">{{ T "bills.pay_hint" }}</p>
+<section class="page">
+  {{ template "page-header-desc" . }}
   {{ template "bills_status" .Bills }}
-  {{ template "bill_pay_form" .Bills.PayForm }}
+  <article>
+    {{ template "bill_pay_form" .Bills.PayForm }}
+  </article>
 </section>
 {{- else }}
-<section>
-  <p class="muted">{{ T "bills.hint" }}</p>
+<section class="page">
+  {{ template "page-header-desc" . }}
   {{ template "bills_status" .Bills }}
-  <h2>{{ T "bills.add_heading" }}</h2>
-  {{ template "bill_add_form" .Bills }}
+  <article>
+    <h2>{{ T "bills.add_heading" }}</h2>
+    {{ template "bill_add_form" .Bills }}
+  </article>
   {{ template "bills_body" .Bills }}
 </section>
 {{- end }}
 {{- end }}
 {{ define "heading" }}{{ if .Bills.PayForm }}{{ T "bills.pay_heading" "name" .Bills.PayForm.BillName }}{{ else }}{{ T "bills.heading" }}{{ end }}{{ end }}
+{{ define "page-desc" }}{{ if .Bills.PayForm }}{{ T "bills.pay_hint" }}{{ else }}{{ T "bills.hint" }}{{ end }}{{ end }}
