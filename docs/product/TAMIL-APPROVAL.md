@@ -68,6 +68,7 @@
 40. Batch T29 (rebrand, decision 44): the owner gave the Tamil name நிதி சீர்மை and the subtitle செல்வ ஓட்டம் on 2026-12-11. One new key (`app.subtitle`) and 15 changed rows in which only the name changes. The register now has 437 rows. The new row reads "owner-approved, build pending" until NS-041 adds the key.
 41. Batch T30 (app shell, decision 48): the owner approved the 13 rows as written on 2026-12-13, including மெனு for menu, புள்ளிவிவரங்கள் for Insights and கண்ணோட்டம் for Overview.
 42. Batch T31 (Ledger filters, decision 48): the owner approved the 19 rows as written on 2026-12-13, including சேமித்தவை for the Saved menu, மீட்டமை for Reset and புதியது முதலில் / பழையது முதலில் for the sort.
+43. The term G85 (திட்டம், Project; plural திட்டங்கள்) approved on 2026-12-13 for v1.8.0 Projects (`V1X-PROJECTS.md`, spec decision 49), chosen over பணித்திட்டம், செயல்திட்டம், ப்ராஜெக்ட், முயற்சி and பணி. The word is already in the approved `tags.hint`. Because வரவு செலவுத் திட்டம் (budget) contains திட்டம், the term for Budget is decided separately, with its own comparison, in batch T32 and must not reuse திட்டம். The terms for Open, Closed, Close and Reopen are also decided there. The register row count is unchanged; batch T32 is not drafted yet.
 
 ## Open questions for the owner
 
@@ -519,6 +520,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | G82 | Tag (a free-form label on an expense; plural குறிச்சொற்கள்) | **குறிச்சொல்** | டேக், அடையாளம், முத்திரை | approved 2026-12-08 (for the tags feature, `V1X-TAGS.md`) |
 | G83 | Saved filter (a named Ledger filter; plural சேமித்த வடிகட்டிகள்) | **சேமித்த வடிகட்டி** | சேமித்த வடிகட்டல், சேமித்த தேடல், பிடித்த வடிகட்டி | approved 2026-12-09 (for v1.5.0, `V1X-FILTERS-UNDO-CHARTS.md`) |
 | G84 | Date range (the From and To dates on the Ledger; also the "fixed range" choice of a saved filter) | **தேதி வரம்பு** | தேதி இடைவெளி, காலவரம்பு | approved 2026-12-09 (for v1.5.0) |
+| G85 | Project (a named, bounded effort with dates and a budget; plural திட்டங்கள்) | **திட்டம்** | பணித்திட்டம், செயல்திட்டம், ப்ராஜெக்ட், முயற்சி, பணி | approved 2026-12-13 (for v1.8.0, `V1X-PROJECTS.md`) |
 
 ### T11 — Dashboard and navigation (B4)
 
