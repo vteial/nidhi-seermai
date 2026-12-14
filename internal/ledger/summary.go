@@ -27,6 +27,15 @@ type MonthlySummary struct {
 	Categories []CategorySummary
 }
 
+// TagSummary holds spending for one tag within a month. An entry with several
+// tags is counted under each of them, so the rows are not additive (TT-2).
+type TagSummary struct {
+	TagID      string
+	TagName    string
+	TotalMinor int64
+	Count      int
+}
+
 // MonthRange holds the earliest and latest YYYY-MM months that have active expenses.
 type MonthRange struct {
 	Earliest string
@@ -228,4 +237,55 @@ func roundHalfUpPercent(part, total int64) int {
 	hi += carry
 	q, _ := bits.Div64(hi, lo, uint64(total))
 	return int(q)
+}
+
+// TagSummaries returns, for accountID and month (YYYY-MM), each tag used by a
+// non-deleted outgoing entry in that month with its entry count and integer
+// paise sum, largest amount first. An entry with several tags is counted under
+// each of its tags, so the sum of the rows is not the month total. Untagged
+// entries are not listed.
+func (s *Service) TagSummaries(ctx context.Context, accountID, month string) ([]TagSummary, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	month = strings.TrimSpace(month)
+	if month == "" {
+		month = s.CurrentMonth()
+	}
+	monthStart, monthEnd, err := monthBounds(month)
+	if err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		TagID      string `db:"tag_id"`
+		TagName    string `db:"tag_name"`
+		TotalMinor int64  `db:"total_minor"`
+		Count      int    `db:"cnt"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT t.id AS tag_id,
+		       t.name AS tag_name,
+		       COALESCE(SUM(le.amount_minor), 0) AS total_minor,
+		       COUNT(*) AS cnt
+		FROM ledger_entries le, json_each(le.tags) je
+		JOIN tags t ON t.id = je.value AND t.account = le.account
+		WHERE le.account = {:account}
+		  AND le.direction = 'out'
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		  AND le.occurred_on >= {:monthStart}
+		  AND le.occurred_on < {:monthEnd}
+		GROUP BY t.id, t.name
+		ORDER BY total_minor DESC, LOWER(t.name) ASC, t.name ASC, t.id ASC
+	`).Bind(dbx.Params{
+		"account":    accountID,
+		"monthStart": monthStart,
+		"monthEnd":   monthEnd,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("query tag summary: %w", err)
+	}
+	out := make([]TagSummary, len(rows))
+	for i, r := range rows {
+		out[i] = TagSummary{TagID: r.TagID, TagName: r.TagName, TotalMinor: r.TotalMinor, Count: r.Count}
+	}
+	return out, nil
 }

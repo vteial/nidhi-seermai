@@ -10,7 +10,7 @@ Group expenses by purpose across categories (a trip, a project, "reimbursable"),
 
 ## 2. Non-goals
 
-- No totals by tag on Summary or the Dashboard. An entry with two tags would count twice, so a by-tag total is not additive. Revisit when a real need appears.
+- No totals by tag on Summary or the Dashboard. An entry with two tags would count twice, so a by-tag total is not additive. Revisit when a real need appears. *(Superseded by spec decision 49, NS-057: Summary gains a By tag card labelled as non-additive. Only this sentence changes.)*
 - No saved filters (separate item; it needs a date range in the Ledger first, see the backlog).
 - No tag colours, icons, nesting or ordering. No tags on recurring bills, and Mark paid adds none.
 - No change to money handling, accounts or the Trash rules.

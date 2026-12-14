@@ -2525,3 +2525,6 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
     padding-top: 0.35rem;
   }
 }
+.summary-tags .num {
+  text-align: end;
+}

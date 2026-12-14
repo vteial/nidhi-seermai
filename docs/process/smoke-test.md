@@ -645,3 +645,6 @@ Rows 88, 177 and 190 and the OOR-033 section name the More menu and the header t
 | 359 | Click Undo payment on the detail page after Mark paid | The payment is undone; the trashed entry keeps its own project | BP-2 |
 | 360 | Close the bill's project on `/projects`, then Edit the bill and click Mark paid | Edit shows `<name> (closed)` selected; Mark paid opens with Project = None and no extra message | BP-3 |
 | 361 | Try to delete the project while a bill uses it | Deletion is refused with the in-use error; Close still works | BP-3, PJ-5 |
+| 362 | Add two expenses in one month, one tagged `Trip` and `Gift`, one tagged `Trip` only, plus one untagged; open `/summary` for that month | The By tag card lists Trip (2 expenses) and Gift (1), largest amount first; untagged spending is not listed; the note says the rows do not add up to the month's total; the month total above is unchanged | TT-1, TT-2 |
+| 363 | Click the Trip row | Opens `/ledger` filtered to Trip with From and To set to the first and last day of the month | TT-3 |
+| 364 | Step to a month with no tagged expenses | The By tag card shows "No tagged expenses in {month}." | TT-1 |
