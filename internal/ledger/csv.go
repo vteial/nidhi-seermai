@@ -13,8 +13,8 @@ package ledger
 //	payment_method  blank, cash, card, upi or other.
 //	note            free text.
 //	tags            optional; tag names separated by "; ".
-//	project         export only: the project NAME, blank when the entry has
-//	                none. The importer ignores it (NS-060 adds the import).
+//	project         optional: the project NAME, blank when the entry has none.
+//	                Written by the export; read by the importer (NS-060).
 //
 // Export writes UTF-8 with a leading BOM (so Excel opens Tamil text
 // correctly), comma separators, CRLF line endings and standard quoting.
@@ -29,14 +29,19 @@ package ledger
 //
 // Import accepts an optional BOM; header names matched case-insensitively in
 // any order; required columns date, amount and category; optional
-// payment_method, note and tags; extra columns ignored; blank lines skipped.
+// payment_method, note, tags and project; extra columns ignored; blank lines
+// skipped.
 // Dates are YYYY-MM-DD or day-first D/M/YYYY, D-M-YYYY and D.M.YYYY
 // (four-digit years only). Amounts go through internal/money.Parse. Categories
 // are matched case-insensitively, by exact name, against the account's ACTIVE
 // categories; an unknown or archived category is a row error and categories are
 // never created. Tags are split on ";", trimmed, deduplicated ignoring capitals
 // and validated with TG-1/TG-2; unknown tags are created on Confirm in the same
-// transaction. The CSV is untrusted: PreviewCSV and ImportCSV validate
+// transaction. A project name is matched to the account's projects ignoring
+// capitals: an open project is linked, a closed one is a row error (PJ-8), an
+// unknown name is created open (no dates, no budget) on Confirm in the same
+// transaction, once per distinct name (the first spelling in the file wins).
+// The importer never reopens a project. The CSV is untrusted: PreviewCSV and ImportCSV validate
 // everything server-side, and ImportCSV re-validates the whole file itself.
 
 import (
@@ -102,7 +107,7 @@ const (
 
 // RowError is one keyed validation failure on one CSV column.
 type RowError struct {
-	Field       string // date, amount, category, payment_method, note or tags
+	Field       string // date, amount, category, payment_method, note, tags or project
 	Reason      Reason
 	MoneyReason money.Reason // set for amount errors
 }
@@ -119,7 +124,14 @@ type ImportRow struct {
 	PaymentMethod string
 	Note          string
 	Tags          []string
-	RawAmount     string
+	// Project is the account's spelling for a matched project, or the cleaned
+	// file text (first spelling in the file) for a new one; "" for none.
+	Project string
+	// ProjectID is set when Project matches an existing OPEN project.
+	ProjectID string
+	// ProjectNew is set when Project is not yet in the account (created on Confirm).
+	ProjectNew bool
+	RawAmount  string
 }
 
 // ImportPreview is the outcome of validating a whole CSV without writing.
@@ -129,6 +141,8 @@ type ImportPreview struct {
 	Errors     int
 	Duplicates int
 	NewTags    int
+	// NewProjects counts distinct new project names among the ok rows.
+	NewProjects int
 	// Ready holds the rows with status ok, in file order.
 	Ready []ImportRow
 }
@@ -137,6 +151,7 @@ type ImportPreview struct {
 type ImportResult struct {
 	Created          int
 	TagsCreated      int
+	ProjectsCreated  int
 	SkippedDuplicate int
 	SkippedError     int
 	// EarliestMonth is the YYYY-MM of the earliest created row ("" if none).
@@ -450,6 +465,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 type rawRow struct {
 	line                                              int
 	date, amount, category, payment, noteRaw, tagsRaw string
+	projectRaw                                        string
 }
 
 type rawCSV struct {
@@ -536,6 +552,8 @@ func parseRawCSV(r io.Reader) (*rawCSV, error) {
 			payment:  cell("payment_method"),
 			noteRaw:  cell("note"),
 			tagsRaw:  cell("tags"),
+
+			projectRaw: cell("project"),
 		})
 	}
 	if header == nil {
@@ -693,6 +711,43 @@ func (s *Service) loadTagIndex(accountID string) (map[string]Tag, error) {
 	return byFold, nil
 }
 
+type csvProject struct {
+	id     string
+	name   string
+	closed bool
+}
+
+// loadProjectIndex maps foldName(name) to the account's projects.
+func (s *Service) loadProjectIndex(accountID string) (map[string]csvProject, error) {
+	var rows []struct {
+		ID     string `db:"id"`
+		Name   string `db:"name"`
+		Status string `db:"status"`
+	}
+	if err := s.app.DB().NewQuery(`SELECT id, name, status FROM projects WHERE account = {:account} ORDER BY created ASC, id ASC`).
+		Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
+		return nil, fmt.Errorf("list projects: %w", err)
+	}
+	byFold := make(map[string]csvProject, len(rows))
+	for _, r := range rows {
+		k := foldName(r.Name)
+		if _, ok := byFold[k]; !ok {
+			byFold[k] = csvProject{id: r.ID, name: r.Name, closed: r.Status == string(ProjectStatusClosed)}
+		}
+	}
+	return byFold, nil
+}
+
+// parseCSVProject cleans a project cell (formula-safe round trip like the other
+// text cells) and validates it with the PJ-1 rules. A blank cell returns "".
+func parseCSVProject(raw string) (string, Reason) {
+	s := strings.TrimSpace(unescapeCell(strings.TrimSpace(raw)))
+	if s == "" {
+		return "", ""
+	}
+	return normalizeProjectName(s)
+}
+
 func parseCSVTags(raw string) ([]string, Reason) {
 	s := strings.TrimSpace(unescapeCell(strings.TrimSpace(raw)))
 	if s == "" {
@@ -719,6 +774,11 @@ func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error)
 		return ImportPreview{}, err
 	}
 	tagIndex, err := s.loadTagIndex(accountID)
+	if err != nil {
+		return ImportPreview{}, err
+	}
+
+	projectIndex, err := s.loadProjectIndex(accountID)
 	if err != nil {
 		return ImportPreview{}, err
 	}
@@ -794,6 +854,23 @@ func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error)
 			row.Tags = resolved
 		}
 
+		// project
+		if name, reason := parseCSVProject(rr.projectRaw); reason != "" {
+			row.Errors = append(row.Errors, RowError{Field: "project", Reason: reason})
+		} else if name != "" {
+			if p, ok := projectIndex[foldName(name)]; ok {
+				row.Project = p.name
+				if p.closed {
+					row.Errors = append(row.Errors, RowError{Field: "project", Reason: ReasonProjectClosed})
+				} else {
+					row.ProjectID = p.id
+				}
+			} else {
+				row.Project = name
+				row.ProjectNew = true
+			}
+		}
+
 		if len(row.Errors) > 0 {
 			row.Status = StatusError
 			pv.Errors++
@@ -822,8 +899,24 @@ func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error)
 			return ImportPreview{}, err
 		}
 	}
+	// One new project per distinct name: the first spelling in the file wins
+	// (among rows without errors, the rows that can create it).
+	firstSpelling := map[string]string{}
+	for i := range pv.Rows {
+		r := &pv.Rows[i]
+		if r.Status == StatusError || !r.ProjectNew {
+			continue
+		}
+		k := foldName(r.Project)
+		if first, ok := firstSpelling[k]; ok {
+			r.Project = first
+		} else {
+			firstSpelling[k] = r.Project
+		}
+	}
 	seen := map[string]bool{}
 	newTagsSeen := map[string]struct{}{}
+	newProjectsSeen := map[string]struct{}{}
 	for i := range pv.Rows {
 		r := &pv.Rows[i]
 		if r.Status != StatusOK {
@@ -842,6 +935,13 @@ func (s *Service) classify(accountID string, raw *rawCSV) (ImportPreview, error)
 						newTagsSeen[k] = struct{}{}
 						pv.NewTags++
 					}
+				}
+			}
+			if r.ProjectNew {
+				k := foldName(r.Project)
+				if _, counted := newProjectsSeen[k]; !counted {
+					newProjectsSeen[k] = struct{}{}
+					pv.NewProjects++
 				}
 			}
 			pv.Ready = append(pv.Ready, *r)
@@ -910,6 +1010,8 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 		if err != nil {
 			return fmt.Errorf("find ledger_entries collection: %w", err)
 		}
+		// Projects created by this import, keyed by foldName (one per name).
+		createdProjects := map[string]string{}
 		base := ts.now().UTC().Truncate(time.Millisecond)
 		n := 0
 		for _, row := range pv.Rows {
@@ -925,6 +1027,7 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 				PaymentMethod: row.PaymentMethod,
 				Note:          row.Note,
 				Tags:          row.Tags,
+				ProjectID:     row.ProjectID, // existing open project; checked against the account
 			}, "")
 			if err != nil {
 				var ve *ValidationError
@@ -945,6 +1048,22 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 			rec.Set("note", v.note)
 			rec.Set("source", "manual")
 			rec.Set("created_by", userID)
+			projectID := v.projectID
+			if projectID == "" && row.ProjectNew {
+				key := foldName(row.Project)
+				id, ok := createdProjects[key]
+				if !ok {
+					id, err = createImportProject(txApp, accountID, row.Project)
+					if err != nil {
+						return err
+					}
+					createdProjects[key] = id
+				}
+				projectID = id
+			}
+			if projectID != "" {
+				rec.Set("project", projectID)
+			}
 			if len(v.tagNames) > 0 {
 				tags, err := resolveOrCreateTags(txApp, accountID, v.tagNames)
 				if err != nil {
@@ -979,10 +1098,44 @@ func (s *Service) ImportCSV(ctx context.Context, accountID, userID string, r io.
 			return fmt.Errorf("count tags after import: %w", err)
 		}
 		result.TagsCreated = tagsAfter - tagsBefore
+		result.ProjectsCreated = len(createdProjects)
 		return nil
 	})
 	if err != nil {
 		return ImportResult{}, err
 	}
 	return result, nil
+}
+
+// createImportProject adds an open project (no dates, no budget) named name to
+// accountID inside the import transaction. The name was validated by
+// normalizeProjectName; uniqueness is re-checked with foldName like
+// CreateProject, so a duplicate can never be created.
+func createImportProject(tx core.App, accountID, name string) (string, error) {
+	clean, reason := normalizeProjectName(name)
+	if reason != "" {
+		return "", &Error{Reason: reason}
+	}
+	taken, err := projectNameTaken(tx, accountID, clean, "")
+	if err != nil {
+		return "", err
+	}
+	if taken {
+		return "", &ValidationError{Fields: []FieldError{{Field: "name", Reason: ReasonProjectNameDuplicate}}}
+	}
+	col, err := tx.FindCollectionByNameOrId("projects")
+	if err != nil {
+		return "", fmt.Errorf("find projects collection: %w", err)
+	}
+	rec := core.NewRecord(col)
+	rec.Set("account", accountID)
+	rec.Set("name", clean)
+	rec.Set("start", "")
+	rec.Set("end", "")
+	rec.Set("budget_minor", 0)
+	rec.Set("status", string(ProjectStatusOpen))
+	if err := tx.Save(rec); err != nil {
+		return "", fmt.Errorf("create imported project: %w", err)
+	}
+	return rec.Id, nil
 }

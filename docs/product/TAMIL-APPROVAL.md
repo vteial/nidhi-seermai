@@ -371,7 +371,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `data.export.all` | Export everything | அனைத்தையும் ஏற்றுமதி செய் | Button. | approved 2026-12-05 |
 | `data.import.heading` | Import | இறக்குமதி | G33. | approved 2026-12-05 |
 | `data.import.file_label` | CSV file | CSV கோப்பு | G42. | approved 2026-12-05 |
-| `data.import.hint_columns` | Columns: date, amount, category, payment_method, note, tags. The first three are required. Other columns are ignored. | நெடுவரிசைகள்: date, amount, category, payment_method, note, tags. முதல் மூன்று கட்டாயம். மற்ற நெடுவரிசைகள் புறக்கணிக்கப்படும். | The six column names are the file format and stay in English letters. G56 நெடுவரிசை (column). | approved 2026-12-08 |
+| `data.import.hint_columns` | Columns: date, amount, category, payment_method, note, tags, project. The first three are required. Other columns are ignored. | நெடுவரிசைகள்: date, amount, category, payment_method, note, tags, project. முதல் மூன்று கட்டாயம். மற்ற நெடுவரிசைகள் புறக்கணிக்கப்படும். | The six column names are the file format and stay in English letters. G56 நெடுவரிசை (column). | approved 2026-12-14 |
 | `data.import.hint_date` | Dates: YYYY-MM-DD, or day first as 31/12/2026, 31-12-2026 or 31.12.2026. | தேதிகள்: YYYY-MM-DD, அல்லது நாள் முதலில்: 31/12/2026, 31-12-2026 அல்லது 31.12.2026. | Formats stay as typed. | approved 2026-12-05 |
 | `data.import.hint_amount` | Amounts: for example 1250.00, 1,250 or 1.2k. Zero, negative amounts and more than 2 decimals are rejected. | தொகைகள்: எ.கா. 1250.00, 1,250 அல்லது 1.2k. பூஜ்யம், எதிர்மறைத் தொகைகள் மற்றும் 2-க்கு மேற்பட்ட தசம இடங்கள் நிராகரிக்கப்படும். |  | approved 2026-12-05 |
 | `data.import.hint_category` | Category: the name of one of your active categories (capitals do not matter). An import never creates categories. Payment method: blank, cash, card, upi or other. | வகை: உங்கள் செயலில் உள்ள வகைகளில் ஒன்றின் பெயர் (ஆங்கில எழுத்துகளில் பெரிய, சிறிய எழுத்து வேறுபாடு பொருட்டல்ல). இறக்குமதி புதிய வகைகளை உருவாக்காது. கட்டண முறை: காலியாக, அல்லது cash, card, upi, other. | The payment values in the file are English words and stay Latin. | approved 2026-12-05 |
@@ -1017,15 +1017,15 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `data.import.hint_project` | Project (optional column): one project name per row, up to 60 characters. A project that does not exist yet is created, open, when you confirm the import. A closed project cannot be used. | திட்டம் (விருப்ப நெடுவரிசை): ஒரு வரிசைக்கு ஒரு திட்டத்தின் பெயர், 60 எழுத்துகளுக்குள். இதுவரை இல்லாத திட்டம் இறக்குமதியை உறுதிசெய்யும்போது திறந்த நிலையில் உருவாக்கப்படும். மூடப்பட்ட திட்டத்தைப் பயன்படுத்த முடியாது. | PJ-1 limit 60 and PJ-17. Same shape as `data.import.hint_tags`. | owner-approved, build pending |
-| `import.col.project` | Project | திட்டம் | Preview table column heading, term G85. | owner-approved, build pending |
-| `import.field.project` | Project | திட்டம் | Field name in file-level error messages, like `import.field.tags`. | owner-approved, build pending |
-| `import.row_error.project_too_long` | A project name is longer than 60 characters. | திட்டத்தின் பெயர் 60 எழுத்துகளுக்கு மேல் உள்ளது. | PJ-1. Same pattern as `import.row_error.tag_too_long`. | owner-approved, build pending |
-| `import.row_error.project_invalid` | A project name has a character that is not allowed. | திட்டத்தின் பெயரில் அனுமதிக்கப்படாத எழுத்து உள்ளது. | PJ-1 (no control characters). | owner-approved, build pending |
-| `import.row_error.project_closed` | This project is closed. | இந்தத் திட்டம் மூடப்பட்டுள்ளது. | PJ-8. Same pattern as `import.row_error.category_archived`. An import never reopens a project. | owner-approved, build pending |
-| `import.preview.new_projects` | New projects this import will create: {n} | இந்த இறக்குமதி உருவாக்கும் புதிய திட்டங்கள்: {n} | Same pattern as `import.preview.new_tags`. | owner-approved, build pending |
-| `import.result.projects_created` | Projects created: {n} | உருவாக்கப்பட்ட திட்டங்கள்: {n} | Same pattern as `import.result.tags_created`. | owner-approved, build pending |
-| `settings.backup.count_projects` | Projects: {n} | திட்டங்கள்: {n} | Settings backup counts list, like `settings.backup.count_tags`. Not built in NS-059 (no approved Tamil then); NS-060 adds it. | owner-approved, build pending |
+| `data.import.hint_project` | Project (optional column): one project name per row, up to 60 characters. A project that does not exist yet is created, open, when you confirm the import. A closed project cannot be used. | திட்டம் (விருப்ப நெடுவரிசை): ஒரு வரிசைக்கு ஒரு திட்டத்தின் பெயர், 60 எழுத்துகளுக்குள். இதுவரை இல்லாத திட்டம் இறக்குமதியை உறுதிசெய்யும்போது திறந்த நிலையில் உருவாக்கப்படும். மூடப்பட்ட திட்டத்தைப் பயன்படுத்த முடியாது. | PJ-1 limit 60 and PJ-17. Same shape as `data.import.hint_tags`. | approved 2026-12-14 |
+| `import.col.project` | Project | திட்டம் | Preview table column heading, term G85. | approved 2026-12-14 |
+| `import.field.project` | Project | திட்டம் | Field name in file-level error messages, like `import.field.tags`. | approved 2026-12-14 |
+| `import.row_error.project_too_long` | A project name is longer than 60 characters. | திட்டத்தின் பெயர் 60 எழுத்துகளுக்கு மேல் உள்ளது. | PJ-1. Same pattern as `import.row_error.tag_too_long`. | approved 2026-12-14 |
+| `import.row_error.project_invalid` | A project name has a character that is not allowed. | திட்டத்தின் பெயரில் அனுமதிக்கப்படாத எழுத்து உள்ளது. | PJ-1 (no control characters). | approved 2026-12-14 |
+| `import.row_error.project_closed` | This project is closed. | இந்தத் திட்டம் மூடப்பட்டுள்ளது. | PJ-8. Same pattern as `import.row_error.category_archived`. An import never reopens a project. | approved 2026-12-14 |
+| `import.preview.new_projects` | New projects this import will create: {n} | இந்த இறக்குமதி உருவாக்கும் புதிய திட்டங்கள்: {n} | Same pattern as `import.preview.new_tags`. | approved 2026-12-14 |
+| `import.result.projects_created` | Projects created: {n} | உருவாக்கப்பட்ட திட்டங்கள்: {n} | Same pattern as `import.result.tags_created`. | approved 2026-12-14 |
+| `settings.backup.count_projects` | Projects: {n} | திட்டங்கள்: {n} | Settings backup counts list, like `settings.backup.count_tags`. Not built in NS-059 (no approved Tamil then); NS-060 adds it. | approved 2026-12-14 |
 
 **Changed row** (text, not a table row):
 

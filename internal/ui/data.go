@@ -36,6 +36,7 @@ type importRowView struct {
 	PaymentKey string
 	Note       string
 	Tags       string
+	Project    string
 	StatusKey  string
 	Status     string
 }
@@ -57,6 +58,7 @@ type importPreviewView struct {
 	Duplicates     int
 	Errors         int
 	NewTags        int
+	NewProjects    int
 	Shown          int
 	Truncated      bool
 	Rows           []importRowView
@@ -69,6 +71,7 @@ type importPreviewView struct {
 type importResultView struct {
 	Created           int
 	TagsCreated       int
+	ProjectsCreated   int
 	SkippedDuplicates int
 	SkippedErrors     int
 	HasLedger         bool
@@ -214,6 +217,7 @@ func (h *Handler) handleImportConfirmPost(e *core.RequestEvent) error {
 	rv := importResultView{
 		Created:           res.Created,
 		TagsCreated:       res.TagsCreated,
+		ProjectsCreated:   res.ProjectsCreated,
 		SkippedDuplicates: res.SkippedDuplicate,
 		SkippedErrors:     res.SkippedError,
 	}
@@ -233,12 +237,13 @@ func readCapped(r io.Reader) ([]byte, error) {
 
 func buildPreviewView(tr *i18n.Translator, pv ledger.ImportPreview, text string) importPreviewView {
 	v := importPreviewView{
-		CSVText:    text,
-		Total:      len(pv.Rows),
-		OK:         pv.OK,
-		Duplicates: pv.Duplicates,
-		Errors:     pv.Errors,
-		NewTags:    pv.NewTags,
+		CSVText:     text,
+		Total:       len(pv.Rows),
+		OK:          pv.OK,
+		Duplicates:  pv.Duplicates,
+		Errors:      pv.Errors,
+		NewTags:     pv.NewTags,
+		NewProjects: pv.NewProjects,
 	}
 	for i, r := range pv.Rows {
 		if i < previewRowLimit {
@@ -263,6 +268,7 @@ func toImportRowView(tr *i18n.Translator, r ledger.ImportRow) importRowView {
 		PaymentKey: paymentMethodKey(r.PaymentMethod),
 		Note:       r.Note,
 		Tags:       strings.Join(r.Tags, ", "),
+		Project:    r.Project,
 		Status:     string(r.Status),
 		StatusKey:  "import.status." + string(r.Status),
 	}
@@ -313,6 +319,12 @@ func rowErrorKey(e ledger.RowError) string {
 		return "import.row_error.tag_too_long"
 	case ledger.ReasonTagNameInvalid:
 		return "import.row_error.tag_invalid"
+	case ledger.ReasonProjectNameTooLong:
+		return "import.row_error.project_too_long"
+	case ledger.ReasonProjectNameInvalid:
+		return "import.row_error.project_invalid"
+	case ledger.ReasonProjectClosed:
+		return "import.row_error.project_closed"
 	}
 	return "import.row_error.unknown"
 }
