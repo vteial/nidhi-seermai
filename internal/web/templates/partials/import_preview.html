@@ -8,6 +8,7 @@
     <li class="count-badge count-error">{{ T "import.count.error" "n" .Errors }}</li>
   </ul>
   {{ if .NewTags }}<p class="muted">{{ T "import.preview.new_tags" "n" .NewTags }}</p>{{ end }}
+  {{ if .NewProjects }}<p class="muted">{{ T "import.preview.new_projects" "n" .NewProjects }}</p>{{ end }}
   {{ if .Rows }}
   {{ if .Truncated }}<p class="muted">{{ T "import.preview.showing_first" "shown" .Shown "total" .Total }}</p>{{ end }}
   <div class="table-scroll" role="region" aria-label="{{ T "import.preview.table_label" }}" tabindex="0">
@@ -21,6 +22,7 @@
           <th scope="col">{{ T "import.col.payment" }}</th>
           <th scope="col">{{ T "import.col.note" }}</th>
           <th scope="col">{{ T "import.col.tags" }}</th>
+          <th scope="col">{{ T "import.col.project" }}</th>
           <th scope="col">{{ T "import.col.status" }}</th>
         </tr>
       </thead>
@@ -34,6 +36,7 @@
           <td>{{ if .PaymentKey }}{{ T .PaymentKey }}{{ end }}</td>
           <td>{{ .Note }}</td>
           <td>{{ .Tags }}</td>
+          <td>{{ .Project }}</td>
           <td><span class="row-status row-status-{{ .Status }}">{{ T .StatusKey }}</span></td>
         </tr>
         {{ end }}

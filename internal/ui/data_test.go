@@ -519,7 +519,7 @@ func TestDataHandlerKeysExistInEn(t *testing.T) {
 	}
 	// Dynamic keys built from a status or field name.
 	for _, k := range []string{"import.status.ok", "import.status.duplicate", "import.status.error",
-		"import.field.date", "import.field.amount", "import.field.category", "import.field.payment_method", "import.field.note", "import.field.tags"} {
+		"import.field.date", "import.field.amount", "import.field.category", "import.field.payment_method", "import.field.note", "import.field.tags", "import.field.project"} {
 		if _, ok := en[k]; !ok {
 			t.Errorf("key %q missing from en.json", k)
 		}
@@ -615,5 +615,167 @@ func TestImportTagsPreviewAndConfirmUI(t *testing.T) {
 		method: http.MethodPost, url: "/import", tok: tok, body: fiveBody, ctype: fiveCT, status: http.StatusOK,
 		want:    []string{"New: 1", `<th scope="col">Tags</th>`},
 		notWant: []string{"New tags this import will create"},
+	})
+}
+
+// taText reads a Tamil string from ta.json (never retyped here) and fills {n}.
+func taFilled(t testing.TB, key string, n int) string {
+	t.Helper()
+	raw, err := os.ReadFile("../i18n/messages/ta.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ta map[string]string
+	if err := json.Unmarshal(raw, &ta); err != nil {
+		t.Fatal(err)
+	}
+	v, ok := ta[key]
+	if !ok {
+		t.Fatalf("ta.json lacks %q", key)
+	}
+	return strings.ReplaceAll(v, "{n}", fmt.Sprint(n))
+}
+
+func enText(t testing.TB, key string) string {
+	t.Helper()
+	raw, err := os.ReadFile("../i18n/messages/en.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var en map[string]string
+	if err := json.Unmarshal(raw, &en); err != nil {
+		t.Fatal(err)
+	}
+	return en[key]
+}
+
+// NS-060: a seven-column file with a new, an open and a closed project.
+func TestImportProjectColumnPreviewAndConfirmUI(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	svc := ledger.New(app, ist(t))
+	ctx := context.Background()
+	open, err := svc.CreateProject(ctx, acc, ledger.ProjectInput{Name: "Kitchen Reno"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, err := svc.CreateProject(ctx, acc, ledger.ProjectInput{Name: "Old Trip"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CloseProject(ctx, acc, closed.ID); err != nil {
+		t.Fatal(err)
+	}
+	beforeEntries := entryCount(t, app)
+	csvBody := csvBOM + csvExportHeader + "\r\n" +
+		"2026-12-04,250,Food & Dining,upi,paint,,kitchen reno\r\n" + // open (other capitals)
+		"2026-12-05,100,Other,,shed roof,,Garden Shed\r\n" + // new
+		"2026-12-06,60,Other,,old trip bus,,Old Trip\r\n" + // closed
+		"2026-12-07,20,Other,,no project,,\r\n" + // blank
+		"2026-12-08,30,Other,,long name,," + strings.Repeat("p", 61) + "\r\n"
+
+	// English preview.
+	body, ct := uploadBody(t, nil, "file", "projects.csv", []byte(csvBody))
+	run(t, app, "preview en", call{
+		method: http.MethodPost, url: "/import", tok: tok, body: body, ctype: ct, status: http.StatusOK,
+		want: []string{
+			`<th scope="col">Project</th>`,
+			"<td>Kitchen Reno</td>", "<td>Garden Shed</td>",
+			"New projects this import will create: 1",
+			"Project: This project is closed.",
+			"Project: A project name is longer than 60 characters.",
+			"New: 3",
+		},
+		notWant: []string{"import.col.project", "import.preview.new_projects", "import.row_error", "import.field.project"},
+	})
+	if n, _ := app.CountRecords("projects"); n != 2 {
+		t.Fatalf("preview created a project: count = %d", n)
+	}
+	if got := entryCount(t, app); got != beforeEntries {
+		t.Fatalf("preview created entries")
+	}
+
+	// Tamil preview: text comes from ta.json.
+	taBody, taCT := uploadBody(t, nil, "file", "projects.csv", []byte(csvBody))
+	run(t, app, "preview ta", call{
+		method: http.MethodPost, url: "/import", tok: tok + "; lang=ta", body: taBody, ctype: taCT, status: http.StatusOK,
+		want: []string{
+			`<th scope="col">` + taFilled(t, "import.col.project", 0) + `</th>`,
+			taFilled(t, "import.preview.new_projects", 1),
+			taFilled(t, "import.field.project", 0) + ": " + taFilled(t, "import.row_error.project_closed", 0),
+			taFilled(t, "import.field.project", 0) + ": " + taFilled(t, "import.row_error.project_too_long", 0),
+		},
+		notWant: []string{"import.col.project", "import.preview.new_projects", "import.row_error.project", "import.field.project", "This project is closed."},
+	})
+
+	// Confirm: result, the new project on /projects, and the links.
+	confirmBody, confirmCT := uploadBody(t, map[string]string{"csv_text": csvBody}, "", "", nil)
+	run(t, app, "confirm", call{
+		method: http.MethodPost, url: "/import/confirm", tok: tok, body: confirmBody, ctype: confirmCT, status: http.StatusOK,
+		want:    []string{"Created: 3", "Projects created: 1", "Skipped rows with errors: 2"},
+		notWant: []string{"import.result.projects_created"},
+	})
+	run(t, app, "projects page", call{
+		method: http.MethodGet, url: "/projects", tok: tok, status: http.StatusOK,
+		want: []string{"Garden Shed", "Kitchen Reno", "Old Trip"},
+	})
+	projs, err := svc.ListProjects(ctx, acc)
+	if err != nil || len(projs) != 3 {
+		t.Fatalf("projects = %+v, %v", projs, err)
+	}
+	for _, p := range projs {
+		switch p.Name {
+		case "Garden Shed":
+			if p.Status != ledger.ProjectStatusOpen || p.Start != "" || p.End != "" || p.BudgetMinor != 0 || p.EntryCount != 1 {
+				t.Errorf("Garden Shed = %+v", p)
+			}
+		case "Kitchen Reno":
+			if p.ID != open.ID || p.EntryCount != 1 {
+				t.Errorf("Kitchen Reno = %+v", p)
+			}
+		case "Old Trip":
+			if p.Status != ledger.ProjectStatusClosed || p.EntryCount != 0 {
+				t.Errorf("Old Trip = %+v", p)
+			}
+		}
+	}
+	// Tamil result line.
+	taConfirmBody, taConfirmCT := uploadBody(t, map[string]string{"csv_text": csvBody}, "", "", nil)
+	run(t, app, "confirm ta", call{
+		method: http.MethodPost, url: "/import/confirm", tok: tok + "; lang=ta", body: taConfirmBody, ctype: taConfirmCT, status: http.StatusOK,
+		want: []string{taFilled(t, "import.result.projects_created", 0)},
+	})
+}
+
+func TestImportHintsMentionProjectColumn(t *testing.T) {
+	app, _, tok := newSeededApp(t)
+	run(t, app, "data page en", call{
+		method: http.MethodGet, url: "/data", tok: tok, status: http.StatusOK,
+		want:    []string{"tags, project. The first three are required.", enText(t, "data.import.hint_project")},
+		notWant: []string{"data.import.hint_project"},
+	})
+	run(t, app, "data page ta", call{
+		method: http.MethodGet, url: "/data", tok: tok + "; lang=ta", status: http.StatusOK,
+		want:    []string{taFilled(t, "data.import.hint_project", 0), taFilled(t, "data.import.hint_columns", 0)},
+		notWant: []string{"data.import.hint_project"},
+	})
+}
+
+func TestSettingsShowsProjectsCount(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	svc := ledger.New(app, ist(t))
+	for _, n := range []string{"Kitchen Reno", "Garden Shed"} {
+		if _, err := svc.CreateProject(context.Background(), acc, ledger.ProjectInput{Name: n}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(t, app, "settings en", call{
+		method: http.MethodGet, url: "/settings", tok: tok, status: http.StatusOK,
+		want: []string{"Projects: 2"}, notWant: []string{"settings.backup.count_projects"},
+	})
+	run(t, app, "settings ta", call{
+		method: http.MethodGet, url: "/settings", tok: tok + "; lang=ta", status: http.StatusOK,
+		want: []string{taFilled(t, "settings.backup.count_projects", 2)}, notWant: []string{"settings.backup.count_projects", "Projects: 2"},
 	})
 }

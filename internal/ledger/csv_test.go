@@ -1141,9 +1141,10 @@ func TestExportProjectColumn(t *testing.T) {
 	}
 }
 
-// NS-059: a seven-column export imports exactly as the six-column file did:
-// the project column is ignored and no project is created.
-func TestExportWithProjectColumnImportsIgnoringIt(t *testing.T) {
+// NS-060 (replaces the NS-059 test that asserted the column was ignored):
+// export then import into an empty account recreates the project, open with no
+// dates and no budget, and links the entries.
+func TestExportWithProjectColumnImportsRecreatingIt(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, csvFixedNow)
 	proj, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Roundtrip Project"})
@@ -1162,31 +1163,259 @@ func TestExportWithProjectColumnImportsIgnoringIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PreviewCSV: %v", err)
 	}
-	for _, r := range pv.Rows {
-		if r.Status == ledger.StatusError {
-			t.Fatalf("row %d error: %+v", r.Line, r.Errors)
-		}
+	if pv.Errors != 0 || pv.NewProjects != 1 {
+		t.Fatalf("preview = %+v, want no errors and NewProjects=1", pv)
 	}
 	res, err := f.svc.ImportCSV(ctx, accB, userB, strings.NewReader(out), true)
-	if err != nil || res.Created != 2 {
+	if err != nil || res.Created != 2 || res.ProjectsCreated != 1 {
 		t.Fatalf("ImportCSV = %+v, %v", res, err)
 	}
 	projs, err := f.svc.ListProjects(ctx, accB)
-	if err != nil || len(projs) != 0 {
-		t.Fatalf("importing created projects: %+v, %v", projs, err)
+	if err != nil || len(projs) != 1 {
+		t.Fatalf("projects in B = %+v, %v", projs, err)
+	}
+	p := projs[0]
+	if p.Name != "Roundtrip Project" || p.Status != ledger.ProjectStatusOpen || p.Start != "" || p.End != "" || p.BudgetMinor != 0 || p.EntryCount != 1 {
+		t.Errorf("recreated project = %+v, want open, no dates, no budget, 1 entry", p)
 	}
 	entries, _ := listAll(t, f, accB, ledger.ListFilter{Month: "2026-12"})
 	if len(entries) != 2 {
 		t.Fatalf("entries = %d, want 2", len(entries))
 	}
 	for _, e := range entries {
-		if e.ProjectID != "" || e.ProjectName != "" {
-			t.Errorf("imported entry %q has a project: %+v", e.Note, e)
+		switch e.Note {
+		case "with project":
+			if e.ProjectID != p.ID || e.ProjectName != "Roundtrip Project" {
+				t.Errorf("entry %q project = %q/%q, want %q", e.Note, e.ProjectID, e.ProjectName, p.ID)
+			}
+		case "without":
+			if e.ProjectID != "" {
+				t.Errorf("entry %q has a project: %+v", e.Note, e)
+			}
 		}
 	}
-	// The source account's projects are untouched.
+	// The source account's project is untouched and a second export matches.
 	srcProjs, err := f.svc.ListProjects(ctx, f.accountA)
-	if err != nil || len(srcProjs) != 1 {
+	if err != nil || len(srcProjs) != 1 || srcProjs[0].ID != proj.ID {
 		t.Fatalf("source projects = %+v, %v", srcProjs, err)
+	}
+	out2, _ := exportString(t, f, accB, ledger.ExportFilter{Month: "all"})
+	if out2 != out {
+		t.Errorf("second export differs:\n%q\n%q", out, out2)
+	}
+}
+
+const projHeader = "date,amount,category,payment_method,note,tags,project\r\n"
+
+func projectRowsByLine(pv ledger.ImportPreview) map[int]ledger.ImportRow {
+	m := map[int]ledger.ImportRow{}
+	for _, r := range pv.Rows {
+		m[r.Line] = r
+	}
+	return m
+}
+
+func TestImportProjectClassify(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, csvFixedNow)
+	open, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Kitchen Reno"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Old Trip"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CloseProject(ctx, f.accountA, closed.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Another account's project must never match.
+	if _, err := f.svc.CreateProject(ctx, f.accountB, ledger.ProjectInput{Name: "Secret B"}); err != nil {
+		t.Fatal(err)
+	}
+	body := bom + projHeader +
+		"2026-12-04,10,Other,,blank,,\r\n" + // 2: blank cell
+		"2026-12-04,11,Other,,open,,kitchen RENO\r\n" + // 3: open match, other capitals
+		"2026-12-04,12,Other,,closed,,old trip\r\n" + // 4: closed
+		"2026-12-04,13,Other,,new,,Garden Shed\r\n" + // 5: new
+		"2026-12-04,14,Other,,toolong,," + strings.Repeat("p", 61) + "\r\n" + // 6
+		"2026-12-04,15,Other,,ctrl,,\"bad\x01name\"\r\n" + // 7
+		"2026-12-04,16,Other,,same new,,GARDEN shed\r\n" + // 8: same new name, other capitals
+		"2026-12-04,17,Other,,escaped,,'=Cost Centre\r\n" + // 9: escaped formula char
+		"2026-12-04,18,Other,,other account,,secret b\r\n" + // 10: B's name is NEW in A
+		"2026-12-04,19,Other,,sixty,," + strings.Repeat("p", 60) + "\r\n" // 11: exactly 60 is fine
+	pv := previewOf(t, f, f.accountA, body)
+	rows := projectRowsByLine(pv)
+	if r := rows[2]; r.Status != ledger.StatusOK || r.Project != "" || r.ProjectID != "" || r.ProjectNew {
+		t.Errorf("blank = %+v", r)
+	}
+	if r := rows[3]; r.Status != ledger.StatusOK || r.Project != "Kitchen Reno" || r.ProjectID != open.ID || r.ProjectNew {
+		t.Errorf("open match = %+v", r)
+	}
+	if r := rows[4]; r.Status != ledger.StatusError || len(r.Errors) != 1 || r.Errors[0].Field != "project" || r.Errors[0].Reason != ledger.ReasonProjectClosed || r.Project != "Old Trip" {
+		t.Errorf("closed = %+v", r)
+	}
+	if r := rows[5]; r.Status != ledger.StatusOK || r.Project != "Garden Shed" || !r.ProjectNew || r.ProjectID != "" {
+		t.Errorf("new = %+v", r)
+	}
+	if r := rows[6]; r.Status != ledger.StatusError || len(r.Errors) != 1 || r.Errors[0].Field != "project" || r.Errors[0].Reason != ledger.ReasonProjectNameTooLong {
+		t.Errorf("too long = %+v", r)
+	}
+	if r := rows[7]; r.Status != ledger.StatusError || len(r.Errors) != 1 || r.Errors[0].Field != "project" || r.Errors[0].Reason != ledger.ReasonProjectNameInvalid {
+		t.Errorf("control char = %+v", r)
+	}
+	if r := rows[8]; r.Status != ledger.StatusOK || r.Project != "Garden Shed" || !r.ProjectNew {
+		t.Errorf("same new name = %+v (first spelling must win)", r)
+	}
+	if r := rows[9]; r.Status != ledger.StatusOK || r.Project != "=Cost Centre" || !r.ProjectNew {
+		t.Errorf("escaped = %+v (one leading quote must be removed)", r)
+	}
+	if r := rows[10]; r.Status != ledger.StatusOK || r.Project != "secret b" || !r.ProjectNew || r.ProjectID != "" {
+		t.Errorf("other account name = %+v", r)
+	}
+	if r := rows[11]; r.Status != ledger.StatusOK || !r.ProjectNew {
+		t.Errorf("60 chars = %+v", r)
+	}
+	// Garden Shed (once), =Cost Centre, secret b, the 60-char name.
+	if pv.NewProjects != 4 || pv.OK != 7 || pv.Errors != 3 {
+		t.Errorf("preview counts = OK %d Err %d NewProjects %d, want 7/3/4", pv.OK, pv.Errors, pv.NewProjects)
+	}
+}
+
+func TestImportProjectAbsentColumnAndShortFilesUnchanged(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	for name, body := range map[string]string{
+		"six columns":  "date,amount,category,payment_method,note,tags\n2026-12-04,10,Other,,a,x\n",
+		"five columns": "date,amount,category,payment_method,note\n2026-12-04,10,Other,,a\n",
+		"three":        "date,amount,category\n2026-12-04,10,Other\n",
+		"short row":    projHeader + "2026-12-04,10,Other\r\n",
+	} {
+		pv := previewOf(t, f, f.accountA, body)
+		if pv.OK != 1 || pv.NewProjects != 0 || pv.Rows[0].Project != "" || pv.Rows[0].ProjectNew {
+			t.Errorf("%s: %+v", name, pv)
+		}
+	}
+}
+
+func TestImportProjectPreviewWritesNothingAndConfirmLinks(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, csvFixedNow)
+	open, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Kitchen Reno", Budget: "5000.00"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CreateProject(ctx, f.accountB, ledger.ProjectInput{Name: "Garden Shed"}); err != nil {
+		t.Fatal(err)
+	}
+	body := projHeader +
+		"2026-12-04,10,Other,,one,,kitchen reno\r\n" +
+		"2026-12-04,11,Other,,two,,Garden Shed\r\n" +
+		"2026-12-04,12,Other,,three,,GARDEN SHED\r\n" +
+		"2026-12-04,13,Other,,four,,\r\n"
+	beforeProjects, _ := f.app.CountRecords("projects")
+	pv := previewOf(t, f, f.accountA, body)
+	if pv.NewProjects != 1 {
+		t.Fatalf("NewProjects = %d, want 1", pv.NewProjects)
+	}
+	if after, _ := f.app.CountRecords("projects"); after != beforeProjects {
+		t.Fatalf("preview changed projects: %d -> %d", beforeProjects, after)
+	}
+
+	res, err := f.svc.ImportCSV(ctx, f.accountA, f.userA, strings.NewReader(body), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Created != 4 || res.ProjectsCreated != 1 {
+		t.Fatalf("result = %+v, want Created 4, ProjectsCreated 1", res)
+	}
+	projs, _ := f.svc.ListProjects(ctx, f.accountA)
+	if len(projs) != 2 {
+		t.Fatalf("projects in A = %+v", projs)
+	}
+	var created, kitchen ledger.ProjectSummary
+	for _, p := range projs {
+		switch p.Name {
+		case "Garden Shed":
+			created = p
+		case "Kitchen Reno":
+			kitchen = p
+		}
+	}
+	if created.ID == "" || created.Status != ledger.ProjectStatusOpen || created.Start != "" || created.End != "" || created.BudgetMinor != 0 || created.EntryCount != 2 {
+		t.Errorf("created project = %+v", created)
+	}
+	if created.AccountID != f.accountA || created.ID == "" {
+		t.Errorf("created project not in A: %+v", created)
+	}
+	if kitchen.ID != open.ID || kitchen.EntryCount != 1 || kitchen.BudgetMinor != open.BudgetMinor || kitchen.Status != ledger.ProjectStatusOpen {
+		t.Errorf("existing project = %+v (want linked once, otherwise unchanged)", kitchen)
+	}
+	// Account B's project of the same name is neither matched nor touched.
+	projsB, _ := f.svc.ListProjects(ctx, f.accountB)
+	if len(projsB) != 1 || projsB[0].EntryCount != 0 || projsB[0].ID == created.ID {
+		t.Errorf("account B projects = %+v", projsB)
+	}
+}
+
+func TestImportProjectClosedRowSkippedNotReopened(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, csvFixedNow)
+	closed, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Old Trip"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CloseProject(ctx, f.accountA, closed.ID); err != nil {
+		t.Fatal(err)
+	}
+	body := projHeader +
+		"2026-12-04,10,Other,,good,,\r\n" +
+		"2026-12-04,11,Other,,bad,,Old Trip\r\n"
+	res, err := f.svc.ImportCSV(ctx, f.accountA, f.userA, strings.NewReader(body), false)
+	if err != nil || res.Created != 1 || res.SkippedError != 1 || res.ProjectsCreated != 0 {
+		t.Fatalf("result = %+v, %v", res, err)
+	}
+	got, err := f.svc.GetProject(ctx, f.accountA, closed.ID)
+	if err != nil || got.Status != ledger.ProjectStatusClosed || got.EntryCount != 0 {
+		t.Errorf("closed project = %+v, %v", got, err)
+	}
+}
+
+func TestImportProjectRowErrorsCreateNoProject(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, csvFixedNow)
+	// The only row naming the new project has another error, so nothing is created.
+	body := projHeader + "not-a-date,10,Other,,bad date,,Phantom\r\n"
+	res, err := f.svc.ImportCSV(ctx, f.accountA, f.userA, strings.NewReader(body), false)
+	if err != nil || res.Created != 0 || res.ProjectsCreated != 0 {
+		t.Fatalf("result = %+v, %v", res, err)
+	}
+	if n, _ := f.app.CountRecords("projects", dbx.HashExp{"name": "Phantom"}); n != 0 {
+		t.Errorf("Phantom created")
+	}
+}
+
+func TestImportWithProjectsIsAllOrNothingRollback(t *testing.T) {
+	f := newFixture(t, csvFixedNow)
+	calls := 0
+	f.app.OnRecordCreateExecute("ledger_entries").BindFunc(func(e *core.RecordEvent) error {
+		calls++
+		if calls == 2 {
+			return errors.New("forced failure")
+		}
+		return e.Next()
+	})
+	body := projHeader +
+		"2026-12-04,10,Other,,one,,Alpha Project\r\n" +
+		"2026-12-04,20,Other,,two,,Beta Project\r\n"
+	beforeEntries := countEntries(t, f.app)
+	beforeProjects, _ := f.app.CountRecords("projects")
+	if _, err := f.svc.ImportCSV(context.Background(), f.accountA, f.userA, strings.NewReader(body), false); err == nil {
+		t.Fatal("expected error")
+	}
+	if got := countEntries(t, f.app); got != beforeEntries {
+		t.Errorf("entries after rollback = %d, want %d", got, beforeEntries)
+	}
+	if got, _ := f.app.CountRecords("projects"); got != beforeProjects {
+		t.Errorf("projects after rollback = %d, want %d", got, beforeProjects)
 	}
 }
