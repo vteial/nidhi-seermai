@@ -37,6 +37,9 @@
       </div>
       {{- end }}
     </dl>
+    {{- if .Bill.ProjectName }}
+    <p class="bill-project-line">{{ T "bills.project_line" "name" .Bill.ProjectName }}</p>
+    {{- end }}
     {{- if .Bill.Active }}
     <div class="bill-actions bill-detail-actions">
       <a

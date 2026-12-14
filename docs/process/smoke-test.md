@@ -63,7 +63,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.5.0` | 211 to 216 (Ledger date range, F1); 217 to 224 (Saved filters, F2); 225 to 232 (Undo a payment, F3); 233 to 239 (Summary chart: Last 12 months, F4); 240 to 243 (Backup format 4 and seed, F5); 244 to 249 (Parchment theme and header theme menu, OOR-033; rows 5, 53, 62, 81, 83, 176, 180 and 235 were reworded for it) |
 | `v1.6.0` | 250 to 258 (Nidhi Seermai name, subtitle, theme carry-over, download names, manifest and fresh sign-in, NS-041; rows 54, 80, 91, 103, 104, 106, 140, 151, 214 and 245 were reworded for it); 259 to 264 (solid focus ring and stronger field borders, OOR-035; text-field focus ring, NS-044); 265 to 273 (in-app confirmation dialog and tag delete rule, OOR-036, OOR-037); 274 to 280 (Recent shows the last added or edited, 10 on Add and 5 on the Dashboard, OOR-038; row 132 reworded for it); 281 to 284 (static assets carry a content hash in their URL, NS-045); 285 to 288 (chevron logo and icons, NS-042; rows 62, 64 and 68 were reworded for it); 289 to 294 (scheduled PocketBase backups and the iCloud Drive copy, OOR-040) |
 | `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047); 315 to 322 (page header and cards, NS-048) |
-| `v1.8.0` | 342 to 348 (Projects page under Organise, NS-053); 349 to 356 (Project field on Add/Edit, rows, Ledger Project filter and saved filters, NS-054) |
+| `v1.8.0` | 342 to 348 (Projects page under Organise, NS-053); 349 to 356 (Project field on Add/Edit, rows, Ledger Project filter and saved filters, NS-054); 357 to 361 (A bill's default project, NS-056) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -635,3 +635,13 @@ Rows 88, 177 and 190 and the OOR-033 section name the More menu and the header t
 | 354 | Save a Ledger filter that includes a project (and one with "No project"), apply both, then delete the project (after removing its entries) and apply the first saved filter again | Both round-trip with their project filter intact; after deleting the project, applying its saved filter falls back to All without error | PJ-11, PJ-12 |
 | 355 | Open an old `/ledger?month=<YYYY-MM>` link and apply a saved filter created before NS-054 (without a project) | Both open and filter as before with Project = All | PJ-12 |
 | 356 | Check `/add`, `/ledger` (More filters open, chip visible, inline Edit of closed project), `/trash` and `/` at 390 px, 768 px and 1280 px in English and Tamil (light and dark) | Plain project text, More filters grid, chips and selects wrap cleanly without clipping or sideways scroll | PJ-7 to PJ-11 |
+
+### A bill's default project (NS-056)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 357 | On `/bills`, add a bill with an open project chosen in the Project select, then open its detail page | The select lists None first, then open projects only, with the hint under it; the detail page shows "Project: <name>". A bill with no project shows no project line | BP-1, BP-2 |
+| 358 | Click Mark paid on that bill | The Project select is pre-filled with the bill's project; change it to another project and Save: the new expense carries the changed project | BP-1 |
+| 359 | Click Undo payment on the detail page after Mark paid | The payment is undone; the trashed entry keeps its own project | BP-2 |
+| 360 | Close the bill's project on `/projects`, then Edit the bill and click Mark paid | Edit shows `<name> (closed)` selected; Mark paid opens with Project = None and no extra message | BP-3 |
+| 361 | Try to delete the project while a bill uses it | Deletion is refused with the in-use error; Close still works | BP-3, PJ-5 |

@@ -187,7 +187,7 @@ Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alo
 | [x] | NS-053 | Projects page under Organise, nav link, icon cap 28 | NS-052, G0 |
 | [x] | NS-054 | Project field on Add and Edit, rows, Ledger Project filter and saved filters | NS-053 |
 | [ ] | NS-055 | Project detail page | NS-054 |
-| [ ] | NS-056 | A bill's default project; Mark paid pre-fills it (Tamil T33) | NS-054 |
+| [x] | NS-056 | A bill's default project; Mark paid pre-fills it (Tamil T33) | NS-054 |
 | [ ] | NS-057 | Totals by tag on Summary, labelled non-additive (Tamil T33) | NS-052 |
 | [ ] | NS-058 | Bill detail status badge on the Back link line | none |
 | [ ] | NS-059 | CSV `project` column, backup format 5, seed, smoke rows | NS-054, NS-056 |

@@ -29,16 +29,18 @@ type billFormErrors struct {
 	Amount        string
 	CategoryID    string
 	PaymentMethod string
+	ProjectID     string
 	Cycle         string
 	DueDate       string
 	Note          string
 }
 
 type billFormView struct {
-	Values    bills.Input
-	Errors    billFormErrors
-	HasErrors bool
-	Focus     bool
+	Values        bills.Input
+	Errors        billFormErrors
+	HasErrors     bool
+	Focus         bool
+	ClosedProject *ledger.Project
 }
 
 type billPayFormView struct {
@@ -49,6 +51,7 @@ type billPayFormView struct {
 	Errors     expenseFormErrors
 	HasErrors  bool
 	Categories []ledger.Category
+	Projects   []ledger.Project
 	Inline     bool
 	Focus      bool
 }
@@ -59,6 +62,7 @@ type billRowView struct {
 	AmountFormatted string
 	CategoryName    string
 	PaymentKey      string
+	ProjectName     string
 	CycleKey        string
 	DueDate         string
 	DueText         string
@@ -75,6 +79,7 @@ type billRowView struct {
 	Paying     bool
 	PayForm    *billPayFormView
 	Categories []ledger.Category
+	Projects   []ledger.Project
 	Focus      string
 }
 
@@ -88,6 +93,7 @@ type billsView struct {
 	AddForm          billFormView
 	PayForm          *billPayFormView
 	Categories       []ledger.Category
+	Projects         []ledger.Project
 	Sections         []billSectionView
 	HasBills         bool
 	Due30Formatted   string
@@ -124,6 +130,7 @@ func billInputFromForm(e *core.RequestEvent) bills.Input {
 		Amount:        e.Request.FormValue("amount"),
 		CategoryID:    e.Request.FormValue("category_id"),
 		PaymentMethod: e.Request.FormValue("payment_method"),
+		ProjectID:     e.Request.FormValue("project_id"),
 		Cycle:         bills.Cycle(e.Request.FormValue("cycle")),
 		DueDate:       e.Request.FormValue("due_date"),
 		Note:          e.Request.FormValue("note"),
@@ -199,6 +206,7 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 		AmountFormatted: money.Format(b.AmountMinor, money.List),
 		CategoryName:    b.CategoryName,
 		PaymentKey:      paymentMethodKey(b.PaymentMethod),
+		ProjectName:     b.ProjectName,
 		CycleKey:        billCycleKey(b.Cycle),
 		DueDate:         b.DueDateString(),
 		DueText:         dueText,
@@ -230,6 +238,10 @@ func (h *Handler) loadBillsView(e *core.RequestEvent, accountID string) (billsVi
 	if err != nil {
 		return billsView{}, time.Time{}, err
 	}
+	projects, err := lsvc.ListOpenProjects(ctx, accountID)
+	if err != nil {
+		return billsView{}, time.Time{}, err
+	}
 	paidIDs, err := bsvc.PaidBillIDs(ctx, accountID)
 	if err != nil {
 		return billsView{}, time.Time{}, err
@@ -240,6 +252,7 @@ func (h *Handler) loadBillsView(e *core.RequestEvent, accountID string) (billsVi
 	for _, b := range allBills {
 		settled := !b.Active && b.Cycle == bills.CycleOnce && paidIDs[b.ID]
 		rv := toBillRowView(tr, b, today, cats, settled)
+		rv.Projects = projects
 		switch rv.BadgeKind {
 		case "overdue":
 			overdueRows = append(overdueRows, rv)
@@ -277,6 +290,7 @@ func (h *Handler) loadBillsView(e *core.RequestEvent, accountID string) (billsVi
 	return billsView{
 		AddForm:          defaultBillAddForm(today),
 		Categories:       cats,
+		Projects:         projects,
 		Sections:         sections,
 		HasBills:         len(allBills) > 0,
 		Due30Formatted:   money.Format(due30, money.List),
@@ -332,6 +346,12 @@ func mapBillValidationErrors(tr *i18n.Translator, ve *bills.ValidationError) bil
 			}
 		case "payment_method":
 			out.PaymentMethod = tr.T("error.payment_method.invalid")
+		case "project":
+			if f.Reason == bills.ReasonProjectClosed {
+				out.ProjectID = tr.T("error.project.closed")
+			} else {
+				out.ProjectID = tr.T("error.project.invalid")
+			}
 		case "cycle":
 			out.Cycle = tr.T("error.bill_cycle.invalid")
 		case "due_date":
@@ -489,6 +509,7 @@ func billEditFormForBill(b bills.Bill) billFormView {
 			Amount:        money.FormValue(b.AmountMinor),
 			CategoryID:    b.CategoryID,
 			PaymentMethod: b.PaymentMethod,
+			ProjectID:     b.ProjectID,
 			Cycle:         b.Cycle,
 			DueDate:       b.DueDateString(),
 			Note:          b.Note,
@@ -525,7 +546,11 @@ func (h *Handler) handleBillEditGet(e *core.RequestEvent) error {
 	}
 	row.Editing = true
 	row.EditForm = billEditFormForBill(b)
-
+	closedProj, err := closedProjectForEntry(ctx, h.ledgerService(e.App), sess.AccountID, ledger.Entry{ProjectID: b.ProjectID}, view.Projects)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	row.EditForm.ClosedProject = closedProj
 	if isHTMX(e.Request) {
 		return h.renderer.renderPartial(e, http.StatusOK, "bill_row", *row)
 	}
@@ -588,11 +613,16 @@ func (h *Handler) handleBillUpdate(e *core.RequestEvent) error {
 			return h.billNotFound(e)
 		}
 		row.Editing = true
+		closedProj, cpErr := closedProjectForEntry(ctx, h.ledgerService(e.App), sess.AccountID, ledger.Entry{ProjectID: in.ProjectID}, view.Projects)
+		if cpErr != nil {
+			return h.internalError(e, cpErr)
+		}
 		row.EditForm = billFormView{
-			Values:    in,
-			Errors:    formErrs,
-			HasErrors: true,
-			Focus:     true,
+			Values:        in,
+			Errors:        formErrs,
+			HasErrors:     true,
+			Focus:         true,
+			ClosedProject: closedProj,
 		}
 		return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
 	}
@@ -744,11 +774,19 @@ func isCategoryArchived(app core.App, accountID, catID string) bool {
 	return err == nil && cat != nil && cat.GetBool("archived")
 }
 
-func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, inline bool) *billPayFormView {
+func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, projects []ledger.Project, inline bool) *billPayFormView {
 	selectedCat := ""
 	for _, c := range cats {
 		if c.ID == b.CategoryID {
 			selectedCat = b.CategoryID
+			break
+		}
+	}
+	// BP-3: only an open project is pre-filled; a closed one leaves None.
+	selectedProject := ""
+	for _, p := range projects {
+		if p.ID == b.ProjectID {
+			selectedProject = b.ProjectID
 			break
 		}
 	}
@@ -761,9 +799,11 @@ func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, i
 			CategoryID:    selectedCat,
 			OccurredOn:    today.Format(bills.DateLayout),
 			PaymentMethod: b.PaymentMethod,
+			ProjectID:     selectedProject,
 			Note:          b.Note,
 		},
 		Categories: cats,
+		Projects:   projects,
 		Inline:     inline,
 		Focus:      true,
 	}
@@ -775,6 +815,7 @@ func billInputFromPayForm(e *core.RequestEvent) ledger.Input {
 		CategoryID:    e.Request.FormValue("category_id"),
 		OccurredOn:    e.Request.FormValue("occurred_on"),
 		PaymentMethod: e.Request.FormValue("payment_method"),
+		ProjectID:     e.Request.FormValue("project_id"),
 		Note:          e.Request.FormValue("note"),
 	}
 }
@@ -809,7 +850,7 @@ func (h *Handler) handleBillPayGet(e *core.RequestEvent) error {
 	}
 
 	inline := isHTMX(e.Request)
-	form := billPayFormForBill(b, today, view.Categories, inline)
+	form := billPayFormForBill(b, today, view.Categories, view.Projects, inline)
 	if inline {
 		row := findBillRow(view.Sections, id)
 		if row == nil {
@@ -920,6 +961,7 @@ func (h *Handler) handleBillPayPost(e *core.RequestEvent) error {
 				Errors:     mapValidationErrors(ve),
 				HasErrors:  true,
 				Categories: view.Categories,
+				Projects:   view.Projects,
 				Inline:     inline,
 				Focus:      true,
 			}

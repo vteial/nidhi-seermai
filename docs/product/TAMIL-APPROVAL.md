@@ -1006,9 +1006,9 @@ Changed rows (Key, new English, new Tamil):
 | `summary.by_tag_col_count` | Expenses | செலவுகள் | Column heading. | owner-approved, build pending |
 | `summary.by_tag_col_amount` | Amount | தொகை | Column heading. | owner-approved, build pending |
 | `summary.by_tag_link_aria` | View {tag} expenses in the Ledger | {tag} குறிச்சொல் உள்ள செலவுகளைப் பதிவுகளில் பார் | TT-3. aria-label of the row link; the visible text stays the tag name. | owner-approved, build pending |
-| `bills.project_label` | Project (optional) | திட்டம் (விருப்பமானது) | BP-1. Label of the Project select on the bill form. | owner-approved, build pending |
-| `bills.project_hint` | Mark paid fills this project into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தத் திட்டம் செலவுப் படிவத்தில் நிரப்பப்படும். | BP-1. Under the select. "Mark paid" follows `bills.mark_paid`. | owner-approved, build pending |
-| `bills.project_line` | Project: {name} | திட்டம்: {name} | BP-2. Visible line on a bill row and on the bill detail page. | owner-approved, build pending |
+| `bills.project_label` | Project (optional) | திட்டம் (விருப்பமானது) | BP-1. Label of the Project select on the bill form. | approved 2026-12-14 |
+| `bills.project_hint` | Mark paid fills this project into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தத் திட்டம் செலவுப் படிவத்தில் நிரப்பப்படும். | BP-1. Under the select. "Mark paid" follows `bills.mark_paid`. | approved 2026-12-14 |
+| `bills.project_line` | Project: {name} | திட்டம்: {name} | BP-2. Visible line on a bill row and on the bill detail page. | approved 2026-12-14 |
 
 ## Coverage
 
