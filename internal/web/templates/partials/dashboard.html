@@ -78,7 +78,7 @@
         {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end -}}
       </span>
     </div>
-    {{- template "expense_tags" . }}
+    {{- template "expense_labels" . }}
   </article>
   {{ end }}
   <p class="link-row"><a href="/ledger">{{ T "dashboard.view_ledger" }}</a></p>

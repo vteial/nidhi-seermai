@@ -42,6 +42,17 @@
             </select>
           </div>
 
+          <div class="filter-field">
+            <label for="filter-project">{{ T "ledger.filter_project" }}</label>
+            <select id="filter-project" name="project">
+              <option value=""{{ if eq $.Ledger.SelectedProject "" }} selected{{ end }}>{{ T "ledger.filter_project_all" }}</option>
+              <option value="none"{{ if eq $.Ledger.SelectedProject "none" }} selected{{ end }}>{{ T "ledger.filter_project_none" }}</option>
+              {{ range .Ledger.Projects }}
+              <option value="{{ .ID }}"{{ if eq .ID $.Ledger.SelectedProject }} selected{{ end }}>{{ if eq .Status "closed" }}{{ T "form.project_closed_option" "name" .Name }}{{ else }}{{ .Name }}{{ end }}</option>
+              {{ end }}
+            </select>
+          </div>
+
           <div class="filter-field filter-search">
             <label for="filter-q">{{ T "ledger.filter_search" }}</label>
             <input

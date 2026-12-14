@@ -142,6 +142,7 @@ type ExportFilter struct {
 	To         string // YYYY-MM-DD; optional inclusive upper date bound
 	CategoryID string
 	TagID      string
+	ProjectID  string
 	Query      string
 }
 
@@ -353,7 +354,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 			month = m
 		}
 	}
-	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, "", filter.Query)
+	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.ProjectID, filter.Query)
 	if err != nil {
 		return 0, err
 	}

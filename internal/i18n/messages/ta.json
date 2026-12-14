@@ -507,5 +507,14 @@
   "error.project.not_found": "அந்தத் திட்டம் கிடைக்கவில்லை.",
   "error.project.dates_order": "முடிவுத் தேதி தொடக்கத் தேதிக்கு முன் இருக்கக் கூடாது.",
   "error.project.budget_invalid": "பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும்.",
-  "error.project.in_use": "{name} செலவுகள் அல்லது பில்களில் பயன்படுத்தப்படுவதால் நீக்க முடியாது. அதற்குப் பதிலாக மூடவும்."
+  "error.project.in_use": "{name} செலவுகள் அல்லது பில்களில் பயன்படுத்தப்படுவதால் நீக்க முடியாது. அதற்குப் பதிலாக மூடவும்.",
+  "form.project_label": "திட்டம்",
+  "form.project_none": "இல்லை",
+  "form.project_closed_option": "{name} (மூடப்பட்டது)",
+  "expense.project_aria": "திட்டம்: {name}",
+  "ledger.filter_project": "திட்டம்",
+  "ledger.filter_project_all": "அனைத்தும்",
+  "ledger.filter_project_none": "திட்டம் இல்லை",
+  "error.project.invalid": "சரியான திட்டத்தைத் தேர்ந்தெடுக்கவும்.",
+  "error.project.closed": "அந்தத் திட்டம் மூடப்பட்டுள்ளது; திறந்த திட்டத்தைத் தேர்ந்தெடுக்கவும்."
 }

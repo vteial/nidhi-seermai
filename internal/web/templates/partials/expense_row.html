@@ -41,7 +41,7 @@
         hx-swap="outerHTML">{{ template "icon-delete" }}{{ T "expense.delete" }}</button>
     </span>
   </div>
-  {{- template "expense_tags" . }}
+  {{- template "expense_labels" . }}
 </article>
 {{- end }}
 
@@ -170,6 +170,27 @@
       <small id="edit-tags-error-{{ .ID }}" class="field-error">{{ if .Errors.TagsMax }}{{ T .Errors.Tags "max" .Errors.TagsMax }}{{ else }}{{ T .Errors.Tags }}{{ end }}</small>
       {{ end }}
       <small id="edit-tags-hint-{{ .ID }}" class="field-hint">{{ T "form.tags_hint" }}</small>
+    </div>
+
+    <div>
+      <label for="edit-project-{{ .ID }}">{{ T "form.project_label" }}</label>
+      <select
+        id="edit-project-{{ .ID }}"
+        name="project_id"{{ if .Errors.ProjectID }}
+        aria-invalid="true"
+        aria-describedby="edit-project-error-{{ .ID }}"
+        class="needs-attention"{{ end }}>
+        <option value="">{{ T "form.project_none" }}</option>
+        {{ range .Projects }}
+        <option value="{{ .ID }}"{{ if eq .ID $.Values.ProjectID }} selected{{ end }}>{{ .Name }}</option>
+        {{ end }}
+        {{ if .ClosedProject }}
+        <option value="{{ .ClosedProject.ID }}"{{ if eq .ClosedProject.ID $.Values.ProjectID }} selected{{ end }}>{{ T "form.project_closed_option" "name" .ClosedProject.Name }}</option>
+        {{ end }}
+      </select>
+      {{ if .Errors.ProjectID }}
+      <small id="edit-project-error-{{ .ID }}" class="field-error">{{ T .Errors.ProjectID }}</small>
+      {{ end }}
     </div>
 
     <div>

@@ -25,6 +25,7 @@ type savedFilterParamsView struct {
 	To         string
 	CategoryID string
 	TagID      string
+	ProjectID  string
 	Query      string
 }
 
@@ -53,6 +54,7 @@ func savedFilterParamsFromFilter(f ledger.ListFilter, resolvedMonth string) save
 		To:         strings.TrimSpace(f.To),
 		CategoryID: strings.TrimSpace(f.CategoryID),
 		TagID:      strings.TrimSpace(f.TagID),
+		ProjectID:  strings.TrimSpace(f.ProjectID),
 		Query:      strings.TrimSpace(f.Query),
 	}
 }
@@ -131,15 +133,16 @@ func savedFilterErrorText(tr *i18n.Translator, err error) (string, bool) {
 	return "", false
 }
 
-// verifyAccountCategoryAndTag resolves catID against accountID's categories
-// (including archived) and tagID against accountID's tags. Unknown or foreign
-// IDs normalize to "" without error (SF-6).
-func verifyAccountCategoryAndTag(ctx context.Context, svc *ledger.Service, accountID, catID, tagID string) (string, string, error) {
+// verifyAccountFilterRefs resolves catID against accountID's categories
+// (including archived), tagID against accountID's tags, and projectID against
+// accountID's projects (keeping "none"). Unknown or foreign IDs normalize to ""
+// without error (SF-6, PJ-11, PJ-12).
+func verifyAccountFilterRefs(ctx context.Context, svc *ledger.Service, accountID, catID, tagID, projectID string) (string, string, string, error) {
 	catID = strings.TrimSpace(catID)
 	if catID != "" {
 		cats, err := svc.ListAllCategories(ctx, accountID)
 		if err != nil {
-			return "", "", err
+			return "", "", "", err
 		}
 		found := false
 		for _, c := range cats {
@@ -158,10 +161,19 @@ func verifyAccountCategoryAndTag(ctx context.Context, svc *ledger.Service, accou
 		var err error
 		tagID, _, err = normalizeTagFilter(ctx, svc, accountID, tagID)
 		if err != nil {
-			return "", "", err
+			return "", "", "", err
 		}
 	}
-	return catID, tagID, nil
+
+	projectID = strings.TrimSpace(projectID)
+	if projectID != "" {
+		var err error
+		projectID, _, err = normalizeProjectFilter(ctx, svc, accountID, projectID)
+		if err != nil {
+			return "", "", "", err
+		}
+	}
+	return catID, tagID, projectID, nil
 }
 
 // monthDateBounds returns the first and last YYYY-MM-DD dates for monthStr,
@@ -178,12 +190,12 @@ func monthDateBounds(svc *ledger.Service, monthStr string) (from, to string) {
 	return first.Format(ledger.DateLayout), last.Format(ledger.DateLayout)
 }
 
-func ledgerRedirectURL(svc *ledger.Service, month, from, to, categoryID, tagID, query string) string {
+func ledgerRedirectURL(svc *ledger.Service, month, from, to, categoryID, tagID, projectID, query string) string {
 	v := url.Values{}
 	if from == "" && to == "" && month == "" {
 		month = svc.CurrentMonth()
 	}
-	applyFilterParams(v, month, from, to, categoryID, tagID, query)
+	applyFilterParams(v, month, from, to, categoryID, tagID, projectID, query)
 	if enc := v.Encode(); enc != "" {
 		return "/ledger?" + enc
 	}
@@ -210,9 +222,10 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 	to := strings.TrimSpace(e.Request.FormValue("to"))
 	rawCategory := strings.TrimSpace(e.Request.FormValue("category"))
 	rawTag := strings.TrimSpace(e.Request.FormValue("tag"))
+	rawProject := strings.TrimSpace(e.Request.FormValue("project"))
 	query := strings.TrimSpace(e.Request.FormValue("q"))
 
-	verifiedCat, verifiedTag, err := verifyAccountCategoryAndTag(ctx, svc, sess.AccountID, rawCategory, rawTag)
+	verifiedCat, verifiedTag, verifiedProj, err := verifyAccountFilterRefs(ctx, svc, sess.AccountID, rawCategory, rawTag, rawProject)
 	if err != nil {
 		return h.internalError(e, err)
 	}
@@ -240,6 +253,7 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 		ToDate:     saveTo,
 		CategoryID: verifiedCat,
 		TagID:      verifiedTag,
+		ProjectID:  verifiedProj,
 		Query:      query,
 	})
 
@@ -249,12 +263,13 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 		To:         to,
 		CategoryID: verifiedCat,
 		TagID:      verifiedTag,
+		ProjectID:  verifiedProj,
 		Query:      query,
 	}
 
 	if createErr == nil {
 		if !isHTMX(e.Request) {
-			return e.Redirect(http.StatusSeeOther, ledgerRedirectURL(svc, month, from, to, verifiedCat, verifiedTag, query))
+			return e.Redirect(http.StatusSeeOther, ledgerRedirectURL(svc, month, from, to, verifiedCat, verifiedTag, verifiedProj, query))
 		}
 		rows, err := h.savedFilterRows(ctx, svc, tr, sess.AccountID)
 		if err != nil {
@@ -319,16 +334,27 @@ func (h *Handler) renderLedgerWithSavedFilterError(e *core.RequestEvent, ctx con
 		}
 		tagsLoaded = true
 	}
+	var projects []ledger.ProjectSummary
+	var projectsLoaded bool
+	if active.ProjectID != "" {
+		active.ProjectID, projects, err = normalizeProjectFilter(ctx, svc, accountID, active.ProjectID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		projectsLoaded = true
+	}
 	return h.renderLedgerPage(e, ledgerPageModel{
-		Status:     http.StatusUnprocessableEntity,
-		Account:    accountID,
-		Form:       active,
-		Range:      ledgerRangeView{From: active.From, To: active.To},
-		Active:     active,
-		Res:        res,
-		Tags:       tags,
-		TagsLoaded: tagsLoaded,
-		Saved:      &sfView,
+		Status:         http.StatusUnprocessableEntity,
+		Account:        accountID,
+		Form:           active,
+		Range:          ledgerRangeView{From: active.From, To: active.To},
+		Active:         active,
+		Res:            res,
+		Tags:           tags,
+		TagsLoaded:     tagsLoaded,
+		Projects:       projects,
+		ProjectsLoaded: projectsLoaded,
+		Saved:          &sfView,
 	})
 }
 
@@ -355,7 +381,7 @@ func (h *Handler) handleFilterApply(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 
-	catID, tagID, err := verifyAccountCategoryAndTag(ctx, svc, sess.AccountID, sf.CategoryID, sf.TagID)
+	catID, tagID, projID, err := verifyAccountFilterRefs(ctx, svc, sess.AccountID, sf.CategoryID, sf.TagID, sf.ProjectID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
@@ -372,6 +398,9 @@ func (h *Handler) handleFilterApply(e *core.RequestEvent) error {
 	}
 	if tagID != "" {
 		v.Set("tag", tagID)
+	}
+	if projID != "" {
+		v.Set("project", projID)
 	}
 	if sf.Query != "" {
 		v.Set("q", sf.Query)
@@ -406,8 +435,8 @@ func (h *Handler) handleFilterDelete(e *core.RequestEvent) error {
 	if !isHTMX(e.Request) {
 		prev := previousLedgerFilter(e.Request)
 		target := "/ledger"
-		if prev.Month != "" || prev.From != "" || prev.To != "" || prev.CategoryID != "" || prev.TagID != "" || prev.Query != "" {
-			target = ledgerRedirectURL(svc, prev.Month, prev.From, prev.To, prev.CategoryID, prev.TagID, prev.Query)
+		if prev.Month != "" || prev.From != "" || prev.To != "" || prev.CategoryID != "" || prev.TagID != "" || prev.ProjectID != "" || prev.Query != "" {
+			target = ledgerRedirectURL(svc, prev.Month, prev.From, prev.To, prev.CategoryID, prev.TagID, prev.ProjectID, prev.Query)
 		}
 		return e.Redirect(http.StatusSeeOther, target)
 	}

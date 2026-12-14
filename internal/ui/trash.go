@@ -23,6 +23,7 @@ type trashRowView struct {
 	DeletedDateShort string
 	Note             string
 	PaymentKey       string
+	ProjectName      string
 	Tags             []string
 	TagsNames        string
 }
@@ -70,6 +71,7 @@ func (h *Handler) handleTrashGet(e *core.RequestEvent) error {
 			DeletedDateShort: formatTrashDeletedDate(tr, h.loc, entry.DeletedAt),
 			Note:             entry.Note,
 			PaymentKey:       paymentMethodKey(entry.PaymentMethod),
+			ProjectName:      entry.ProjectName,
 			Tags:             tagNames,
 			TagsNames:        tagsJoined,
 		})

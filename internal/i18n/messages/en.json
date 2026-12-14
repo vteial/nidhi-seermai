@@ -507,5 +507,14 @@
   "error.project.not_found": "That project was not found.",
   "error.project.dates_order": "The end date must be on or after the start date.",
   "error.project.budget_invalid": "Enter a budget greater than zero.",
-  "error.project.in_use": "{name} is used by expenses or bills, so it cannot be deleted. Close it instead."
+  "error.project.in_use": "{name} is used by expenses or bills, so it cannot be deleted. Close it instead.",
+  "form.project_label": "Project",
+  "form.project_none": "None",
+  "form.project_closed_option": "{name} (closed)",
+  "expense.project_aria": "Project: {name}",
+  "ledger.filter_project": "Project",
+  "ledger.filter_project_all": "All",
+  "ledger.filter_project_none": "No project",
+  "error.project.invalid": "Choose a valid project.",
+  "error.project.closed": "That project is closed; choose an open project."
 }

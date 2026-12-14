@@ -133,3 +133,13 @@
 </ul>
 {{- end }}
 {{- end }}
+{{ define "expense_labels" -}}
+{{- if or .ProjectName .Tags }}
+<div class="expense-labels">
+  {{- if .ProjectName }}
+  <span class="expense-project" aria-label="{{ T "expense.project_aria" "name" .ProjectName }}">{{ .ProjectName }}</span>
+  {{- end }}
+  {{- template "expense_tags" . }}
+</div>
+{{- end }}
+{{- end }}

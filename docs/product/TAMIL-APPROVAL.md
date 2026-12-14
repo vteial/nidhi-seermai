@@ -975,18 +975,18 @@ Changed rows (Key, new English, new Tamil):
 | `projects.dates_range` | {start} to {end} | {start} முதல் {end} வரை | Both dates set. | approved 2026-12-13 |
 | `projects.dates_from` | From {start} | {start} முதல் | Only a start date. | approved 2026-12-13 |
 | `projects.dates_until` | Until {end} | {end} வரை | Only an end date. | approved 2026-12-13 |
-| `form.project_label` | Project | திட்டம் | Label of the Project select on Add and Edit, term G85. | owner-approved, build pending |
-| `form.project_none` | None | இல்லை | First option of the Project select. | owner-approved, build pending |
-| `form.project_closed_option` | {name} (closed) | {name} (மூடப்பட்டது) | PJ-8. An entry that keeps a closed project. | owner-approved, build pending |
-| `expense.project_aria` | Project: {name} | திட்டம்: {name} | aria-label on the project text of a row. | owner-approved, build pending |
-| `ledger.filter_project` | Project | திட்டம் | PJ-11. Label in More filters. | owner-approved, build pending |
-| `ledger.filter_project_all` | All | அனைத்தும் | PJ-11. | owner-approved, build pending |
-| `ledger.filter_project_none` | No project | திட்டம் இல்லை | PJ-11. | owner-approved, build pending |
+| `form.project_label` | Project | திட்டம் | Label of the Project select on Add and Edit, term G85. | approved 2026-12-14 |
+| `form.project_none` | None | இல்லை | First option of the Project select. | approved 2026-12-14 |
+| `form.project_closed_option` | {name} (closed) | {name} (மூடப்பட்டது) | PJ-8. An entry that keeps a closed project. | approved 2026-12-14 |
+| `expense.project_aria` | Project: {name} | திட்டம்: {name} | aria-label on the project text of a row. | approved 2026-12-14 |
+| `ledger.filter_project` | Project | திட்டம் | PJ-11. Label in More filters. | approved 2026-12-14 |
+| `ledger.filter_project_all` | All | அனைத்தும் | PJ-11. | approved 2026-12-14 |
+| `ledger.filter_project_none` | No project | திட்டம் இல்லை | PJ-11. | approved 2026-12-14 |
 | `error.project_name.required` | Enter a project name. | திட்டத்தின் பெயரை உள்ளிடவும். |  | approved 2026-12-13 |
 | `error.project_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | Limit 60 (PJ-1). | approved 2026-12-13 |
 | `error.project_name.duplicate` | A project with this name already exists. | இந்தப் பெயரில் ஏற்கெனவே ஒரு திட்டம் உள்ளது. | The check ignores capitals. | approved 2026-12-13 |
-| `error.project.invalid` | Choose a valid project. | சரியான திட்டத்தைத் தேர்ந்தெடுக்கவும். |  | owner-approved, build pending |
-| `error.project.closed` | That project is closed; choose an open project. | அந்தத் திட்டம் மூடப்பட்டுள்ளது; திறந்த திட்டத்தைத் தேர்ந்தெடுக்கவும். | PJ-8. | owner-approved, build pending |
+| `error.project.invalid` | Choose a valid project. | சரியான திட்டத்தைத் தேர்ந்தெடுக்கவும். |  | approved 2026-12-14 |
+| `error.project.closed` | That project is closed; choose an open project. | அந்தத் திட்டம் மூடப்பட்டுள்ளது; திறந்த திட்டத்தைத் தேர்ந்தெடுக்கவும். | PJ-8. | approved 2026-12-14 |
 | `error.project.not_found` | That project was not found. | அந்தத் திட்டம் கிடைக்கவில்லை. | PJ-6. | approved 2026-12-13 |
 | `error.project.dates_order` | The end date must be on or after the start date. | முடிவுத் தேதி தொடக்கத் தேதிக்கு முன் இருக்கக் கூடாது. | PJ-2. | approved 2026-12-13 |
 | `error.project.budget_invalid` | Enter a budget greater than zero. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும். | PJ-3. | approved 2026-12-13 |
