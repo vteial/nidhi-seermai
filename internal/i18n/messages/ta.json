@@ -527,5 +527,12 @@
   "ledger.filter_project_all": "அனைத்தும்",
   "ledger.filter_project_none": "திட்டம் இல்லை",
   "error.project.invalid": "சரியான திட்டத்தைத் தேர்ந்தெடுக்கவும்.",
-  "error.project.closed": "அந்தத் திட்டம் மூடப்பட்டுள்ளது; திறந்த திட்டத்தைத் தேர்ந்தெடுக்கவும்."
+  "error.project.closed": "அந்தத் திட்டம் மூடப்பட்டுள்ளது; திறந்த திட்டத்தைத் தேர்ந்தெடுக்கவும்.",
+  "projects.col_share": "பங்கு",
+  "projects.back": "திட்டங்களுக்குத் திரும்பு",
+  "projects.detail_title": "{name} — நிதி சீர்மை",
+  "projects.detail_entries": "பதிவுகள்: {n}",
+  "projects.detail_latest": "சமீபத்திய பதிவுகள்",
+  "projects.detail_view_all": "அனைத்தையும் பதிவுகளில் பார்",
+  "projects.detail_empty": "இந்தத் திட்டத்தில் இன்னும் செலவுகள் இல்லை."
 }

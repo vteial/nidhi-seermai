@@ -38,6 +38,7 @@ type projectRowView struct {
 	Closed          bool
 	DatesText       string
 	SpentFormatted  string
+	EntryCount      int
 	BudgetFormatted string
 	HasBudget       bool
 	ProgressText    string
@@ -115,6 +116,7 @@ func toProjectRowView(tr *i18n.Translator, p ledger.ProjectSummary) projectRowVi
 		Closed:         p.Status == ledger.ProjectStatusClosed,
 		DatesText:      formatProjectDates(tr, p.Start, p.End),
 		SpentFormatted: spentFormatted,
+		EntryCount:     p.EntryCount,
 	}
 	if p.BudgetMinor > 0 {
 		budgetFormatted := money.Format(p.BudgetMinor, money.List)
@@ -283,6 +285,19 @@ func (h *Handler) handleProjectEditGet(e *core.RequestEvent) error {
 		return e.Redirect(http.StatusSeeOther, "/login")
 	}
 	id := e.Request.PathValue("id")
+	if e.Request.URL.Query().Get("return") == "detail" {
+		detail, proj, err := h.loadProjectDetail(e, sess.AccountID, id)
+		if err != nil {
+			if errors.Is(err, ledger.ErrNotFound) {
+				return h.projectNotFound(e)
+			}
+			return h.internalError(e, err)
+		}
+		detail.Editing = true
+		detail.EditForm = projectEditFormForProject(proj)
+		return h.renderProjectDetail(e, http.StatusOK, detail)
+	}
+
 	proj, err := h.ledgerService(e.App).GetProject(e.Request.Context(), sess.AccountID, id)
 	if err != nil {
 		if errors.Is(err, ledger.ErrNotFound) {
@@ -316,10 +331,27 @@ func (h *Handler) handleProjectUpdate(e *core.RequestEvent) error {
 	}
 	id := e.Request.PathValue("id")
 	in := projectInputFromForm(e)
+	fromDetail := e.Request.FormValue("return") == "detail"
 	tr := h.projectTranslator(e)
 
 	updated, err := h.ledgerService(e.App).UpdateProject(e.Request.Context(), sess.AccountID, id, in)
 	if err == nil {
+		if fromDetail {
+			if !isHTMX(e.Request) {
+				return e.Redirect(http.StatusSeeOther, "/projects/"+id)
+			}
+			detail, _, loadErr := h.loadProjectDetail(e, sess.AccountID, id)
+			if loadErr != nil {
+				if errors.Is(loadErr, ledger.ErrNotFound) {
+					return h.projectNotFound(e)
+				}
+				return h.internalError(e, loadErr)
+			}
+			detail.Focus = projectFocusEdit
+			detail.Status = tr.T("projects.updated_status", "name", updated.Name)
+			detail.IncludeTitle = true
+			return h.renderProjectDetail(e, http.StatusOK, detail)
+		}
 		if !isHTMX(e.Request) {
 			return e.Redirect(http.StatusSeeOther, "/projects")
 		}
@@ -341,6 +373,23 @@ func (h *Handler) handleProjectUpdate(e *core.RequestEvent) error {
 	var ve *ledger.ValidationError
 	if !errors.As(err, &ve) {
 		return h.internalError(e, err)
+	}
+	if fromDetail {
+		detail, _, loadErr := h.loadProjectDetail(e, sess.AccountID, id)
+		if loadErr != nil {
+			if errors.Is(loadErr, ledger.ErrNotFound) {
+				return h.projectNotFound(e)
+			}
+			return h.internalError(e, loadErr)
+		}
+		detail.Editing = true
+		detail.EditForm = projectFormView{
+			Values:    in,
+			Errors:    mapProjectValidationErrors(tr, ve),
+			HasErrors: true,
+			Focus:     true,
+		}
+		return h.renderProjectDetail(e, http.StatusUnprocessableEntity, detail)
 	}
 	rows, rowsErr := h.projectRows(e, sess.AccountID)
 	if rowsErr != nil {
@@ -374,6 +423,7 @@ func (h *Handler) projectSetClosed(e *core.RequestEvent, closeProject bool) erro
 		return e.Redirect(http.StatusSeeOther, "/login")
 	}
 	id := e.Request.PathValue("id")
+	fromDetail := e.Request.FormValue("return") == "detail"
 	svc := h.ledgerService(e.App)
 	ctx := e.Request.Context()
 	tr := h.projectTranslator(e)
@@ -395,6 +445,21 @@ func (h *Handler) projectSetClosed(e *core.RequestEvent, closeProject bool) erro
 			return h.projectNotFound(e)
 		}
 		return h.internalError(e, err)
+	}
+	if fromDetail {
+		if !isHTMX(e.Request) {
+			return e.Redirect(http.StatusSeeOther, "/projects/"+id)
+		}
+		detail, _, loadErr := h.loadProjectDetail(e, sess.AccountID, id)
+		if loadErr != nil {
+			if errors.Is(loadErr, ledger.ErrNotFound) {
+				return h.projectNotFound(e)
+			}
+			return h.internalError(e, loadErr)
+		}
+		detail.Focus = focus
+		detail.Status = tr.T(statusKey, "name", proj.Name)
+		return h.renderProjectDetail(e, http.StatusOK, detail)
 	}
 	if !isHTMX(e.Request) {
 		return e.Redirect(http.StatusSeeOther, "/projects")
@@ -418,10 +483,18 @@ func (h *Handler) handleProjectDelete(e *core.RequestEvent) error {
 		return e.Redirect(http.StatusSeeOther, "/login")
 	}
 	id := e.Request.PathValue("id")
+	fromDetail := e.Request.FormValue("return") == "detail"
 	tr := h.projectTranslator(e)
 
 	deleted, err := h.ledgerService(e.App).DeleteProject(e.Request.Context(), sess.AccountID, id)
 	if err == nil {
+		if fromDetail {
+			if !isHTMX(e.Request) {
+				return e.Redirect(http.StatusSeeOther, "/projects")
+			}
+			e.Response.Header().Set("HX-Redirect", "/projects")
+			return e.String(http.StatusOK, "")
+		}
 		if !isHTMX(e.Request) {
 			return e.Redirect(http.StatusSeeOther, "/projects")
 		}
@@ -438,6 +511,22 @@ func (h *Handler) handleProjectDelete(e *core.RequestEvent) error {
 		return h.projectNotFound(e)
 	}
 	if errors.Is(err, ledger.ErrProjectInUse) {
+		if fromDetail {
+			detail, _, loadErr := h.loadProjectDetail(e, sess.AccountID, id)
+			if loadErr != nil {
+				if errors.Is(loadErr, ledger.ErrNotFound) {
+					return h.projectNotFound(e)
+				}
+				return h.internalError(e, loadErr)
+			}
+			detail.InUseRefused = true
+			if !detail.Project.Closed {
+				detail.Focus = projectFocusClose
+			}
+			detail.Status = tr.T("error.project.in_use", "name", detail.Project.Name)
+			detail.StatusError = true
+			return h.renderProjectDetail(e, http.StatusUnprocessableEntity, detail)
+		}
 		rows, rowsErr := h.projectRows(e, sess.AccountID)
 		if rowsErr != nil {
 			return h.internalError(e, rowsErr)

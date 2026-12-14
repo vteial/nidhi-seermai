@@ -776,3 +776,147 @@ func TestListFilterProjectAndNoProjectWithPaging(t *testing.T) {
 		t.Fatalf("foreign project filter = (%+v, %v), want 0", foreignRes, err)
 	}
 }
+
+func TestProjectDetailCategoriesMathOrderingAndIsolation(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	projA, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{
+		Name:   "Kitchen Upgrade",
+		Start:  "2026-10-01",
+		End:    "2026-12-31",
+		Budget: "5000",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherProj, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Other Effort"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	projB, err := f.svc.CreateProject(ctx, f.accountB, ledger.ProjectInput{Name: "Foreign Effort"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Empty project returns zero counts, no categories, no entries, empty LatestEntryOn.
+	emptyDetail, err := f.svc.ProjectDetail(ctx, f.accountA, projA.ID, 10)
+	if err != nil {
+		t.Fatalf("ProjectDetail empty: %v", err)
+	}
+	if emptyDetail.Project.ID != projA.ID || emptyDetail.Project.SpentMinor != 0 || emptyDetail.Project.EntryCount != 0 ||
+		len(emptyDetail.Categories) != 0 || len(emptyDetail.LatestEntries) != 0 || emptyDetail.LatestEntryOn != "" {
+		t.Fatalf("unexpected empty ProjectDetail: %+v", emptyDetail)
+	}
+
+	// Account isolation and missing ID return ErrNotFound.
+	if _, err := f.svc.ProjectDetail(ctx, f.accountB, projA.ID, 10); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("accountB ProjectDetail err = %v, want ErrNotFound", err)
+	}
+	if _, err := f.svc.ProjectDetail(ctx, f.accountA, projB.ID, 10); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("foreign project ProjectDetail err = %v, want ErrNotFound", err)
+	}
+	if _, err := f.svc.ProjectDetail(ctx, f.accountA, "doesnotexist", 10); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("missing project ProjectDetail err = %v, want ErrNotFound", err)
+	}
+
+	catHardware, err := f.svc.CreateCategory(ctx, f.accountA, "Hardware")
+	if err != nil {
+		t.Fatal(err)
+	}
+	catLighting, err := f.svc.CreateCategory(ctx, f.accountA, "Lighting")
+	if err != nil {
+		t.Fatal(err)
+	}
+	catZero, err := f.svc.CreateCategory(ctx, f.accountA, "Zero Unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Active entries for projA:
+	// - Food & Dining: 2000 (1000 + 1000) -> 67% of 3000 (round_half_up(2000*100/3000) = 67)
+	// - Hardware:       500                -> 17% of 3000 (round_half_up(500*100/3000)  = 17)
+	// - Lighting:       500                -> 17% of 3000 (ties with Hardware, ordered H < L)
+	// Total = 3000 (300000 paise), 4 active entries.
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "1000", CategoryID: f.foodCatA, OccurredOn: "2026-10-05", Note: "f1", ProjectID: projA.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "1000", CategoryID: f.foodCatA, OccurredOn: "2026-11-12", Note: "f2", ProjectID: projA.ID, Tags: []string{"kitchen"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "500", CategoryID: catLighting.ID, OccurredOn: "2026-12-01", Note: "l1", ProjectID: projA.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "500", CategoryID: catHardware.ID, OccurredOn: "2026-12-10", Note: "h1", ProjectID: projA.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Noise that must be excluded: trashed entry in projA (under catZero), other project, and accountB.
+	trashed, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "9000", CategoryID: catZero.ID, OccurredOn: "2026-12-15", Note: "trashed", ProjectID: projA.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, trashed.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "4000", CategoryID: catZero.ID, OccurredOn: "2026-12-09", Note: "other proj", ProjectID: otherProj.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{
+		Amount: "7000", CategoryID: f.catB, OccurredOn: "2026-12-09", Note: "foreign", ProjectID: projB.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	detail, err := f.svc.ProjectDetail(ctx, f.accountA, projA.ID, 3)
+	if err != nil {
+		t.Fatalf("ProjectDetail: %v", err)
+	}
+	if detail.Project.SpentMinor != 300000 || detail.Project.EntryCount != 4 {
+		t.Fatalf("ProjectSummary = (%d, %d), want (300000, 4)", detail.Project.SpentMinor, detail.Project.EntryCount)
+	}
+	if detail.LatestEntryOn != "2026-12-10" {
+		t.Errorf("LatestEntryOn = %q, want 2026-12-10 (trashed 2026-12-15 ignored)", detail.LatestEntryOn)
+	}
+	if len(detail.Categories) != 3 {
+		t.Fatalf("len(Categories) = %d, want 3: %+v", len(detail.Categories), detail.Categories)
+	}
+	wantCats := []struct {
+		id, name string
+		minor    int64
+		count    int
+		pct      int
+	}{
+		{f.foodCatA, "Food & Dining", 200000, 2, 67},
+		{catHardware.ID, "Hardware", 50000, 1, 17},
+		{catLighting.ID, "Lighting", 50000, 1, 17},
+	}
+	for i, w := range wantCats {
+		got := detail.Categories[i]
+		if got.CategoryID != w.id || got.CategoryName != w.name || got.TotalMinor != w.minor || got.Count != w.count || got.Percent != w.pct {
+			t.Errorf("category[%d] = %+v, want %+v", i, got, w)
+		}
+	}
+	if len(detail.LatestEntries) != 3 {
+		t.Fatalf("len(LatestEntries) = %d, want 3 (capped by latestLimit)", len(detail.LatestEntries))
+	}
+	if detail.LatestEntries[0].Note != "h1" || detail.LatestEntries[1].Note != "l1" || detail.LatestEntries[2].Note != "f2" {
+		t.Errorf("LatestEntries order = [%s, %s, %s], want [h1, l1, f2]",
+			detail.LatestEntries[0].Note, detail.LatestEntries[1].Note, detail.LatestEntries[2].Note)
+	}
+	if len(detail.LatestEntries[2].Tags) != 1 || detail.LatestEntries[2].Tags[0].Name != "kitchen" {
+		t.Errorf("LatestEntries[2] tags = %+v, want [kitchen]", detail.LatestEntries[2].Tags)
+	}
+}

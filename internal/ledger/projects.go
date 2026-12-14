@@ -43,12 +43,24 @@ type Project struct {
 	Created     string
 }
 
+// ProjectDetailEntriesLimit is the number of latest entries shown on the project detail page (PJ-15).
+const ProjectDetailEntriesLimit = 10
+
 // ProjectSummary holds a Project along with its spent total and entry count
 // across non-deleted direction=out ledger entries (PJ-10).
 type ProjectSummary struct {
 	Project
 	SpentMinor int64
 	EntryCount int
+}
+
+// ProjectDetail holds a project summary, its per-category spending breakdown,
+// latest active entries, and the latest active entry date (PJ-15).
+type ProjectDetail struct {
+	Project       ProjectSummary
+	Categories    []CategorySummary
+	LatestEntries []Entry
+	LatestEntryOn string // YYYY-MM-DD, empty when no active entries
 }
 
 // ProjectInput holds raw user-submitted fields for creating or updating a project.
@@ -381,6 +393,119 @@ func (s *Service) GetProject(ctx context.Context, accountID, id string) (Project
 		Project:    recordToProject(rec),
 		SpentMinor: agg.SpentMinor,
 		EntryCount: agg.EntryCount,
+	}, nil
+}
+
+// ProjectDetail returns a project belonging to accountID along with its spent
+// total, entry count, per-category breakdown (only categories with spending,
+// largest first), and up to latestLimit latest active direction=out entries (PJ-6, PJ-10, PJ-15).
+func (s *Service) ProjectDetail(ctx context.Context, accountID, id string, latestLimit int) (ProjectDetail, error) {
+	if err := ctx.Err(); err != nil {
+		return ProjectDetail{}, err
+	}
+	rec, err := findProjectRecord(s.app, accountID, id)
+	if err != nil {
+		return ProjectDetail{}, err
+	}
+	if latestLimit <= 0 {
+		latestLimit = ProjectDetailEntriesLimit
+	}
+
+	recAccount := rec.GetString("account")
+	var catRows []struct {
+		CategoryID   string `db:"category_id"`
+		CategoryName string `db:"category_name"`
+		TotalMinor   int64  `db:"total_minor"`
+		Count        int    `db:"cnt"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT le.category AS category_id,
+		       COALESCE(c.name, '') AS category_name,
+		       COALESCE(SUM(le.amount_minor), 0) AS total_minor,
+		       COUNT(*) AS cnt
+		FROM ledger_entries le
+		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		WHERE le.account = {:account}
+		  AND le.project = {:project}
+		  AND le.direction = 'out'
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		GROUP BY le.category, c.name
+		HAVING COALESCE(SUM(le.amount_minor), 0) > 0
+		ORDER BY total_minor DESC, LOWER(COALESCE(c.name, '')) ASC, COALESCE(c.name, '') ASC
+	`).Bind(dbx.Params{
+		"account": recAccount,
+		"project": rec.Id,
+	}).All(&catRows); err != nil {
+		return ProjectDetail{}, fmt.Errorf("query project categories: %w", err)
+	}
+
+	var totalMinor int64
+	var entryCount int
+	for _, r := range catRows {
+		totalMinor += r.TotalMinor
+		entryCount += r.Count
+	}
+
+	var categories []CategorySummary
+	if totalMinor > 0 && len(catRows) > 0 {
+		categories = make([]CategorySummary, 0, len(catRows))
+		for _, r := range catRows {
+			categories = append(categories, CategorySummary{
+				CategoryID:   r.CategoryID,
+				CategoryName: r.CategoryName,
+				TotalMinor:   r.TotalMinor,
+				Count:        r.Count,
+				Percent:      roundHalfUpPercent(r.TotalMinor, totalMinor),
+			})
+		}
+	}
+
+	var entryRows []entryRow
+	if err := s.app.DB().NewQuery(`
+		SELECT le.id, le.account, le.direction, le.amount_minor, le.currency,
+		       le.category, COALESCE(c.name, '') AS category_name,
+		       le.occurred_on, le.payment_method, le.note, le.receipt, le.bill, le.paid_due,
+		       le.project, COALESCE(p.name, '') AS project_name,
+		       le.tags, le.created, le.deleted_at
+		FROM ledger_entries le
+		LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+		LEFT JOIN projects p ON p.id = le.project AND p.account = le.account
+		WHERE le.account = {:account}
+		  AND le.project = {:project}
+		  AND le.direction = 'out'
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		ORDER BY le.occurred_on DESC, le.created DESC, le.id DESC
+		LIMIT {:limit}
+	`).Bind(dbx.Params{
+		"account": recAccount,
+		"project": rec.Id,
+		"limit":   latestLimit,
+	}).All(&entryRows); err != nil {
+		return ProjectDetail{}, fmt.Errorf("list project latest entries: %w", err)
+	}
+
+	entries := make([]Entry, len(entryRows))
+	for i, r := range entryRows {
+		entries[i] = r.toEntry()
+	}
+	if err := attachEntryTags(s.app, recAccount, entryRows, entries); err != nil {
+		return ProjectDetail{}, err
+	}
+
+	latestEntryOn := ""
+	if len(entries) > 0 {
+		latestEntryOn = entries[0].OccurredOn
+	}
+
+	return ProjectDetail{
+		Project: ProjectSummary{
+			Project:    recordToProject(rec),
+			SpentMinor: totalMinor,
+			EntryCount: entryCount,
+		},
+		Categories:    categories,
+		LatestEntries: entries,
+		LatestEntryOn: latestEntryOn,
 	}, nil
 }
 

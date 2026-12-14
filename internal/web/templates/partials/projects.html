@@ -223,7 +223,7 @@
 </tr>
 {{- else -}}
 <tr id="project-row-{{ .ID }}" class="project-row{{ if .Closed }} project-row-closed{{ end }}">
-  <td class="project-name">{{ .Name }}</td>
+  <td class="project-name"><a href="/projects/{{ .ID }}">{{ .Name }}</a></td>
   <td class="project-status">
     <span class="project-badge {{ if .Closed }}project-badge-closed{{ else }}project-badge-open{{ end }}">{{ if .Closed }}{{ T "projects.status_closed" }}{{ else }}{{ T "projects.status_open" }}{{ end }}</span>
   </td>
