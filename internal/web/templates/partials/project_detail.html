@@ -1,0 +1,267 @@
+{{ define "project_detail_back" -}}
+<span class="project-detail-back"><a href="/projects">{{ T "projects.back" }}</a>{{ template "project_detail_badge" . }}</span>
+{{- end }}
+
+{{ define "project_detail_badge" -}}
+<span id="project-detail-badge" class="project-badge {{ if .Project.Closed }}project-badge-closed{{ else }}project-badge-open{{ end }}"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Project.Closed }}{{ T "projects.status_closed" }}{{ else }}{{ T "projects.status_open" }}{{ end }}</span>
+{{- end }}
+
+{{ define "project_detail_actions" -}}
+<div class="project-actions" id="project-detail-actions"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>
+  <a
+    href="/projects/{{ .Project.ID }}/edit?return=detail"
+    role="button"
+    class="secondary outline btn-compact"
+    aria-label="{{ T "projects.edit_aria" "name" .Project.Name }}"
+    hx-get="/projects/{{ .Project.ID }}/edit?return=detail"
+    hx-target="#project-detail-body"
+    hx-swap="outerHTML"{{ if eq .Focus "edit" }}
+    autofocus{{ end }}>{{ template "icon-edit" }}{{ T "projects.edit" }}</a>
+  {{- if .Project.Closed }}
+  <form
+    method="post"
+    action="/projects/{{ .Project.ID }}/reopen"
+    hx-post="/projects/{{ .Project.ID }}/reopen"
+    hx-target="#project-detail-body"
+    hx-swap="outerHTML">
+    <input type="hidden" name="return" value="detail">
+    <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "projects.reopen_aria" "name" .Project.Name }}"{{ if eq .Focus "reopen" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "projects.reopen" }}</button>
+  </form>
+  {{- else }}
+  <form
+    method="post"
+    action="/projects/{{ .Project.ID }}/close"
+    hx-post="/projects/{{ .Project.ID }}/close"
+    hx-target="#project-detail-body"
+    hx-swap="outerHTML">
+    <input type="hidden" name="return" value="detail">
+    <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "projects.close_aria" "name" .Project.Name }}"{{ if eq .Focus "close" }} autofocus{{ end }}>{{ T "projects.close" }}</button>
+  </form>
+  {{- end }}
+  {{- if .InUseRefused }}
+  <small class="muted project-in-use-note">{{ T "projects.in_use_note" }}</small>
+  {{- else }}
+  <form
+    method="post"
+    action="/projects/{{ .Project.ID }}/delete"
+    hx-post="/projects/{{ .Project.ID }}/delete"
+    hx-confirm="{{ T "projects.delete_confirm" "name" .Project.Name }}"
+    hx-target="#project-detail-body"
+    hx-swap="outerHTML">
+    <input type="hidden" name="return" value="detail">
+    <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "projects.delete_aria" "name" .Project.Name }}">{{ template "icon-delete" }}{{ T "projects.delete" }}</button>
+  </form>
+  {{- end }}
+</div>
+{{- end }}
+
+{{ define "project_detail_body" -}}
+<div id="project-detail-body">
+  <div id="project-detail-status" role="status" aria-live="polite">{{ if .Status }}<p{{ if .StatusError }} class="alert-error" role="alert"{{ end }}>{{ .Status }}</p>{{ end }}</div>
+
+  {{ if .Editing -}}
+  <article class="project-detail-edit-card">
+    <h2>{{ T "projects.edit_heading" }}</h2>
+    <form
+      method="post"
+      action="/projects/{{ .Project.ID }}"
+      hx-post="/projects/{{ .Project.ID }}"
+      hx-target="#project-detail-body"
+      hx-swap="outerHTML">
+      <input type="hidden" name="return" value="detail">
+      {{ if .EditForm.HasErrors }}
+      <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
+      {{ end }}
+
+      <div class="grid">
+        <div>
+          <label for="project-detail-edit-name-{{ .Project.ID }}">{{ T "projects.name_label" }}</label>
+          <input
+            id="project-detail-edit-name-{{ .Project.ID }}"
+            name="name"
+            type="text"
+            maxlength="60"
+            autocomplete="off"
+            autofocus
+            value="{{ .EditForm.Values.Name }}"{{ if .EditForm.Errors.Name }}
+            aria-invalid="true"
+            aria-describedby="project-detail-edit-name-error-{{ .Project.ID }}"
+            class="needs-attention"{{ end }}>
+          {{ if .EditForm.Errors.Name }}
+          <small id="project-detail-edit-name-error-{{ .Project.ID }}" class="field-error">{{ .EditForm.Errors.Name }}</small>
+          {{ end }}
+        </div>
+
+        <div>
+          <label for="project-detail-edit-budget-{{ .Project.ID }}">{{ T "projects.budget_label" }}</label>
+          <div class="amount-input">
+            <span class="rupee-prefix" aria-hidden="true">₹</span>
+            <input
+              id="project-detail-edit-budget-{{ .Project.ID }}"
+              name="budget"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="{{ .EditForm.Values.Budget }}"{{ if .EditForm.Errors.Budget }}
+              aria-invalid="true"
+              aria-describedby="project-detail-edit-budget-error-{{ .Project.ID }}"
+              class="needs-attention"{{ end }}>
+          </div>
+          {{ if .EditForm.Errors.Budget }}
+          <small id="project-detail-edit-budget-error-{{ .Project.ID }}" class="field-error">{{ .EditForm.Errors.Budget }}</small>
+          {{ end }}
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="project-detail-edit-start-{{ .Project.ID }}">{{ T "projects.start_label" }}</label>
+          <input
+            id="project-detail-edit-start-{{ .Project.ID }}"
+            name="start"
+            type="date"
+            value="{{ .EditForm.Values.Start }}"{{ if .EditForm.Errors.Start }}
+            aria-invalid="true"
+            aria-describedby="project-detail-edit-start-error-{{ .Project.ID }}"
+            class="needs-attention"{{ end }}>
+          {{ if .EditForm.Errors.Start }}
+          <small id="project-detail-edit-start-error-{{ .Project.ID }}" class="field-error">{{ .EditForm.Errors.Start }}</small>
+          {{ end }}
+        </div>
+
+        <div>
+          <label for="project-detail-edit-end-{{ .Project.ID }}">{{ T "projects.end_label" }}</label>
+          <input
+            id="project-detail-edit-end-{{ .Project.ID }}"
+            name="end"
+            type="date"
+            value="{{ .EditForm.Values.End }}"{{ if .EditForm.Errors.End }}
+            aria-invalid="true"
+            aria-describedby="project-detail-edit-end-error-{{ .Project.ID }}"
+            class="needs-attention"{{ end }}>
+          {{ if .EditForm.Errors.End }}
+          <small id="project-detail-edit-end-error-{{ .Project.ID }}" class="field-error">{{ .EditForm.Errors.End }}</small>
+          {{ end }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-compact">{{ template "icon-save" }}{{ T "form.save" }}</button>
+        <a
+          href="/projects/{{ .Project.ID }}"
+          role="button"
+          class="secondary outline btn-compact"
+          hx-get="/projects/{{ .Project.ID }}"
+          hx-select="#project-detail-body"
+          hx-target="#project-detail-body"
+          hx-swap="outerHTML">{{ T "form.cancel" }}</a>
+      </div>
+    </form>
+  </article>
+  {{- end }}
+
+  <div class="project-detail-grid">
+    <div class="project-detail-col">
+      <article class="project-detail-overview">
+        <p class="project-detail-total">
+          <span>{{ T "summary.total_spent" }}</span>
+          <span class="amount summary-total-amount">{{ .Project.SpentFormatted }}</span>
+        </p>
+        <p class="project-detail-entries-count muted">{{ T "projects.detail_entries" "n" .Project.EntryCount }}</p>
+        <dl class="bill-facts project-detail-facts">
+          <div class="bill-fact">
+            <dt>{{ T "projects.col_dates" }}</dt>
+            <dd>{{ if .Project.DatesText }}{{ .Project.DatesText }}{{ else }}<span class="muted">—</span>{{ end }}</dd>
+          </div>
+        </dl>
+        <div class="project-detail-budget">
+          <p class="project-detail-label muted">{{ T "projects.col_budget" }}</p>
+          {{- if .Project.HasBudget }}
+          <div class="project-progress-block">
+            <div class="project-progress-text">
+              <span>{{ .Project.ProgressText }}</span>
+              <span class="{{ if .Project.OverBudget }}project-over{{ else }}muted{{ end }}">{{ .Project.ProgressStatus }}</span>
+            </div>
+            <progress
+              class="project-progress{{ if .Project.OverBudget }} project-progress-over{{ end }}"
+              role="progressbar"
+              value="{{ .Project.ProgressPct }}"
+              max="100"
+              aria-valuenow="{{ .Project.ProgressPct }}"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label="{{ .Project.ProgressAria }}"></progress>
+          </div>
+          {{- else }}
+          <p class="muted">{{ T "projects.no_budget" }}</p>
+          {{- end }}
+        </div>
+      </article>
+
+      {{- if .Categories }}
+      <article class="project-detail-categories">
+        <h2>{{ T "summary.by_category" }}</h2>
+        <table class="project-categories-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ T "form.category" }}</th>
+              <th scope="col" class="project-cat-amount-col">{{ T "form.amount" }}</th>
+              <th scope="col" class="project-cat-share-col">{{ T "projects.col_share" }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{- range .Categories }}
+            <tr>
+              <td class="project-cat-name"><a href="{{ .LedgerURL }}">{{ .CategoryName }}</a></td>
+              <td class="project-cat-amount amount">{{ .AmountFormatted }}</td>
+              <td class="project-cat-share">
+                <div class="project-share-wrap">
+                  <progress class="summary-progress" value="{{ .Percent }}" max="100" aria-hidden="true"></progress>
+                  <span class="summary-percent amount">{{ T "summary.percent" "percent" .Percent }}</span>
+                </div>
+              </td>
+            </tr>
+            {{- end }}
+          </tbody>
+        </table>
+      </article>
+      {{- end }}
+    </div>
+
+    <article class="project-detail-entries">
+      <h2>{{ T "projects.detail_latest" }}</h2>
+      {{- if .Entries }}
+      {{- range .Entries }}
+      <article class="expense-row">
+        <div class="expense-row-top">
+          <span class="expense-category">{{ .CategoryName }}</span>
+          <span class="amount">{{ .AmountFormatted }}</span>
+        </div>
+        <div class="expense-row-bottom">
+          <span class="expense-meta muted">
+            {{- .DateShort -}}
+            {{- if .Note }} · {{ .Note }}{{ end -}}
+            {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end -}}
+          </span>
+        </div>
+        {{- template "expense_tags" . }}
+      </article>
+      {{- end }}
+      {{- else }}
+      <p class="muted">{{ T "projects.detail_empty" }}</p>
+      {{- end }}
+      <p class="link-row"><a href="{{ .LedgerURL }}">{{ T "projects.detail_view_all" }}</a></p>
+    </article>
+  </div>
+</div>
+{{- end }}
+
+{{ define "project_detail_response" -}}
+{{ template "project_detail_body" . }}
+{{ template "project_detail_badge" . }}
+{{ template "project_detail_actions" . }}
+{{- if .IncludeTitle }}
+<h1 class="topbar-title" title="{{ .Project.Name }}" hx-swap-oob="outerHTML:.topbar-title">{{ .Project.Name }}</h1>
+<title>{{ T "projects.detail_title" "name" .Project.Name }}</title>
+{{- end }}
+{{- end }}

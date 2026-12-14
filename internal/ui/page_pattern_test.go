@@ -43,6 +43,10 @@ func TestPagePatternHeaderAndCards(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	proj, err := b.lsvc.CreateProject(t.Context(), b.acc, ledger.ProjectInput{Name: "Home Reno", Budget: "5000"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, lang := range []string{"en", "ta"} {
 		tr := b.tr(lang)
 		for _, c := range []struct {
@@ -61,6 +65,7 @@ func TestPagePatternHeaderAndCards(t *testing.T) {
 			{"categories", "/categories", 200, "categories.hint", true, 2, []string{`id="categories-list"`, `id="categories-status"`, `id="category-add-form"`}},
 			{"tags", "/tags", 200, "tags.hint", true, 2, []string{`id="tags-list"`, `id="tags-status"`}},
 			{"projects", "/projects", 200, "projects.hint", true, 2, []string{`id="projects-list"`, `id="projects-status"`, `id="project-add-form"`}},
+			{"project detail", "/projects/" + proj.ID, 200, "", true, 2, []string{`id="project-detail-body"`, `id="project-detail-status"`, `id="project-detail-badge"`, `id="project-detail-actions"`}},
 			{"trash", "/trash", 200, "trash.retention_note", true, 1, []string{`id="trash-rows"`, `id="trash-status"`}},
 			{"data", "/data", 200, "", false, 2, nil},
 			{"settings", "/settings", 200, "", false, 2, nil},
@@ -103,6 +108,10 @@ func TestPagePatternHeaderAndCards(t *testing.T) {
 func TestPagePatternSpecifics(t *testing.T) {
 	b := newBillEnv(t, defaultBillNow(t))
 	bill := b.createBill(bills.Input{Name: "Rent", Amount: "12000", Cycle: bills.CycleMonthly, DueDate: "2026-12-09"})
+	proj, err := b.lsvc.CreateProject(t.Context(), b.acc, ledger.ProjectInput{Name: "Kitchen", Budget: "5000"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	tr := b.tr("en")
 	// Add: the expense form card is the htmx target wrapper.
 	b.call("en", http.MethodGet, "/add", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
@@ -125,6 +134,12 @@ func TestPagePatternSpecifics(t *testing.T) {
 	b.call("en", http.MethodGet, "/bills/"+bill.ID, nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, pageHeaderHTML(mainBody(body)), `<a href="/bills">`+esc(tr.T("bills.back"))+`</a>`)
 		mustContain(t, body, `<article class="bill-detail-card">`, `<article class="bill-history-section">`)
+	})
+	// Project detail: back link, badge and Edit/Close/Delete sit in the page header; overview and latest entries are cards.
+	b.call("en", http.MethodGet, "/projects/"+proj.ID, nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
+		hdr := pageHeaderHTML(mainBody(body))
+		mustContain(t, hdr, `<a href="/projects">`+esc(tr.T("projects.back"))+`</a>`, esc(tr.T("projects.edit")), esc(tr.T("projects.close")), esc(tr.T("projects.delete")))
+		mustContain(t, body, `<article class="project-detail-overview">`, `<article class="project-detail-entries">`)
 	})
 	// Summary: the month stepper sits in the header's action area; total and categories are cards.
 	b.call("en", http.MethodGet, "/summary?month=2026-12", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {

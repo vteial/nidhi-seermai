@@ -67,6 +67,8 @@ type pageData struct {
 
 	// NS-053 projects management view model
 	Projects projectsView
+	// NS-055 project detail view model
+	ProjectDetail projectDetailView
 
 	// B2 recurring bills view model
 	Bills billsView
@@ -84,20 +86,21 @@ type renderer struct {
 
 func newRenderer(bundle *i18n.Bundle, assetURL func(string) (string, error)) (*renderer, error) {
 	pageFiles := map[string]string{
-		"login":       "templates/pages/login.html",
-		"add":         "templates/pages/add.html",
-		"ledger":      "templates/pages/ledger.html",
-		"edit":        "templates/pages/edit.html",
-		"summary":     "templates/pages/summary.html",
-		"trash":       "templates/pages/trash.html",
-		"settings":    "templates/pages/settings.html",
-		"data":        "templates/pages/data.html",
-		"categories":  "templates/pages/categories.html",
-		"tags":        "templates/pages/tags.html",
-		"projects":    "templates/pages/projects.html",
-		"bills":       "templates/pages/bills.html",
-		"bill_detail": "templates/pages/bill_detail.html",
-		"dashboard":   "templates/pages/dashboard.html",
+		"login":          "templates/pages/login.html",
+		"add":            "templates/pages/add.html",
+		"ledger":         "templates/pages/ledger.html",
+		"edit":           "templates/pages/edit.html",
+		"summary":        "templates/pages/summary.html",
+		"trash":          "templates/pages/trash.html",
+		"settings":       "templates/pages/settings.html",
+		"data":           "templates/pages/data.html",
+		"categories":     "templates/pages/categories.html",
+		"tags":           "templates/pages/tags.html",
+		"projects":       "templates/pages/projects.html",
+		"project_detail": "templates/pages/project_detail.html",
+		"bills":          "templates/pages/bills.html",
+		"bill_detail":    "templates/pages/bill_detail.html",
+		"dashboard":      "templates/pages/dashboard.html",
 	}
 
 	placeholderFuncs := template.FuncMap{

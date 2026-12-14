@@ -527,5 +527,12 @@
   "ledger.filter_project_all": "All",
   "ledger.filter_project_none": "No project",
   "error.project.invalid": "Choose a valid project.",
-  "error.project.closed": "That project is closed; choose an open project."
+  "error.project.closed": "That project is closed; choose an open project.",
+  "projects.col_share": "Share",
+  "projects.back": "Back to Projects",
+  "projects.detail_title": "{name} — Nidhi Seermai",
+  "projects.detail_entries": "Entries: {n}",
+  "projects.detail_latest": "Latest entries",
+  "projects.detail_view_all": "View all in the Ledger",
+  "projects.detail_empty": "No expenses in this project yet."
 }

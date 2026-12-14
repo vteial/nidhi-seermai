@@ -148,6 +148,7 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.POST("/tags/{id}/delete", h.handleTagDelete)
 	r.GET("/projects", h.handleProjectsGet)
 	r.POST("/projects", h.handleProjectCreate)
+	r.GET("/projects/{id}", h.handleProjectDetailGet)
 	r.GET("/projects/{id}/edit", h.handleProjectEditGet)
 	r.POST("/projects/{id}", h.handleProjectUpdate)
 	r.POST("/projects/{id}/close", h.handleProjectClose)

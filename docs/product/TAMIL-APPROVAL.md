@@ -942,7 +942,7 @@ Changed rows (Key, new English, new Tamil):
 | `projects.col_dates` | Dates | தேதிகள் | Table column. | approved 2026-12-13 |
 | `projects.col_spent` | Spent | செலவானது | Table column. | approved 2026-12-13 |
 | `projects.col_budget` | Budget | பட்ஜெட் | Table column, term G86. | approved 2026-12-13 |
-| `projects.col_share` | Share | பங்கு | Column of spending by category on the detail page. | owner-approved, build pending |
+| `projects.col_share` | Share | பங்கு | Column of spending by category on the detail page. | approved 2026-12-13 |
 | `projects.empty` | No projects yet. Add one here. | இன்னும் திட்டங்கள் இல்லை. இங்கே ஒன்றைச் சேர்க்கவும். | Shown when the account has none. | approved 2026-12-13 |
 | `projects.status_open` | Open | திறந்தது | Status, term G87. | approved 2026-12-13 |
 | `projects.status_closed` | Closed | மூடப்பட்டது | Status, term G87. | approved 2026-12-13 |
@@ -966,12 +966,12 @@ Changed rows (Key, new English, new Tamil):
 | `projects.over_text` | {amount} over budget | பட்ஜெட்டை விட {amount} அதிகம் | PJ-14. Over budget is stated in words, not colour alone. | approved 2026-12-13 |
 | `projects.no_budget` | No budget set | பட்ஜெட் அமைக்கப்படவில்லை | PJ-3. | approved 2026-12-13 |
 | `projects.progress_aria` | Budget used: {spent} of {budget} | பயன்படுத்திய பட்ஜெட்: {budget}-இல் {spent} | Accessible name of the progress bar. | approved 2026-12-13 |
-| `projects.back` | Back to Projects | திட்டங்களுக்குத் திரும்பு | Link on the detail page, like `bills.back`. | owner-approved, build pending |
-| `projects.detail_title` | {name} — Nidhi Seermai | {name} — நிதி சீர்மை | Detail page title. | owner-approved, build pending |
-| `projects.detail_entries` | Entries: {n} | பதிவுகள்: {n} | Count card on the detail page. | owner-approved, build pending |
-| `projects.detail_latest` | Latest entries | சமீபத்திய பதிவுகள் | PJ-15. | owner-approved, build pending |
-| `projects.detail_view_all` | View all in the Ledger | அனைத்தையும் பதிவுகளில் பார் | PJ-15. | owner-approved, build pending |
-| `projects.detail_empty` | No expenses in this project yet. | இந்தத் திட்டத்தில் இன்னும் செலவுகள் இல்லை. |  | owner-approved, build pending |
+| `projects.back` | Back to Projects | திட்டங்களுக்குத் திரும்பு | Link on the detail page, like `bills.back`. | approved 2026-12-13 |
+| `projects.detail_title` | {name} — Nidhi Seermai | {name} — நிதி சீர்மை | Detail page title. | approved 2026-12-13 |
+| `projects.detail_entries` | Entries: {n} | பதிவுகள்: {n} | Count card on the detail page. | approved 2026-12-13 |
+| `projects.detail_latest` | Latest entries | சமீபத்திய பதிவுகள் | PJ-15. | approved 2026-12-13 |
+| `projects.detail_view_all` | View all in the Ledger | அனைத்தையும் பதிவுகளில் பார் | PJ-15. | approved 2026-12-13 |
+| `projects.detail_empty` | No expenses in this project yet. | இந்தத் திட்டத்தில் இன்னும் செலவுகள் இல்லை. |  | approved 2026-12-13 |
 | `projects.dates_range` | {start} to {end} | {start} முதல் {end} வரை | Both dates set. | approved 2026-12-13 |
 | `projects.dates_from` | From {start} | {start} முதல் | Only a start date. | approved 2026-12-13 |
 | `projects.dates_until` | Until {end} | {end} வரை | Only an end date. | approved 2026-12-13 |

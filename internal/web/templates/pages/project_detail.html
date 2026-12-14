@@ -1,0 +1,9 @@
+{{ define "content" -}}
+<section class="page">
+  {{ template "page-header" . }}
+  {{ template "project_detail_body" .ProjectDetail }}
+</section>
+{{- end }}
+{{ define "heading" }}{{ .ProjectDetail.Project.Name }}{{ end }}
+{{ define "page-desc" }}{{ template "project_detail_back" .ProjectDetail }}{{ end }}
+{{ define "page-actions" }}{{ template "project_detail_actions" .ProjectDetail }}{{ end }}
