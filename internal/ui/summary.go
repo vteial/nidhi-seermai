@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/bits"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,14 @@ type summaryCategoryView struct {
 	Percent         int
 }
 
+type summaryTagView struct {
+	TagID           string
+	TagName         string
+	AmountFormatted string
+	Count           int
+	LedgerHref      string
+}
+
 type summaryTrendBarView struct {
 	Month           string
 	MonthLabel      string
@@ -55,6 +64,7 @@ type summaryPageView struct {
 	TotalFormatted    string
 	Count             int
 	Categories        []summaryCategoryView
+	Tags              []summaryTagView
 	PrevMonth         string
 	NextMonth         string
 	HasPrev           bool
@@ -123,6 +133,27 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 		})
 	}
 
+	tagSums, err := svc.TagSummaries(ctx, sess.AccountID, selectedMonth)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	monthFrom := selTime.Format(ledger.DateLayout)
+	monthTo := selTime.AddDate(0, 1, -1).Format(ledger.DateLayout)
+	tagViews := make([]summaryTagView, 0, len(tagSums))
+	for _, ts := range tagSums {
+		q := url.Values{}
+		q.Set("from", monthFrom)
+		q.Set("to", monthTo)
+		q.Set("tag", ts.TagID)
+		tagViews = append(tagViews, summaryTagView{
+			TagID:           ts.TagID,
+			TagName:         ts.TagName,
+			AmountFormatted: money.Format(ts.TotalMinor, money.List),
+			Count:           ts.Count,
+			LedgerHref:      "/ledger?" + q.Encode(),
+		})
+	}
+
 	trendMonths, trendMaxFormatted, hasTrendChart := buildTrendBars(tr, totals, summary.Month, minMonth, maxMonth)
 
 	return h.renderer.render(e, http.StatusOK, "summary", pageData{
@@ -135,6 +166,7 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 			TotalFormatted:    money.Format(summary.TotalMinor, money.List),
 			Count:             summary.Count,
 			Categories:        catViews,
+			Tags:              tagViews,
 			PrevMonth:         prevMonth,
 			NextMonth:         nextMonth,
 			HasPrev:           prevMonth >= minMonth,

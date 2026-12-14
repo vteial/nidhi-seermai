@@ -34,6 +34,34 @@
     <p><a href="/add" role="button" class="secondary outline">{{ T "summary.empty_cta" }}</a></p>
   </article>
   {{ end }}
+
+  <article class="summary-by-tag">
+  <h2>{{ T "summary.by_tag" }}</h2>
+  {{ if .Summary.Tags }}
+  <table class="summary-tags">
+    <caption class="visually-hidden">{{ T "summary.by_tag_caption" "month" .Summary.MonthLabel }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{{ T "summary.by_tag_col_tag" }}</th>
+        <th scope="col" class="num">{{ T "summary.by_tag_col_count" }}</th>
+        <th scope="col" class="num">{{ T "summary.by_tag_col_amount" }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{ range .Summary.Tags }}
+      <tr>
+        <th scope="row"><a href="{{ .LedgerHref }}" aria-label="{{ T "summary.by_tag_link_aria" "tag" .TagName }}">{{ .TagName }}</a></th>
+        <td class="num">{{ .Count }}</td>
+        <td class="num amount">{{ .AmountFormatted }}</td>
+      </tr>
+      {{ end }}
+    </tbody>
+  </table>
+  <p class="muted">{{ T "summary.by_tag_note" }}</p>
+  {{ else }}
+  <p class="muted">{{ T "summary.by_tag_empty" "month" .Summary.MonthLabel }}</p>
+  {{ end }}
+  </article>
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "summary.heading" }}{{ end }}

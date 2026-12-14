@@ -998,14 +998,14 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.by_tag` | By tag | குறிச்சொல் வாரியாக | Card heading. Same pattern as `summary.by_category`. | owner-approved, build pending |
-| `summary.by_tag_note` | An expense counts under each of its tags, so these rows do not add up to the month's total. | ஒரு செலவு அதன் ஒவ்வொரு குறிச்சொல்லின் கீழும் கணக்கிடப்படும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை மாதத்தின் மொத்தத்துக்குச் சமமாக இருக்காது. | TT-2. States that the card is not additive. | owner-approved, build pending |
-| `summary.by_tag_empty` | No tagged expenses in {month}. | {month}-இல் குறிச்சொற்கள் உள்ள செலவுகள் இல்லை. | Same pattern as `summary.empty`. | owner-approved, build pending |
-| `summary.by_tag_caption` | Spent by tag, {month} | {month}: குறிச்சொல் வாரியாகச் செலவு | Table caption for screen readers, like `summary.trend_table_caption`. | owner-approved, build pending |
-| `summary.by_tag_col_tag` | Tag | குறிச்சொல் | Column heading, term G82. | owner-approved, build pending |
-| `summary.by_tag_col_count` | Expenses | செலவுகள் | Column heading. | owner-approved, build pending |
-| `summary.by_tag_col_amount` | Amount | தொகை | Column heading. | owner-approved, build pending |
-| `summary.by_tag_link_aria` | View {tag} expenses in the Ledger | {tag} குறிச்சொல் உள்ள செலவுகளைப் பதிவுகளில் பார் | TT-3. aria-label of the row link; the visible text stays the tag name. | owner-approved, build pending |
+| `summary.by_tag` | By tag | குறிச்சொல் வாரியாக | Card heading. Same pattern as `summary.by_category`. | approved 2026-12-14 |
+| `summary.by_tag_note` | An expense counts under each of its tags, so these rows do not add up to the month's total. | ஒரு செலவு அதன் ஒவ்வொரு குறிச்சொல்லின் கீழும் கணக்கிடப்படும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை மாதத்தின் மொத்தத்துக்குச் சமமாக இருக்காது. | TT-2. States that the card is not additive. | approved 2026-12-14 |
+| `summary.by_tag_empty` | No tagged expenses in {month}. | {month}-இல் குறிச்சொற்கள் உள்ள செலவுகள் இல்லை. | Same pattern as `summary.empty`. | approved 2026-12-14 |
+| `summary.by_tag_caption` | Spent by tag, {month} | {month}: குறிச்சொல் வாரியாகச் செலவு | Table caption for screen readers, like `summary.trend_table_caption`. | approved 2026-12-14 |
+| `summary.by_tag_col_tag` | Tag | குறிச்சொல் | Column heading, term G82. | approved 2026-12-14 |
+| `summary.by_tag_col_count` | Expenses | செலவுகள் | Column heading. | approved 2026-12-14 |
+| `summary.by_tag_col_amount` | Amount | தொகை | Column heading. | approved 2026-12-14 |
+| `summary.by_tag_link_aria` | View {tag} expenses in the Ledger | {tag} குறிச்சொல் உள்ள செலவுகளைப் பதிவுகளில் பார் | TT-3. aria-label of the row link; the visible text stays the tag name. | approved 2026-12-14 |
 | `bills.project_label` | Project (optional) | திட்டம் (விருப்பமானது) | BP-1. Label of the Project select on the bill form. | approved 2026-12-14 |
 | `bills.project_hint` | Mark paid fills this project into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தத் திட்டம் செலவுப் படிவத்தில் நிரப்பப்படும். | BP-1. Under the select. "Mark paid" follows `bills.mark_paid`. | approved 2026-12-14 |
 | `bills.project_line` | Project: {name} | திட்டம்: {name} | BP-2. Visible line on a bill row and on the bill detail page. | approved 2026-12-14 |
