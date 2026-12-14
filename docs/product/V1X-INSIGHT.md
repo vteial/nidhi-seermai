@@ -1,0 +1,186 @@
+[↑ Back to Docs Index](../README.md)
+
+# Nidhi Seermai v1.9.0 — Plan and see (requirements, draft)
+
+> Path: `docs/product/V1X-INSIGHT.md` · Last verified: 2026-12-14
+>
+> Status: **owner direction of 2026-12-14** (spec decision 50): "use the recommendation and all defaults". Items marked **PROPOSED** are the Operator's defaults; the owner approves them by merging this docs PR or names the ones to change. The wireframes in section 9 are for the owner's approval before any UI item is briefed. This is the second of three planned releases: v1.8.0 Projects (released 2026-12-14), v1.9.0 this document, v2.0.0 trust and durability (outline in `V1X-PROJECTS.md` section 9).
+
+## 1. Goal
+
+See where the money goes against a plan, without leaving the pages the owner already uses. A monthly budget per category shows on the Categories page, Summary and the Dashboard. Summary gains a By project card that adds up. The Dashboard gains an open-projects card. Quick add can name a project. Every figure is text first, never colour alone.
+
+## 2. Non-goals
+
+- No change to money handling: budgets are integer paise (`monthly_budget_minor`), no floats.
+- No alerts, notifications, emails or blocking. A budget is display only; an expense is never refused for being over budget.
+- No rollover, no budget history, no per-month budget, no budget per tag or per payment method, no overall (all-category) budget.
+- No category aliases, no Ledger extensions (amount range, payment-method filter, more sort keys) and no quick-add sheet. They stay in the backlog for a later release.
+- No new colours (the Parchment drift check stays). No new framework, no `hx-boost`. No change to `scripts/` or `docs/process/deploy.md`.
+- No invented Tamil: every new string is a batch the owner approves (T35 and T36).
+
+## 3. Functional requirements
+
+### 3.1 Monthly budget per category (NS-061 to NS-063)
+
+- **CB-1 (MUST)** A category has an optional **monthly budget**, an integer count of paise greater than 0 and within the existing amount limit. No budget means no limit is shown. Entry uses the same rupee input and validation as an expense amount (`internal/money`). A blank field clears the budget; a zero or negative value is an error.
+- **CB-2 (MUST, PROPOSED)** The budget is one current value per category, for each calendar month in `Asia/Kolkata`. It resets each month: no rollover, no carry-over, no history. Past months are shown against the current value (stated in the release notes). Any category can have one, including "Other".
+- **CB-3 (MUST)** **Spent** for a category and month is the sum of `amount_minor` of that account's non-deleted entries in that category with `occurred_on` in that month (`direction` out). Entries in the Trash do not count.
+- **CB-4 (MUST)** The **Categories page** shows each category's budget (or "No budget set") and lets the owner set, change or clear it with the Add and rename pattern of the page (the budget field beside the name in the add form, and an Edit action on a row). Archived categories keep their budget but it is not editable until restored. "Other" can have a budget; its rename and archive rules are unchanged.
+- **CB-5 (MUST)** **Summary** (the month the stepper shows): under each category row that has a budget, one line of text "₹4,200 of ₹6,000" and "₹1,800 left" or "₹300 over budget", with a progress bar as decoration (`role="progressbar"` with values and a label; the bar caps at full). Categories without a budget look as they do now. The by-category list and its link to the Ledger do not change.
+- **CB-6 (MUST, PROPOSED)** The **Dashboard This month card** gains a **Near or over budget** block under "Top categories": up to 3 categories whose spent is at least **80%** of their budget this calendar month, most used first, each as "Food: ₹4,200 of ₹6,000" (or "₹300 over budget"), linking to the Ledger for that category and month. The block is not rendered when no category is near or over budget or when no category has a budget.
+- **CB-7 (MUST)** Over budget is stated in words ("₹300 over budget"), never by colour alone. The accessible name of each bar names the category and the figures.
+- **CB-8 (MUST)** Archived categories are left out of the Summary and Dashboard budget lines. A category deleted is not possible (archive only), so no orphan budget exists.
+- **CB-9 (MUST)** Data and portability: a new optional field `categories.monthly_budget_minor` (one migration). The backup zip becomes **format 6**: `categories.csv` gains `monthly_budget_minor` as its last column (empty when none), the manifest counts are unchanged, and the earlier columns do not move. The CSV import never creates or changes a budget. `just try-seed` gives three invented categories a budget (one under, one near, one over). `docs/process/backup-restore.md` is updated.
+- **CB-10 (MUST)** Every budget read and write is scoped by `account`. A category id from another account returns the not-found message.
+
+### 3.2 By project on Summary (NS-064)
+
+- **SP-1 (MUST)** Summary gains a **By project** card for the month shown: each project that has non-deleted spending in that month (closed projects included), with its number of expenses and amount, largest first, each name linking to the project's detail page. A final row **No project** holds the month's spending that has no project, linking to `/ledger?project=none` with that month's From and To.
+- **SP-2 (MUST)** Unlike By tag, an expense is in at most one project, so the rows add up to the month total. The card shows the month total once, from the existing figure, and a short line says the rows add up to it. Amounts come from SQL integer sums.
+- **SP-3 (MUST)** A month with no spending shows the existing empty message (no By project card). A month with spending but no project shows only the No project row.
+- **SP-4 (SHOULD)** The caption for screen readers names the month ("Spent by project, December 2026").
+
+### 3.3 Open projects on the Dashboard (NS-065)
+
+- **DP-1 (MUST, PROPOSED)** The Dashboard gains a fourth card, **Open projects**, after This month and before Recent (order: Due soon, This month, Open projects, Recent). This supersedes the "exactly three cards" sentence of decision 32.
+- **DP-2 (MUST)** It lists up to 3 open projects: those with a budget first, most used (spent as a share of budget) first, then those without a budget by most recent expense. Each row shows the name (linking to the detail page), spent and, when it has a budget, "₹48,550 of ₹60,000" or "₹X over budget", and a **View all projects** link to `/projects`. Spent here is the project's total over all time, as on the Projects page.
+- **DP-3 (MUST)** The card is not rendered when the account has no open project.
+
+### 3.4 Quick-add project token (NS-066)
+
+- **QP-1 (MUST, PROPOSED)** The rules parser accepts one `~project` token beside `#category ^date @payment +tag`: `250 tiles ~kitchen`. The token starts with a letter; letters, digits, `-` and `_` follow; `-` and `_` stand for a space. `~250` and a lone `~` are ordinary text, like `+250` for tags.
+- **QP-2 (MUST)** Matching is against the account's **open** projects, ignoring capitals: the token (spaces for `-` and `_`) equals a project's full name, or is the beginning of exactly one open project's name at a word boundary (`~kitchen` finds "Kitchen refresh"). No match, more than one match, or a closed project's name leaves the Project select on None with the same "check this" marker the form uses for an unresolved category (`form.check_this`).
+- **QP-3 (MUST)** The parser only proposes. It returns the project id and name; nothing is written until the owner's Save, and an unknown name never creates a project. A second `~token` stays in the note. With `AI_MODE=none` the parser is off, as today. `rules` mode makes no network call.
+- **QP-4 (MUST)** The quick-add hint lists the token (`quickadd.hint`, a changed Tamil row in T36) and the placeholder is unchanged. The parser's `Input` gains the open projects (id and name); the Add page passes them as it passes categories and tags.
+
+### 3.5 Cross-account security test (NS-067)
+
+- **SX-1 (MUST)** A Go integration test creates two accounts, creates a category (with a budget), tag, project, bill, saved filter and entry in the first, and proves the second can neither read nor write any of them through the service layer and the HTTP handlers (not-found, not forbidden, no data in the body), including exports, the backup zip and the new Summary and Dashboard queries. No UI, no Tamil, no migration. It lands in `internal/ui` or `internal/ledger` beside the existing isolation tests.
+
+## 4. Pages
+
+| Route | Page | Status |
+|---|---|---|
+| `/categories` | Categories: budget in the add form and rows | v1.9.0, changed |
+| `POST /categories/{id}` (edit) | set or clear the budget | v1.9.0, changed |
+| `/summary` | budget lines under categories; By project card | v1.9.0, changed |
+| `/` | This month card: near or over budget; Open projects card | v1.9.0, changed |
+| `/add` | quick add accepts `~project` | v1.9.0, changed |
+
+No new route and no new icon (the icon set stays at 28).
+
+## 5. Data model (proposed)
+
+- New optional field on `categories`: `monthly_budget_minor`, a number (integer, minimum 1), empty when no budget. One migration. API rules unchanged (owner account only).
+- No new collection. Budget status is computed on read from the existing `ledger_entries` (non-deleted, by `occurred_on` month and category); no stored totals.
+- By project and Open projects are read-only queries over `ledger_entries` and `projects`.
+- No change to `amount_minor` or the Trash rules.
+
+## 6. Other requirements
+
+- **Tamil:** every new string is drafted by the Operator and approved by the owner as written. Existing terms are reused: Budget (G86, பட்ஜெட்), Project (G85, திட்டம்), Category (G18, வகை), "monthly" (மாதாந்திர, already approved in `bills.cashflow_monthly`). Texts that repeat an approved Projects string ("{spent} of {budget}", "{amount} left", "{amount} over budget", "Budget used: {spent} of {budget}", "No budget set", "Enter a budget greater than zero.") are drafted as separate keys with the same Tamil, so the owner can approve them at a glance. **T35** (category budget: Categories page, Summary lines, Dashboard block; about 18 rows). **T36** (By project card, Open projects card, quick-add hint as a changed row, about 14 rows).
+- **Accessibility:** every bar is a labelled progressbar with figures in text; over budget is stated in words; the By project caption names the month; the Categories budget field has a label; row buttons name their row.
+- **Smoke plan:** each PR adds its rows to `docs/process/smoke-test.md` (rows start at 381).
+- **Seed:** CB-9; `just try-seed` also leaves enough project spending in the current month for the By project card.
+- **Spec:** decision 50 records this document; it supersedes only (a) decision 32's "monthly budget per category moves to V2+" and "exactly three cards", and (b) the backup description of decision 33 (format 6, updated by the build PR as in NS-059).
+
+## 7. Milestones (proposed; one item = one branch = one PR)
+
+| Id | Item | Depends on |
+|---|---|---|
+| S0 | This document approved; spec decision 50; backlog and build-plan rows; owner approves the wireframes (section 9) | owner |
+| T35 | Tamil batch for the category budget strings | S0 |
+| T36 | Tamil batch for By project, Open projects and the quick-add hint | S0 |
+| NS-061 | Data layer: `monthly_budget_minor` migration, service (set, clear, spent per month, near-or-over list), backup format 6, docs; no UI | S0 |
+| NS-062 | Categories page: budget in the add form and rows, validation, seed; strings (T35) | NS-061, T35 |
+| NS-063 | Budget lines on Summary and the Near or over budget block on the Dashboard; strings (T35) | NS-062 |
+| NS-064 | By project card on Summary; strings (T36) | T36 |
+| NS-065 | Open projects card on the Dashboard; strings (T36) | NS-064, T36 |
+| NS-066 | Quick-add `~project` token and hint; strings (T36) | T36 |
+| NS-067 | Cross-account security test | NS-061 |
+| P9 | `v1.9.0` release (the steps in `docs/process/release.md`); the owner tags and deploys | all above |
+
+NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch different files and can build in parallel once their dependency is merged. NS-065 and NS-063 both edit the Dashboard template, so they merge one at a time. Each milestone that adds strings waits for its Tamil batch.
+
+## 8. Definition of Done (each milestone)
+
+- `just validate` passes (gofmt, vet, tests, build, hygiene, the Parchment drift check).
+- Tests per milestone: account isolation for every budget and project read; budget validation (blank, zero, negative, too large); spent counts only non-deleted entries of the month and category, in `Asia/Kolkata` at month edges; the 80% threshold and the cap of 3; archived categories left out; the By project rows plus No project equal the month total; the quick-add token cases (match, prefix, ambiguous, closed, digit, second token, `AI_MODE=none`); backup format 6 round trip and a format 5 zip still readable.
+- The Operator measures in a clean worktree with a throwaway Chromium: the budget bar and over-budget text, the Summary and Dashboard layouts at 390, 768 and 1280 px in English and Tamil, both themes.
+- Owner smoke rows for each UI milestone, checked with `just try`.
+
+## 9. Wireframes (for the owner's approval)
+
+### 9.1 Categories page
+
+```
+ Categories                                      [ page header: hint ]
+ +--------------------------------------------------------------+
+ | New category                                                  |
+ | Category name [______________]  Monthly budget (optional) [____] [Add] |
+ +--------------------------------------------------------------+
+ | Your categories                                               |
+ | Name        Monthly budget      Status    Actions             |
+ | Food        ₹6,000              Active    [Edit] [Archive]    |
+ | Transport   No budget set       Active    [Edit] [Archive]    |
+ | Other       ₹2,000              Active    [Edit]              |
+ | Old stuff   ₹1,000              Archived  [Restore]           |
+ +--------------------------------------------------------------+
+ Edit opens the row inline: [name] [budget (blank clears)] [Save] [Cancel]
+```
+
+### 9.2 Summary: category rows with a budget, and By project
+
+```
+ By category
+ Food            ₹4,200   70%  [#######---]
+   ₹4,200 of ₹6,000 · ₹1,800 left            <- only when a budget is set
+ Transport       ₹2,300   38%  [####------]
+ Rent            ₹9,000  ...
+   ₹9,000 of ₹8,700 · ₹300 over budget       <- bar full, words say over
+ --------------------------------------------------------------
+ By project                                   (rows add up to the month total)
+ Kitchen refresh      3 expenses     ₹3,500   -> project page
+ Goa weekend          1 expense      ₹1,200   -> project page
+ No project          22 expenses     ₹7,300   -> Ledger, project=none, this month
+ Month total ₹12,000 (the rows above add up to it)
+```
+
+### 9.3 Dashboard
+
+```
+ +-- Due soon -------------+  +-- This month ---------------------+
+ | ...                     |  | ₹12,000                            |
+ |                         |  | Top categories: Food ₹4,200 ...    |
+ |                         |  | Near or over budget                |
+ |                         |  |  Rent: ₹9,000 of ₹8,700 (₹300 over)|
+ |                         |  |  Food: ₹4,200 of ₹5,000            |
+ +-------------------------+  +------------------------------------+
+ +-- Open projects --------------------------------+  <- hidden if none
+ | Kitchen refresh   ₹48,550 of ₹60,000            |
+ | Mom's birthday    ₹3,500 (No budget set)        |
+ | View all projects                               |
+ +-------------------------------------------------+
+ +-- Recent ---------------------------------------+
+```
+
+### 9.4 Quick add
+
+```
+ Quick add  [ 250 tiles ~kitchen #home                 ] [Fill the form]
+ Enter fills the form below. Tokens: #category ^date @payment +tag ~project
+ Form: Amount 250 · Category Home · Project Kitchen refresh · Note tiles
+ (no match: Project stays None with "Check this: not sure")
+```
+
+## 10. Risks
+
+- Budget lines and the By project card touch Summary and the Dashboard, which several pages link to. Mitigation: NS-061 ships alone; the Dashboard items merge one at a time.
+- A budget is current-value only, so an old month can look "over" after the owner lowers the budget. Stated in the release notes (CB-2); history is a later idea.
+- The `~` token could be mistyped into a note. Mitigation: only a letter after `~` counts, and the form shows exactly what was proposed.
+- Reading By project as a full picture: the No project row and the total line keep it honest.
+
+## 11. Decisions (owner, 2026-12-14)
+
+The owner chose the Operator's recommended scope and all defaults: the theme "plan and see" with the items above; category budgets per calendar month with no rollover, optional on any category, display only, archived categories hidden; the `~` token for projects; a fourth Dashboard card; a cross-account security test as a rider; category aliases, the Ledger extensions and the quick-add sheet held for a later release. The 80% threshold, the cap of 3 lines, and the card order are PROPOSED defaults that stand unless the owner names a change when merging. Recorded as spec decision 50.
