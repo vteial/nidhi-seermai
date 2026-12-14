@@ -9,6 +9,7 @@ Usage:
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --force
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only
+    python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --projects-only
 
 Creates ~60 expenses (3 soft-deleted), 5 tags attached to ~40% of entries
 (some with two tags, two trashed entries tagged, and "office" on 26 active
@@ -17,13 +18,19 @@ filters ("Office this month", "Last 90 days", "Trip <year>"), 12 bills
 (+ one settled bill), paid history linked to bills (including 14 for Phone and
 a trashed payment for Rent, with paid_due set on the newest active payment of
 Phone and Rent so Undo payment can be tested), and an archived category with
-two entries.
+two entries, and 3 projects (an open "Kitchen refresh" with a budget and 8 expenses in
+5 categories, some tagged; a closed "Goa weekend" with 3 expenses; an open "Mom's
+birthday" with no budget and 1 expense) plus the default project of the Internet bill.
 
 Options:
     --base        Base URL of the running server (must be 127.0.0.1 or localhost).
     --force       Seed even if ledger entries or bills already exist for this user.
     --bills-only  Skip the expenses; seed only the bill data. Refuses if the account
                   already has any recurring bills (deleted ones included) unless --force.
+    --projects-only
+                  Skip the expenses and bills; seed only the project data (3 projects,
+                  their expenses, and the Internet bill's default project) into a database
+                  seeded earlier. Refuses if the account already has any project unless --force.
 """
 
 import argparse
@@ -698,6 +705,99 @@ def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_ma
 
 
 # ---------------------------------------------------------------------------
+# Projects (V1.8.0, PJ-19)
+# ---------------------------------------------------------------------------
+def count_projects(base: str, token: str, account_id: str) -> int:
+    """All projects of the account, closed ones included."""
+    resp = get(
+        f"{base}/api/collections/projects/records"
+        f"?filter=account%3D%27{account_id}%27&perPage=1",
+        token,
+    )
+    return resp.get("totalItems", 0)
+
+
+def seed_projects(base: str, token: str, user_id: str, account_id: str, cat, tag, today: date) -> dict:
+    """Create three invented projects with their expenses and the Internet bill's default project."""
+
+    def day_stamp(d: date) -> str:
+        return d.strftime("%Y-%m-%d 00:00:00.000Z")
+
+    def create_project(name, start, end, budget_minor, status):
+        payload = {"account": account_id, "name": name, "status": status}
+        if start:
+            payload["start"] = day_stamp(start)
+        if end:
+            payload["end"] = day_stamp(end)
+        if budget_minor:
+            payload["budget_minor"] = budget_minor
+        return post(f"{base}/api/collections/projects/records", payload, token)["id"]
+
+    def create_entry(project_id, back_days, amount_minor, category, note, tags=(), payment_method=""):
+        payload = {
+            "direction": "out",
+            "currency": "INR",
+            "source": "manual",
+            "created_by": user_id,
+            "account": account_id,
+            "occurred_on": day_stamp(today - timedelta(days=back_days)),
+            "amount_minor": amount_minor,
+            "category": cat(category),
+            "note": note,
+            "project": project_id,
+        }
+        if tags:
+            payload["tags"] = list(tags)
+        if payment_method:
+            payload["payment_method"] = payment_method
+        post(f"{base}/api/collections/ledger_entries/records", payload, token)
+
+    # 1. Open, budget 60,000.00 rupees: 8 expenses in 5 categories (48,550.00 spent).
+    kitchen = create_project("Kitchen refresh", today - timedelta(days=60), today + timedelta(days=45),
+                             6000000, "open")
+    kitchen_entries = [
+        (55, 1850000, "Shopping", "Modular cabinets, advance", ("reimbursable",), "card"),
+        (48, 640000, "Shopping", "Countertop slab", (), "upi"),
+        (41, 320000, "Bills & Utilities", "Plumber and fittings", (), "cash"),
+        (33, 450000, "Transport", "Tempo hire for fixtures", ("festival",), "upi"),
+        (26, 780000, "Shopping", "Chimney and hob", ("reimbursable",), "card"),
+        (19, 215000, "Groceries", "Snacks and tea for the workers", ("kids",), "cash"),
+        (12, 480000, "Health", "Dust masks and first-aid kit", (), "upi"),
+        (5, 120000, "Entertainment", "Tile showroom coffee and parking", ("office",), "card"),
+    ]
+    for back, amount, category, note, tags, pay in kitchen_entries:
+        create_entry(kitchen, back, amount, category, note, tag(*tags) if tags else (), pay)
+
+    # 2. Closed, no budget: 3 expenses.
+    goa_start = today - timedelta(days=120)
+    goa = create_project("Goa weekend", goa_start, goa_start + timedelta(days=3), 0, "closed")
+    for back, amount, category, note, tags, pay in [
+        (118, 640000, "Transport", "Flights", ("trip",), "card"),
+        (117, 480000, "Food & Dining", "Beach shack dinners", ("trip",), "upi"),
+        (116, 210000, "Entertainment", "Water sports", (), "cash"),
+    ]:
+        create_entry(goa, back, amount, category, note, tag(*tags) if tags else (), pay)
+
+    # 3. Open, no budget, no dates: 1 expense.
+    birthday = create_project("Mom's birthday", None, None, 0, "open")
+    create_entry(birthday, 9, 350000, "Shopping", "Saree and flowers", tag("festival"), "upi")
+
+    # BP-1: the Internet bill's default project is the open, budgeted one.
+    internet = get(
+        f"{base}/api/collections/recurring_bills/records?perPage=1&filter="
+        + urllib.parse.quote(f"account='{account_id}' && name='Internet' && deleted_at=''"),
+        token,
+    ).get("items", [])
+    if internet:
+        patch(f"{base}/api/collections/recurring_bills/records/{internet[0]['id']}",
+              {"project": kitchen}, token)
+        bill_note = "Internet bill default project: Kitchen refresh"
+    else:
+        bill_note = "no bill named Internet found, so no bill default project was set"
+    return {"entries": len(kitchen_entries) + 3 + 1, "bill_note": bill_note}
+
+
+# ---------------------------------------------------------------------------
 # Saved filters (V1.5.0)
 # ---------------------------------------------------------------------------
 
@@ -773,7 +873,12 @@ def main() -> None:
     parser.add_argument("--force", action="store_true", help="Seed even if entries or bills already exist")
     parser.add_argument("--bills-only", action="store_true",
                         help="Skip the expenses; seed only bills, paid history and the archived category")
+    parser.add_argument("--projects-only", action="store_true",
+                        help="Skip the expenses and bills; seed only the 3 projects, their expenses and the "
+                             "Internet bill's default project")
     args = parser.parse_args()
+    if args.projects_only and args.bills_only:
+        parser.error("--projects-only and --bills-only cannot be combined")
 
     base = args.base.rstrip("/")
 
@@ -840,8 +945,19 @@ def main() -> None:
 
     # Refuse before writing anything if the account already holds seed-like data.
     refused = False
-    bill_count = count_bills(base, token, account_id)
-    if not args.bills_only:
+    bill_count = 0 if args.projects_only else count_bills(base, token, account_id)
+    project_count = 0 if args.bills_only else count_projects(base, token, account_id)
+    if project_count > 0 and not args.force:
+        print(
+            f"ERROR: account already has {project_count} project(s), closed ones included. "
+            "Pass --force to add the project data anyway "
+            "(`just try-seed <port> --projects-only --force`).",
+            file=sys.stderr,
+        )
+        refused = True
+    elif project_count > 0:
+        print(f"Note: account already has {project_count} projects; --force given, continuing.")
+    if not args.bills_only and not args.projects_only:
         existing_resp = get(
             f"{base}/api/collections/ledger_entries/records"
             f"?filter=account%3D%27{account_id}%27&perPage=1",
@@ -900,6 +1016,20 @@ def main() -> None:
     trash_count = 0
     tagged_count = 0
     saved_filter_names: list[str] = []
+    if args.projects_only:
+        tag_map = ensure_tags(base, token, account_id)
+
+        def tag(*names: str) -> list[str]:
+            return [tag_map[n.casefold()] for n in names]
+
+        pinfo = seed_projects(base, token, user_id, account_id, cat, tag, today)
+        print()
+        print("=== Seed summary (projects only) ===")
+        print("All data is INVENTED for local testing only.")
+        print("  Projects (3): Kitchen refresh (open, budget 60,000.00, 8 expenses), "
+              "Goa weekend (closed, 3 expenses), Mom's birthday (open, no budget, 1 expense)")
+        print(f"  Project expenses created: {pinfo['entries']}. {pinfo['bill_note']}.")
+        return
     if not args.bills_only:
         tag_map = ensure_tags(base, token, account_id)
 
@@ -913,6 +1043,9 @@ def main() -> None:
         saved_filter_names = seed_saved_filters(base, token, account_id, tag, today)
 
     info = seed_bills(base, token, user_id, account_id, cat, cat_map, today)
+    pinfo = None
+    if not args.bills_only:
+        pinfo = seed_projects(base, token, user_id, account_id, cat, tag, today)
 
     # Summary.
     print()
@@ -943,7 +1076,11 @@ def main() -> None:
     print("  Skip on Old broadband: date advances, no entry; still overdue")
     print(f"  Ledger: default range (this month) includes the month-end entry ({month_end(today)}); under More filters, filter by archived category Old hobby or tag 'office' for Load more (26 rows)")
     print(f"  Saved filters: on Ledger, open Saved and apply Office this month, Last 90 days, or Trip {today.year}")
-    print("  Backup zip: format_version 4, tags.csv (5 rows), recurring_bills.csv (13 rows), saved_filters.csv (3 rows), paid_due on newest Phone/Rent payments, bill_id on 18 entries")
+    print("  Backup zip: format_version 5, tags.csv (5 rows), recurring_bills.csv (13 rows), projects.csv (3 rows), saved_filters.csv (3 rows), paid_due on newest Phone/Rent payments, bill_id on 18 entries, project and project_id on 12 entries")
+    if pinfo:
+        print("Projects (3): Kitchen refresh (open, budget 60,000.00, 8 expenses in 5 categories, some tagged), "
+              "Goa weekend (closed, 3 expenses), Mom's birthday (open, no budget, 1 expense)")
+        print(f"  {pinfo['bill_note']}. Open /projects to see them.")
     print()
 
 

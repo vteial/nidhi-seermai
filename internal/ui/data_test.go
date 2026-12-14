@@ -26,7 +26,7 @@ import (
 
 const csvBOM = "\xEF\xBB\xBF"
 const csvHeader = "date,amount,category,payment_method,note"
-const csvExportHeader = "date,amount,category,payment_method,note,tags"
+const csvExportHeader = "date,amount,category,payment_method,note,tags,project"
 
 func ist(t testing.TB) *time.Location {
 	t.Helper()
@@ -144,7 +144,7 @@ func TestExportCSVHandler(t *testing.T) {
 		check: func(t testing.TB, _ *tests.TestApp, res *http.Response, body string) {
 			checkHeaders(t, res, regexp.MustCompile(`^attachment; filename="nidhi-seermai-2020-12-`+datePart+`\.csv"$`))
 			rows := parse(t, body)
-			if len(rows) != 1 || strings.Join(rows[0], "|") != "2020-12-04|250.00|Food & Dining|upi|dosai|" {
+			if len(rows) != 1 || strings.Join(rows[0], "|") != "2020-12-04|250.00|Food & Dining|upi|dosai||" {
 				t.Errorf("rows = %q", rows)
 			}
 		},
@@ -221,7 +221,7 @@ func TestImportSampleHandler(t *testing.T) {
 			if got := res.Header.Get("Content-Type"); got != "text/csv; charset=utf-8" {
 				t.Errorf("Content-Type = %q", got)
 			}
-			if !strings.HasPrefix(body, csvBOM+csvExportHeader+"\r\n") || strings.Count(body, "\r\n") != 4 {
+			if !strings.HasPrefix(body, csvBOM+csvHeader+",tags"+"\r\n") || strings.Count(body, "\r\n") != 4 {
 				t.Errorf("sample = %q", body)
 			}
 		},
@@ -567,7 +567,7 @@ func TestImportTagsPreviewAndConfirmUI(t *testing.T) {
 	}
 	beforeEntries := entryCount(t, app)
 
-	csvBody := csvBOM + csvExportHeader + "\r\n" +
+	csvBody := csvBOM + csvHeader + ",tags" + "\r\n" +
 		"2026-12-04,250,Food & Dining,upi,team lunch,office; trip\r\n" +
 		"2026-12-05,10,Other,,too many,a; b; c; d; e; f\r\n" +
 		"2026-12-05,10,Other,,too long," + strings.Repeat("t", 31) + "\r\n" +

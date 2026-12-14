@@ -41,6 +41,7 @@ type testManifest struct {
 		Tags           int `json:"tags"`
 		Receipts       int `json:"receipts"`
 		Bills          int `json:"bills"`
+		Projects       int `json:"projects"`
 		SavedFilters   int `json:"saved_filters"`
 	} `json:"counts"`
 	Files []struct {
@@ -180,12 +181,12 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 
 	// File list and order.
-	wantFirst := []string{"ledger_entries.csv", "categories.csv", "tags.csv", "recurring_bills.csv", "saved_filters.csv"}
-	if len(res.order) < 7 || res.order[0] != wantFirst[0] || res.order[1] != wantFirst[1] || res.order[2] != wantFirst[2] || res.order[3] != wantFirst[3] || res.order[4] != wantFirst[4] ||
+	wantFirst := []string{"ledger_entries.csv", "categories.csv", "tags.csv", "recurring_bills.csv", "projects.csv", "saved_filters.csv"}
+	if len(res.order) < 8 || res.order[0] != wantFirst[0] || res.order[1] != wantFirst[1] || res.order[2] != wantFirst[2] || res.order[3] != wantFirst[3] || res.order[4] != wantFirst[4] || res.order[5] != wantFirst[5] ||
 		res.order[len(res.order)-2] != "README.txt" || res.order[len(res.order)-1] != "manifest.json" {
 		t.Fatalf("order = %v", res.order)
 	}
-	middle := res.order[5 : len(res.order)-2]
+	middle := res.order[6 : len(res.order)-2]
 	if len(middle) != len(receipts) {
 		t.Fatalf("receipt entries = %v, want %d", middle, len(receipts))
 	}
@@ -265,12 +266,16 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		if rec.GetString("ai_source_text") != "" {
 			wantAI = fmt.Sprintf("%.2f", rec.GetFloat("ai_confidence"))
 		}
+		wantProject := ""
+		if pr, err := f.app.FindRecordById("projects", rec.GetString("project")); err == nil {
+			wantProject = pr.GetString("name")
+		}
 		want := []string{
 			rec.GetString("occurred_on")[:10], money.FormValue(int64(rec.GetInt("amount_minor"))), catName,
 			rec.GetString("payment_method"), wantNote, rec.Id, rec.GetString("category"), wantReceipt,
 			rfc(rec.GetString("deleted_at")), rfc(rec.GetString("created")), rfc(rec.GetString("updated")),
 			rec.GetString("source"), rec.GetString("ai_source_text"), wantAI, rec.GetString("bill"),
-			"", "", rec.GetString("paid_due"),
+			"", "", rec.GetString("paid_due"), wantProject, rec.GetString("project"),
 		}
 		if strings.Join(r, "\x1f") != strings.Join(want, "\x1f") {
 			t.Errorf("row %d =\n%q\nwant\n%q", i, r, want)
@@ -289,7 +294,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("entries count = %d / %d, want %d", res.manifest.Counts.Entries, res.sum.Entries, len(dbRecs))
 	}
 	// The AI row keeps its two-decimal confidence and the formula guard on AI text.
-	if !strings.Contains(string(res.files["ledger_entries.csv"]), ",0.80,,,,\r\n") {
+	if !strings.Contains(string(res.files["ledger_entries.csv"]), ",0.80,,,,,,\r\n") {
 		t.Errorf("ai_confidence not exported with two decimals")
 	}
 	for _, n := range []string{"'=1+1", "'+91 98", "'-x", "'@home"} {
@@ -361,7 +366,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := res.manifest
-	if m.FormatVersion != 4 || m.App != "nidhi-seermai" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
+	if m.FormatVersion != 5 || m.App != "nidhi-seermai" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
 		m.CreatedAt != "2026-12-05T13:30:16Z" || m.SchemaVersion != latest.File || m.SchemaVersion == "" || m.SchemaVersion == "unknown" {
 		t.Errorf("manifest = %+v (latest migration %q)", m, latest.File)
 	}
@@ -369,7 +374,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("missing receipts = %v", m.MissingReceipts)
 	}
 	raw := string(res.files["manifest.json"])
-	if !strings.HasPrefix(raw, "{\n  \"format_version\": 4,\n  \"app\": \"nidhi-seermai\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
+	if !strings.HasPrefix(raw, "{\n  \"format_version\": 5,\n  \"app\": \"nidhi-seermai\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
 		t.Errorf("manifest key order or indentation unexpected:\n%s", raw[:min(200, len(raw))])
 	}
 	if !strings.Contains(string(res.files["README.txt"]), "NOT encrypted") ||
@@ -377,7 +382,9 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		!strings.Contains(string(res.files["README.txt"]), "tags.csv") ||
 		!strings.Contains(string(res.files["README.txt"]), "saved_filters.csv") ||
 		!strings.Contains(string(res.files["README.txt"]), "paid_due") ||
-		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 4") {
+		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 5") ||
+		!strings.Contains(string(res.files["README.txt"]), "projects.csv") ||
+		!strings.Contains(string(res.files["README.txt"]), "project_id") {
 		t.Errorf("README missing required statements:\n%s", res.files["README.txt"])
 	}
 
@@ -453,7 +460,7 @@ func TestBackupEmptyAccount(t *testing.T) {
 	f := newFixture(t, csvFixedNow)
 	acc, _ := newEmptyAccount(t, f)
 	res := runBackup(t, f, acc)
-	if len(res.order) != 7 {
+	if len(res.order) != 8 {
 		t.Fatalf("order = %v", res.order)
 	}
 	if got := string(res.files["ledger_entries.csv"]); got != bom+strings.Join(ledger.BackupEntriesHeader, ",")+"\r\n" {
@@ -468,10 +475,13 @@ func TestBackupEmptyAccount(t *testing.T) {
 	if got := string(res.files["recurring_bills.csv"]); got != bom+strings.Join(ledger.BackupBillsHeader, ",")+"\r\n" {
 		t.Errorf("recurring_bills csv = %q", got)
 	}
+	if got := string(res.files["projects.csv"]); got != bom+"id,name,start,end,budget_minor,status,created\r\n" {
+		t.Errorf("projects csv = %q", got)
+	}
 	if got := string(res.files["saved_filters.csv"]); got != bom+strings.Join(ledger.BackupSavedFiltersHeader, ",")+"\r\n" {
 		t.Errorf("saved_filters csv = %q", got)
 	}
-	if res.manifest.Counts != (testManifest{}).Counts || len(res.manifest.Files) != 6 {
+	if res.manifest.Counts != (testManifest{}).Counts || len(res.manifest.Files) != 7 {
 		t.Errorf("manifest = %+v", res.manifest)
 	}
 }
@@ -573,7 +583,7 @@ func TestCountBackup(t *testing.T) {
 	if got.Entries != res.manifest.Counts.Entries || got.EntriesInTrash != res.manifest.Counts.EntriesInTrash ||
 		got.Categories != res.manifest.Counts.Categories || got.Tags != res.manifest.Counts.Tags ||
 		got.Receipts != res.manifest.Counts.Receipts || got.Bills != res.manifest.Counts.Bills ||
-		got.SavedFilters != res.manifest.Counts.SavedFilters {
+		got.SavedFilters != res.manifest.Counts.SavedFilters || got.Projects != res.manifest.Counts.Projects {
 		t.Errorf("CountBackup = %+v, manifest = %+v", got, res.manifest.Counts)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -633,10 +643,18 @@ func TestBackupBillsCSV(t *testing.T) {
 	if err := f.app.Save(cat); err != nil {
 		t.Fatal(err)
 	}
+	billProj, err := f.svc.CreateProject(context.Background(), f.accountA, ledger.ProjectInput{Name: "Bill Default Project"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rent.Set("project", billProj.ID)
+	if err := f.app.Save(rent); err != nil {
+		t.Fatal(err)
+	}
 	res := runBackup(t, f, f.accountA)
 
 	recs := parseCSVFile(t, res.files["recurring_bills.csv"])
-	if strings.Join(recs[0], ",") != "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated" {
+	if strings.Join(recs[0], ",") != "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated,project_id" {
 		t.Fatalf("header = %v", recs[0])
 	}
 	if strings.Join(recs[0], ",") != strings.Join(ledger.BackupBillsHeader, ",") {
@@ -648,7 +666,7 @@ func TestBackupBillsCSV(t *testing.T) {
 	}
 	byID := map[string][]string{}
 	for _, r := range rows {
-		if len(r) != 14 {
+		if len(r) != 15 {
 			t.Fatalf("row width = %d", len(r))
 		}
 		byID[r[0]] = r
@@ -663,6 +681,12 @@ func TestBackupBillsCSV(t *testing.T) {
 	}
 	if !strings.HasPrefix(r[10], "'") {
 		t.Errorf("note %q is not formula-safe", r[10])
+	}
+	if r[14] != billProj.ID {
+		t.Errorf("rent project_id = %q, want %q", r[14], billProj.ID)
+	}
+	if byID[quarterly.Id][14] != "" || byID[deleted.Id][14] != "" {
+		t.Errorf("bills without a default project have project_id %q / %q", byID[quarterly.Id][14], byID[deleted.Id][14])
 	}
 	q := byID[quarterly.Id]
 	if q[2] != "2500.00" || q[6] != "quarterly" || q[7] != "2027-01-01" || q[9] != "false" {
@@ -689,7 +713,7 @@ func TestBackupBillsCSV(t *testing.T) {
 		t.Errorf("another account's bill is in the zip")
 	}
 	// Manifest.
-	if res.manifest.Counts.Bills != 3 || res.sum.Bills != 3 || res.manifest.FormatVersion != 4 {
+	if res.manifest.Counts.Bills != 3 || res.sum.Bills != 3 || res.manifest.FormatVersion != 5 {
 		t.Errorf("manifest = %+v", res.manifest)
 	}
 	found := false
@@ -730,12 +754,13 @@ func TestBackupEntriesBillIDColumn(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 	recs := parseCSVFile(t, res.files["ledger_entries.csv"])
 	hdr := recs[0]
-	if hdr[len(hdr)-4] != "bill_id" || hdr[len(hdr)-3] != "tags" || hdr[len(hdr)-2] != "tag_ids" || hdr[len(hdr)-1] != "paid_due" ||
+	if hdr[len(hdr)-6] != "bill_id" || hdr[len(hdr)-5] != "tags" || hdr[len(hdr)-4] != "tag_ids" || hdr[len(hdr)-3] != "paid_due" ||
+		hdr[len(hdr)-2] != "project" || hdr[len(hdr)-1] != "project_id" ||
 		strings.Join(hdr[:5], ",") != "date,amount,category,payment_method,note" {
 		t.Fatalf("header = %v", hdr)
 	}
 	idCol := -1
-	billCol := len(hdr) - 4
+	billCol := len(hdr) - 6
 	for i, h := range hdr {
 		if h == "id" {
 			idCol = i
@@ -867,8 +892,8 @@ func TestBackupTagsCSVAndEntryColumns(t *testing.T) {
 
 	res := runBackup(t, f, f.accountA)
 
-	// Manifest format_version 4, counts.tags, and tags.csv checksum.
-	if res.manifest.FormatVersion != 4 || res.manifest.Counts.Tags != 3 || res.sum.Tags != 3 {
+	// Manifest format_version 5, counts.tags, and tags.csv checksum.
+	if res.manifest.FormatVersion != 5 || res.manifest.Counts.Tags != 3 || res.sum.Tags != 3 {
 		t.Fatalf("manifest = %+v, sum = %+v", res.manifest, res.sum)
 	}
 	cnt, err := f.svc.CountBackup(context.Background(), f.accountA)
@@ -921,7 +946,8 @@ func TestBackupTagsCSVAndEntryColumns(t *testing.T) {
 	// ledger_entries.csv: tags, tag_ids, and paid_due appended last, sorted identically, trashed kept.
 	entryRecs := parseCSVFile(t, res.files["ledger_entries.csv"])
 	hdr := entryRecs[0]
-	if hdr[len(hdr)-3] != "tags" || hdr[len(hdr)-2] != "tag_ids" || hdr[len(hdr)-1] != "paid_due" {
+	if hdr[len(hdr)-5] != "tags" || hdr[len(hdr)-4] != "tag_ids" || hdr[len(hdr)-3] != "paid_due" ||
+		hdr[len(hdr)-2] != "project" || hdr[len(hdr)-1] != "project_id" {
 		t.Fatalf("ledger_entries.csv tail headers = %v", hdr)
 	}
 	byID := map[string][]string{}
@@ -1036,7 +1062,7 @@ func TestBackupSavedFiltersCSVAndPaidDue(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 
 	// Manifest counts, format version 4, and saved_filters.csv checksum.
-	if res.manifest.FormatVersion != 4 || res.manifest.Counts.SavedFilters != 3 || res.sum.SavedFilters != 3 {
+	if res.manifest.FormatVersion != 5 || res.manifest.Counts.SavedFilters != 3 || res.sum.SavedFilters != 3 {
 		t.Fatalf("manifest = %+v, sum = %+v", res.manifest, res.sum)
 	}
 	cnt, err := f.svc.CountBackup(ctx, f.accountA)
@@ -1094,8 +1120,8 @@ func TestBackupSavedFiltersCSVAndPaidDue(t *testing.T) {
 	// ledger_entries.csv: paid_due last, round-trips for paid entry, empty for unlinked and trashed entries, trash keeps columns.
 	entryRecs := parseCSVFile(t, res.files["ledger_entries.csv"])
 	hdr := entryRecs[0]
-	if hdr[len(hdr)-1] != "paid_due" {
-		t.Fatalf("last column = %q, want paid_due", hdr[len(hdr)-1])
+	if hdr[len(hdr)-3] != "paid_due" || hdr[len(hdr)-2] != "project" || hdr[len(hdr)-1] != "project_id" {
+		t.Fatalf("last columns = %q, want paid_due, project, project_id", hdr[len(hdr)-3:])
 	}
 	byID := map[string][]string{}
 	for _, r := range entryRecs[1:] {
@@ -1112,5 +1138,159 @@ func TestBackupSavedFiltersCSVAndPaidDue(t *testing.T) {
 	}
 	if got := byID[trashed.ID]; got[8] == "" || got[14] != "" || got[15] != "office" || got[16] != tagOffice.ID || got[17] != "" {
 		t.Errorf("trashed row = %q", got)
+	}
+}
+
+// --- NS-059: projects in the backup (format 5) -----------------------------------
+
+func TestBackupProjectsCSVAndEntryColumns(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, csvFixedNow)
+	open, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Kitchen Reno", Start: "2026-11-01", End: "2027-01-31", Budget: "50000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	evil, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "=HYPERLINK(1)"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Old Trip"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	inOpen := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "100", CategoryID: f.foodCatA, OccurredOn: "2026-12-01", Note: "in open", ProjectID: open.ID})
+	inClosed := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "200", CategoryID: f.foodCatA, OccurredOn: "2026-12-02", Note: "in closed", ProjectID: closed.ID})
+	inEvil := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "300", CategoryID: f.foodCatA, OccurredOn: "2026-12-03", Note: "in evil", ProjectID: evil.ID})
+	plain := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "400", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "no project"})
+	trashed := mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "500", CategoryID: f.foodCatA, OccurredOn: "2026-12-05", Note: "trashed", ProjectID: open.ID})
+	if _, err := f.svc.CloseProject(ctx, f.accountA, closed.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, trashed.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Another account's project and entry never appear.
+	foreign, err := f.svc.CreateProject(ctx, f.accountB, ledger.ProjectInput{Name: "SECRET-B-PROJECT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, f, f.accountB, f.userB, ledger.Input{Amount: "5", CategoryID: f.catB, OccurredOn: "2026-12-04", Note: "SECRET-B", ProjectID: foreign.ID})
+
+	res := runBackup(t, f, f.accountA)
+
+	// Exact headers and column order of the three changed files.
+	const wantEntriesHeader = "date,amount,category,payment_method,note,id,category_id,receipt,deleted_at,created,updated,source,ai_source_text,ai_confidence,bill_id,tags,tag_ids,paid_due,project,project_id"
+	const wantBillsHeader = "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated,project_id"
+	const wantProjectsHeader = "id,name,start,end,budget_minor,status,created"
+	for file, want := range map[string]string{
+		"ledger_entries.csv":  wantEntriesHeader,
+		"recurring_bills.csv": wantBillsHeader,
+		"projects.csv":        wantProjectsHeader,
+	} {
+		if got := strings.Join(parseCSVFile(t, res.files[file])[0], ","); got != want {
+			t.Errorf("%s header =\n%s\nwant\n%s", file, got, want)
+		}
+	}
+	if got := strings.Join(ledger.BackupProjectsHeader, ","); got != wantProjectsHeader {
+		t.Errorf("BackupProjectsHeader = %s", got)
+	}
+
+	// projects.csv: all projects of the account, closed included, formula-safe names.
+	projRecs := parseCSVFile(t, res.files["projects.csv"])
+	if len(projRecs) != 4 {
+		t.Fatalf("projects.csv has %d data rows, want 3: %v", len(projRecs)-1, projRecs)
+	}
+	byProj := map[string][]string{}
+	for _, r := range projRecs[1:] {
+		if len(r) != 7 {
+			t.Fatalf("projects.csv row width = %d", len(r))
+		}
+		byProj[r[0]] = r
+		if _, err := time.Parse(time.RFC3339, r[6]); err != nil {
+			t.Errorf("created %q not RFC3339: %v", r[6], err)
+		}
+	}
+	if r := byProj[open.ID]; r == nil || r[1] != "Kitchen Reno" || r[2] != "2026-11-01" || r[3] != "2027-01-31" || r[4] != "5000000" || r[5] != "open" {
+		t.Errorf("open project row = %q", r)
+	}
+	if r := byProj[closed.ID]; r == nil || r[1] != "Old Trip" || r[2] != "" || r[3] != "" || r[4] != "" || r[5] != "closed" {
+		t.Errorf("closed project row = %q", r)
+	}
+	if r := byProj[evil.ID]; r == nil || r[1] != "'=HYPERLINK(1)" || r[5] != "open" {
+		t.Errorf("formula-named project row = %q", r)
+	}
+	if byProj[foreign.ID] != nil {
+		t.Errorf("projects.csv leaked another account's project")
+	}
+	for name, body := range res.files {
+		if bytes.Contains(body, []byte("SECRET-B")) {
+			t.Errorf("%s contains another account's data", name)
+		}
+	}
+
+	// ledger_entries.csv: project (name) and project_id are the last two columns; trash keeps its project.
+	entryRecs := parseCSVFile(t, res.files["ledger_entries.csv"])
+	byEntry := map[string][]string{}
+	for _, r := range entryRecs[1:] {
+		byEntry[r[5]] = r
+	}
+	for _, tc := range []struct {
+		id, name, projectID string
+	}{
+		{inOpen.ID, "Kitchen Reno", open.ID},
+		{inClosed.ID, "Old Trip", closed.ID},
+		{inEvil.ID, "'=HYPERLINK(1)", evil.ID},
+		{plain.ID, "", ""},
+		{trashed.ID, "Kitchen Reno", open.ID},
+	} {
+		r := byEntry[tc.id]
+		if r == nil || r[18] != tc.name || r[19] != tc.projectID {
+			t.Errorf("entry %s project cells = %q, want %q / %q", tc.id, r, tc.name, tc.projectID)
+		}
+	}
+	if byEntry[trashed.ID][8] == "" {
+		t.Errorf("trashed entry has no deleted_at")
+	}
+
+	// Manifest: format 5, counts.projects, projects.csv checksum.
+	if res.manifest.FormatVersion != 5 || res.manifest.Counts.Projects != 3 || res.sum.Projects != 3 {
+		t.Errorf("manifest format %d, projects %d / %d", res.manifest.FormatVersion, res.manifest.Counts.Projects, res.sum.Projects)
+	}
+	if !strings.Contains(string(res.files["manifest.json"]), `"projects": 3`) {
+		t.Errorf("manifest.json lacks counts.projects: %s", res.files["manifest.json"])
+	}
+	found := false
+	for _, mf := range res.manifest.Files {
+		if mf.Path != "projects.csv" {
+			continue
+		}
+		found = true
+		sum := sha256.Sum256(res.files["projects.csv"])
+		if mf.Bytes != int64(len(res.files["projects.csv"])) || mf.SHA256 != hex.EncodeToString(sum[:]) {
+			t.Errorf("manifest entry for projects.csv is wrong: %+v", mf)
+		}
+	}
+	if !found {
+		t.Errorf("projects.csv is not in the manifest")
+	}
+	got, err := f.svc.CountBackup(ctx, f.accountA)
+	if err != nil || got.Projects != 3 {
+		t.Errorf("CountBackup projects = %d, %v, want 3", got.Projects, err)
+	}
+	gotB, err := f.svc.CountBackup(ctx, f.accountB)
+	if err != nil || gotB.Projects != 1 {
+		t.Errorf("CountBackup (account B) projects = %d, %v, want 1", gotB.Projects, err)
+	}
+}
+
+// A format 4 manifest (no counts.projects) still parses with the test reader.
+func TestBackupFormat4ManifestStillParses(t *testing.T) {
+	raw := `{"format_version": 4, "app": "nidhi-seermai", "counts": {"entries": 1, "bills": 2}, "files": [], "missing_receipts": []}`
+	var m testManifest
+	if err := json.Unmarshal([]byte(raw), &m); err != nil {
+		t.Fatalf("format 4 manifest: %v", err)
+	}
+	if m.FormatVersion != 4 || m.Counts.Entries != 1 || m.Counts.Bills != 2 || m.Counts.Projects != 0 {
+		t.Errorf("parsed = %+v", m)
 	}
 }
