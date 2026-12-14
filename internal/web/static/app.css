@@ -521,7 +521,7 @@ html {
     margin-inline-start: 0;
   }
 }
-/* Bill detail: from 1024 px the summary sits beside the history. */
+/* Bill detail: Back link and status badge share the header row; from 1024 px the summary sits beside the history. */
 #bill-detail-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -530,6 +530,18 @@ html {
 #bill-detail-body > * {
   margin: 0;
   min-width: 0;
+}
+#bill-detail-body > .page-header {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+#bill-detail-body > .page-header .page-desc {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+#bill-detail-body > .page-header .bill-badge {
+  flex: 0 0 auto;
 }
 #bill-detail-status:empty {
   position: absolute;
@@ -542,17 +554,23 @@ html {
   #bill-detail-body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "status status"
       "head head"
       "card hist"
       "sum hist";
     align-items: start;
   }
-  #bill-detail-status {
-    grid-area: status;
+  #bill-detail-body:has(#bill-detail-status:not(:empty)) {
+    grid-template-areas:
+      "head head"
+      "status status"
+      "card hist"
+      "sum hist";
   }
-  .bill-detail-header {
+  #bill-detail-body > .page-header {
     grid-area: head;
+  }
+  #bill-detail-status:not(:empty) {
+    grid-area: status;
   }
   .bill-detail-card {
     grid-area: card;
@@ -1851,17 +1869,6 @@ html:lang(ta) {
 #bill-detail-status p.alert-error {
   border-left-color: var(--pico-del-color);
   color: var(--pico-del-color);
-}
-.bill-detail-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin-bottom: 1rem;
-}
-.bill-detail-header h1 {
-  margin-bottom: 0;
-  overflow-wrap: anywhere;
 }
 .bill-facts {
   display: grid;

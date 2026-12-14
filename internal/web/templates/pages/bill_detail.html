@@ -1,8 +1,6 @@
 {{ define "content" -}}
 <section class="page">
-  {{ template "page-header-desc" . }}
   {{ template "bill_detail_body" .BillDetail }}
 </section>
 {{- end }}
 {{ define "heading" }}{{ .BillDetail.Bill.Name }}{{ end }}
-{{ define "page-desc" }}<a href="/bills">{{ T "bills.back" }}</a>{{ end }}

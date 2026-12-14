@@ -130,10 +130,17 @@ func TestPagePatternSpecifics(t *testing.T) {
 		mustContain(t, body, `<article class="bills-section" data-bill-section=`, `hx-target="#bills-body"`)
 		mustNotContain(t, body, "<section class=\"bills-section\"")
 	})
-	// Bill detail: the back link is the first line of the page header; summary and history are cards.
+	// Bill detail: the back link and status badge share the first line of the page header; summary and history are cards.
 	b.call("en", http.MethodGet, "/bills/"+bill.ID, nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, pageHeaderHTML(mainBody(body)), `<a href="/bills">`+esc(tr.T("bills.back"))+`</a>`)
+		hdr := pageHeaderHTML(mainBody(body))
+		backLink := `<a href="/bills">` + esc(tr.T("bills.back")) + `</a>`
+		badge := `<span class="bill-badge bill-badge-overdue">` + esc(tr.T("bills.status_overdue")) + `</span>`
+		mustContain(t, hdr, backLink, badge)
+		if strings.Index(hdr, backLink) >= strings.Index(hdr, badge) {
+			t.Errorf("back link must come before badge in bill detail header: %s", hdr)
+		}
 		mustContain(t, body, `<article class="bill-detail-card">`, `<article class="bill-history-section">`)
+		mustNotContain(t, body, "bill-detail-header")
 	})
 	// Project detail: back link, badge and Edit/Close/Delete sit in the page header; overview and latest entries are cards.
 	b.call("en", http.MethodGet, "/projects/"+proj.ID, nil, false, 200, func(t testing.TB, _ *http.Response, body string) {

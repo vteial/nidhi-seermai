@@ -1,10 +1,11 @@
 {{ define "bill_detail_body" -}}
 <div id="bill-detail-body">
-  <div id="bill-detail-status" role="status" aria-live="polite">{{ if .Status }}<p{{ if .StatusError }} class="alert-error" role="alert"{{ end }}>{{ .Status }}</p>{{ end }}</div>
-
-  <div class="bill-detail-header">
+  <div class="page-header">
+    <p class="page-desc muted"><a href="/bills">{{ T "bills.back" }}</a></p>
     <span class="bill-badge bill-badge-{{ .Bill.BadgeKind }}">{{ T .Bill.BadgeKey }}</span>
   </div>
+
+  <div id="bill-detail-status" role="status" aria-live="polite">{{ if .Status }}<p{{ if .StatusError }} class="alert-error" role="alert"{{ end }}>{{ .Status }}</p>{{ end }}</div>
 
   <article class="bill-detail-card">
     <dl class="bill-facts">
