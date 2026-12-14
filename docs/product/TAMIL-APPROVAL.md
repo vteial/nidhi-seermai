@@ -71,6 +71,7 @@
 43. The term G85 (திட்டம், Project; plural திட்டங்கள்) approved on 2026-12-13 for v1.8.0 Projects (`V1X-PROJECTS.md`, spec decision 49), chosen over பணித்திட்டம், செயல்திட்டம், ப்ராஜெக்ட், முயற்சி and பணி. The word is already in the approved `tags.hint`. Because வரவு செலவுத் திட்டம் (budget) contains திட்டம், the term for Budget is decided separately, with its own comparison, in batch T32 and must not reuse திட்டம். The terms for Open, Closed, Close and Reopen are also decided there. The register row count is unchanged; batch T32 is not drafted yet.
 44. The terms G86 (பட்ஜெட், Budget) and G87 (திறந்தது and மூடப்பட்டது for Open and Closed, மூடு and மீண்டும் திற for Close and Reopen) and batch T32 (66 rows: the Projects page, form, detail page, filter, chips and errors, milestone NS-053 onward, spec decision 49) approved as written by the owner on 2026-12-13. The register now has 535 rows. The rows read "owner-approved, build pending" until the builds add the keys. Batch T33 (the By tag card and a bill's project field, about 10 strings) is not drafted yet.
 45. Batch T33 (11 strings: the By tag card on Summary, NS-057, and a bill's project field, NS-056, spec decision 49) approved as written by the owner on 2026-12-13, including the non-additive note `summary.by_tag_note` and the hint wording செலவுப் படிவத்தில் for the expense form. The register now has 546 rows. The rows read "owner-approved, build pending" until the builds add the keys.
+46. Batch T34 (10 rows: the CSV import project column, NS-060, and the Settings backup project count; 9 new rows and 1 changed row, `data.import.hint_columns`) approved as written by the owner on 2026-12-14. The register now has 555 rows. The rows read "owner-approved, build pending" until NS-060 adds the keys.
 
 ## Open questions for the owner
 
@@ -1010,6 +1011,29 @@ Changed rows (Key, new English, new Tamil):
 | `bills.project_hint` | Mark paid fills this project into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தத் திட்டம் செலவுப் படிவத்தில் நிரப்பப்படும். | BP-1. Under the select. "Mark paid" follows `bills.mark_paid`. | approved 2026-12-14 |
 | `bills.project_line` | Project: {name} | திட்டம்: {name} | BP-2. Visible line on a bill row and on the bill detail page. | approved 2026-12-14 |
 
+### T34 — CSV import project column and the backup project count (decision 49, v1.8.0, NS-060)
+
+9 new rows and 1 changed row, **approved as written by the owner on 2026-12-14**. Each row reads "owner-approved, build pending" until NS-060 adds its key to `en.json` and `ta.json`; that PR then changes only the status to `approved 2026-12-14`. The Tamil text is not edited. The changed row is written below as text, not as a table row, because the register test allows one row per key and compares each row with `en.json`; the NS-060 build edits `data.import.hint_columns` in place (English and Tamil to the text below, status stays `approved 2026-12-08` for the unchanged parts and the row is re-approved 2026-12-14) in the same PR that changes `en.json` and `ta.json`. `settings.backup.contents` is deliberately not changed (it names expenses, categories and tags only, and also omits bills and saved filters). Machine-drafted, not checked by a native speaker: read every row critically.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `data.import.hint_project` | Project (optional column): one project name per row, up to 60 characters. A project that does not exist yet is created, open, when you confirm the import. A closed project cannot be used. | திட்டம் (விருப்ப நெடுவரிசை): ஒரு வரிசைக்கு ஒரு திட்டத்தின் பெயர், 60 எழுத்துகளுக்குள். இதுவரை இல்லாத திட்டம் இறக்குமதியை உறுதிசெய்யும்போது திறந்த நிலையில் உருவாக்கப்படும். மூடப்பட்ட திட்டத்தைப் பயன்படுத்த முடியாது. | PJ-1 limit 60 and PJ-17. Same shape as `data.import.hint_tags`. | owner-approved, build pending |
+| `import.col.project` | Project | திட்டம் | Preview table column heading, term G85. | owner-approved, build pending |
+| `import.field.project` | Project | திட்டம் | Field name in file-level error messages, like `import.field.tags`. | owner-approved, build pending |
+| `import.row_error.project_too_long` | A project name is longer than 60 characters. | திட்டத்தின் பெயர் 60 எழுத்துகளுக்கு மேல் உள்ளது. | PJ-1. Same pattern as `import.row_error.tag_too_long`. | owner-approved, build pending |
+| `import.row_error.project_invalid` | A project name has a character that is not allowed. | திட்டத்தின் பெயரில் அனுமதிக்கப்படாத எழுத்து உள்ளது. | PJ-1 (no control characters). | owner-approved, build pending |
+| `import.row_error.project_closed` | This project is closed. | இந்தத் திட்டம் மூடப்பட்டுள்ளது. | PJ-8. Same pattern as `import.row_error.category_archived`. An import never reopens a project. | owner-approved, build pending |
+| `import.preview.new_projects` | New projects this import will create: {n} | இந்த இறக்குமதி உருவாக்கும் புதிய திட்டங்கள்: {n} | Same pattern as `import.preview.new_tags`. | owner-approved, build pending |
+| `import.result.projects_created` | Projects created: {n} | உருவாக்கப்பட்ட திட்டங்கள்: {n} | Same pattern as `import.result.tags_created`. | owner-approved, build pending |
+| `settings.backup.count_projects` | Projects: {n} | திட்டங்கள்: {n} | Settings backup counts list, like `settings.backup.count_tags`. Not built in NS-059 (no approved Tamil then); NS-060 adds it. | owner-approved, build pending |
+
+**Changed row** (text, not a table row):
+
+1. Key `data.import.hint_columns`
+   - English: Columns: date, amount, category, payment_method, note, tags, project. The first three are required. Other columns are ignored.
+   - Tamil: நெடுவரிசைகள்: date, amount, category, payment_method, note, tags, project. முதல் மூன்று கட்டாயம். மற்ற நெடுவரிசைகள் புறக்கணிக்கப்படும்.
+   - Only `, project` is added to the column list, in Latin like the other column names.
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -1047,4 +1071,5 @@ Changed rows (Key, new English, new Tamil):
 | T31 | 19 | 19 | 19 |
 | T32 | 66 | 66 | 66 |
 | T33 | 11 | 11 | 11 |
-| **Total** | **546** | **546** | **546** |
+| T34 | 9 new (1 changed row) | 10 | 10 |
+| **Total** | **555** | **555** | **555** |
