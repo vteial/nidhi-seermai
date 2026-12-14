@@ -230,7 +230,9 @@ func TestBillsPageEmptyStateAndNav(t *testing.T) {
 			// Archived category excluded.
 			mustNotContain(t, body, archCat.ID, "Archived Utility")
 			// Mark paid / Skip / Settled must not appear in B2.
-			mustNotContain(t, body, "/pay", "/skip", "Mark paid", "Skip this cycle")
+			// The Project hint (bills.project_hint) names "Mark paid", so strip it first.
+			noHint := strings.ReplaceAll(body, esc(tr.T("bills.project_hint")), "")
+			mustNotContain(t, noHint, "/pay", "/skip", "Mark paid", "Skip this cycle")
 			if n := strings.Count(body, "<h1"); n != 1 {
 				t.Errorf("h1 count = %d, want 1", n)
 			}

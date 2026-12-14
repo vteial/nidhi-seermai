@@ -147,6 +147,28 @@
     {{ end }}
   </div>
 
+  <div>
+    <label for="bill-add-project">{{ T "bills.project_label" }}</label>
+    <select
+      id="bill-add-project"
+      name="project_id"{{ if .AddForm.Errors.ProjectID }}
+      aria-invalid="true"
+      aria-describedby="bill-add-project-error bill-add-project-hint"
+      class="needs-attention"{{ else }}
+      aria-describedby="bill-add-project-hint"{{ end }}>
+      <option value="">{{ T "form.project_none" }}</option>
+      {{ range .Projects }}
+      <option value="{{ .ID }}"{{ if eq .ID $.AddForm.Values.ProjectID }} selected{{ end }}>{{ .Name }}</option>
+      {{ end }}
+      {{ if $.AddForm.ClosedProject }}
+      <option value="{{ $.AddForm.ClosedProject.ID }}"{{ if eq $.AddForm.ClosedProject.ID $.AddForm.Values.ProjectID }} selected{{ end }}>{{ T "form.project_closed_option" "name" $.AddForm.ClosedProject.Name }}</option>
+      {{ end }}
+    </select>
+    {{ if .AddForm.Errors.ProjectID }}
+    <small id="bill-add-project-error" class="field-error">{{ .AddForm.Errors.ProjectID }}</small>
+    {{ end }}
+    <small id="bill-add-project-hint" class="field-hint">{{ T "bills.project_hint" }}</small>
+  </div>
   <div class="form-actions">
     <button type="submit">{{ template "icon-save" }}{{ T "form.save" }}</button>
   </div>
@@ -337,6 +359,28 @@
       {{ end }}
     </div>
 
+    <div>
+      <label for="bill-edit-project-{{ .ID }}">{{ T "bills.project_label" }}</label>
+      <select
+        id="bill-edit-project-{{ .ID }}"
+        name="project_id"{{ if .EditForm.Errors.ProjectID }}
+        aria-invalid="true"
+        aria-describedby="bill-edit-project-{{ .ID }}-error bill-edit-project-{{ .ID }}-hint"
+        class="needs-attention"{{ else }}
+        aria-describedby="bill-edit-project-{{ .ID }}-hint"{{ end }}>
+        <option value="">{{ T "form.project_none" }}</option>
+        {{ range .Projects }}
+        <option value="{{ .ID }}"{{ if eq .ID $.EditForm.Values.ProjectID }} selected{{ end }}>{{ .Name }}</option>
+        {{ end }}
+        {{ if .EditForm.ClosedProject }}
+        <option value="{{ .EditForm.ClosedProject.ID }}"{{ if eq .EditForm.ClosedProject.ID $.EditForm.Values.ProjectID }} selected{{ end }}>{{ T "form.project_closed_option" "name" .EditForm.ClosedProject.Name }}</option>
+        {{ end }}
+      </select>
+      {{ if .EditForm.Errors.ProjectID }}
+      <small id="bill-edit-project-{{ .ID }}-error" class="field-error">{{ .EditForm.Errors.ProjectID }}</small>
+      {{ end }}
+      <small id="bill-edit-project-{{ .ID }}-hint" class="field-hint">{{ T "bills.project_hint" }}</small>
+    </div>
     <div class="form-actions">
       <button type="submit" class="btn-compact">{{ template "icon-save" }}{{ T "form.save" }}</button>
       <a
@@ -549,6 +593,25 @@
     {{ end }}
   </div>
 
+  <div>
+    <label for="bill-pay-project-{{ .BillID }}">{{ T "bills.project_label" }}</label>
+    <select
+      id="bill-pay-project-{{ .BillID }}"
+      name="project_id"{{ if .Errors.ProjectID }}
+      aria-invalid="true"
+      aria-describedby="bill-pay-project-{{ .BillID }}-error bill-pay-project-{{ .BillID }}-hint"
+      class="needs-attention"{{ else }}
+      aria-describedby="bill-pay-project-{{ .BillID }}-hint"{{ end }}>
+      <option value="">{{ T "form.project_none" }}</option>
+      {{ range .Projects }}
+      <option value="{{ .ID }}"{{ if eq .ID $.Values.ProjectID }} selected{{ end }}>{{ .Name }}</option>
+      {{ end }}
+    </select>
+    {{ if .Errors.ProjectID }}
+    <small id="bill-pay-project-{{ .BillID }}-error" class="field-error">{{ T .Errors.ProjectID }}</small>
+    {{ end }}
+    <small id="bill-pay-project-{{ .BillID }}-hint" class="field-hint">{{ T "bills.project_hint" }}</small>
+  </div>
   <div class="form-actions">
     <button type="submit"{{ if .Inline }} class="btn-compact"{{ end }}>{{ template "icon-save" }}{{ T "form.save" }}</button>
     <a
