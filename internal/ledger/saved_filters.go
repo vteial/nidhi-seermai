@@ -82,6 +82,7 @@ type SavedFilter struct {
 	ToDate     string
 	CategoryID string
 	TagID      string
+	ProjectID  string
 	Query      string
 	Created    string
 }
@@ -94,6 +95,7 @@ type SavedFilterInput struct {
 	ToDate     string
 	CategoryID string
 	TagID      string
+	ProjectID  string
 	Query      string
 }
 
@@ -177,6 +179,7 @@ func recordToSavedFilter(rec *core.Record) SavedFilter {
 		ToDate:     rec.GetString("to_date"),
 		CategoryID: rec.GetString("category"),
 		TagID:      rec.GetString("tag"),
+		ProjectID:  rec.GetString("project"),
 		Query:      rec.GetString("q"),
 		Created:    rec.GetString("created"),
 	}
@@ -213,11 +216,12 @@ func (s *Service) ListSavedFilters(ctx context.Context, accountID string) ([]Sav
 		ToDate     string `db:"to_date"`
 		CategoryID string `db:"category"`
 		TagID      string `db:"tag"`
+		ProjectID  string `db:"project"`
 		Query      string `db:"q"`
 		Created    string `db:"created"`
 	}
 	if err := s.app.DB().NewQuery(`
-		SELECT id, account, name, period, from_date, to_date, category, tag, q, created
+		SELECT id, account, name, period, from_date, to_date, category, tag, project, q, created
 		FROM saved_filters
 		WHERE account = {:account}
 	`).Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
@@ -234,6 +238,7 @@ func (s *Service) ListSavedFilters(ctx context.Context, accountID string) ([]Sav
 			ToDate:     r.ToDate,
 			CategoryID: r.CategoryID,
 			TagID:      r.TagID,
+			ProjectID:  r.ProjectID,
 			Query:      r.Query,
 			Created:    r.Created,
 		}
@@ -290,6 +295,7 @@ func (s *Service) CreateSavedFilter(ctx context.Context, accountID string, in Sa
 
 	catID := strings.TrimSpace(in.CategoryID)
 	tagID := strings.TrimSpace(in.TagID)
+	projID := strings.TrimSpace(in.ProjectID)
 	query := strings.TrimSpace(in.Query)
 
 	var out SavedFilter
@@ -324,6 +330,7 @@ func (s *Service) CreateSavedFilter(ctx context.Context, accountID string, in Sa
 		rec.Set("to_date", toDate)
 		rec.Set("category", catID)
 		rec.Set("tag", tagID)
+		rec.Set("project", projID)
 		rec.Set("q", query)
 		if err := tx.Save(rec); err != nil {
 			return fmt.Errorf("create saved filter: %w", err)

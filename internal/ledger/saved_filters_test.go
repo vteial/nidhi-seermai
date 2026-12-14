@@ -374,3 +374,71 @@ func TestResolvePeriod(t *testing.T) {
 		t.Errorf("ResolveSavedFilterRange(range) = (%q, %q, %v)", from, to, err)
 	}
 }
+
+func TestSavedFilterProjectRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, nil)
+
+	proj, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Kitchen"})
+	if err != nil {
+		t.Fatalf("CreateProject: %v", err)
+	}
+
+	sfProj, err := f.svc.CreateSavedFilter(ctx, f.accountA, ledger.SavedFilterInput{
+		Name:      "Kitchen filter",
+		Period:    ledger.PeriodThisMonth,
+		ProjectID: " " + proj.ID + " ",
+	})
+	if err != nil {
+		t.Fatalf("CreateSavedFilter project: %v", err)
+	}
+	if sfProj.ProjectID != proj.ID {
+		t.Errorf("sfProj.ProjectID = %q, want %q", sfProj.ProjectID, proj.ID)
+	}
+
+	sfNone, err := f.svc.CreateSavedFilter(ctx, f.accountA, ledger.SavedFilterInput{
+		Name:      "No project filter",
+		Period:    ledger.PeriodLast30,
+		ProjectID: ledger.ProjectFilterNone,
+	})
+	if err != nil {
+		t.Fatalf("CreateSavedFilter none: %v", err)
+	}
+	if sfNone.ProjectID != ledger.ProjectFilterNone {
+		t.Errorf("sfNone.ProjectID = %q, want %q", sfNone.ProjectID, ledger.ProjectFilterNone)
+	}
+
+	sfAll, err := f.svc.CreateSavedFilter(ctx, f.accountA, ledger.SavedFilterInput{
+		Name:   "All projects filter",
+		Period: ledger.PeriodThisYear,
+	})
+	if err != nil {
+		t.Fatalf("CreateSavedFilter all: %v", err)
+	}
+	if sfAll.ProjectID != "" {
+		t.Errorf("sfAll.ProjectID = %q, want empty", sfAll.ProjectID)
+	}
+
+	gotProj, err := f.svc.GetSavedFilter(ctx, f.accountA, sfProj.ID)
+	if err != nil || gotProj.ProjectID != proj.ID {
+		t.Errorf("GetSavedFilter(proj) = (%+v, %v), want ProjectID=%q", gotProj, err, proj.ID)
+	}
+
+	list, err := f.svc.ListSavedFilters(ctx, f.accountA)
+	if err != nil {
+		t.Fatalf("ListSavedFilters: %v", err)
+	}
+	byID := map[string]ledger.SavedFilter{}
+	for _, sf := range list {
+		byID[sf.ID] = sf
+	}
+	if byID[sfProj.ID].ProjectID != proj.ID {
+		t.Errorf("ListSavedFilters[sfProj].ProjectID = %q, want %q", byID[sfProj.ID].ProjectID, proj.ID)
+	}
+	if byID[sfNone.ID].ProjectID != ledger.ProjectFilterNone {
+		t.Errorf("ListSavedFilters[sfNone].ProjectID = %q, want %q", byID[sfNone.ID].ProjectID, ledger.ProjectFilterNone)
+	}
+	if byID[sfAll.ID].ProjectID != "" {
+		t.Errorf("ListSavedFilters[sfAll].ProjectID = %q, want empty", byID[sfAll.ID].ProjectID)
+	}
+}

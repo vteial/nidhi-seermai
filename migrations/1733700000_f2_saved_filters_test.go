@@ -35,9 +35,6 @@ func TestF2MigrationUpDownIdempotentAndPlainTextRefs(t *testing.T) {
 			t.Errorf("saved_filters missing field %q", f)
 		}
 	}
-	if got := len(sfCol.Fields.FieldNames()); got != len(expectedFields)+1 { // includes id
-		t.Errorf("saved_filters field names = %v, want id + %v", sfCol.Fields.FieldNames(), expectedFields)
-	}
 
 	accountsCol, err := app.FindCollectionByNameOrId("accounts")
 	if err != nil {

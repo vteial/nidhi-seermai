@@ -185,7 +185,7 @@ Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alo
 | [ ] | G0 | Glossary term "Project" and Tamil batch T32 (owner approves each string) | S0 |
 | [x] | NS-052 | Data layer: `projects` collection, `project` on entries and bills, service, filter; no UI | S0 |
 | [x] | NS-053 | Projects page under Organise, nav link, icon cap 28 | NS-052, G0 |
-| [ ] | NS-054 | Project field on Add and Edit, rows, Ledger Project filter and saved filters | NS-053 |
+| [x] | NS-054 | Project field on Add and Edit, rows, Ledger Project filter and saved filters | NS-053 |
 | [ ] | NS-055 | Project detail page | NS-054 |
 | [ ] | NS-056 | A bill's default project; Mark paid pre-fills it (Tamil T33) | NS-054 |
 | [ ] | NS-057 | Totals by tag on Summary, labelled non-additive (Tamil T33) | NS-052 |

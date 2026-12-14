@@ -1157,9 +1157,14 @@ html:not(.js) [data-account-open] {
 }
 .more-filters-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
   margin-top: 0.5rem;
+}
+@media (max-width: 900px) {
+  .more-filters-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .saved-menu-body {
   margin-top: 0.5rem;
@@ -2105,6 +2110,23 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   margin-bottom: 0;
 }
 
+.expense-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.45rem;
+}
+.expense-labels .tag-chips {
+  margin-top: 0;
+}
+.expense-project {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--pico-muted-color);
+  overflow-wrap: anywhere;
+}
 .tag-chips {
   display: flex;
   flex-wrap: wrap;

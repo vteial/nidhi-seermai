@@ -137,6 +137,24 @@
   </div>
 
   <div>
+    <label for="project_id">{{ T "form.project_label" }}</label>
+    <select
+      id="project_id"
+      name="project_id"{{ if .Errors.ProjectID }}
+      aria-invalid="true"
+      aria-describedby="project-error"
+      class="needs-attention"{{ end }}>
+      <option value="">{{ T "form.project_none" }}</option>
+      {{ range .Projects }}
+      <option value="{{ .ID }}"{{ if eq .ID $.Values.ProjectID }} selected{{ end }}>{{ .Name }}</option>
+      {{ end }}
+    </select>
+    {{ if .Errors.ProjectID }}
+    <small id="project-error" class="field-error">{{ T .Errors.ProjectID }}</small>
+    {{ end }}
+  </div>
+
+  <div>
     <label for="receipt">{{ T "form.receipt" }}</label>
     <input
       id="receipt"

@@ -61,6 +61,8 @@ type ledgerPageView struct {
 	SelectedCategory string
 	Tags             []ledger.TagCount
 	SelectedTag      string
+	Projects         []ledger.ProjectSummary
+	SelectedProject  string
 	Query            string
 	MoreCount        int
 	Chips            []ledgerChipView
@@ -73,7 +75,7 @@ type ledgerPageView struct {
 // ledgerLinkParams is the set of /ledger query parameters a link can carry.
 // Sort is written only when it is "asc" (desc is the default).
 type ledgerLinkParams struct {
-	From, To, Sort, Category, Tag, Q string
+	From, To, Sort, Category, Tag, Project, Q string
 }
 
 func linkParamsFromFilter(f ledger.ListFilter) ledgerLinkParams {
@@ -83,6 +85,7 @@ func linkParamsFromFilter(f ledger.ListFilter) ledgerLinkParams {
 		Sort:     ledger.NormalizeSort(f.Sort),
 		Category: f.CategoryID,
 		Tag:      f.TagID,
+		Project:  f.ProjectID,
 		Q:        f.Query,
 	}
 }
@@ -103,6 +106,9 @@ func (p ledgerLinkParams) values() url.Values {
 	}
 	if p.Tag != "" {
 		v.Set("tag", p.Tag)
+	}
+	if p.Project != "" {
+		v.Set("project", p.Project)
 	}
 	if p.Q != "" {
 		v.Set("q", p.Q)
@@ -191,8 +197,23 @@ func tagNameByID(tags []ledger.TagCount, id string) (string, bool) {
 	return "", false
 }
 
-// ledgerHeaderParts builds the filter names of the result header (LF-9).
-func ledgerHeaderParts(tr *i18n.Translator, active ledger.ListFilter, cats []ledger.Category, tags []ledger.TagCount) []string {
+func projectFilterLabel(tr *i18n.Translator, projects []ledger.ProjectSummary, id string) (string, bool) {
+	if id == "" {
+		return "", false
+	}
+	if id == ledger.ProjectFilterNone {
+		return tr.T("ledger.filter_project_none"), true
+	}
+	for _, p := range projects {
+		if p.ID == id {
+			return p.Name, true
+		}
+	}
+	return "", false
+}
+
+// ledgerHeaderParts builds the filter names of the result header (LF-9, PJ-11).
+func ledgerHeaderParts(tr *i18n.Translator, active ledger.ListFilter, cats []ledger.Category, tags []ledger.TagCount, projects []ledger.ProjectSummary) []string {
 	var parts []string
 	switch {
 	case active.From != "" && active.To != "":
@@ -208,15 +229,18 @@ func ledgerHeaderParts(tr *i18n.Translator, active ledger.ListFilter, cats []led
 	if name, ok := tagNameByID(tags, active.TagID); ok && active.TagID != "" {
 		parts = append(parts, "#"+name)
 	}
+	if label, ok := projectFilterLabel(tr, projects, active.ProjectID); ok {
+		parts = append(parts, label)
+	}
 	if q := strings.TrimSpace(active.Query); q != "" {
 		parts = append(parts, tr.T("ledger.search_chip", "q", q))
 	}
 	return parts
 }
 
-// ledgerChips lists one removable chip per active extra filter (LF-6). The
+// ledgerChips lists one removable chip per active extra filter (LF-6, PJ-11). The
 // date range is not a chip.
-func ledgerChips(tr *i18n.Translator, active ledger.ListFilter, cats []ledger.Category, tags []ledger.TagCount) []ledgerChipView {
+func ledgerChips(tr *i18n.Translator, active ledger.ListFilter, cats []ledger.Category, tags []ledger.TagCount, projects []ledger.ProjectSummary) []ledgerChipView {
 	var chips []ledgerChipView
 	base := linkParamsFromFilter(active)
 	if name, ok := categoryNameByID(cats, active.CategoryID); ok && active.CategoryID != "" {
@@ -228,6 +252,11 @@ func ledgerChips(tr *i18n.Translator, active ledger.ListFilter, cats []ledger.Ca
 		lp := base
 		lp.Tag = ""
 		chips = append(chips, ledgerChipView{Label: "#" + name, RemoveLabel: tr.T("ledger.chip_remove_aria", "name", name), Href: lp.URL()})
+	}
+	if label, ok := projectFilterLabel(tr, projects, active.ProjectID); ok {
+		lp := base
+		lp.Project = ""
+		chips = append(chips, ledgerChipView{Label: label, RemoveLabel: tr.T("ledger.chip_remove_aria", "name", label), Href: lp.URL()})
 	}
 	if q := strings.TrimSpace(active.Query); q != "" {
 		lp := base
@@ -315,6 +344,16 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 		}
 		tagsLoaded = true
 	}
+	var projects []ledger.ProjectSummary
+	var projectsLoaded bool
+	if active.ProjectID != "" {
+		var err error
+		active.ProjectID, projects, err = normalizeProjectFilter(ctx, svc, sess.AccountID, active.ProjectID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		projectsLoaded = true
+	}
 	res, active, cursor, err := listWithFallback(ctx, svc, sess.AccountID, active, cursor, ledger.DefaultPageSize)
 	if err != nil {
 		return h.internalError(e, err)
@@ -329,15 +368,17 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 		return h.renderer.renderPartial(e, http.StatusOK, "ledger_page_rows", ledgerRowsView(tr, res, active, lastDate))
 	}
 	return h.renderLedgerPage(e, ledgerPageModel{
-		Status:     http.StatusOK,
-		Account:    sess.AccountID,
-		Form:       active,
-		Range:      ledgerRangeView{From: active.From, To: active.To},
-		Active:     active,
-		Res:        res,
-		LastDate:   lastDate,
-		Tags:       tags,
-		TagsLoaded: tagsLoaded,
+		Status:         http.StatusOK,
+		Account:        sess.AccountID,
+		Form:           active,
+		Range:          ledgerRangeView{From: active.From, To: active.To},
+		Active:         active,
+		Res:            res,
+		LastDate:       lastDate,
+		Tags:           tags,
+		TagsLoaded:     tagsLoaded,
+		Projects:       projects,
+		ProjectsLoaded: projectsLoaded,
 	})
 }
 
@@ -357,7 +398,7 @@ func resolveLedgerRange(svc *ledger.Service, f ledger.ListFilter) ledger.ListFil
 // default month when there is none.
 func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, submitted ledger.ListFilter, rangeView ledgerRangeView) error {
 	fallback := previousLedgerFilter(e.Request)
-	usePrev := (fallback.Month != "" || fallback.From != "" || fallback.To != "" || fallback.CategoryID != "" || fallback.TagID != "" || fallback.Query != "") &&
+	usePrev := (fallback.Month != "" || fallback.From != "" || fallback.To != "" || fallback.CategoryID != "" || fallback.TagID != "" || fallback.ProjectID != "" || fallback.Query != "") &&
 		ledger.ValidateDateRange(fallback.From, fallback.To) == nil
 	if !usePrev {
 		fallback = submitted
@@ -376,6 +417,16 @@ func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.C
 			return h.internalError(e, err)
 		}
 		tagsLoaded = true
+	}
+	var projects []ledger.ProjectSummary
+	var projectsLoaded bool
+	if fallback.ProjectID != "" {
+		var err error
+		fallback.ProjectID, projects, err = normalizeProjectFilter(ctx, svc, accountID, fallback.ProjectID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		projectsLoaded = true
 	}
 	res, fallback, _, err := listWithFallback(ctx, svc, accountID, fallback, "", ledger.DefaultPageSize)
 	if err != nil {
@@ -396,15 +447,29 @@ func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.C
 			form.TagID = ""
 		}
 	}
+	if form.ProjectID != "" {
+		if !projectsLoaded {
+			var projErr error
+			form.ProjectID, projects, projErr = normalizeProjectFilter(ctx, svc, accountID, form.ProjectID)
+			if projErr != nil {
+				return h.internalError(e, projErr)
+			}
+			projectsLoaded = true
+		} else if form.ProjectID != ledger.ProjectFilterNone && !hasProjectID(projects, form.ProjectID) {
+			form.ProjectID = ""
+		}
+	}
 	return h.renderLedgerPage(e, ledgerPageModel{
-		Status:     http.StatusUnprocessableEntity,
-		Account:    accountID,
-		Form:       form,
-		Range:      rangeView,
-		Active:     fallback,
-		Res:        res,
-		Tags:       tags,
-		TagsLoaded: tagsLoaded,
+		Status:         http.StatusUnprocessableEntity,
+		Account:        accountID,
+		Form:           form,
+		Range:          rangeView,
+		Active:         fallback,
+		Res:            res,
+		Tags:           tags,
+		TagsLoaded:     tagsLoaded,
+		Projects:       projects,
+		ProjectsLoaded: projectsLoaded,
 	})
 }
 
@@ -417,12 +482,14 @@ type ledgerPageModel struct {
 	// Range is what the From and To inputs show, with any error.
 	Range ledgerRangeView
 	// Active is the resolved filter the results were computed for.
-	Active     ledger.ListFilter
-	Res        ledger.ListResult
-	LastDate   string
-	Tags       []ledger.TagCount
-	TagsLoaded bool
-	Saved      *savedFiltersView
+	Active         ledger.ListFilter
+	Res            ledger.ListResult
+	LastDate       string
+	Tags           []ledger.TagCount
+	TagsLoaded     bool
+	Projects       []ledger.ProjectSummary
+	ProjectsLoaded bool
+	Saved          *savedFiltersView
 }
 
 func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) error {
@@ -443,9 +510,16 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 			return h.internalError(e, err)
 		}
 	}
+	projects := m.Projects
+	if !m.ProjectsLoaded {
+		projects, err = svc.ListProjects(ctx, m.Account)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+	}
 
 	results := ledgerRowsView(tr, m.Res, m.Active, m.LastDate)
-	results.HeaderParts = ledgerHeaderParts(tr, m.Active, cats, tags)
+	results.HeaderParts = ledgerHeaderParts(tr, m.Active, cats, tags, projects)
 	ledgerSortControl(tr, &results, m.Active)
 
 	var saved savedFiltersView
@@ -471,6 +545,9 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 	if m.Form.TagID != "" {
 		moreCount++
 	}
+	if _, ok := projectFilterLabel(tr, projects, m.Form.ProjectID); ok {
+		moreCount++
+	}
 	if strings.TrimSpace(m.Form.Query) != "" {
 		moreCount++
 	}
@@ -487,10 +564,12 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 			SelectedCategory: m.Form.CategoryID,
 			Tags:             tags,
 			SelectedTag:      m.Form.TagID,
+			Projects:         projects,
+			SelectedProject:  m.Form.ProjectID,
 			Query:            m.Form.Query,
 			MoreCount:        moreCount,
-			Chips:            ledgerChips(tr, chipFilter, cats, tags),
-			ExportURL:        exportURL("", m.Active.From, m.Active.To, m.Active.CategoryID, m.Active.TagID, m.Active.Query),
+			Chips:            ledgerChips(tr, chipFilter, cats, tags, projects),
+			ExportURL:        exportURL("", m.Active.From, m.Active.To, m.Active.CategoryID, m.Active.TagID, m.Active.ProjectID, m.Active.Query),
 			Results:          results,
 			SavedFilters:     saved,
 		},

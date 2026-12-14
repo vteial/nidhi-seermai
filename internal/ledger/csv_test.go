@@ -1005,3 +1005,82 @@ func TestExportDateRange(t *testing.T) {
 		}
 	}
 }
+
+func TestExportCSVProjectFilter(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, nil)
+
+	projA, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Alpha"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	projClosed, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "ClosedProj"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreignProj, err := f.svc.CreateProject(ctx, f.accountB, ledger.ProjectInput{Name: "Foreign"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "100", CategoryID: f.foodCatA, OccurredOn: "2026-12-01", Note: "alpha-food", ProjectID: projA.ID, Tags: []string{"Work"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "200", CategoryID: f.otherCatA, OccurredOn: "2026-12-02", Note: "alpha-rent", ProjectID: projA.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "300", CategoryID: f.foodCatA, OccurredOn: "2026-12-03", Note: "closed-food", ProjectID: projClosed.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CloseProject(ctx, f.accountA, projClosed.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "400", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "no-project",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Open project filter.
+	outA, nA := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", ProjectID: projA.ID})
+	rowsA := parseExport(t, outA)
+	if nA != 2 || len(rowsA) != 2 || rowsA[0][4] != "alpha-rent" || rowsA[1][4] != "alpha-food" {
+		t.Fatalf("open project export = (n=%d, rows=%q), want [alpha-rent, alpha-food]", nA, rowsA)
+	}
+	if len(rowsA[0]) != 6 {
+		t.Fatalf("CSV column count = %d, want 6 (project column is NS-059)", len(rowsA[0]))
+	}
+
+	// Closed project filter.
+	outClosed, nClosed := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", ProjectID: projClosed.ID})
+	rowsClosed := parseExport(t, outClosed)
+	if nClosed != 1 || len(rowsClosed) != 1 || rowsClosed[0][4] != "closed-food" {
+		t.Fatalf("closed project export = (n=%d, rows=%q), want [closed-food]", nClosed, rowsClosed)
+	}
+
+	// "No project" filter.
+	outNone, nNone := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", ProjectID: ledger.ProjectFilterNone})
+	rowsNone := parseExport(t, outNone)
+	if nNone != 1 || len(rowsNone) != 1 || rowsNone[0][4] != "no-project" {
+		t.Fatalf("none project export = (n=%d, rows=%q), want [no-project]", nNone, rowsNone)
+	}
+
+	// Combined with category.
+	outComb, nComb := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", CategoryID: f.foodCatA, ProjectID: projA.ID})
+	rowsComb := parseExport(t, outComb)
+	if nComb != 1 || len(rowsComb) != 1 || rowsComb[0][4] != "alpha-food" {
+		t.Fatalf("combined export = (n=%d, rows=%q), want [alpha-food]", nComb, rowsComb)
+	}
+
+	// Foreign project returns 0 rows.
+	_, nForeign := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", ProjectID: foreignProj.ID})
+	if nForeign != 0 {
+		t.Fatalf("foreign project export count = %d, want 0", nForeign)
+	}
+}

@@ -363,6 +363,14 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 			return h.internalError(e, err)
 		}
 	}
+	projectID := strings.TrimSpace(q.Get("project"))
+	if projectID != "" {
+		var err error
+		projectID, _, err = normalizeProjectFilter(e.Request.Context(), svc, sess.AccountID, projectID)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+	}
 
 	hd := e.Response.Header()
 	hd.Set("Content-Type", "text/csv; charset=utf-8")
@@ -377,6 +385,7 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 		To:         to,
 		CategoryID: q.Get("category"),
 		TagID:      tagID,
+		ProjectID:  projectID,
 		Query:      q.Get("q"),
 	}, e.Response)
 	if err != nil {
@@ -400,8 +409,8 @@ func (h *Handler) handleImportSampleGet(e *core.RequestEvent) error {
 }
 
 // exportURL builds the link to /export.csv for the filter shown on the ledger.
-func exportURL(month, from, to, category, tag, q string) string {
+func exportURL(month, from, to, category, tag, project, q string) string {
 	v := url.Values{}
-	applyFilterParams(v, month, from, to, category, tag, q)
+	applyFilterParams(v, month, from, to, category, tag, project, q)
 	return "/export.csv?" + v.Encode()
 }

@@ -24,6 +24,7 @@ type expenseFormErrors struct {
 	Note          string
 	Tags          string
 	TagsMax       int
+	ProjectID     string
 	Receipt       string
 	ReceiptMaxMB  int
 }
@@ -35,6 +36,7 @@ type expenseFormData struct {
 	Errors         expenseFormErrors
 	HasErrors      bool
 	Categories     []ledger.Category
+	Projects       []ledger.Project
 
 	// Focus names the one element with autofocus ("" for none); Check marks
 	// fields the quick-add parser was unsure about; AI is set only on forms
@@ -58,6 +60,8 @@ type expenseEditView struct {
 	Errors         expenseFormErrors
 	HasErrors      bool
 	Categories     []ledger.Category
+	Projects       []ledger.Project
+	ClosedProject  *ledger.Project
 
 	HasReceipt   bool
 	ReceiptRetry bool
@@ -71,6 +75,7 @@ type expenseRowView struct {
 	DateShort       string
 	Note            string
 	PaymentKey      string
+	ProjectName     string
 	Tags            []string
 	TagsNames       string
 	ShowDate        bool
@@ -121,6 +126,10 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 	if err != nil {
 		return h.internalError(e, err)
 	}
+	projects, err := svc.ListOpenProjects(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
 	tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
 	if err != nil {
 		return h.internalError(e, err)
@@ -130,7 +139,7 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 
-	form := h.emptyForm(svc, cats, tags, h.defaultFormFocus())
+	form := h.emptyForm(svc, cats, projects, tags, h.defaultFormFocus())
 	qa := h.quickAddFor(cats, "", "", true)
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	return h.renderer.render(e, http.StatusOK, "add", pageData{
@@ -181,6 +190,10 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 		if catErr != nil {
 			return h.internalError(e, catErr)
 		}
+		projects, projErr := svc.ListOpenProjects(ctx, sess.AccountID)
+		if projErr != nil {
+			return h.internalError(e, projErr)
+		}
 		tags, tagErr := h.tagSuggestions(ctx, svc, sess.AccountID)
 		if tagErr != nil {
 			return h.internalError(e, tagErr)
@@ -192,6 +205,7 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 			Errors:         errs,
 			HasErrors:      true,
 			Categories:     cats,
+			Projects:       projects,
 			Focus:          focusAmount,
 			AI:             aiMetaFromInput(in),
 			ReceiptRetry:   sub.FileSent && errs.Receipt == "",
@@ -212,6 +226,10 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	if err != nil {
 		return h.internalError(e, err)
 	}
+	projects, err := svc.ListOpenProjects(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
 	tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
 	if err != nil {
 		return h.internalError(e, err)
@@ -226,7 +244,7 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	qa := h.quickAddFor(cats, "", "", true)
 	qa.OOB = true
 	return h.renderer.renderPartial(e, http.StatusOK, "expense_create_response", expenseCreateResponseView{
-		Form:     h.emptyForm(svc, cats, tags, h.defaultFormFocus()),
+		Form:     h.emptyForm(svc, cats, projects, tags, h.defaultFormFocus()),
 		Saved:    toRowView(tr, entry, true),
 		Recent:   toRowViews(tr, recentEntries, true),
 		QuickAdd: qa,
@@ -279,6 +297,14 @@ func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
 	if err != nil {
 		return h.internalError(e, err)
 	}
+	projects, err := svc.ListOpenProjects(ctx, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	closedProj, err := closedProjectForEntry(ctx, svc, sess.AccountID, entry, projects)
+	if err != nil {
+		return h.internalError(e, err)
+	}
 	tags, err := h.tagSuggestions(ctx, svc, sess.AccountID)
 	if err != nil {
 		return h.internalError(e, err)
@@ -292,10 +318,13 @@ func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
 			OccurredOn:    entry.OccurredOn,
 			PaymentMethod: entry.PaymentMethod,
 			Note:          entry.Note,
+			ProjectID:     entry.ProjectID,
 		},
 		TagsRaw:        formatTagsInput(entry.Tags),
 		TagSuggestions: tags,
 		Categories:     cats,
+		Projects:       projects,
+		ClosedProject:  closedProj,
 		HasReceipt:     entry.ReceiptName != "",
 	}
 
@@ -367,6 +396,14 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 		if catErr != nil {
 			return h.internalError(e, catErr)
 		}
+		projects, projErr := svc.ListOpenProjects(ctx, sess.AccountID)
+		if projErr != nil {
+			return h.internalError(e, projErr)
+		}
+		closedProj, cpErr := closedProjectForEntry(ctx, svc, sess.AccountID, current, projects)
+		if cpErr != nil {
+			return h.internalError(e, cpErr)
+		}
 		tags, tagErr := h.tagSuggestions(ctx, svc, sess.AccountID)
 		if tagErr != nil {
 			return h.internalError(e, tagErr)
@@ -379,6 +416,8 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 			Errors:         errs,
 			HasErrors:      true,
 			Categories:     cats,
+			Projects:       projects,
+			ClosedProject:  closedProj,
 			HasReceipt:     current.ReceiptName != "",
 			ReceiptRetry:   sub.FileSent && errs.Receipt == "",
 		}
@@ -506,6 +545,7 @@ func listFilterFromValues(q url.Values) ledger.ListFilter {
 		To:         strings.TrimSpace(q.Get("to")),
 		CategoryID: q.Get("category"),
 		TagID:      strings.TrimSpace(q.Get("tag")),
+		ProjectID:  strings.TrimSpace(q.Get("project")),
 		Query:      q.Get("q"),
 		Sort:       ledger.NormalizeSort(q.Get("sort")),
 	}
@@ -589,6 +629,55 @@ func normalizeTagFilter(ctx context.Context, svc *ledger.Service, accountID, raw
 	return "", tags, nil
 }
 
+func hasProjectID(projects []ledger.ProjectSummary, id string) bool {
+	for _, p := range projects {
+		if p.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// normalizeProjectFilter resolves rawProject against accountID's projects.
+// ProjectFilterNone ("none") stays intact; unknown, deleted, or foreign
+// project IDs normalize to "" ("All") (PJ-11, PJ-12).
+func normalizeProjectFilter(ctx context.Context, svc *ledger.Service, accountID, rawProject string) (string, []ledger.ProjectSummary, error) {
+	projects, err := svc.ListProjects(ctx, accountID)
+	if err != nil {
+		return "", nil, err
+	}
+	id := strings.TrimSpace(rawProject)
+	if id == ledger.ProjectFilterNone {
+		return ledger.ProjectFilterNone, projects, nil
+	}
+	if id != "" && hasProjectID(projects, id) {
+		return id, projects, nil
+	}
+	return "", projects, nil
+}
+
+func closedProjectForEntry(ctx context.Context, svc *ledger.Service, accountID string, entry ledger.Entry, openProjects []ledger.Project) (*ledger.Project, error) {
+	if entry.ProjectID == "" {
+		return nil, nil
+	}
+	for _, p := range openProjects {
+		if p.ID == entry.ProjectID {
+			return nil, nil
+		}
+	}
+	ps, err := svc.GetProject(ctx, accountID, entry.ProjectID)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if ps.Status == ledger.ProjectStatusClosed {
+		return &ps.Project, nil
+	}
+	return nil, nil
+}
+
 func listWithFallback(ctx context.Context, svc *ledger.Service, accountID string, filter ledger.ListFilter, cursor string, limit int) (ledger.ListResult, ledger.ListFilter, string, error) {
 	res, err := svc.List(ctx, accountID, filter, cursor, limit)
 	if err == nil {
@@ -651,6 +740,12 @@ func ledgerTotalForRequest(ctx context.Context, svc *ledger.Service, accountID s
 			return "", 0, false, false, err
 		}
 	}
+	if filter.ProjectID != "" {
+		filter.ProjectID, _, err = normalizeProjectFilter(ctx, svc, accountID, filter.ProjectID)
+		if err != nil {
+			return "", 0, false, false, err
+		}
+	}
 	res, _, _, err := listWithFallback(ctx, svc, accountID, filter, "", 1)
 	if err != nil {
 		return "", 0, false, false, err
@@ -677,6 +772,7 @@ func inputFromValues(get func(string) string) ledger.Input {
 		PaymentMethod: get("payment_method"),
 		Note:          get("note"),
 		Tags:          parseTagsInput(get("tags")),
+		ProjectID:     strings.TrimSpace(get("project_id")),
 
 		// Untrusted quick-add metadata (FR-AI8); only Create reads it.
 		AISourceText:    get("ai_source_text"),
@@ -721,6 +817,12 @@ func mapValidationErrors(ve *ledger.ValidationError) expenseFormErrors {
 				out.Tags = "error.tag.required"
 			default:
 				out.Tags = "error.tag.invalid_char"
+			}
+		case "project":
+			if f.Reason == ledger.ReasonProjectClosed {
+				out.ProjectID = "error.project.closed"
+			} else {
+				out.ProjectID = "error.project.invalid"
 			}
 		case "receipt":
 			switch f.Reason {
@@ -790,6 +892,7 @@ func toRowView(tr *i18n.Translator, e ledger.Entry, showDate bool) expenseRowVie
 		DateShort:       formatDateShort(tr, e.OccurredOn),
 		Note:            e.Note,
 		PaymentKey:      paymentMethodKey(e.PaymentMethod),
+		ProjectName:     e.ProjectName,
 		Tags:            tagNames,
 		TagsNames:       tagsJoined,
 		ShowDate:        showDate,
@@ -868,7 +971,7 @@ func formatMonthLabel(tr *i18n.Translator, monthStr string) string {
 	)
 }
 
-func applyFilterParams(v url.Values, month, from, to, category, tag, q string) {
+func applyFilterParams(v url.Values, month, from, to, category, tag, project, q string) {
 	if from != "" || to != "" {
 		if from != "" {
 			v.Set("from", from)
@@ -884,6 +987,9 @@ func applyFilterParams(v url.Values, month, from, to, category, tag, q string) {
 	}
 	if tag != "" {
 		v.Set("tag", tag)
+	}
+	if project != "" {
+		v.Set("project", project)
 	}
 	if q != "" {
 		v.Set("q", q)
