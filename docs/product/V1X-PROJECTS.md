@@ -130,7 +130,7 @@ The nav changes by one link: Projects joins Organise (Categories, Tags, Projects
 | NS-059 | CSV export and import project column, backup format 5, seed, smoke rows, docs | NS-054, NS-056 |
 | P8 | `v1.8.0` release (the steps in `docs/process/release.md`); the owner tags and deploys | all above |
 
-NS-052 merges alone before the others. NS-057 and NS-058 touch different files from the project items and can build in parallel once their dependency is merged. Each milestone that adds strings waits for its Tamil batch. Holds: the iMac must first move to v1.7.0, and no PR touching `scripts/` or `docs/process/deploy.md` merges before that.
+NS-052 merges alone before the others. **Split of NS-059 (2026-12-14):** the CSV import half of PJ-17 needs new import strings that T32 and T33 do not cover, so NS-059 ships the export column, backup format 5, seed and docs, and a new NS-060 ships the import after a Tamil batch T34. Both stay in v1.8.0. NS-057 and NS-058 touch different files from the project items and can build in parallel once their dependency is merged. Each milestone that adds strings waits for its Tamil batch. Holds: the iMac must first move to v1.7.0, and no PR touching `scripts/` or `docs/process/deploy.md` merges before that.
 
 ## 9. Later releases (planning only, not requirements)
 

@@ -177,12 +177,12 @@ Source of truth: `docs/product/V1X-SHELL.md` (decision 48). NS-047 merges alone 
 
 ## v1.8.0 — Projects
 
-Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alone before the others. Holds: the iMac moves to v1.7.0 first, and no PR touching `scripts/` or `docs/process/deploy.md` merges before that.
+Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alone before the others. The iMac runs v1.7.0 (2026-12-13), so the hold on `scripts/` and `docs/process/deploy.md` is lifted. NS-052 to NS-057 are merged (#158 to #163).
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
-| [ ] | S0 | Requirements and owner request (2026-12-13; spec decision 49), backlog rows NS-052 to NS-059 | owner |
-| [ ] | G0 | Glossary term "Project" and Tamil batch T32 (owner approves each string) | S0 |
+| [x] | S0 | Requirements and owner request (2026-12-13; spec decision 49), backlog rows NS-052 to NS-059 | owner |
+| [x] | G0 | Glossary term "Project" (G85) and Tamil batches T32 and T33 (owner approved 2026-12-13) | S0 |
 | [x] | NS-052 | Data layer: `projects` collection, `project` on entries and bills, service, filter; no UI | S0 |
 | [x] | NS-053 | Projects page under Organise, nav link, icon cap 28 | NS-052, G0 |
 | [x] | NS-054 | Project field on Add and Edit, rows, Ledger Project filter and saved filters | NS-053 |
@@ -190,7 +190,9 @@ Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alo
 | [x] | NS-056 | A bill's default project; Mark paid pre-fills it (Tamil T33) | NS-054 |
 | [x] | NS-057 | Totals by tag on Summary, labelled non-additive (Tamil T33) | NS-052 |
 | [ ] | NS-058 | Bill detail status badge on the Back link line | none |
-| [ ] | NS-059 | CSV `project` column, backup format 5, seed, smoke rows | NS-054, NS-056 |
+| [ ] | NS-059 | CSV export `project` column, backup format 5 (`projects.csv`, project columns), seed, docs, smoke rows (no new Tamil) | NS-054, NS-056 |
+| [ ] | T34 | Tamil batch for the CSV import project column (hint, column heading, row errors, preview and result lines) | NS-059 |
+| [ ] | NS-060 | CSV import reads the `project` column (PJ-17); unknown names are created on Confirm | NS-059, T34 |
 | [ ] | P8 | `v1.8.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing
