@@ -391,10 +391,10 @@ func TestBillDetailPagingAndBadCursor(t *testing.T) {
 		loadMoreURL = strings.ReplaceAll(m[1], "&amp;", "&")
 	})
 
-	// htmx cursor request returns only the 3 remaining rows and no layout or load-more-wrap.
+	// htmx cursor request returns only the 3 remaining rows and no layout, header, badge, or load-more-wrap.
 	b.call("en", http.MethodGet, loadMoreURL, nil, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body, `milk-03`, `milk-02`, `milk-01`)
-		mustNotContain(t, body, "<html", `id="bill-detail-body"`, `id="load-more-wrap"`, `milk-04`)
+		mustNotContain(t, body, "<html", `id="bill-detail-body"`, `id="load-more-wrap"`, `page-header`, `bill-badge`, `href="/bills"`, `milk-04`)
 		if n := strings.Count(body, `<article class="expense-row">`); n != 3 {
 			t.Errorf("page 2 row count = %d, want 3", n)
 		}
@@ -1016,4 +1016,156 @@ func TestBillPaymentUndoRestoreTrashAndTamil(t *testing.T) {
 	if billAfterManualTrash.DueDateString() != "2027-01-15" {
 		t.Errorf("UP-4 violated: bill due moved to %q after manual trash", billAfterManualTrash.DueDateString())
 	}
+}
+
+func assertSingleBadgeHeader(t testing.TB, fragment, backText, wantKind, wantBadgeText string) {
+	t.Helper()
+	mustNotContain(t, fragment, "bill-detail-header")
+	if n := strings.Count(fragment, `<div class="page-header">`); n != 1 {
+		t.Errorf("page-header count = %d, want 1", n)
+	}
+	backLink := `<a href="/bills">` + esc(backText) + `</a>`
+	if n := strings.Count(fragment, backLink); n != 1 {
+		t.Errorf("Back link count = %d, want 1", n)
+	}
+	if n := strings.Count(fragment, `class="bill-badge `); n != 1 {
+		t.Errorf("bill-badge count = %d, want 1", n)
+	}
+	hdr := pageHeaderHTML(fragment)
+	if hdr == "" {
+		t.Fatalf("missing .page-header in fragment")
+	}
+	wantBadge := `<span class="bill-badge bill-badge-` + wantKind + `">` + esc(wantBadgeText) + `</span>`
+	mustContain(t, hdr, backLink, wantBadge)
+	if strings.Index(hdr, backLink) >= strings.Index(hdr, wantBadge) {
+		t.Errorf("Back link must appear before badge in .page-header: %s", hdr)
+	}
+}
+
+func TestBillDetailBadgeOnBackLinkLineAndSwaps(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+
+	// 1. All five statuses in English and Tamil: single Back link first, single badge after, inside .page-header.
+	overdue := b.createBill(bills.Input{
+		Name: "Overdue Rent", Amount: "12000", Cycle: bills.CycleMonthly, DueDate: "2026-12-09",
+	})
+	dueSoon := b.createBill(bills.Input{
+		Name: "Due Soon Fiber", Amount: "1049", Cycle: bills.CycleMonthly, DueDate: "2026-12-15",
+	})
+	upcoming := b.createBill(bills.Input{
+		Name: "Upcoming Phone", Amount: "499", Cycle: bills.CycleMonthly, DueDate: "2026-12-25",
+	})
+	paused := b.createBill(bills.Input{
+		Name: "Paused Club", Amount: "300", Cycle: bills.CycleMonthly, DueDate: "2026-12-15",
+	})
+	if _, err := b.svc.SetActive(t.Context(), b.acc, paused.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	settled := b.createBill(bills.Input{
+		Name: "Settled Passport", Amount: "1500", Cycle: bills.CycleOnce, DueDate: "2026-12-12",
+	})
+	b.call("en", http.MethodPost, "/bills/"+settled.ID+"/pay", url.Values{
+		"amount": {"1500"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"},
+	}, true, http.StatusOK, nil)
+
+	statuses := []struct {
+		id        string
+		kind      string
+		statusKey string
+	}{
+		{overdue.ID, "overdue", "bills.status_overdue"},
+		{dueSoon.ID, "due-soon", "bills.status_due_soon"},
+		{upcoming.ID, "upcoming", "bills.status_upcoming"},
+		{paused.ID, "paused", "bills.status_paused"},
+		{settled.ID, "settled", "bills.status_settled"},
+	}
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		for _, tc := range statuses {
+			b.call(lang, http.MethodGet, "/bills/"+tc.id, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				m := mainBody(body)
+				mustContain(t, m, `id="bill-detail-body"`, `id="bill-detail-status"`)
+				assertSingleBadgeHeader(t, m, tr.T("bills.back"), tc.kind, tr.T(tc.statusKey))
+			})
+		}
+	}
+
+	// 2. Skip this cycle (htmx swap) updates the badge from Overdue to Upcoming and keeps one badge + one Back link;
+	// stale Skip (422 htmx swap) preserves the single updated badge and single Back link.
+	en := b.tr("en")
+	skipBill := b.createBill(bills.Input{
+		Name: "Skip Gas", Amount: "900", Cycle: bills.CycleMonthly, DueDate: "2026-12-09",
+	})
+	b.call("en", http.MethodGet, "/bills/"+skipBill.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertSingleBadgeHeader(t, mainBody(body), en.T("bills.back"), "overdue", en.T("bills.status_overdue"))
+	})
+	b.call("en", http.MethodPost, "/bills/"+skipBill.ID+"/skip", url.Values{
+		"due": {"2026-12-09"}, "return": {"detail"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, "<html", "bill-badge-overdue")
+		mustContain(t, body, `id="bill-detail-body"`, `id="bill-detail-status"`)
+		assertSingleBadgeHeader(t, body, en.T("bills.back"), "upcoming", en.T("bills.status_upcoming"))
+	})
+	b.call("en", http.MethodPost, "/bills/"+skipBill.ID+"/skip", url.Values{
+		"due": {"2026-12-09"}, "return": {"detail"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, "<html", "bill-badge-overdue")
+		mustContain(t, body, `id="bill-detail-body"`, `class="alert-error"`)
+		assertSingleBadgeHeader(t, body, en.T("bills.back"), "upcoming", en.T("bills.status_upcoming"))
+	})
+
+	// 3. Mark paid -> detail -> Undo payment (htmx swap) keeps badge current with zero duplicates:
+	// 3a. Recurring bill: Due soon -> Upcoming -> Due soon.
+	rec := b.createBill(bills.Input{
+		Name: "Swap Recurring", Amount: "1000", Cycle: bills.CycleMonthly, DueDate: "2026-12-15",
+	})
+	b.call("en", http.MethodGet, "/bills/"+rec.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertSingleBadgeHeader(t, mainBody(body), en.T("bills.back"), "due-soon", en.T("bills.status_due_soon"))
+	})
+	b.call("en", http.MethodPost, "/bills/"+rec.ID+"/pay", url.Values{
+		"amount": {"1000"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-15"},
+	}, true, http.StatusOK, nil)
+	recHist, err := b.lsvc.ListByBill(t.Context(), b.acc, rec.ID, "", 0)
+	if err != nil || len(recHist.Entries) != 1 {
+		t.Fatalf("ListByBill after recurring pay = %+v, err=%v", recHist, err)
+	}
+	b.call("en", http.MethodGet, "/bills/"+rec.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		m := mainBody(body)
+		mustNotContain(t, m, "bill-badge-due-soon")
+		assertSingleBadgeHeader(t, m, en.T("bills.back"), "upcoming", en.T("bills.status_upcoming"))
+	})
+	b.call("en", http.MethodPost, "/bills/"+rec.ID+"/payments/"+recHist.Entries[0].ID+"/undo", url.Values{
+		"due": {"2027-01-15"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, "<html", "bill-badge-upcoming")
+		mustContain(t, body, `id="bill-detail-body"`, `id="bill-detail-status"`)
+		assertSingleBadgeHeader(t, body, en.T("bills.back"), "due-soon", en.T("bills.status_due_soon"))
+	})
+
+	// 3b. One-time bill: Overdue -> Settled -> Overdue.
+	once := b.createBill(bills.Input{
+		Name: "Swap Once", Amount: "1500", Cycle: bills.CycleOnce, DueDate: "2026-12-09",
+	})
+	b.call("en", http.MethodGet, "/bills/"+once.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertSingleBadgeHeader(t, mainBody(body), en.T("bills.back"), "overdue", en.T("bills.status_overdue"))
+	})
+	b.call("en", http.MethodPost, "/bills/"+once.ID+"/pay", url.Values{
+		"amount": {"1500"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-09"},
+	}, true, http.StatusOK, nil)
+	onceHist, err := b.lsvc.ListByBill(t.Context(), b.acc, once.ID, "", 0)
+	if err != nil || len(onceHist.Entries) != 1 {
+		t.Fatalf("ListByBill after once pay = %+v, err=%v", onceHist, err)
+	}
+	b.call("en", http.MethodGet, "/bills/"+once.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		m := mainBody(body)
+		mustNotContain(t, m, "bill-badge-overdue")
+		assertSingleBadgeHeader(t, m, en.T("bills.back"), "settled", en.T("bills.status_settled"))
+	})
+	b.call("en", http.MethodPost, "/bills/"+once.ID+"/payments/"+onceHist.Entries[0].ID+"/undo", url.Values{
+		"due": {"2026-12-09"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustNotContain(t, body, "<html", "bill-badge-settled")
+		mustContain(t, body, `id="bill-detail-body"`, `id="bill-detail-status"`)
+		assertSingleBadgeHeader(t, body, en.T("bills.back"), "overdue", en.T("bills.status_overdue"))
+	})
 }
