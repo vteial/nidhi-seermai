@@ -190,7 +190,7 @@ Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alo
 | [x] | NS-056 | A bill's default project; Mark paid pre-fills it (Tamil T33) | NS-054 |
 | [x] | NS-057 | Totals by tag on Summary, labelled non-additive (Tamil T33) | NS-052 |
 | [x] | NS-058 | Bill detail status badge on the Back link line | none |
-| [ ] | NS-059 | CSV export `project` column, backup format 5 (`projects.csv`, project columns), seed, docs, smoke rows (no new Tamil) | NS-054, NS-056 |
+| [x] | NS-059 | CSV export `project` column, backup format 5 (`projects.csv`, project columns), seed, docs, smoke rows (no new Tamil) | NS-054, NS-056 |
 | [ ] | T34 | Tamil batch for the CSV import project column (hint, column heading, row errors, preview and result lines) | NS-059 |
 | [ ] | NS-060 | CSV import reads the `project` column (PJ-17); unknown names are created on Confirm | NS-059, T34 |
 | [ ] | P8 | `v1.8.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |

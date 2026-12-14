@@ -25,14 +25,15 @@ Settings -> Backup -> Download backup gives `nidhi-seermai-backup-<date>.zip`:
 
 | File | Content |
 |---|---|
-| `ledger_entries.csv` | Every expense, including the ones in the Trash (`deleted_at` is set for those), with ids, receipt paths, timestamps, `bill_id`, `tags`, `tag_ids` and `paid_due` |
+| `ledger_entries.csv` | Every expense, including the ones in the Trash (`deleted_at` is set for those), with ids, receipt paths, timestamps, `bill_id`, `tags`, `tag_ids`, `paid_due`, `project` (the name) and `project_id` |
 | `categories.csv` | Every category, archived ones included |
 | `tags.csv` | Every tag of the account (`id,name,created`) |
-| `recurring_bills.csv` | Every recurring bill, deleted ones included |
+| `recurring_bills.csv` | Every recurring bill, deleted ones included, with `project_id` (the bill's default project) as its last column |
+| `projects.csv` | Every project of the account, closed ones included (`id,name,start,end,budget_minor,status,created`; `start` and `end` are `YYYY-MM-DD` or empty, `budget_minor` is paise or empty, `status` is `open` or `closed`) |
 | `saved_filters.csv` | Every saved filter of the account (`id,name,period,from_date,to_date,category,tag,q,created`) |
 | `receipts/<entry id>/<file>` | The receipt files |
 | `README.txt` | Short notes |
-| `manifest.json` | Format version (`4`), schema version, counts (including `tags`, `bills` and `saved_filters`), size and sha256 of every other file, and any missing receipts |
+| `manifest.json` | Format version (`5`), schema version, counts (including `tags`, `bills`, `projects` and `saved_filters`), size and sha256 of every other file, and any missing receipts |
 
 The zip has no users, passwords, tokens or e-mail addresses. It is **not encrypted** and holds private receipts, so keep it somewhere safe.
 
@@ -41,7 +42,7 @@ The zip has no users, passwords, tokens or e-mail addresses. It is **not encrypt
 ```sh
 unzip nidhi-seermai-backup-2026-12-05.zip -d check
 cat check/manifest.json
-shasum -a 256 check/ledger_entries.csv check/categories.csv check/tags.csv check/recurring_bills.csv check/saved_filters.csv check/README.txt
+shasum -a 256 check/ledger_entries.csv check/categories.csv check/tags.csv check/recurring_bills.csv check/projects.csv check/saved_filters.csv check/README.txt
 # Run only if the backup contains receipts (check/receipts/ is omitted when none exist):
 shasum -a 256 check/receipts/*/*
 ```
@@ -140,7 +141,7 @@ The zip is not encrypted by the app; iCloud's own protection applies. iCloud Dri
 ## What the Settings zip (section 2) can and cannot restore in V1
 
 - It cannot be uploaded back. There is no in-app restore or zip import in V1.
-- It is the full record of expenses, categories, tags, recurring bills, saved filters and receipts for reading, spreadsheets and archiving. `ledger_entries.csv` includes `bill_id` (linking each paid entry to its bill), `tags` (names joined by `; `), `tag_ids` (ids joined by `; `) and `paid_due` (`YYYY-MM-DD` on payments recorded with a due date, empty otherwise). The zip also includes `tags.csv`, `recurring_bills.csv` (every recurring bill, deleted ones included) and `saved_filters.csv` (`category` and `tag` are stored plain ids). The CSV files can be rebuilt into a database by a script, using `id`, `category_id`, `bill_id` and `tag_ids` to keep links.
-- Zips made before format 4 are `format_version` 1 (no bills, no tags, no saved filters), `format_version` 2 (no tags, no saved filters) or `format_version` 3 (no saved filters, no `paid_due`).
-- The M6a import (Import / Export) accepts the first five columns (`date,amount,category,payment_method,note`) and optional sixth column (`tags`) of `ledger_entries.csv`, but it creates new entries, brings Trash rows back as normal entries (remove them from the file first if you do not want that), and ignores receipts and ids. It is not a restore.
+- It is the full record of expenses, categories, tags, recurring bills, projects, saved filters and receipts for reading, spreadsheets and archiving. `ledger_entries.csv` includes `bill_id` (linking each paid entry to its bill), `tags` (names joined by `; `), `tag_ids` (ids joined by `; `) `paid_due` (`YYYY-MM-DD` on payments recorded with a due date, empty otherwise), `project` (the project name, formula-safe) and `project_id`; trashed entries keep their project. The zip also includes `tags.csv`, `recurring_bills.csv` (every recurring bill, deleted ones included, with a `project_id` column), `projects.csv` and `saved_filters.csv` (`category` and `tag` are stored plain ids). The CSV files can be rebuilt into a database by a script, using `id`, `category_id`, `bill_id`, `tag_ids` and `project_id` to keep links.
+- Zips made before format 5 are `format_version` 1 (no bills, no tags, no saved filters), `format_version` 2 (no tags, no saved filters), `format_version` 3 (no saved filters, no `paid_due`) or `format_version` 4 (no projects: no `projects.csv`, no `project` or `project_id` columns).
+- The M6a import (Import / Export) accepts the first five columns (`date,amount,category,payment_method,note`) and optional sixth column (`tags`) of `ledger_entries.csv`, and ignores the `project` column of a Ledger export (the import of projects comes later), but it creates new entries, brings Trash rows back as normal entries (remove them from the file first if you do not want that), and ignores receipts and ids. It is not a restore.
 

@@ -52,7 +52,7 @@ func parseExport(t *testing.T, s string) [][]string {
 	if err != nil {
 		t.Fatalf("parse export: %v", err)
 	}
-	if len(recs) == 0 || strings.Join(recs[0], ",") != "date,amount,category,payment_method,note,tags" {
+	if len(recs) == 0 || strings.Join(recs[0], ",") != "date,amount,category,payment_method,note,tags,project" {
 		t.Fatalf("unexpected header: %v", recs)
 	}
 	return recs[1:]
@@ -170,7 +170,7 @@ func TestExportMatchesListForSameFilter(t *testing.T) {
 				t.Fatalf("export count = %d (rows %d), list entries = %d", n, len(rows), len(entries))
 			}
 			for i, e := range entries {
-				want := []string{e.OccurredOn, money.FormValue(e.AmountMinor), e.CategoryName, e.PaymentMethod, e.Note, ""}
+				want := []string{e.OccurredOn, money.FormValue(e.AmountMinor), e.CategoryName, e.PaymentMethod, e.Note, "", e.ProjectName}
 				got := rows[i]
 				// Undo the formula prefix for comparison.
 				if rest := strings.TrimLeft(got[4], "'"); strings.HasPrefix(got[4], "'") && rest != "" && strings.ContainsRune("=+-@", rune(rest[0])) {
@@ -211,7 +211,7 @@ func TestExportMatchesListForSameFilter(t *testing.T) {
 func TestExportEmptyHasBOMAndHeader(t *testing.T) {
 	f := newFixture(t, csvFixedNow)
 	out, n := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
-	if n != 0 || out != bom+"date,amount,category,payment_method,note,tags\r\n" {
+	if n != 0 || out != bom+"date,amount,category,payment_method,note,tags,project\r\n" {
 		t.Fatalf("empty export = %q (n=%d)", out, n)
 	}
 }
@@ -222,9 +222,9 @@ func TestExportFormatQuotingAndText(t *testing.T) {
 	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "5", CategoryID: f.otherCatA, OccurredOn: "2026-12-03", Note: "பால் 🥛 ரூ"})
 	out, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
 
-	want := bom + "date,amount,category,payment_method,note,tags\r\n" +
-		"2026-12-04,1250.00,Food & Dining,upi,\"a, \"\"b\"\"\r\nc\",office; trip\r\n" +
-		"2026-12-03,5.00,Other,,பால் 🥛 ரூ,\r\n"
+	want := bom + "date,amount,category,payment_method,note,tags,project\r\n" +
+		"2026-12-04,1250.00,Food & Dining,upi,\"a, \"\"b\"\"\r\nc\",office; trip,\r\n" +
+		"2026-12-03,5.00,Other,,பால் 🥛 ரூ,,\r\n"
 	if out != want {
 		t.Fatalf("export =\n%q\nwant\n%q", out, want)
 	}
@@ -770,7 +770,7 @@ func TestExportTagFilter(t *testing.T) {
 
 	// 5. Foreign account tag ID returns 0 rows and no foreign data.
 	out, n = exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all", TagID: tripB.ID})
-	if n != 0 || out != bom+"date,amount,category,payment_method,note,tags\r\n" {
+	if n != 0 || out != bom+"date,amount,category,payment_method,note,tags,project\r\n" {
 		t.Fatalf("foreign tag export = %q (n=%d), want header only", out, n)
 	}
 
@@ -1053,8 +1053,8 @@ func TestExportCSVProjectFilter(t *testing.T) {
 	if nA != 2 || len(rowsA) != 2 || rowsA[0][4] != "alpha-rent" || rowsA[1][4] != "alpha-food" {
 		t.Fatalf("open project export = (n=%d, rows=%q), want [alpha-rent, alpha-food]", nA, rowsA)
 	}
-	if len(rowsA[0]) != 6 {
-		t.Fatalf("CSV column count = %d, want 6 (project column is NS-059)", len(rowsA[0]))
+	if len(rowsA[0]) != 7 || rowsA[0][6] != "Alpha" || rowsA[1][6] != "Alpha" {
+		t.Fatalf("CSV rows = %q, want seven columns with project Alpha", rowsA)
 	}
 
 	// Closed project filter.
@@ -1082,5 +1082,111 @@ func TestExportCSVProjectFilter(t *testing.T) {
 	_, nForeign := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", ProjectID: foreignProj.ID})
 	if nForeign != 0 {
 		t.Fatalf("foreign project export count = %d, want 0", nForeign)
+	}
+}
+
+// NS-059: the export gains a seventh column, project (the name).
+func TestExportProjectColumn(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, csvFixedNow)
+	alpha, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Alpha, \"Phase 1\""})
+	if err != nil {
+		t.Fatal(err)
+	}
+	evil, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "=SUM(1+1)"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "10", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "named", ProjectID: alpha.ID})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "20", CategoryID: f.foodCatA, OccurredOn: "2026-12-03", Note: "none"})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "30", CategoryID: f.foodCatA, OccurredOn: "2026-12-02", Note: "formula", ProjectID: evil.ID})
+	if _, err := f.svc.CloseProject(ctx, f.accountA, alpha.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Another account's project never shows up in this account's export.
+	foreign, err := f.svc.CreateProject(ctx, f.accountB, ledger.ProjectInput{Name: "Foreign"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, f, f.accountB, f.userB, ledger.Input{Amount: "5", CategoryID: f.catB, OccurredOn: "2026-12-04", Note: "B", ProjectID: foreign.ID})
+
+	out, n := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	want := bom + "date,amount,category,payment_method,note,tags,project\r\n" +
+		"2026-12-04,10.00,Food & Dining,,named,,\"Alpha, \"\"Phase 1\"\"\"\r\n" +
+		"2026-12-03,20.00,Food & Dining,,none,,\r\n" +
+		"2026-12-02,30.00,Food & Dining,,formula,,'=SUM(1+1)\r\n"
+	if n != 3 || out != want {
+		t.Fatalf("export (n=%d) =\n%q\nwant\n%q", n, out, want)
+	}
+	if strings.Contains(out, "Foreign") {
+		t.Fatalf("another account's project leaked into the export: %q", out)
+	}
+	rows := parseExport(t, out)
+	if rows[0][6] != `Alpha, "Phase 1"` || rows[1][6] != "" || rows[2][6] != "'=SUM(1+1)" {
+		t.Fatalf("project cells = %q, %q, %q", rows[0][6], rows[1][6], rows[2][6])
+	}
+	// Each formula-start character is prefixed in the project cell.
+	for _, name := range []string{"+Plus", "-Minus", "@At"} {
+		p, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: name})
+		if err != nil {
+			t.Fatalf("CreateProject(%q): %v", name, err)
+		}
+		mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "1", CategoryID: f.foodCatA, OccurredOn: "2026-12-06", Note: "x" + name, ProjectID: p.ID})
+	}
+	out2, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "2026-12", Query: "x"})
+	for _, w := range []string{",'+Plus\r\n", ",'-Minus\r\n", ",'@At\r\n"} {
+		if !strings.Contains(out2, w) {
+			t.Errorf("export lacks %q: %q", w, out2)
+		}
+	}
+}
+
+// NS-059: a seven-column export imports exactly as the six-column file did:
+// the project column is ignored and no project is created.
+func TestExportWithProjectColumnImportsIgnoringIt(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, csvFixedNow)
+	proj, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Roundtrip Project"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "12.50", CategoryID: f.foodCatA, OccurredOn: "2026-12-04", Note: "with project", Tags: []string{"trip"}, ProjectID: proj.ID})
+	mustCreate(t, f, f.accountA, f.userA, ledger.Input{Amount: "7", CategoryID: f.foodCatA, OccurredOn: "2026-12-03", Note: "without"})
+	out, _ := exportString(t, f, f.accountA, ledger.ExportFilter{Month: "all"})
+	if !strings.Contains(out, "Roundtrip Project") {
+		t.Fatalf("export lacks the project: %q", out)
+	}
+
+	accB, userB := newEmptyAccount(t, f, "Food & Dining")
+	pv, err := f.svc.PreviewCSV(ctx, accB, strings.NewReader(out))
+	if err != nil {
+		t.Fatalf("PreviewCSV: %v", err)
+	}
+	for _, r := range pv.Rows {
+		if r.Status == ledger.StatusError {
+			t.Fatalf("row %d error: %+v", r.Line, r.Errors)
+		}
+	}
+	res, err := f.svc.ImportCSV(ctx, accB, userB, strings.NewReader(out), true)
+	if err != nil || res.Created != 2 {
+		t.Fatalf("ImportCSV = %+v, %v", res, err)
+	}
+	projs, err := f.svc.ListProjects(ctx, accB)
+	if err != nil || len(projs) != 0 {
+		t.Fatalf("importing created projects: %+v, %v", projs, err)
+	}
+	entries, _ := listAll(t, f, accB, ledger.ListFilter{Month: "2026-12"})
+	if len(entries) != 2 {
+		t.Fatalf("entries = %d, want 2", len(entries))
+	}
+	for _, e := range entries {
+		if e.ProjectID != "" || e.ProjectName != "" {
+			t.Errorf("imported entry %q has a project: %+v", e.Note, e)
+		}
+	}
+	// The source account's projects are untouched.
+	srcProjs, err := f.svc.ListProjects(ctx, f.accountA)
+	if err != nil || len(srcProjs) != 1 {
+		t.Fatalf("source projects = %+v, %v", srcProjs, err)
 	}
 }

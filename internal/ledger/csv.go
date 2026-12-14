@@ -3,6 +3,8 @@ package ledger
 // CSV format (one definition, used by export, import and the sample file)
 //
 //	Header row, exactly:  date,amount,category,payment_method,note,tags
+//	Export header (NS-059): the same six columns plus a seventh, project.
+//	The sample file keeps the six-column header.
 //
 //	date            YYYY-MM-DD.
 //	amount          rupees with exactly two decimals, no grouping, no symbol
@@ -11,6 +13,8 @@ package ledger
 //	payment_method  blank, cash, card, upi or other.
 //	note            free text.
 //	tags            optional; tag names separated by "; ".
+//	project         export only: the project NAME, blank when the entry has
+//	                none. The importer ignores it (NS-060 adds the import).
 //
 // Export writes UTF-8 with a leading BOM (so Excel opens Tamil text
 // correctly), comma separators, CRLF line endings and standard quoting.
@@ -71,7 +75,11 @@ const (
 )
 
 // CSVHeader is the exact header row of the CSV format.
+// The importer and the sample file use this six-column form.
 var CSVHeader = []string{"date", "amount", "category", "payment_method", "note", "tags"}
+
+// ExportCSVHeader is the header row ExportCSV writes: CSVHeader plus project.
+var ExportCSVHeader = append(append([]string{}, CSVHeader...), "project")
 
 // File-level reasons (the whole file is rejected).
 const (
@@ -157,6 +165,11 @@ func newCSVWriter(w io.Writer) (*csvWriter, error) {
 	return newCSVWriterHeader(w, CSVHeader)
 }
 
+// newExportCSVWriter starts the seven-column export file.
+func newExportCSVWriter(w io.Writer) (*csvWriter, error) {
+	return newCSVWriterHeader(w, ExportCSVHeader)
+}
+
 // newCSVWriterHeader starts a CSV (BOM, CRLF, standard quoting) with the given
 // header row. The backup zip reuses it for its own column sets.
 func newCSVWriterHeader(w io.Writer, header []string) (*csvWriter, error) {
@@ -179,6 +192,20 @@ func (c *csvWriter) row(date string, minor int64, category, payment, note, tags 
 		payment,
 		escapeCell(note),
 		escapeCell(tags),
+	})
+}
+
+// rowProject writes a seven-column export row; the project name goes through
+// escapeCell like the other text cells.
+func (c *csvWriter) rowProject(date string, minor int64, category, payment, note, tags, project string) error {
+	return c.cw.Write([]string{
+		date,
+		money.FormValue(minor),
+		escapeCell(category),
+		payment,
+		escapeCell(note),
+		escapeCell(tags),
+		escapeCell(project),
 	})
 }
 
@@ -254,6 +281,7 @@ type exportRow struct {
 	PaymentMethod string `db:"payment_method"`
 	Note          string `db:"note"`
 	TagsJSON      string `db:"tags"`
+	ProjectName   string `db:"project_name"`
 }
 
 // loadEntryTagMap resolves rawJSONs (each a JSON array of tag IDs) against
@@ -359,7 +387,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 		return 0, err
 	}
 
-	out, err := newCSVWriter(w)
+	out, err := newExportCSVWriter(w)
 	if err != nil {
 		return 0, fmt.Errorf("write csv header: %w", err)
 	}
@@ -376,9 +404,11 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 		var rows []exportRow
 		if err := s.app.DB().NewQuery(`
 			SELECT le.id, le.created, le.occurred_on, le.amount_minor,
-			       COALESCE(c.name, '') AS category_name, le.payment_method, le.note, le.tags
+			       COALESCE(c.name, '') AS category_name, le.payment_method, le.note, le.tags,
+			       COALESCE(p.name, '') AS project_name
 			FROM ledger_entries le
 			LEFT JOIN categories c ON c.id = le.category AND c.account = le.account
+			LEFT JOIN projects p ON p.id = le.project AND p.account = le.account
 			WHERE ` + pageWhere + `
 			ORDER BY le.occurred_on DESC, le.created DESC, le.id DESC
 			LIMIT {:limit}
@@ -399,7 +429,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 				date = date[:10]
 			}
 			tagNames, _ := formatCSVTags(rowTags[i])
-			if err := out.row(date, r.AmountMinor, r.CategoryName, r.PaymentMethod, r.Note, tagNames); err != nil {
+			if err := out.rowProject(date, r.AmountMinor, r.CategoryName, r.PaymentMethod, r.Note, tagNames, r.ProjectName); err != nil {
 				return count, fmt.Errorf("write csv row: %w", err)
 			}
 			count++
