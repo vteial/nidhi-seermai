@@ -72,6 +72,7 @@
 44. The terms G86 (பட்ஜெட், Budget) and G87 (திறந்தது and மூடப்பட்டது for Open and Closed, மூடு and மீண்டும் திற for Close and Reopen) and batch T32 (66 rows: the Projects page, form, detail page, filter, chips and errors, milestone NS-053 onward, spec decision 49) approved as written by the owner on 2026-12-13. The register now has 535 rows. The rows read "owner-approved, build pending" until the builds add the keys. Batch T33 (the By tag card and a bill's project field, about 10 strings) is not drafted yet.
 45. Batch T33 (11 strings: the By tag card on Summary, NS-057, and a bill's project field, NS-056, spec decision 49) approved as written by the owner on 2026-12-13, including the non-additive note `summary.by_tag_note` and the hint wording செலவுப் படிவத்தில் for the expense form. The register now has 546 rows. The rows read "owner-approved, build pending" until the builds add the keys.
 46. Batch T34 (10 rows: the CSV import project column, NS-060, and the Settings backup project count; 9 new rows and 1 changed row, `data.import.hint_columns`) approved as written by the owner on 2026-12-14. The register now has 555 rows. The rows read "owner-approved, build pending" until NS-060 adds the keys.
+47. Batches T35 (19 rows: category budget), T36 (15 new rows and 1 changed row, `quickadd.hint`: By project, Open projects, the `~project` token) and T37 (6 rows: Duplicate and a bill's default tags) and the term G88 (நகலெடு, Duplicate) approved as written by the owner on 2026-12-15, for v1.9.0 (spec decisions 50 and 51). The register now has 595 rows. The rows read "owner-approved, build pending" until each build PR adds the keys.
 
 ## Open questions for the owner
 
@@ -526,6 +527,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | G85 | Project (a named, bounded effort with dates and a budget; plural திட்டங்கள்) | **திட்டம்** | பணித்திட்டம், செயல்திட்டம், ப்ராஜெக்ட், முயற்சி, பணி | approved 2026-12-13 (for v1.8.0, `V1X-PROJECTS.md`) |
 | G86 | Budget (a project's optional spending target) | **பட்ஜெட்** | ஒதுக்கீடு, செலவு வரம்பு, வரவு செலவுத் திட்டம் | approved 2026-12-13 (for v1.8.0; a loanword like G73 பில், and வரவு செலவுத் திட்டம் was ruled out because it contains திட்டம்) |
 | G87 | Project status and actions: Open, Closed, Close, Reopen | **திறந்தது, மூடப்பட்டது, மூடு, மீண்டும் திற** | செயலில் / முடிந்தது / முடி / மீண்டும் செயல்படுத்து; நடப்பில் / நிறைவுற்றது / நிறைவுசெய் / மீண்டும் தொடங்கு | approved 2026-12-13 (for v1.8.0; முடிந்தது is kept for a settled bill) |
+| G88 | Duplicate (copy an expense into a new one) | **நகலெடு** | மீண்டும் சேர், ஒத்ததைச் சேர், நகலிடு, இரட்டிப்பாக்கு | approved 2026-12-15 (for v1.9.0; நகல் is the everyday word for a copy, and it says the original stays) |
 
 ### T11 — Dashboard and navigation (B4)
 
@@ -1036,53 +1038,53 @@ Changed rows (Key, new English, new Tamil):
 
 ### T35 — Monthly budget per category (decision 50, v1.9.0, NS-062 and NS-063)
 
-19 rows, **proposed**, not yet approved. Machine-drafted and not checked by a native speaker. None of these keys is in `en.json` yet. Where an approved Projects string already says the same thing, the Tamil is the same and the Note names it, so you can approve those at a glance. New words: none (பட்ஜெட் is G86, மாதாந்திர is in `bills.cashflow_monthly`).
+19 rows, **approved as written by the owner on 2026-12-15**. Each row reads "owner-approved, build pending" until the build adds its key; that PR then changes only the status to `approved 2026-12-15`. The Tamil text is not edited. None of these keys is in `en.json` yet. Where an approved Projects string already says the same thing, the Tamil is the same and the Note names it, so you can approve those at a glance. New words: none (பட்ஜெட் is G86, மாதாந்திர is in `bills.cashflow_monthly`).
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `categories.budget_label` | Monthly budget (optional) | மாதாந்திர பட்ஜெட் (விருப்பமானது) | CB-1. Label of the budget field beside the name in the add form. Pattern of `projects.budget_label`; மாதாந்திர is already approved in `bills.cashflow_monthly`. | proposed |
-| `categories.budget_hint` | Leave blank for no limit. It applies to every month. | வரம்பு வேண்டாம் எனில் காலியாக விடவும். இது ஒவ்வொரு மாதத்துக்கும் பொருந்தும். | CB-1, CB-2. Under the field. | proposed |
-| `categories.col_budget` | Monthly budget | மாதாந்திர பட்ஜெட் | CB-4. Column heading of the categories list. | proposed |
-| `categories.no_budget` | No budget set | பட்ஜெட் அமைக்கப்படவில்லை | CB-4. Same Tamil as `projects.no_budget`. | proposed |
-| `categories.edit` | Edit | திருத்து | CB-4. Row action that opens the inline edit (name and budget). Same Tamil as `expense.edit`. | proposed |
-| `categories.edit_aria` | Edit {name} | {name} வகையைத் திருத்து | CB-4. aria-label, pattern of `categories.rename_aria`. | proposed |
-| `categories.budget_edit_label` | Monthly budget for {name} | {name} வகையின் மாதாந்திர பட்ஜெட் | CB-4. Label of the budget field in the inline edit; a blank value clears it. | proposed |
-| `categories.budget_archived_note` | Restore this category to change its budget. | இதன் பட்ஜெட்டை மாற்ற, வகையை மீட்டெடுக்கவும். | CB-4. Shown on an archived row. மீட்டெடு follows `categories.unarchive`. | proposed |
-| `error.category.budget_invalid` | Enter a budget greater than zero, or leave it blank. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும், அல்லது காலியாக விடவும். | CB-1. Pattern of `error.project.budget_invalid`. | proposed |
-| `categories.budget_saved_status` | Budget for {name}: {amount} a month. | {name} வகையின் பட்ஜெட்: மாதத்துக்கு {amount}. | Status line after saving a budget. | proposed |
-| `categories.budget_cleared_status` | Budget removed for {name}. | {name} வகையின் பட்ஜெட் நீக்கப்பட்டது. | Status line after clearing a budget. | proposed |
-| `summary.budget_text` | {spent} of {budget} | {budget}-இல் {spent} | CB-5. Same Tamil as `projects.progress_text`. | proposed |
-| `summary.budget_left` | {amount} left | {amount} மீதம் | CB-5. Same Tamil as `projects.left_text`. | proposed |
-| `summary.budget_over` | {amount} over budget | பட்ஜெட்டை விட {amount} அதிகம் | CB-5, CB-7. Same Tamil as `projects.over_text`. Over budget is stated in words. | proposed |
-| `summary.budget_aria` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-7. Accessible name of the progress bar; names the category and the figures. | proposed |
-| `dashboard.budget_heading` | Near or over budget | பட்ஜெட்டுக்கு அருகில் அல்லது மேல் | CB-6. Block heading in the This month card. | proposed |
-| `dashboard.budget_line` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-6. One line per category. | proposed |
-| `dashboard.budget_line_over` | {category}: {amount} over budget | {category}: பட்ஜெட்டை விட {amount} அதிகம் | CB-6, CB-7. | proposed |
-| `dashboard.budget_link_aria` | View {category} expenses this month in the Ledger | இந்த மாதம் {category} செலவுகளைப் பதிவுகளில் பார் | CB-6. aria-label of the line's link; pattern of `summary.by_tag_link_aria`. | proposed |
+| `categories.budget_label` | Monthly budget (optional) | மாதாந்திர பட்ஜெட் (விருப்பமானது) | CB-1. Label of the budget field beside the name in the add form. Pattern of `projects.budget_label`; மாதாந்திர is already approved in `bills.cashflow_monthly`. | owner-approved, build pending |
+| `categories.budget_hint` | Leave blank for no limit. It applies to every month. | வரம்பு வேண்டாம் எனில் காலியாக விடவும். இது ஒவ்வொரு மாதத்துக்கும் பொருந்தும். | CB-1, CB-2. Under the field. | owner-approved, build pending |
+| `categories.col_budget` | Monthly budget | மாதாந்திர பட்ஜெட் | CB-4. Column heading of the categories list. | owner-approved, build pending |
+| `categories.no_budget` | No budget set | பட்ஜெட் அமைக்கப்படவில்லை | CB-4. Same Tamil as `projects.no_budget`. | owner-approved, build pending |
+| `categories.edit` | Edit | திருத்து | CB-4. Row action that opens the inline edit (name and budget). Same Tamil as `expense.edit`. | owner-approved, build pending |
+| `categories.edit_aria` | Edit {name} | {name} வகையைத் திருத்து | CB-4. aria-label, pattern of `categories.rename_aria`. | owner-approved, build pending |
+| `categories.budget_edit_label` | Monthly budget for {name} | {name} வகையின் மாதாந்திர பட்ஜெட் | CB-4. Label of the budget field in the inline edit; a blank value clears it. | owner-approved, build pending |
+| `categories.budget_archived_note` | Restore this category to change its budget. | இதன் பட்ஜெட்டை மாற்ற, வகையை மீட்டெடுக்கவும். | CB-4. Shown on an archived row. மீட்டெடு follows `categories.unarchive`. | owner-approved, build pending |
+| `error.category.budget_invalid` | Enter a budget greater than zero, or leave it blank. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும், அல்லது காலியாக விடவும். | CB-1. Pattern of `error.project.budget_invalid`. | owner-approved, build pending |
+| `categories.budget_saved_status` | Budget for {name}: {amount} a month. | {name} வகையின் பட்ஜெட்: மாதத்துக்கு {amount}. | Status line after saving a budget. | owner-approved, build pending |
+| `categories.budget_cleared_status` | Budget removed for {name}. | {name} வகையின் பட்ஜெட் நீக்கப்பட்டது. | Status line after clearing a budget. | owner-approved, build pending |
+| `summary.budget_text` | {spent} of {budget} | {budget}-இல் {spent} | CB-5. Same Tamil as `projects.progress_text`. | owner-approved, build pending |
+| `summary.budget_left` | {amount} left | {amount} மீதம் | CB-5. Same Tamil as `projects.left_text`. | owner-approved, build pending |
+| `summary.budget_over` | {amount} over budget | பட்ஜெட்டை விட {amount} அதிகம் | CB-5, CB-7. Same Tamil as `projects.over_text`. Over budget is stated in words. | owner-approved, build pending |
+| `summary.budget_aria` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-7. Accessible name of the progress bar; names the category and the figures. | owner-approved, build pending |
+| `dashboard.budget_heading` | Near or over budget | பட்ஜெட்டுக்கு அருகில் அல்லது மேல் | CB-6. Block heading in the This month card. | owner-approved, build pending |
+| `dashboard.budget_line` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-6. One line per category. | owner-approved, build pending |
+| `dashboard.budget_line_over` | {category}: {amount} over budget | {category}: பட்ஜெட்டை விட {amount} அதிகம் | CB-6, CB-7. | owner-approved, build pending |
+| `dashboard.budget_link_aria` | View {category} expenses this month in the Ledger | இந்த மாதம் {category} செலவுகளைப் பதிவுகளில் பார் | CB-6. aria-label of the line's link; pattern of `summary.by_tag_link_aria`. | owner-approved, build pending |
 
 ### T36 — By project, Open projects and the quick-add hint (decision 50, v1.9.0, NS-064 to NS-066)
 
-15 new rows and 1 changed row, **proposed**. None of the new keys is in `en.json` yet.
+15 new rows and 1 changed row, **approved as written by the owner on 2026-12-15** (status "owner-approved, build pending" until built). None of the new keys is in `en.json` yet.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.by_project` | By project | திட்டம் வாரியாக | SP-1. Card heading. Pattern of `summary.by_tag`. | proposed |
-| `summary.by_project_note` | Each expense is in at most one project, so these rows add up to the month's total. | ஒரு செலவு அதிகபட்சம் ஒரு திட்டத்தில் மட்டுமே இருக்கும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை மாதத்தின் மொத்தத்துக்குச் சமம். | SP-2. The opposite of `summary.by_tag_note`: this card is additive. | proposed |
-| `summary.by_project_caption` | Spent by project, {month} | {month}: திட்டம் வாரியாகச் செலவு | SP-4. Table caption for screen readers. | proposed |
-| `summary.by_project_col_project` | Project | திட்டம் | Column heading, term G85. | proposed |
-| `summary.by_project_col_count` | Expenses | செலவுகள் | Column heading. | proposed |
-| `summary.by_project_col_amount` | Amount | தொகை | Column heading. | proposed |
-| `summary.by_project_none` | No project | திட்டம் இல்லை | SP-1. Last row. Same Tamil as `ledger.filter_project_none`. | proposed |
-| `summary.by_project_link_aria` | View project {name} | {name} திட்டத்தைப் பார் | SP-1. aria-label of the project name link. | proposed |
-| `summary.by_project_none_aria` | View expenses with no project in the Ledger | திட்டம் இல்லாத செலவுகளைப் பதிவுகளில் பார் | SP-1. aria-label of the No project link. | proposed |
-| `summary.by_project_total` | Month total: {amount} | மாத மொத்தம்: {amount} | SP-2. Shown once under the card. | proposed |
-| `dashboard.projects_heading` | Open projects | திறந்த திட்டங்கள் | DP-1. Card heading; திறந்த from G87. | proposed |
-| `dashboard.projects_view_all` | View all projects | அனைத்துத் திட்டங்களையும் பார் | DP-2. Pattern of `dashboard.view_all_bills`. | proposed |
-| `dashboard.projects_line` | {name}: {spent} of {budget} | {name}: {budget}-இல் {spent} | DP-2. A project with a budget. | proposed |
-| `dashboard.projects_line_over` | {name}: {amount} over budget | {name}: பட்ஜெட்டை விட {amount} அதிகம் | DP-2. | proposed |
-| `dashboard.projects_line_no_budget` | {name}: {spent} (No budget set) | {name}: {spent} (பட்ஜெட் அமைக்கப்படவில்லை) | DP-2. A project without a budget. | proposed |
+| `summary.by_project` | By project | திட்டம் வாரியாக | SP-1. Card heading. Pattern of `summary.by_tag`. | owner-approved, build pending |
+| `summary.by_project_note` | Each expense is in at most one project, so these rows add up to the month's total. | ஒரு செலவு அதிகபட்சம் ஒரு திட்டத்தில் மட்டுமே இருக்கும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை மாதத்தின் மொத்தத்துக்குச் சமம். | SP-2. The opposite of `summary.by_tag_note`: this card is additive. | owner-approved, build pending |
+| `summary.by_project_caption` | Spent by project, {month} | {month}: திட்டம் வாரியாகச் செலவு | SP-4. Table caption for screen readers. | owner-approved, build pending |
+| `summary.by_project_col_project` | Project | திட்டம் | Column heading, term G85. | owner-approved, build pending |
+| `summary.by_project_col_count` | Expenses | செலவுகள் | Column heading. | owner-approved, build pending |
+| `summary.by_project_col_amount` | Amount | தொகை | Column heading. | owner-approved, build pending |
+| `summary.by_project_none` | No project | திட்டம் இல்லை | SP-1. Last row. Same Tamil as `ledger.filter_project_none`. | owner-approved, build pending |
+| `summary.by_project_link_aria` | View project {name} | {name} திட்டத்தைப் பார் | SP-1. aria-label of the project name link. | owner-approved, build pending |
+| `summary.by_project_none_aria` | View expenses with no project in the Ledger | திட்டம் இல்லாத செலவுகளைப் பதிவுகளில் பார் | SP-1. aria-label of the No project link. | owner-approved, build pending |
+| `summary.by_project_total` | Month total: {amount} | மாத மொத்தம்: {amount} | SP-2. Shown once under the card. | owner-approved, build pending |
+| `dashboard.projects_heading` | Open projects | திறந்த திட்டங்கள் | DP-1. Card heading; திறந்த from G87. | owner-approved, build pending |
+| `dashboard.projects_view_all` | View all projects | அனைத்துத் திட்டங்களையும் பார் | DP-2. Pattern of `dashboard.view_all_bills`. | owner-approved, build pending |
+| `dashboard.projects_line` | {name}: {spent} of {budget} | {name}: {budget}-இல் {spent} | DP-2. A project with a budget. | owner-approved, build pending |
+| `dashboard.projects_line_over` | {name}: {amount} over budget | {name}: பட்ஜெட்டை விட {amount} அதிகம் | DP-2. | owner-approved, build pending |
+| `dashboard.projects_line_no_budget` | {name}: {spent} (No budget set) | {name}: {spent} (பட்ஜெட் அமைக்கப்படவில்லை) | DP-2. A project without a budget. | owner-approved, build pending |
 
-**Changed row** (text, not a table row, `proposed`):
+**Changed row** (text, not a table row, approved 2026-12-15):
 
 1. Key `quickadd.hint`
    - English: Enter fills the form below. Tokens: #category ^date @payment +tag ~project
@@ -1091,16 +1093,16 @@ Changed rows (Key, new English, new Tamil):
 
 ### T37 — Duplicate an entry and a bill's default tags (decision 51, v1.9.0, NS-068 and NS-070)
 
-6 rows, **proposed**. The Tags field on Mark paid (NS-069) needs no new string. None of these keys is in `en.json` yet. **Proposed term G88** (joins the glossary table when you approve it, because the register test accepts only approved terms there): Duplicate = **நகலெடு**; alternatives மீண்டும் சேர், ஒத்ததைச் சேர், நகலிடு, இரட்டிப்பாக்கு. நகல் is the everyday word for a copy and it says the original stays.
+6 rows, **approved as written by the owner on 2026-12-15** (status "owner-approved, build pending" until built). The Tags field on Mark paid (NS-069) needs no new string. None of these keys is in `en.json` yet. **Term G88** (approved 2026-12-15, now in the glossary table): Duplicate = **நகலெடு**; alternatives மீண்டும் சேர், ஒத்ததைச் சேர், நகலிடு, இரட்டிப்பாக்கு. நகல் is the everyday word for a copy and it says the original stays.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `expense.duplicate` | Duplicate | நகலெடு | DU-1. Ledger row action, new term G88. Sits beside `expense.edit` and `expense.delete`. | proposed |
-| `expense.duplicate_aria` | Duplicate {amount} {category}, {date} | {amount} {category}, {date} செலவை நகலெடு | DU-1. aria-label, pattern of `expense.edit_aria`. | proposed |
-| `add.duplicate_hint` | Copied from an earlier expense. Check the amount and the date, then save. | முந்தைய செலவிலிருந்து நகலெடுக்கப்பட்டது. தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும். | DU-4. One line above the form when it was opened with Duplicate. | proposed |
-| `bills.tags_label` | Default tags (optional) | இயல்புநிலைக் குறிச்சொற்கள் (விருப்பமானவை) | BT-2. Label of the tags field on the bill form. இயல்புநிலை as in `categories.protected_note`. | proposed |
-| `bills.tags_hint` | Mark paid fills these tags into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தக் குறிச்சொற்கள் செலவுப் படிவத்தில் நிரப்பப்படும். | BT-2. Pattern of `bills.project_hint`. | proposed |
-| `bills.tags_line` | Tags: {names} | குறிச்சொற்கள்: {names} | BT-3. Visible line on the bill detail page. Same Tamil as `expense.tags_aria`. | proposed |
+| `expense.duplicate` | Duplicate | நகலெடு | DU-1. Ledger row action, new term G88. Sits beside `expense.edit` and `expense.delete`. | owner-approved, build pending |
+| `expense.duplicate_aria` | Duplicate {amount} {category}, {date} | {amount} {category}, {date} செலவை நகலெடு | DU-1. aria-label, pattern of `expense.edit_aria`. | owner-approved, build pending |
+| `add.duplicate_hint` | Copied from an earlier expense. Check the amount and the date, then save. | முந்தைய செலவிலிருந்து நகலெடுக்கப்பட்டது. தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும். | DU-4. One line above the form when it was opened with Duplicate. | owner-approved, build pending |
+| `bills.tags_label` | Default tags (optional) | இயல்புநிலைக் குறிச்சொற்கள் (விருப்பமானவை) | BT-2. Label of the tags field on the bill form. இயல்புநிலை as in `categories.protected_note`. | owner-approved, build pending |
+| `bills.tags_hint` | Mark paid fills these tags into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தக் குறிச்சொற்கள் செலவுப் படிவத்தில் நிரப்பப்படும். | BT-2. Pattern of `bills.project_hint`. | owner-approved, build pending |
+| `bills.tags_line` | Tags: {names} | குறிச்சொற்கள்: {names} | BT-3. Visible line on the bill detail page. Same Tamil as `expense.tags_aria`. | owner-approved, build pending |
 
 ## Coverage
 
@@ -1140,7 +1142,7 @@ Changed rows (Key, new English, new Tamil):
 | T32 | 66 | 66 | 66 |
 | T33 | 11 | 11 | 11 |
 | T34 | 9 new (1 changed row) | 10 | 10 |
-| T35 | 19 | 19 | 0 |
-| T36 | 15 new (1 changed row) | 16 | 0 |
-| T37 | 6 | 6 | 0 |
-| **Total** | **595** | **596** | **555** |
+| T35 | 19 | 19 | 19 |
+| T36 | 15 new (1 changed row) | 16 | 16 |
+| T37 | 6 | 6 | 6 |
+| **Total** | **595** | **595** | **595** |
