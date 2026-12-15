@@ -201,7 +201,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
-| [ ] | S0 | Requirements and owner direction (2026-12-14; spec decision 50), backlog rows NS-061 to NS-067; the owner approves the wireframes (section 9) | owner |
+| [ ] | S0 | Requirements and owner direction (2026-12-14; spec decision 50), backlog rows NS-061 to NS-070 (decision 51 added NS-068 to NS-070); the owner approves the wireframes (section 9) | owner |
 | [ ] | T35 | Tamil batch for the category budget strings (owner approves each string) | S0 |
 | [ ] | T36 | Tamil batch for By project, Open projects and the quick-add hint | S0 |
 | [ ] | NS-061 | Data layer: `monthly_budget_minor` migration, service, backup format 6, docs; no UI | S0 |
@@ -211,6 +211,10 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [ ] | NS-065 | Open projects card on the Dashboard | NS-064, T36 |
 | [ ] | NS-066 | Quick-add `~project` token and hint | T36 |
 | [ ] | NS-067 | Cross-account security test | NS-061 |
+| [ ] | T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
+| [ ] | NS-068 | Duplicate an entry: Ledger row action and `/add?from=` (DU-1 to DU-5) | T37 |
+| [ ] | NS-069 | Tags field on the Mark paid form (BT-1); no migration, no new string | S0 |
+| [ ] | NS-070 | Default tags on a bill: migration, forms, Mark paid pre-fill, backup format 6 column, seed (BT-2 to BT-5) | NS-061, NS-069, T37 |
 | [ ] | P9 | `v1.9.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing
