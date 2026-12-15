@@ -58,6 +58,27 @@ See where the money goes against a plan, without leaving the pages the owner alr
 
 - **SX-1 (MUST)** A Go integration test creates two accounts, creates a category (with a budget), tag, project, bill, saved filter and entry in the first, and proves the second can neither read nor write any of them through the service layer and the HTTP handlers (not-found, not forbidden, no data in the body), including exports, the backup zip and the new Summary and Dashboard queries. No UI, no Tamil, no migration. It lands in `internal/ui` or `internal/ledger` beside the existing isolation tests.
 
+### 3.6 Duplicate an entry (NS-068)
+
+Owner request 2026-12-15, from back-filling expenses since 1 January 2026: repeated expenses such as a variable electricity bill should not be typed again.
+
+- **DU-1 (MUST)** Each active Ledger row has a **Duplicate** action (a link, labelled with the row's name for screen readers, like the other row buttons). It opens the Add form pre-filled from that entry: amount, note, category, payment method, tags and project. The date is today. The receipt is never copied.
+- **DU-2 (MUST)** Save writes a normal new entry through the existing create path. Nothing is written by opening the form, and the source entry is unchanged. There is no link between the two entries.
+- **DU-3 (MUST)** The source is read through the account scope: another account's id, a missing id and a trashed entry show the blank Add form, with no data from the source and no error page. An archived category or a closed project is not pre-selected (the select stays empty, as for Mark paid with a closed project, BP-3).
+- **DU-4 (SHOULD)** The amount field is selected on load so the owner types over it. A one-line hint on the form says the entry was copied from an earlier one.
+- **DU-5 (MUST)** Route `GET /add?from=<entry id>`. No new collection, no migration, no backup change, no new icon (the cap stays 28; the action is text).
+- **DU-6 (MAY, later)** A "Save and add another" button and a Duplicate action on the entry's edit page. Not in v1.9.0.
+
+### 3.7 Tags on Mark paid, and default tags on a bill (NS-069, NS-070)
+
+Owner request 2026-12-15: the Mark paid form shows no Tags field, and a bill cannot carry tags.
+
+- **BT-1 (MUST, NS-069)** The Mark paid form (full page and inline) shows the same Tags field as the Add form, with the account's tag suggestions. Saving applies the tags to the new entry through the existing tag code path. No migration, no new string (the label and hint already exist). The pay form's tests cover a save with tags, with no tags, and with a tag that does not exist yet.
+- **BT-2 (MUST, NS-070)** A bill gains optional **default tags**, set on the Add and Edit bill forms with the same tag input as the Add form. Mark paid pre-fills them into the Tags field; the owner can change them before Save. Changing them on Mark paid never changes the bill (as for the default project, BP-1).
+- **BT-3 (MUST, NS-070)** Storage mirrors an entry's tags (the same relation to `tags`, scoped by account). Deleting a tag removes it from the bill's defaults; a tag that is deleted never reappears on Mark paid. The Bill detail page lists the default tags as text chips.
+- **BT-4 (MUST, NS-070)** Backup format 6 (also changed by NS-061): `recurring_bills.csv` gains a `tags` column last, in the same form `ledger_entries.csv` uses; a format 5 zip stays readable and imports with no default tags. `just try-seed` adds default tags to one bill (the Internet bill).
+- **BT-5 (MUST, NS-070)** Tamil: one label and one hint, drafted in T37 and approved by the owner as written.
+
 ## 4. Pages
 
 | Route | Page | Status |
@@ -66,7 +87,10 @@ See where the money goes against a plan, without leaving the pages the owner alr
 | `POST /categories/{id}` (edit) | set or clear the budget | v1.9.0, changed |
 | `/summary` | budget lines under categories; By project card | v1.9.0, changed |
 | `/` | This month card: near or over budget; Open projects card | v1.9.0, changed |
-| `/add` | quick add accepts `~project` | v1.9.0, changed |
+| `/add` | quick add accepts `~project`; `?from=<id>` pre-fills from an earlier entry | v1.9.0, changed |
+| `/ledger` | Duplicate action on each active row | v1.9.0, changed |
+| `/bills/{id}/pay` | Tags field, pre-filled from the bill's default tags | v1.9.0, changed |
+| `/bills`, `/bills/{id}` (add, edit, detail) | default tags | v1.9.0, changed |
 
 No new route and no new icon (the icon set stays at 28).
 
@@ -75,11 +99,13 @@ No new route and no new icon (the icon set stays at 28).
 - New optional field on `categories`: `monthly_budget_minor`, a number (integer, minimum 1), empty when no budget. One migration. API rules unchanged (owner account only).
 - No new collection. Budget status is computed on read from the existing `ledger_entries` (non-deleted, by `occurred_on` month and category); no stored totals.
 - By project and Open projects are read-only queries over `ledger_entries` and `projects`.
+- New optional relation on `recurring_bills`: default tags (NS-070), one migration, same shape as an entry's tags.
+- Duplicate (NS-068) adds no field and no migration.
 - No change to `amount_minor` or the Trash rules.
 
 ## 6. Other requirements
 
-- **Tamil:** every new string is drafted by the Operator and approved by the owner as written. Existing terms are reused: Budget (G86, பட்ஜெட்), Project (G85, திட்டம்), Category (G18, வகை), "monthly" (மாதாந்திர, already approved in `bills.cashflow_monthly`). Texts that repeat an approved Projects string ("{spent} of {budget}", "{amount} left", "{amount} over budget", "Budget used: {spent} of {budget}", "No budget set", "Enter a budget greater than zero.") are drafted as separate keys with the same Tamil, so the owner can approve them at a glance. **T35** (category budget: Categories page, Summary lines, Dashboard block; about 18 rows). **T36** (By project card, Open projects card, quick-add hint as a changed row, about 14 rows).
+- **Tamil:** every new string is drafted by the Operator and approved by the owner as written. Existing terms are reused: Budget (G86, பட்ஜெட்), Project (G85, திட்டம்), Category (G18, வகை), "monthly" (மாதாந்திர, already approved in `bills.cashflow_monthly`). Texts that repeat an approved Projects string ("{spent} of {budget}", "{amount} left", "{amount} over budget", "Budget used: {spent} of {budget}", "No budget set", "Enter a budget greater than zero.") are drafted as separate keys with the same Tamil, so the owner can approve them at a glance. **T35** (category budget: Categories page, Summary lines, Dashboard block; about 18 rows). **T36** (By project card, Open projects card, quick-add hint as a changed row, about 14 rows). **T37** (Duplicate label, aria label and copied-from hint; default tags label and hint; about 5 rows).
 - **Accessibility:** every bar is a labelled progressbar with figures in text; over budget is stated in words; the By project caption names the month; the Categories budget field has a label; row buttons name their row.
 - **Smoke plan:** each PR adds its rows to `docs/process/smoke-test.md` (rows start at 381).
 - **Seed:** CB-9; `just try-seed` also leaves enough project spending in the current month for the By project card.
@@ -99,9 +125,13 @@ No new route and no new icon (the icon set stays at 28).
 | NS-065 | Open projects card on the Dashboard; strings (T36) | NS-064, T36 |
 | NS-066 | Quick-add `~project` token and hint; strings (T36) | T36 |
 | NS-067 | Cross-account security test | NS-061 |
+| T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
+| NS-068 | Duplicate an entry: Ledger row action, `/add?from=`, tests, smoke rows; strings (T37) | T37 |
+| NS-069 | Tags field on the Mark paid form (full page and inline); no migration, no new string | S0 |
+| NS-070 | Default tags on a bill: migration, bill forms, Mark paid pre-fill, detail chips, backup format 6 column, seed; strings (T37) | NS-061, NS-069, T37 |
 | P9 | `v1.9.0` release (the steps in `docs/process/release.md`); the owner tags and deploys | all above |
 
-NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch different files and can build in parallel once their dependency is merged. NS-065 and NS-063 both edit the Dashboard template, so they merge one at a time. Each milestone that adds strings waits for its Tamil batch.
+NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch different files and can build in parallel once their dependency is merged. NS-065 and NS-063 both edit the Dashboard template, so they merge one at a time. NS-069 and NS-070 both edit the bill and pay handlers, and NS-070 and NS-061 both edit the backup code, so NS-069 then NS-070 merge in that order, and NS-070 after NS-061. NS-068 edits the Ledger row template and the Add handler only, and can build in parallel. Each milestone that adds strings waits for its Tamil batch.
 
 ## 8. Definition of Done (each milestone)
 
@@ -174,6 +204,18 @@ NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch di
  (no match: Project stays None with "Check this: not sure")
 ```
 
+### 9.5 Duplicate and Mark paid tags
+
+```
+ Ledger row:  12 Dec  Electricity  Utilities  ₹1,420   [Edit] [Duplicate] [Delete]
+ Duplicate opens:  Add   (copied from an earlier entry)
+   Amount [1,420]   <- selected        Date [today]
+   Note [Electricity]  Category [Utilities]  Tags [home, bills]  Project [-]
+ Mark paid (bill with default tags):
+   Amount [____]  Date [today]  Category [Utilities]  Project [-]
+   Tags [home, bills]  <- pre-filled from the bill, editable
+```
+
 ## 10. Risks
 
 - Budget lines and the By project card touch Summary and the Dashboard, which several pages link to. Mitigation: NS-061 ships alone; the Dashboard items merge one at a time.
@@ -181,6 +223,11 @@ NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch di
 - The `~` token could be mistyped into a note. Mitigation: only a letter after `~` counts, and the form shows exactly what was proposed.
 - Reading By project as a full picture: the No project row and the total line keep it honest.
 
+- Duplicate pre-fills the amount, so a hurried Save can repeat the old figure. Mitigation: the amount is selected on load and the hint says the entry was copied.
+- Default tags on a bill could drift from how the owner tags that bill by hand. Mitigation: they only pre-fill and are editable on Mark paid.
+
 ## 11. Decisions (owner, 2026-12-14)
 
 The owner chose the Operator's recommended scope and all defaults: the theme "plan and see" with the items above; category budgets per calendar month with no rollover, optional on any category, display only, archived categories hidden; the `~` token for projects; a fourth Dashboard card; a cross-account security test as a rider; category aliases, the Ledger extensions and the quick-add sheet held for a later release. The 80% threshold, the cap of 3 lines, and the card order are PROPOSED defaults that stand unless the owner names a change when merging. Recorded as spec decision 50.
+
+**Addition 2026-12-15 (spec decision 51).** The owner asked for three more items in v1.9.0: Duplicate an entry (NS-068), the missing Tags field on Mark paid (NS-069, confirmed absent on the iMac running v1.8.0) and default tags on a bill (NS-070). Chosen: amount pre-filled and selected, date today, receipt never copied; default tags pre-fill Mark paid and are editable. Tamil batch T37.

@@ -419,6 +419,7 @@ The PocketBase backend + SQLite data model are the stable platform. Each phase i
 ## 12. Open V1 Brainstorm Items
 None. All items closed in decisions 11-17.
 
+51. **v1.9.0 additions (owner request 2026-12-15, "all will go to v1.9.0")** = three items join decision 50's release, specified in `V1X-INSIGHT.md` sections 3.6 and 3.7: **NS-068 Duplicate an entry** (a Ledger row action that opens the Add form pre-filled from an earlier entry through `GET /add?from=<id>`; amount, note, category, payment method, tags and project are copied, the date is today, the receipt is never copied; Save writes a normal new entry; no migration); **NS-069 Tags field on Mark paid** (the field is absent on v1.8.0 and is added with the Add form's tag input; no migration, no new string); **NS-070 default tags on a bill** (optional, pre-fill Mark paid, editable there, never changed by Mark paid; one migration; the `tags` column of `recurring_bills.csv` is added last in backup format 6, a format 5 zip stays readable). Tamil batch T37 covers the new strings. Ordering: NS-069 then NS-070, and NS-070 after NS-061. Duplicate's "Save and add another" and an edit-page Duplicate are not in v1.9.0. Recurring entries stay out of scope (a bill is still only a reminder, decision 49 notes). ✅
 **Deferred to V1.1:** tags (planned for v1.4.0, decision 37), Smart Lists / saved filters, in-app restore (FK, receipt-file and merge/replace validation), client-side receipt downscale.
 
 ---
