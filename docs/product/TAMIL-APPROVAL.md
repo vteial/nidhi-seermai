@@ -73,6 +73,7 @@
 45. Batch T33 (11 strings: the By tag card on Summary, NS-057, and a bill's project field, NS-056, spec decision 49) approved as written by the owner on 2026-12-13, including the non-additive note `summary.by_tag_note` and the hint wording செலவுப் படிவத்தில் for the expense form. The register now has 546 rows. The rows read "owner-approved, build pending" until the builds add the keys.
 46. Batch T34 (10 rows: the CSV import project column, NS-060, and the Settings backup project count; 9 new rows and 1 changed row, `data.import.hint_columns`) approved as written by the owner on 2026-12-14. The register now has 555 rows. The rows read "owner-approved, build pending" until NS-060 adds the keys.
 47. Batches T35 (19 rows: category budget), T36 (15 new rows and 1 changed row, `quickadd.hint`: By project, Open projects, the `~project` token) and T37 (6 rows: Duplicate and a bill's default tags) and the term G88 (நகலெடு, Duplicate) approved as written by the owner on 2026-12-15, for v1.9.0 (spec decisions 50 and 51). The register now has 595 rows. The rows read "owner-approved, build pending" until each build PR adds the keys.
+48. Batch T38 (4 rows: form drafts, NS-071) approved as written by the owner on 2026-12-16, for v1.9.0 (spec decision 52). The register now has 599 rows. The rows read "owner-approved, build pending" until NS-071 adds the keys.
 
 ## Open questions for the owner
 
@@ -1106,14 +1107,14 @@ Changed rows (Key, new English, new Tamil):
 
 ### T38 — Form drafts (decision 52, v1.9.0, NS-071)
 
-4 rows, **proposed**, not yet approved. Machine-drafted and not checked by a native speaker. None of these keys is in `en.json` yet. No new term.
+4 rows, **approved as written by the owner on 2026-12-16**. Each row reads "owner-approved, build pending" until NS-071 adds its key; that PR then changes only the status to `approved 2026-12-16`. The Tamil text is not edited. None of these keys is in `en.json` yet. No new term.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `form.draft_restored` | Your unsaved entry was restored. | சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது. | FD-5. Line above the form; மீட்டெடு as in `categories.unarchive`. | proposed |
-| `form.draft_clear` | Clear form | படிவத்தை அழி | FD-5. Button; அழி is the approved Clear (decision 8), படிவம் is G47. | proposed |
-| `form.draft_cleared_status` | Form cleared. | படிவம் அழிக்கப்பட்டது. | FD-6. Status line after Clear form or Esc. | proposed |
-| `form.draft_undo` | Undo | செயல்தவிர் | FD-6. Link in the status line; same Tamil as `expense.undo`. | proposed |
+| `form.draft_restored` | Your unsaved entry was restored. | சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது. | FD-5. Line above the form; மீட்டெடு as in `categories.unarchive`. | owner-approved, build pending |
+| `form.draft_clear` | Clear form | படிவத்தை அழி | FD-5. Button; அழி is the approved Clear (decision 8), படிவம் is G47. | owner-approved, build pending |
+| `form.draft_cleared_status` | Form cleared. | படிவம் அழிக்கப்பட்டது. | FD-6. Status line after Clear form or Esc. | owner-approved, build pending |
+| `form.draft_undo` | Undo | செயல்தவிர் | FD-6. Link in the status line; same Tamil as `expense.undo`. | owner-approved, build pending |
 
 ## Coverage
 
@@ -1156,5 +1157,5 @@ Changed rows (Key, new English, new Tamil):
 | T35 | 19 | 19 | 19 |
 | T36 | 15 new (1 changed row) | 16 | 16 |
 | T37 | 6 | 6 | 6 |
-| T38 | 4 | 4 | 0 |
-| **Total** | **599** | **599** | **595** |
+| T38 | 4 | 4 | 4 |
+| **Total** | **599** | **599** | **599** |
