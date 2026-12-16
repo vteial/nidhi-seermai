@@ -147,6 +147,29 @@
     {{ end }}
   </div>
 
+  <div class="tags-field">
+    <label for="bill-add-tags">{{ T "bills.tags_label" }}</label>
+    <input
+      id="bill-add-tags"
+      name="tags"
+      type="text"
+      autocomplete="off"
+      list="bill-add-tags-suggestions"
+      placeholder="{{ T "form.tags_placeholder" }}"
+      aria-describedby="bill-add-tags-hint{{ if .AddForm.Errors.Tags }} bill-add-tags-error{{ end }}"
+      value="{{ .AddForm.TagsRaw }}"{{ if .AddForm.Errors.Tags }}
+      aria-invalid="true"
+      class="needs-attention"{{ end }}>
+    <datalist id="bill-add-tags-suggestions" aria-label="{{ T "form.tags_suggestions" }}">
+      {{ range .AddForm.TagSuggestions }}
+      <option value="{{ . }}"></option>
+      {{ end }}
+    </datalist>
+    {{ if .AddForm.Errors.Tags }}
+    <small id="bill-add-tags-error" class="field-error">{{ .AddForm.Errors.Tags }}</small>
+    {{ end }}
+    <small id="bill-add-tags-hint" class="field-hint">{{ T "bills.tags_hint" }}</small>
+  </div>
   <div>
     <label for="bill-add-project">{{ T "bills.project_label" }}</label>
     <select
@@ -359,6 +382,29 @@
       {{ end }}
     </div>
 
+    <div class="tags-field">
+      <label for="bill-edit-tags-{{ .ID }}">{{ T "bills.tags_label" }}</label>
+      <input
+        id="bill-edit-tags-{{ .ID }}"
+        name="tags"
+        type="text"
+        autocomplete="off"
+        list="bill-edit-tags-suggestions-{{ .ID }}"
+        placeholder="{{ T "form.tags_placeholder" }}"
+        aria-describedby="bill-edit-tags-hint-{{ .ID }}{{ if .EditForm.Errors.Tags }} bill-edit-tags-error-{{ .ID }}{{ end }}"
+        value="{{ .EditForm.TagsRaw }}"{{ if .EditForm.Errors.Tags }}
+        aria-invalid="true"
+        class="needs-attention"{{ end }}>
+      <datalist id="bill-edit-tags-suggestions-{{ .ID }}" aria-label="{{ T "form.tags_suggestions" }}">
+        {{ range .EditForm.TagSuggestions }}
+        <option value="{{ . }}"></option>
+        {{ end }}
+      </datalist>
+      {{ if .EditForm.Errors.Tags }}
+      <small id="bill-edit-tags-error-{{ .ID }}" class="field-error">{{ .EditForm.Errors.Tags }}</small>
+      {{ end }}
+      <small id="bill-edit-tags-hint-{{ .ID }}" class="field-hint">{{ T "bills.tags_hint" }}</small>
+    </div>
     <div>
       <label for="bill-edit-project-{{ .ID }}">{{ T "bills.project_label" }}</label>
       <select

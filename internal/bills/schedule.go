@@ -77,6 +77,10 @@ type Bill struct {
 	Created       string
 	Updated       string
 	DeletedAt     string
+
+	// Tags are the bill's default tags, ordered by name ignoring capitals, then
+	// id. Mark paid pre-fills them; they never change when a bill is paid.
+	Tags []Tag
 }
 
 // DueDateString returns DueDate formatted as YYYY-MM-DD, or empty if zero.

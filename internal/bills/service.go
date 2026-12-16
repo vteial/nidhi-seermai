@@ -40,6 +40,13 @@ type Input struct {
 	AnchorDay     int    // 0 = auto-derive on Create / preserve or update on Update; 1..31 = explicit
 	Note          string
 	Active        *bool
+
+	// TagIDs are the bill's default tags as ids of the account's tags, already
+	// resolved by the caller (internal/ledger ResolveTags). nil means "no tags
+	// field": Create stores none and Update leaves the bill's tags alone. A
+	// non-nil empty slice on Update clears them. At most MaxTags ids; an id of
+	// another account is refused with ErrNotFound.
+	TagIDs []string
 }
 
 // ListOptions narrows Service.List results.
@@ -246,6 +253,11 @@ func (s *Service) Create(ctx context.Context, accountID string, in Input) (Bill,
 		return Bill{}, err
 	}
 
+	tagIDs, err := s.prepareTagIDs(accountID, in.TagIDs)
+	if err != nil {
+		return Bill{}, err
+	}
+
 	col, err := s.app.FindCollectionByNameOrId("recurring_bills")
 	if err != nil {
 		return Bill{}, fmt.Errorf("find recurring_bills collection: %w", err)
@@ -275,12 +287,19 @@ func (s *Service) Create(ctx context.Context, accountID string, in Input) (Bill,
 	if v.projectID != "" {
 		rec.Set("project", v.projectID)
 	}
+	if len(tagIDs) > 0 {
+		rec.Set("tags", tagIDs)
+	}
 
 	if err := s.app.Save(rec); err != nil {
 		return Bill{}, fmt.Errorf("save recurring bill: %w", err)
 	}
 
-	return recordToBill(rec, v.amountMinor, v.categoryName, v.projectName, s.loc), nil
+	bill := recordToBill(rec, v.amountMinor, v.categoryName, v.projectName, s.loc)
+	if bill.Tags, err = recordTags(s, rec); err != nil {
+		return Bill{}, err
+	}
+	return bill, nil
 }
 
 // Get fetches a single non-deleted bill scoped to accountID.
@@ -300,7 +319,8 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (Bill, error) {
 		       rb.category, COALESCE(c.name, '') AS category_name,
 		       rb.project, COALESCE(p.name, '') AS project_name,
 		       rb.payment_method, rb.cycle, rb.due_date, rb.anchor_day,
-		       rb.note, rb.active, rb.created, rb.updated, rb.deleted_at
+		       rb.note, rb.active, rb.created, rb.updated, rb.deleted_at,
+		       rb.tags AS tags_json
 		FROM recurring_bills rb
 		LEFT JOIN categories c ON c.id = rb.category AND c.account = rb.account
 		LEFT JOIN projects p ON p.id = rb.project AND p.account = rb.account
@@ -319,7 +339,11 @@ func (s *Service) Get(ctx context.Context, accountID, id string) (Bill, error) {
 		return Bill{}, fmt.Errorf("get recurring bill: %w", err)
 	}
 
-	return row.toBill(s.loc), nil
+	one := []Bill{row.toBill(s.loc)}
+	if err := s.attachRowTags(accountID, []billRow{row}, one); err != nil {
+		return Bill{}, err
+	}
+	return one[0], nil
 }
 
 // List returns bills belonging to accountID filtered by opts, ordered with active
@@ -345,7 +369,8 @@ func (s *Service) List(ctx context.Context, accountID string, opts ListOptions) 
 		       rb.category, COALESCE(c.name, '') AS category_name,
 		       rb.project, COALESCE(p.name, '') AS project_name,
 		       rb.payment_method, rb.cycle, rb.due_date, rb.anchor_day,
-		       rb.note, rb.active, rb.created, rb.updated, rb.deleted_at
+		       rb.note, rb.active, rb.created, rb.updated, rb.deleted_at,
+		       rb.tags AS tags_json
 		FROM recurring_bills rb
 		LEFT JOIN categories c ON c.id = rb.category AND c.account = rb.account
 		LEFT JOIN projects p ON p.id = rb.project AND p.account = rb.account
@@ -360,6 +385,9 @@ func (s *Service) List(ctx context.Context, accountID string, opts ListOptions) 
 	bills := make([]Bill, len(rows))
 	for i, r := range rows {
 		bills[i] = r.toBill(s.loc)
+	}
+	if err := s.attachRowTags(accountID, rows, bills); err != nil {
+		return nil, err
 	}
 	return bills, nil
 }
@@ -378,6 +406,13 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (B
 	v, err := s.validateInput(accountID, in, rec.GetString("project"))
 	if err != nil {
 		return Bill{}, err
+	}
+
+	var tagIDs []string
+	if in.TagIDs != nil {
+		if tagIDs, err = s.prepareTagIDs(accountID, in.TagIDs); err != nil {
+			return Bill{}, err
+		}
 	}
 
 	anchorDay := v.anchorDay
@@ -403,12 +438,19 @@ func (s *Service) Update(ctx context.Context, accountID, id string, in Input) (B
 	if in.Active != nil {
 		rec.Set("active", *in.Active)
 	}
+	if in.TagIDs != nil {
+		rec.Set("tags", tagIDs)
+	}
 
 	if err := s.app.Save(rec); err != nil {
 		return Bill{}, fmt.Errorf("update recurring bill: %w", err)
 	}
 
-	return recordToBill(rec, v.amountMinor, v.categoryName, v.projectName, s.loc), nil
+	bill := recordToBill(rec, v.amountMinor, v.categoryName, v.projectName, s.loc)
+	if bill.Tags, err = recordTags(s, rec); err != nil {
+		return Bill{}, err
+	}
+	return bill, nil
 }
 
 // SetActive pauses (active=false) or resumes (active=true) a non-deleted bill of accountID.
@@ -650,6 +692,7 @@ type billRow struct {
 	Created       string `db:"created"`
 	Updated       string `db:"updated"`
 	DeletedAt     string `db:"deleted_at"`
+	TagsJSON      string `db:"tags_json"`
 }
 
 func (r billRow) toBill(loc *time.Location) Bill {

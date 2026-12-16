@@ -96,6 +96,41 @@ func normalizeEntryTagNames(raw []string) ([]string, Reason) {
 	return out, ""
 }
 
+// ValidateTagNames applies the entry tag rules (TG-1, TG-2) to raw names typed
+// on a form: each name is trimmed and checked, case-folded duplicates collapse
+// to the first spelling, and at most MaxTagsPerEntry remain. A failure is a
+// *ValidationError on field "tags" with the same reasons an entry reports. It
+// reads nothing and writes nothing.
+func ValidateTagNames(raw []string) ([]string, error) {
+	names, reason := normalizeEntryTagNames(raw)
+	if reason != "" {
+		return nil, &ValidationError{Fields: []FieldError{{Field: "tags", Reason: reason}}}
+	}
+	return names, nil
+}
+
+// ResolveTags validates raw names with ValidateTagNames, matches them against
+// accountID's tags ignoring capitals (reusing the stored spelling) and creates
+// the unknown ones. The result follows the order of the validated names.
+//
+// Unknown tags are created with the Service's own app. Call it on a Service
+// built on a transaction app and save whatever uses the tags in the same
+// transaction, so a failed save leaves no new tag behind.
+func (s *Service) ResolveTags(ctx context.Context, accountID string, raw []string) ([]Tag, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	names, err := ValidateTagNames(raw)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := resolveOrCreateTags(s.app, accountID, names)
+	if err != nil {
+		return nil, unwrapServiceError(err)
+	}
+	return tags, nil
+}
+
 func sortTags(tags []Tag) {
 	sort.SliceStable(tags, func(i, j int) bool {
 		fi, fj := foldName(tags[i].Name), foldName(tags[j].Name)
@@ -459,7 +494,8 @@ func (s *Service) RenameTag(ctx context.Context, accountID, id, name string) (Ta
 }
 
 // DeleteTag removes a tag of accountID from every entry (including trashed
-// entries, TG-5) and deletes the tag record in one transaction. Entries are
+// entries, TG-5) and from every recurring bill (including deleted bills, BT-3),
+// then deletes the tag record, all in one transaction. Entries and bills are
 // otherwise unchanged, including their updated timestamp, so removing a tag
 // never reorders Recent.
 func (s *Service) DeleteTag(ctx context.Context, accountID, id string) (Tag, error) {
@@ -509,6 +545,42 @@ func (s *Service) DeleteTag(ctx context.Context, accountID, id string) (Tag, err
 			if _, err := tx.DB().NewQuery(`UPDATE ledger_entries SET updated = {:updated} WHERE id = {:id}`).
 				Bind(dbx.Params{"updated": prevUpdated, "id": entryID}).Execute(); err != nil {
 				return fmt.Errorf("restore updated of entry %s: %w", entryID, err)
+			}
+		}
+
+		var billIDs []string
+		if err := tx.DB().NewQuery(`
+			SELECT id
+			FROM recurring_bills
+			WHERE account = {:account}
+			  AND EXISTS (SELECT 1 FROM json_each(tags) WHERE value = {:tag})
+		`).Bind(dbx.Params{
+			"account": accountID,
+			"tag":     rec.Id,
+		}).Column(&billIDs); err != nil {
+			return fmt.Errorf("find tagged bills: %w", err)
+		}
+
+		for _, billID := range billIDs {
+			billRec, err := tx.FindRecordById("recurring_bills", billID)
+			if err != nil {
+				return fmt.Errorf("load tagged bill %s: %w", billID, err)
+			}
+			curIDs := billRec.GetStringSlice("tags")
+			remaining := make([]string, 0, len(curIDs))
+			for _, tid := range curIDs {
+				if tid != rec.Id {
+					remaining = append(remaining, tid)
+				}
+			}
+			billRec.Set("tags", remaining)
+			prevUpdated := billRec.GetString("updated")
+			if err := tx.SaveNoValidate(billRec); err != nil {
+				return fmt.Errorf("remove tag from bill %s: %w", billID, err)
+			}
+			if _, err := tx.DB().NewQuery(`UPDATE recurring_bills SET updated = {:updated} WHERE id = {:id}`).
+				Bind(dbx.Params{"updated": prevUpdated, "id": billID}).Execute(); err != nil {
+				return fmt.Errorf("restore updated of bill %s: %w", billID, err)
 			}
 		}
 

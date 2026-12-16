@@ -29,6 +29,7 @@ const (
 	ReasonDueDateInvalid       Reason = "due_date_invalid"
 	ReasonAnchorDayInvalid     Reason = "anchor_day_invalid"
 	ReasonNoteTooLong          Reason = "note_too_long"
+	ReasonTagsTooMany          Reason = "tags_too_many"
 	ReasonInactive             Reason = "inactive"
 	ReasonStale                Reason = "stale"
 )

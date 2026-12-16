@@ -33,6 +33,7 @@ type billFormErrors struct {
 	Cycle         string
 	DueDate       string
 	Note          string
+	Tags          string
 }
 
 type billFormView struct {
@@ -41,6 +42,10 @@ type billFormView struct {
 	HasErrors     bool
 	Focus         bool
 	ClosedProject *ledger.Project
+	// TagsRaw is the Tags field text: the bill's default tags on a fresh Edit
+	// form, or what the owner typed after a validation error.
+	TagsRaw        string
+	TagSuggestions []string
 }
 
 type billPayFormView struct {
@@ -66,6 +71,7 @@ type billRowView struct {
 	CategoryName    string
 	PaymentKey      string
 	ProjectName     string
+	TagsNames       string // default tags joined by ", ", empty when none
 	CycleKey        string
 	DueDate         string
 	DueText         string
@@ -97,6 +103,7 @@ type billsView struct {
 	PayForm          *billPayFormView
 	Categories       []ledger.Category
 	Projects         []ledger.Project
+	TagSuggestions   []string
 	Sections         []billSectionView
 	HasBills         bool
 	Due30Formatted   string
@@ -147,6 +154,23 @@ func defaultBillAddForm(today time.Time) billFormView {
 			DueDate: today.Format(bills.DateLayout),
 		},
 	}
+}
+
+// billTagsToLedger converts a bill's default tags for the shared tag helpers.
+func billTagsToLedger(tags []bills.Tag) []ledger.Tag {
+	if len(tags) == 0 {
+		return nil
+	}
+	out := make([]ledger.Tag, len(tags))
+	for i, t := range tags {
+		out[i] = ledger.Tag{ID: t.ID, Name: t.Name}
+	}
+	return out
+}
+
+func billTagsNames(tags []bills.Tag) string {
+	_, joined := tagNamesFromEntry(billTagsToLedger(tags))
+	return joined
 }
 
 func billCycleKey(c bills.Cycle) string {
@@ -210,6 +234,7 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 		CategoryName:    b.CategoryName,
 		PaymentKey:      paymentMethodKey(b.PaymentMethod),
 		ProjectName:     b.ProjectName,
+		TagsNames:       billTagsNames(b.Tags),
 		CycleKey:        billCycleKey(b.Cycle),
 		DueDate:         b.DueDateString(),
 		DueText:         dueText,
@@ -246,6 +271,10 @@ func (h *Handler) loadBillsView(e *core.RequestEvent, accountID string) (billsVi
 		return billsView{}, time.Time{}, err
 	}
 	paidIDs, err := bsvc.PaidBillIDs(ctx, accountID)
+	if err != nil {
+		return billsView{}, time.Time{}, err
+	}
+	tagSuggestions, err := h.tagSuggestions(ctx, lsvc, accountID)
 	if err != nil {
 		return billsView{}, time.Time{}, err
 	}
@@ -290,10 +319,14 @@ func (h *Handler) loadBillsView(e *core.RequestEvent, accountID string) (billsVi
 	due30 := bills.Due30(allBills, today)
 	monthly := bills.MonthlyNormalized(allBills)
 
+	addForm := defaultBillAddForm(today)
+	addForm.TagSuggestions = tagSuggestions
+
 	return billsView{
-		AddForm:          defaultBillAddForm(today),
+		AddForm:          addForm,
 		Categories:       cats,
 		Projects:         projects,
+		TagSuggestions:   tagSuggestions,
 		Sections:         sections,
 		HasBills:         len(allBills) > 0,
 		Due30Formatted:   money.Format(due30, money.List),
@@ -361,9 +394,100 @@ func mapBillValidationErrors(tr *i18n.Translator, ve *bills.ValidationError) bil
 			out.DueDate = tr.T("error.bill_due_date.invalid")
 		case "note":
 			out.Note = tr.T("error.note.too_long")
+		case "tags":
+			out.Tags = tr.T("error.tag.too_many", "max", ledger.MaxTagsPerEntry)
 		}
 	}
 	return out
+}
+
+// billTagsError renders the Tags field error for a failed ledger.ValidateTagNames.
+func billTagsError(tr *i18n.Translator, err error) string {
+	var ve *ledger.ValidationError
+	if !errors.As(err, &ve) {
+		return ""
+	}
+	fe := mapValidationErrors(ve)
+	if fe.Tags == "" {
+		return ""
+	}
+	if fe.TagsMax > 0 {
+		return tr.T(fe.Tags, "max", fe.TagsMax)
+	}
+	return tr.T(fe.Tags)
+}
+
+// errBillTagsDryRun rolls back a save that only ran to collect the bill's own
+// validation errors next to a tag error.
+var errBillTagsDryRun = errors.New("bill save rolled back after tag validation error")
+
+// saveBill validates the typed tag names, resolves them (creating the unknown
+// ones) and creates the bill (id == "") or updates it, in one transaction on
+// Services built on the transaction app. A tag is therefore created only when
+// the bill save succeeds. The Tags field always replaces the bill's tags, so an
+// empty field clears them.
+//
+// failed is true when the form must be re-rendered with formErrs (422). Other
+// errors, including bills.ErrNotFound, are returned as err.
+func (h *Handler) saveBill(e *core.RequestEvent, tr *i18n.Translator, accountID, id string, in bills.Input, tagsRaw string) (saved bills.Bill, formErrs billFormErrors, failed bool, err error) {
+	ctx := e.Request.Context()
+	names, tagErr := ledger.ValidateTagNames(parseTagsInput(tagsRaw))
+	tagText := ""
+	if tagErr != nil {
+		tagText = billTagsError(tr, tagErr)
+	}
+
+	if utf8.RuneCountInString(strings.TrimSpace(in.Name)) > maxBillNameLength {
+		if id != "" {
+			if _, err := h.billsService(e.App).Get(ctx, accountID, id); err != nil {
+				return bills.Bill{}, billFormErrors{}, false, err
+			}
+		}
+		formErrs = h.validateRemainingBillFields(e.App, tr, accountID, in)
+		formErrs.Tags = tagText
+		return bills.Bill{}, formErrs, true, nil
+	}
+
+	err = e.App.RunInTransaction(func(tx core.App) error {
+		if tagErr == nil {
+			tags, err := h.ledgerService(tx).ResolveTags(ctx, accountID, names)
+			if err != nil {
+				return err
+			}
+			in.TagIDs = make([]string, len(tags))
+			for i, t := range tags {
+				in.TagIDs[i] = t.ID
+			}
+		}
+		var err error
+		if id == "" {
+			saved, err = h.billsService(tx).Create(ctx, accountID, in)
+		} else {
+			saved, err = h.billsService(tx).Update(ctx, accountID, id, in)
+		}
+		if err != nil {
+			return err
+		}
+		if tagErr != nil {
+			return errBillTagsDryRun
+		}
+		return nil
+	})
+	switch {
+	case err == nil:
+		return saved, billFormErrors{}, false, nil
+	case errors.Is(err, errBillTagsDryRun):
+		return bills.Bill{}, billFormErrors{Tags: tagText}, true, nil
+	}
+	var ve *bills.ValidationError
+	if errors.As(err, &ve) {
+		formErrs = mapBillValidationErrors(tr, ve)
+		if tagText != "" {
+			formErrs.Tags = tagText
+		}
+		return bills.Bill{}, formErrs, true, nil
+	}
+	return bills.Bill{}, billFormErrors{}, false, err
 }
 
 // validateRemainingBillFields validates all non-name bill fields when the UI
@@ -452,30 +576,12 @@ func (h *Handler) handleBillCreate(e *core.RequestEvent) error {
 	}
 
 	in := billInputFromForm(e)
+	tagsRaw := e.Request.FormValue("tags")
 	tr := h.billTranslator(e)
-	bsvc := h.billsService(e.App)
-	ctx := e.Request.Context()
 
-	var (
-		created  bills.Bill
-		formErrs billFormErrors
-		failed   bool
-	)
-
-	if utf8.RuneCountInString(strings.TrimSpace(in.Name)) > maxBillNameLength {
-		failed = true
-		formErrs = h.validateRemainingBillFields(e.App, tr, sess.AccountID, in)
-	} else {
-		var err error
-		created, err = bsvc.Create(ctx, sess.AccountID, in)
-		if err != nil {
-			var ve *bills.ValidationError
-			if !errors.As(err, &ve) {
-				return h.internalError(e, err)
-			}
-			failed = true
-			formErrs = mapBillValidationErrors(tr, ve)
-		}
+	created, formErrs, failed, err := h.saveBill(e, tr, sess.AccountID, "", in, tagsRaw)
+	if err != nil {
+		return h.internalError(e, err)
 	}
 
 	if failed {
@@ -484,10 +590,12 @@ func (h *Handler) handleBillCreate(e *core.RequestEvent) error {
 			return h.internalError(e, err)
 		}
 		view.AddForm = billFormView{
-			Values:    in,
-			Errors:    formErrs,
-			HasErrors: true,
-			Focus:     true,
+			Values:         in,
+			Errors:         formErrs,
+			HasErrors:      true,
+			Focus:          true,
+			TagsRaw:        tagsRaw,
+			TagSuggestions: view.TagSuggestions,
 		}
 		return h.renderBills(e, http.StatusUnprocessableEntity, view, true)
 	}
@@ -517,7 +625,8 @@ func billEditFormForBill(b bills.Bill) billFormView {
 			DueDate:       b.DueDateString(),
 			Note:          b.Note,
 		},
-		Focus: true,
+		Focus:   true,
+		TagsRaw: formatTagsInput(billTagsToLedger(b.Tags)),
 	}
 }
 
@@ -549,6 +658,7 @@ func (h *Handler) handleBillEditGet(e *core.RequestEvent) error {
 	}
 	row.Editing = true
 	row.EditForm = billEditFormForBill(b)
+	row.EditForm.TagSuggestions = view.TagSuggestions
 	closedProj, err := closedProjectForEntry(ctx, h.ledgerService(e.App), sess.AccountID, ledger.Entry{ProjectID: b.ProjectID}, view.Projects)
 	if err != nil {
 		return h.internalError(e, err)
@@ -571,39 +681,16 @@ func (h *Handler) handleBillUpdate(e *core.RequestEvent) error {
 
 	id := e.Request.PathValue("id")
 	in := billInputFromForm(e)
+	tagsRaw := e.Request.FormValue("tags")
 	tr := h.billTranslator(e)
-	bsvc := h.billsService(e.App)
 	ctx := e.Request.Context()
 
-	var (
-		updated  bills.Bill
-		formErrs billFormErrors
-		failed   bool
-	)
-
-	if utf8.RuneCountInString(strings.TrimSpace(in.Name)) > maxBillNameLength {
-		if _, err := bsvc.Get(ctx, sess.AccountID, id); err != nil {
-			if errors.Is(err, bills.ErrNotFound) {
-				return h.billNotFound(e)
-			}
-			return h.internalError(e, err)
+	updated, formErrs, failed, err := h.saveBill(e, tr, sess.AccountID, id, in, tagsRaw)
+	if err != nil {
+		if errors.Is(err, bills.ErrNotFound) {
+			return h.billNotFound(e)
 		}
-		failed = true
-		formErrs = h.validateRemainingBillFields(e.App, tr, sess.AccountID, in)
-	} else {
-		var err error
-		updated, err = bsvc.Update(ctx, sess.AccountID, id, in)
-		if err != nil {
-			if errors.Is(err, bills.ErrNotFound) {
-				return h.billNotFound(e)
-			}
-			var ve *bills.ValidationError
-			if !errors.As(err, &ve) {
-				return h.internalError(e, err)
-			}
-			failed = true
-			formErrs = mapBillValidationErrors(tr, ve)
-		}
+		return h.internalError(e, err)
 	}
 
 	if failed {
@@ -621,11 +708,13 @@ func (h *Handler) handleBillUpdate(e *core.RequestEvent) error {
 			return h.internalError(e, cpErr)
 		}
 		row.EditForm = billFormView{
-			Values:        in,
-			Errors:        formErrs,
-			HasErrors:     true,
-			Focus:         true,
-			ClosedProject: closedProj,
+			Values:         in,
+			Errors:         formErrs,
+			HasErrors:      true,
+			Focus:          true,
+			ClosedProject:  closedProj,
+			TagsRaw:        tagsRaw,
+			TagSuggestions: view.TagSuggestions,
 		}
 		return h.renderBills(e, http.StatusUnprocessableEntity, view, false)
 	}
@@ -809,8 +898,9 @@ func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, p
 		Projects:   projects,
 		Inline:     inline,
 		Focus:      true,
-		// TagsRaw starts empty; NS-070 will pre-fill it from the bill's default tags.
-		TagsRaw:        "",
+		// The bill's default tags (BT-2). The owner may change them here; saving
+		// the payment never writes them back to the bill.
+		TagsRaw:        formatTagsInput(billTagsToLedger(b.Tags)),
 		TagSuggestions: tagSuggestions,
 	}
 }
