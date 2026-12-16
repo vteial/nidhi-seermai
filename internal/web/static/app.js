@@ -238,3 +238,301 @@
     if (e.detail && e.detail.target) select(e.detail.target);
   });
 })();
+// Form drafts (NS-071). A form marked data-draft="<name>" keeps what was typed in
+// localStorage, per browser and per account scope (body[data-draft-scope]), under
+// "nidhi-seermai.draft.<scope>.<name>" as {v:1, t:<ms>, f:{field:value}}. Saved
+// values go back only into fields that are still blank; a value the server put in a
+// field (Mark paid pre-fill, a validation re-render) is never overwritten. Drafts
+// never leave the browser. Every storage call is guarded: without localStorage the
+// forms behave as they did before.
+(function () {
+  var PREFIX = "nidhi-seermai.draft.";
+  var PENDING = "nidhi-seermai.draftpending";
+  var MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+  var PAUSE = 300;
+  var TYPED = /^(text|number|date|search|email|tel|url|month|week|time|datetime-local|checkbox|radio)$/;
+  var timers = {};
+  var carry = new WeakMap(); // form -> {field: value} for values already in place from the draft or the server
+  var undoState = null;
+
+  function scope() {
+    return (document.body && document.body.getAttribute("data-draft-scope")) || "";
+  }
+  function key(name) { return PREFIX + scope() + "." + name; }
+  function read(name) {
+    if (!scope()) return null;
+    try {
+      var raw = localStorage.getItem(key(name));
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (!d || d.v !== 1 || typeof d.t !== "number" || !d.f || typeof d.f !== "object" || Date.now() - d.t > MAX_AGE) {
+        localStorage.removeItem(key(name));
+        return null;
+      }
+      return d;
+    } catch (_) {
+      return null;
+    }
+  }
+  function write(name, f) {
+    try { localStorage.setItem(key(name), JSON.stringify({ v: 1, t: Date.now(), f: f })); } catch (_) { /* storage unavailable */ }
+  }
+  function remove(name) {
+    if (!scope()) return;
+    try { localStorage.removeItem(key(name)); } catch (_) { /* storage unavailable */ }
+  }
+  function removeAll() {
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(PREFIX) === 0) localStorage.removeItem(k);
+      }
+      sessionStorage.removeItem(PENDING);
+    } catch (_) { /* storage unavailable */ }
+  }
+
+  function formsOf(name) {
+    return [].filter.call(document.querySelectorAll("form[data-draft]"), function (f) {
+      return f.getAttribute("data-draft") === name;
+    });
+  }
+  // Fields a draft may hold: typed values only. Hidden, file, password, button and
+  // CSRF-like inputs are never listed, so they can never be stored.
+  function fieldsOf(form) {
+    return [].filter.call(form.elements, function (el) {
+      if (!el.name || el.disabled) return false;
+      if (el.tagName === "SELECT") return !el.multiple;
+      if (el.tagName === "TEXTAREA") return true;
+      return el.tagName === "INPUT" && TYPED.test(el.type);
+    });
+  }
+  function isCheck(el) { return el.type === "checkbox" || el.type === "radio"; }
+  function defaultIndex(sel) {
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].defaultSelected) return i;
+    return 0;
+  }
+  // differs: the field no longer shows what the server rendered.
+  function differs(el) {
+    if (isCheck(el)) return el.checked !== el.defaultChecked;
+    if (el.tagName === "SELECT") return el.selectedIndex !== defaultIndex(el);
+    return el.value !== el.defaultValue;
+  }
+  // blankDefault: the server left the field empty, unchecked, or on its first option.
+  function blankDefault(el) {
+    if (isCheck(el)) return !el.defaultChecked;
+    if (el.tagName === "SELECT") {
+      var i = defaultIndex(el);
+      return i === 0 || el.options[i].value === "";
+    }
+    return el.defaultValue === "";
+  }
+  function valueOf(el) {
+    if (isCheck(el)) return el.checked ? (el.type === "radio" ? el.value : true) : "";
+    return el.value;
+  }
+  function collect(form) {
+    var f = {}, owned = carry.get(form) || {};
+    fieldsOf(form).forEach(function (el) {
+      var v = valueOf(el);
+      if (v === "" || (el.type === "radio" && !el.checked)) return;
+      if ((el.name in owned) || (differs(el) && blankDefault(el))) f[el.name] = v;
+    });
+    return f;
+  }
+  function save(name) {
+    delete timers[name];
+    if (!scope()) return;
+    var f = {};
+    formsOf(name).forEach(function (form) { Object.assign(f, collect(form)); });
+    if (Object.keys(f).length) write(name, f); else remove(name);
+  }
+  function schedule(name) {
+    clearTimeout(timers[name]);
+    timers[name] = setTimeout(function () { save(name); }, PAUSE);
+  }
+  function dirty(name) {
+    return formsOf(name).some(function (form) { return fieldsOf(form).some(differs); }) || !!read(name);
+  }
+
+  function bar(form) { return form.querySelector("[data-draft-bar]"); }
+  function line(form, which) {
+    var b = bar(form);
+    return b ? b.querySelector(which === "restored" ? "[data-draft-restored]" : "[data-draft-cleared]") : null;
+  }
+  function hideBar(form) {
+    var b = bar(form);
+    if (!b) return;
+    b.hidden = true;
+    [].forEach.call(b.querySelectorAll(".draft-line"), function (p) { p.hidden = true; });
+  }
+  // The bar opens first and the status line follows, so a screen reader sees the
+  // text arrive in a live region that is already on the page.
+  function showLine(form, which) {
+    var b = bar(form), p = line(form, which);
+    if (!b || !p) return;
+    [].forEach.call(b.querySelectorAll(".draft-line"), function (x) { x.hidden = true; });
+    b.hidden = false;
+    setTimeout(function () { if (form.isConnected && !b.hidden) p.hidden = false; }, 60);
+  }
+
+  function restore(form) {
+    var name = form.getAttribute("data-draft"), d = read(name), owned = {}, n = 0;
+    if (d) {
+      fieldsOf(form).forEach(function (el) {
+        if (!(el.name in d.f)) return;
+        var v = d.f[el.name];
+        if (isCheck(el)) {
+          var want = el.type === "radio" ? v === el.value : v === true;
+          if (!want) return;
+          if (el.checked) { owned[el.name] = v; return; }
+          if (el.type === "radio" && fieldsOf(form).some(function (r) { return r.name === el.name && r.defaultChecked; })) return;
+          if (!el.defaultChecked && !differs(el)) { el.checked = true; owned[el.name] = v; n++; }
+          return;
+        }
+        if (typeof v !== "string") return;
+        if (el.value === v) { owned[el.name] = v; return; }
+        if (!blankDefault(el) || differs(el)) return; // the server put a value here: it wins
+        if (el.tagName === "SELECT") {
+          var opt = [].filter.call(el.options, function (o) { return o.value === v; })[0];
+          if (!opt) return; // the option no longer exists
+          el.value = v;
+        } else {
+          el.value = v;
+        }
+        owned[el.name] = v;
+        n++;
+      });
+    }
+    carry.set(form, owned);
+    if (n > 0) showLine(form, "restored");
+  }
+  function init(rootEl) {
+    if (!scope()) return;
+    if (undoState && !undoState.origin.isConnected) undoState = null;
+    [].forEach.call((rootEl || document).querySelectorAll("form[data-draft]"), function (form) {
+      if (form.hasAttribute("data-draft-ready")) return;
+      form.setAttribute("data-draft-ready", "");
+      restore(form);
+    });
+  }
+
+  function focusFirst(form) {
+    var el = fieldsOf(form)[0];
+    if (el && typeof el.focus === "function") el.focus({ preventScroll: true });
+  }
+  function clearForm(name, origin) {
+    var forms = formsOf(name);
+    undoState = {
+      name: name,
+      origin: origin,
+      items: [].concat.apply([], forms.map(function (f) {
+        return fieldsOf(f).map(function (el) { return { el: el, checked: el.checked, value: el.value }; });
+      })),
+      carries: forms.map(function (f) { return [f, carry.get(f)]; })
+    };
+    clearTimeout(timers[name]);
+    delete timers[name];
+    forms.forEach(function (f) {
+      f.reset();
+      carry.set(f, {});
+      hideBar(f);
+    });
+    remove(name);
+    showLine(origin, "cleared");
+  }
+  function undo(origin) {
+    var u = undoState;
+    undoState = null;
+    if (!u) return;
+    u.items.forEach(function (it) {
+      if (!it.el.isConnected) return;
+      if (isCheck(it.el)) it.el.checked = it.checked; else it.el.value = it.value;
+    });
+    u.carries.forEach(function (c) { if (c[0].isConnected && c[1]) carry.set(c[0], c[1]); });
+    hideBar(origin);
+    save(u.name);
+  }
+
+  document.addEventListener("input", edited);
+  document.addEventListener("change", edited);
+  function edited(e) {
+    var form = e.target.closest && e.target.closest("form[data-draft]");
+    if (!form || !fieldsOf(form).some(function (el) { return el === e.target; })) return;
+    if (undoState) { // a new edit drops the undo
+      hideBar(undoState.origin);
+      undoState = null;
+    }
+    schedule(form.getAttribute("data-draft"));
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-draft-clear], [data-draft-undo], form[data-draft] a[href='/add']") : null;
+    if (!t) return;
+    var form = t.closest("form[data-draft]");
+    if (!form) return;
+    if (t.hasAttribute("data-draft-clear")) { clearForm(form.getAttribute("data-draft"), form); focusFirst(form); }
+    else if (t.hasAttribute("data-draft-undo")) { undo(form); focusFirst(form); }
+    else remove(form.getAttribute("data-draft")); // the Add form's Clear link reloads /add: drop the draft first
+  });
+
+  // Esc clears a form that has something to clear, unless another control already
+  // used the key (the quick-add suggestion list) or a dialog is open.
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+    var form = e.target.closest && e.target.closest("form[data-draft]");
+    if (!form) return;
+    var list = document.getElementById("quick-suggest");
+    if (list && !list.hidden) return;
+    if (document.querySelector("dialog[open]")) return;
+    var name = form.getAttribute("data-draft");
+    if (!dirty(name)) return;
+    e.preventDefault();
+    clearForm(name, form);
+  });
+
+  // Save pending typing before a request leaves, so a quick Enter loses nothing.
+  // A plain (non-htmx) Mark paid post cannot be judged here: note it and decide on
+  // the next page. Sign-out removes every draft of every account.
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form || !form.matches) return;
+    if (form.matches('form[action="/logout"]')) { removeAll(); return; }
+    if (!form.matches("form[data-draft]")) return;
+    var name = form.getAttribute("data-draft");
+    if (timers[name]) { clearTimeout(timers[name]); save(name); }
+    if (form.hasAttribute("data-draft-clear-on-success") && !form.hasAttribute("hx-post")) {
+      try { sessionStorage.setItem(PENDING, key(name)); } catch (_) { /* storage unavailable */ }
+    }
+  });
+  // A saved response (2xx) clears the draft before the swap, so the fresh form that
+  // comes back is not refilled. A 422 keeps it. The quick-add form is not marked
+  // data-draft-clear-on-success: /parse also answers 200 but only proposes.
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    var d = e.detail, form = d && d.requestConfig && d.requestConfig.elt;
+    if (!form || !form.matches || !form.matches("form[data-draft-clear-on-success]")) return;
+    var status = d.xhr ? d.xhr.status : 0;
+    if (status < 200 || status > 299) return;
+    var name = form.getAttribute("data-draft");
+    clearTimeout(timers[name]);
+    delete timers[name];
+    remove(name);
+  });
+  document.addEventListener("htmx:afterSwap", function () { init(document); });
+  document.addEventListener("htmx:oobAfterSwap", function () { init(document); });
+
+  // The previous page posted a covered form without htmx. If this page shows the
+  // same form again the save failed validation and the draft stays; otherwise it was saved.
+  function settlePending() {
+    try {
+      var k = sessionStorage.getItem(PENDING);
+      if (!k) return;
+      sessionStorage.removeItem(PENDING);
+      var own = PREFIX + scope() + ".";
+      if (!scope() || k.indexOf(own) !== 0) return;
+      var name = k.slice(own.length);
+      if (!formsOf(name).length) localStorage.removeItem(k);
+    } catch (_) { /* storage unavailable */ }
+  }
+  settlePending();
+  init(document);
+})();

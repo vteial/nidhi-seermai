@@ -51,6 +51,9 @@ type quickAddView struct {
 	Autofocus      bool
 	OOB            bool
 	CategoriesJSON string
+	// NoDraft keeps the box out of form drafts: set on an Add page opened with
+	// Duplicate, where nothing is saved or restored (NS-071).
+	NoDraft bool
 }
 
 // quickAddFor builds the quick-add view; it is disabled when parsing is off.

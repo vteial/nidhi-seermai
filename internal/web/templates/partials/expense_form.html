@@ -1,5 +1,6 @@
 {{ define "expense_form" -}}
-<form method="post" action="/expenses" enctype="multipart/form-data" hx-post="/expenses" hx-encoding="multipart/form-data" hx-target="#expense-form-wrap" hx-swap="innerHTML">
+<form method="post" action="/expenses" enctype="multipart/form-data" hx-post="/expenses" hx-encoding="multipart/form-data" hx-target="#expense-form-wrap" hx-swap="innerHTML"{{ if not .Duplicate }} data-draft="add" data-draft-clear-on-success{{ end }}>
+  {{ if not .Duplicate }}{{ template "draft_bar" "add-form" }}{{ end }}
   {{ if .HasErrors }}
   <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
   {{ end }}
