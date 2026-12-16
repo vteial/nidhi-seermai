@@ -1069,16 +1069,16 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.by_project` | By project | திட்டம் வாரியாக | SP-1. Card heading. Pattern of `summary.by_tag`. | owner-approved, build pending |
-| `summary.by_project_note` | Each expense is in at most one project, so these rows add up to the month's total. | ஒரு செலவு அதிகபட்சம் ஒரு திட்டத்தில் மட்டுமே இருக்கும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை மாதத்தின் மொத்தத்துக்குச் சமம். | SP-2. The opposite of `summary.by_tag_note`: this card is additive. | owner-approved, build pending |
-| `summary.by_project_caption` | Spent by project, {month} | {month}: திட்டம் வாரியாகச் செலவு | SP-4. Table caption for screen readers. | owner-approved, build pending |
-| `summary.by_project_col_project` | Project | திட்டம் | Column heading, term G85. | owner-approved, build pending |
-| `summary.by_project_col_count` | Expenses | செலவுகள் | Column heading. | owner-approved, build pending |
-| `summary.by_project_col_amount` | Amount | தொகை | Column heading. | owner-approved, build pending |
-| `summary.by_project_none` | No project | திட்டம் இல்லை | SP-1. Last row. Same Tamil as `ledger.filter_project_none`. | owner-approved, build pending |
-| `summary.by_project_link_aria` | View project {name} | {name} திட்டத்தைப் பார் | SP-1. aria-label of the project name link. | owner-approved, build pending |
-| `summary.by_project_none_aria` | View expenses with no project in the Ledger | திட்டம் இல்லாத செலவுகளைப் பதிவுகளில் பார் | SP-1. aria-label of the No project link. | owner-approved, build pending |
-| `summary.by_project_total` | Month total: {amount} | மாத மொத்தம்: {amount} | SP-2. Shown once under the card. | owner-approved, build pending |
+| `summary.by_project` | By project | திட்டம் வாரியாக | SP-1. Card heading. Pattern of `summary.by_tag`. | approved 2026-12-15 |
+| `summary.by_project_note` | Each expense is in at most one project, so these rows add up to the month's total. | ஒரு செலவு அதிகபட்சம் ஒரு திட்டத்தில் மட்டுமே இருக்கும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை மாதத்தின் மொத்தத்துக்குச் சமம். | SP-2. The opposite of `summary.by_tag_note`: this card is additive. | approved 2026-12-15 |
+| `summary.by_project_caption` | Spent by project, {month} | {month}: திட்டம் வாரியாகச் செலவு | SP-4. Table caption for screen readers. | approved 2026-12-15 |
+| `summary.by_project_col_project` | Project | திட்டம் | Column heading, term G85. | approved 2026-12-15 |
+| `summary.by_project_col_count` | Expenses | செலவுகள் | Column heading. | approved 2026-12-15 |
+| `summary.by_project_col_amount` | Amount | தொகை | Column heading. | approved 2026-12-15 |
+| `summary.by_project_none` | No project | திட்டம் இல்லை | SP-1. Last row. Same Tamil as `ledger.filter_project_none`. | approved 2026-12-15 |
+| `summary.by_project_link_aria` | View project {name} | {name} திட்டத்தைப் பார் | SP-1. aria-label of the project name link. | approved 2026-12-15 |
+| `summary.by_project_none_aria` | View expenses with no project in the Ledger | திட்டம் இல்லாத செலவுகளைப் பதிவுகளில் பார் | SP-1. aria-label of the No project link. | approved 2026-12-15 |
+| `summary.by_project_total` | Month total: {amount} | மாத மொத்தம்: {amount} | SP-2. Shown once under the card. | approved 2026-12-15 |
 | `dashboard.projects_heading` | Open projects | திறந்த திட்டங்கள் | DP-1. Card heading; திறந்த from G87. | owner-approved, build pending |
 | `dashboard.projects_view_all` | View all projects | அனைத்துத் திட்டங்களையும் பார் | DP-2. Pattern of `dashboard.view_all_bills`. | owner-approved, build pending |
 | `dashboard.projects_line` | {name}: {spent} of {budget} | {name}: {budget}-இல் {spent} | DP-2. A project with a budget. | owner-approved, build pending |
