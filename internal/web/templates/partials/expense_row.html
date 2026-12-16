@@ -338,11 +338,20 @@
 {{ if eq . 1 }}{{ T "ledger.result_count_one" }}{{ else }}{{ T "ledger.result_count" "count" . }}{{ end }}
 {{- end }}
 {{ define "ledger_results" -}}
+<div class="ledger-sticky">
+{{ if .Chips }}
+<ul class="filter-chips" role="list">
+  {{ range .Chips }}
+  <li class="filter-chip"><span>{{ .Label }}</span><a href="{{ .Href }}" aria-label="{{ .RemoveLabel }}">{{ template "icon-x" }}</a></li>
+  {{ end }}
+</ul>
+{{ end }}
 <div class="result-header">
   <p class="result-summary">{{ range .HeaderParts }}{{ . }} · {{ end }}<span id="ledger-count">{{ template "ledger_count_text" .Count }}</span> · <span id="ledger-total" class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</span></p>
   <div class="sort-control" role="group" aria-label="{{ T "ledger.sort_label" }}">
     <a href="{{ .SortHref }}" aria-label="{{ .SortAria }}">{{ .SortText }} <span aria-hidden="true">{{ .SortArrow }}</span></a>
   </div>
+</div>
 </div>
 {{ if .Groups }}
   <div id="ledger-rows">

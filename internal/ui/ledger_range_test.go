@@ -622,3 +622,70 @@ func TestLedgerSavedMenuMarkup(t *testing.T) {
 		})
 	}
 }
+
+// TestLedgerStickyHeaderStructure covers NS-073: one wrapper inside #ledger-results holds the chips
+// (only when there are any) and then the result header, followed by the rows or the empty message.
+func TestLedgerStickyHeaderStructure(t *testing.T) {
+	e := ledgerAt(t, "2026-12-09 10:00")
+	food := e.foodID()
+	for _, x := range []struct{ amount, date, note string }{{"820", "2026-12-12", "taxi one"}, {"640", "2026-12-11", "dinner"}, {"55", "2026-11-30", "november"}} {
+		in := ledger.Input{Amount: x.amount, CategoryID: food, OccurredOn: x.date, Note: x.note}
+		if _, err := e.svc.Create(t.Context(), e.acc, e.user, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids := []string{`id="ledger-results"`, `id="ledger-count"`, `id="ledger-total"`, `id="ledger-rows"`}
+	cases := []struct {
+		name, path string
+		chips      bool
+		rows       bool
+	}{
+		{"no chips", "/ledger?from=2026-11-01&to=2026-11-30", false, true},
+		{"chips", "/ledger?from=2026-01-01&to=2026-12-31&q=dinner", true, true},
+		{"empty", "/ledger?from=2026-12-02&to=2026-12-10", false, false},
+	}
+	for _, lang := range []string{"en", "ta"} {
+		for _, c := range cases {
+			e.call(lang, http.MethodGet, c.path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				if n := strings.Count(body, `class="ledger-sticky"`); n != 1 {
+					t.Fatalf("%s/%s: %d sticky wrappers, want 1", lang, c.name, n)
+				}
+				for _, id := range ids {
+					want := 1
+					if id == `id="ledger-rows"` && !c.rows {
+						want = 0
+					}
+					if n := strings.Count(body, id); n != want {
+						t.Errorf("%s/%s: %s appears %d times, want %d", lang, c.name, id, n, want)
+					}
+				}
+				res := strings.Index(body, `id="ledger-results" aria-live="polite"`)
+				wrap := strings.Index(body, `class="ledger-sticky"`)
+				chips := strings.Index(body, `class="filter-chips"`)
+				head := strings.Index(body, `class="result-header"`)
+				rows := strings.Index(body, `id="ledger-rows"`)
+				if !(res >= 0 && res < wrap && wrap < head) {
+					t.Errorf("%s/%s: want ledger-results, then wrapper, then result header", lang, c.name)
+				}
+				if c.chips {
+					if !(wrap < chips && chips < head) {
+						t.Errorf("%s/%s: chips must sit inside the wrapper before the result header", lang, c.name)
+					}
+				} else if chips != -1 {
+					t.Errorf("%s/%s: chips list rendered without chips", lang, c.name)
+				}
+				if c.rows {
+					if head > rows {
+						t.Errorf("%s/%s: rows before the result header", lang, c.name)
+					}
+					// The wrapper closes before the rows start.
+					if end := strings.Index(body[head:], `</div>`+"\n"+`</div>`); end < 0 || head+end > rows {
+						t.Errorf("%s/%s: rows are inside the sticky wrapper", lang, c.name)
+					}
+				} else {
+					mustContain(t, body, esc(e.tr(lang).T("ledger.empty")))
+				}
+			})
+		}
+	}
+}

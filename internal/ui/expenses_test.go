@@ -411,6 +411,7 @@ func TestLedgerLoadMoreAndFilters(t *testing.T) {
 		ExpectedContent: []string{
 			`Total this filter: ₹3,800`,
 			`Load more`,
+			`class="ledger-sticky"`,
 		},
 		DisableTestAppCleanup: true,
 		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
@@ -450,7 +451,7 @@ func TestLedgerLoadMoreAndFilters(t *testing.T) {
 		},
 		ExpectedStatus:        http.StatusOK,
 		ExpectedContent:       []string{`class="expense-row"`},
-		NotExpectedContent:    []string{`id="load-more-wrap"`, `Load more`},
+		NotExpectedContent:    []string{`id="load-more-wrap"`, `Load more`, `ledger-sticky`},
 		DisableTestAppCleanup: true,
 		TestAppFactory:        func(t testing.TB) *tests.TestApp { return app },
 		AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
