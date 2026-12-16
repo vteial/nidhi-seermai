@@ -234,6 +234,7 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 		form = h.emptyForm(svc, cats, projects, tags, focusAmount)
 	} else {
 		form = formFromProposal(prop, text, cats)
+		form.DateIsDefault = prop.OccurredOn == svc.Today()
 		form.Projects = projects
 		form.TagSuggestions = tags
 		form.AttachHint = true
@@ -262,6 +263,7 @@ func (h *Handler) renderParseTooLong(e *core.RequestEvent, svc *ledger.Service, 
 func (h *Handler) emptyForm(svc *ledger.Service, cats []ledger.Category, projects []ledger.Project, tags []string, focus string) expenseFormData {
 	return expenseFormData{
 		Values:         ledger.Input{OccurredOn: svc.Today()},
+		DateIsDefault:  true,
 		TagSuggestions: tags,
 		Categories:     cats,
 		Projects:       projects,

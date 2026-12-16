@@ -42,7 +42,8 @@
       <input
         id="occurred_on"
         name="occurred_on"
-        type="date"{{ if eq .Focus "date" }}
+        type="date"{{ if .DateIsDefault }}
+        data-draft-default{{ end }}{{ if eq .Focus "date" }}
         autofocus{{ end }}
         value="{{ .Values.OccurredOn }}"{{ if or .Errors.OccurredOn .Check.OccurredOn }}
         aria-invalid="true"

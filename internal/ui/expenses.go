@@ -54,6 +54,11 @@ type expenseFormData struct {
 	// Duplicate is set only on a form opened with Add?from=<entry> (DU-4): it
 	// shows the hint line and selects the amount text on load.
 	Duplicate bool
+
+	// DateIsDefault is set when the date field shows the form's plain default
+	// (today in the app timezone) and no typed or parsed date: form drafts (NS-071)
+	// may then restore a date the owner changed.
+	DateIsDefault bool
 }
 
 type expenseEditView struct {
@@ -189,6 +194,7 @@ func (h *Handler) duplicateSource(ctx context.Context, svc *ledger.Service, acco
 func (h *Handler) duplicateForm(ctx context.Context, svc *ledger.Service, src ledger.Entry, cats []ledger.Category, projects []ledger.Project, tags []string) expenseFormData {
 	form := h.emptyForm(svc, cats, projects, tags, focusAmount)
 	form.Duplicate = true
+	form.DateIsDefault = false // the Duplicate form takes no part in drafts
 	form.Values.Amount = money.FormValue(src.AmountMinor)
 	form.Values.Note = src.Note
 	form.Values.PaymentMethod = src.PaymentMethod

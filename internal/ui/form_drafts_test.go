@@ -207,3 +207,71 @@ func TestDraftStringsInEnglishAndTamil(t *testing.T) {
 		})
 	}
 }
+
+// dateInputTag returns the <input> tag of the named date field.
+func dateInputTag(t testing.TB, body, name string) string {
+	t.Helper()
+	m := regexp.MustCompile(`(?s)<input[^>]*name="` + name + `"[^>]*>`).FindString(body)
+	if m == "" {
+		t.Fatalf("no input named %q", name)
+	}
+	return m
+}
+
+// data-draft-default marks a date that is only the form's plain default (today), so
+// a draft may restore a date the owner changed. Typed and parsed dates never carry it.
+func TestDraftDateDefaultMarkOnBlankForms(t *testing.T) {
+	d := newDupEnv(t, "rules")
+	bill, err := d.bsvc.Create(t.Context(), d.acc, bills.Input{Name: "Phone", Amount: "499", Cycle: bills.CycleMonthly, DueDate: "2026-12-12", CategoryID: d.food})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.get("en", "/add", nil, http.StatusOK, func(t testing.TB, body string) {
+		mustContain(t, dateInputTag(t, body, "occurred_on"), "data-draft-default", `value="2026-12-10"`)
+	})
+	d.get("en", "/bills", nil, http.StatusOK, func(t testing.TB, body string) {
+		mustContain(t, dateInputTag(t, body, "due_date"), "data-draft-default", `value="2026-12-10"`)
+	})
+	for _, hdr := range []map[string]string{nil, {"HX-Request": "true"}} {
+		d.get("en", "/bills/"+bill.ID+"/pay", hdr, http.StatusOK, func(t testing.TB, body string) {
+			mustContain(t, dateInputTag(t, body, "occurred_on"), "data-draft-default", `value="2026-12-10"`)
+		})
+	}
+	// Forms that take no part carry no mark.
+	src := d.entry(ledger.Input{Amount: "80", OccurredOn: "2026-12-03"})
+	d.get("en", "/add?from="+src.ID, nil, http.StatusOK, func(t testing.TB, body string) {
+		mustNotContain(t, body, "data-draft-default")
+	})
+	d.get("en", "/expenses/"+src.ID+"/edit", nil, http.StatusOK, func(t testing.TB, body string) {
+		mustNotContain(t, body, "data-draft-default")
+	})
+}
+
+func TestDraftDateDefaultMarkOnParseAndErrors(t *testing.T) {
+	d := newDupEnv(t, "rules")
+	hx := map[string]string{"HX-Request": "true"}
+	parse := func(text string) url.Values { return url.Values{"text": {text}} }
+	d.do("en", http.MethodPost, "/parse", parse("250 tea"), hx, http.StatusOK, func(t testing.TB, body string) {
+		tag := dateInputTag(t, body, "occurred_on")
+		mustContain(t, tag, `value="2026-12-10"`, "data-draft-default")
+	})
+	d.do("en", http.MethodPost, "/parse", parse("250 tea ^yesterday"), hx, http.StatusOK, func(t testing.TB, body string) {
+		tag := dateInputTag(t, body, "occurred_on")
+		mustContain(t, tag, `value="2026-12-09"`)
+		mustNotContain(t, tag, "data-draft-default")
+	})
+	// A validation re-render shows the typed date and carries no mark.
+	d.do("en", http.MethodPost, "/expenses", url.Values{"amount": {""}, "occurred_on": {"2026-12-10"}}, hx, http.StatusUnprocessableEntity, func(t testing.TB, body string) {
+		mustNotContain(t, dateInputTag(t, body, "occurred_on"), "data-draft-default")
+	})
+	d.do("en", http.MethodPost, "/bills", url.Values{"name": {""}, "due_date": {"2026-12-10"}}, hx, http.StatusUnprocessableEntity, func(t testing.TB, body string) {
+		mustNotContain(t, dateInputTag(t, body, "due_date"), "data-draft-default")
+	})
+	bill, err := d.bsvc.Create(t.Context(), d.acc, bills.Input{Name: "Phone", Amount: "499", Cycle: bills.CycleMonthly, DueDate: "2026-12-12", CategoryID: d.food})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.do("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{"amount": {""}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, hx, http.StatusUnprocessableEntity, func(t testing.TB, body string) {
+		mustNotContain(t, dateInputTag(t, body, "occurred_on"), "data-draft-default")
+	})
+}
