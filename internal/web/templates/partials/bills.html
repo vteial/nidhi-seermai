@@ -593,6 +593,29 @@
     {{ end }}
   </div>
 
+  <div class="tags-field">
+    <label for="bill-pay-tags-{{ .BillID }}">{{ T "form.tags_label" }}</label>
+    <input
+      id="bill-pay-tags-{{ .BillID }}"
+      name="tags"
+      type="text"
+      autocomplete="off"
+      list="bill-pay-tags-suggestions-{{ .BillID }}"
+      placeholder="{{ T "form.tags_placeholder" }}"
+      aria-describedby="bill-pay-tags-hint-{{ .BillID }}{{ if .Errors.Tags }} bill-pay-tags-error-{{ .BillID }}{{ end }}"
+      value="{{ .TagsRaw }}"{{ if .Errors.Tags }}
+      aria-invalid="true"
+      class="needs-attention"{{ end }}>
+    <datalist id="bill-pay-tags-suggestions-{{ .BillID }}" aria-label="{{ T "form.tags_suggestions" }}">
+      {{ range .TagSuggestions }}
+      <option value="{{ . }}"></option>
+      {{ end }}
+    </datalist>
+    {{ if .Errors.Tags }}
+    <small id="bill-pay-tags-error-{{ .BillID }}" class="field-error">{{ if .Errors.TagsMax }}{{ T .Errors.Tags "max" .Errors.TagsMax }}{{ else }}{{ T .Errors.Tags }}{{ end }}</small>
+    {{ end }}
+    <small id="bill-pay-tags-hint-{{ .BillID }}" class="field-hint">{{ T "form.tags_hint" }}</small>
+  </div>
   <div>
     <label for="bill-pay-project-{{ .BillID }}">{{ T "bills.project_label" }}</label>
     <select

@@ -213,7 +213,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [ ] | NS-067 | Cross-account security test | NS-061 |
 | [x] | T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
 | [ ] | NS-068 | Duplicate an entry: Ledger row action and `/add?from=` (DU-1 to DU-5) | T37 |
-| [ ] | NS-069 | Tags field on the Mark paid form (BT-1); no migration, no new string | S0 |
+| [x] | NS-069 | Tags field on the Mark paid form (BT-1); no migration, no new string | S0 |
 | [x] | T38 | Tamil batch for the form draft strings | S0 |
 | [ ] | NS-071 | Keep unsaved form values between pages (FD-1 to FD-8) | NS-068, NS-069, NS-070, T38 |
 | [ ] | NS-072 | Same row and date with the year on every list; Recent stays flat (RC-1 to RC-4) | S0 |
