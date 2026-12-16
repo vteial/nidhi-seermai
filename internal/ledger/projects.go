@@ -682,3 +682,101 @@ func (s *Service) DeleteProject(ctx context.Context, accountID, id string) (Proj
 	}
 	return deleted, nil
 }
+
+// DashboardProjectsLimit is the number of open projects on the Dashboard card (DP-1).
+const DashboardProjectsLimit = 3
+
+// DashboardProject is one line of the Dashboard Open projects card (DP-2).
+type DashboardProject struct {
+	ID          string
+	Name        string
+	BudgetMinor int64  // integer paise; 0 when no budget
+	SpentMinor  int64  // all-time, non-deleted direction=out, as on the Projects page
+	LatestOn    string // YYYY-MM-DD of the latest active expense, empty when none
+}
+
+// DashboardProjects returns up to limit open projects of accountID for the
+// Dashboard card (DP-1, DP-2). Projects with a budget come first, most used
+// share of budget first (integer math, over budget above 100 percent); then
+// projects without a budget, latest expense first (no expenses last). Ties go
+// by folded name, then id. A limit of zero or less returns none.
+func (s *Service) DashboardProjects(ctx context.Context, accountID string, limit int) ([]DashboardProject, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" || limit <= 0 {
+		return []DashboardProject{}, nil
+	}
+	var rows []struct {
+		ID          string `db:"id"`
+		Name        string `db:"name"`
+		BudgetMinor int64  `db:"budget_minor"`
+		Status      string `db:"status"`
+		SpentMinor  int64  `db:"spent_minor"`
+		LatestOn    string `db:"latest_on"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT p.id, p.name, p.budget_minor, p.status,
+		       COALESCE(s.spent_minor, 0) AS spent_minor,
+		       COALESCE(s.latest_on, '') AS latest_on
+		FROM projects p
+		LEFT JOIN (
+			SELECT le.project AS project_id,
+			       COALESCE(SUM(le.amount_minor), 0) AS spent_minor,
+			       MAX(le.occurred_on) AS latest_on
+			FROM ledger_entries le
+			WHERE le.account = {:account}
+			  AND le.project != ''
+			  AND le.direction = 'out'
+			  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+			GROUP BY le.project
+		) s ON s.project_id = p.id
+		WHERE p.account = {:account}
+	`).Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
+		return nil, fmt.Errorf("dashboard projects: %w", err)
+	}
+	out := make([]DashboardProject, 0, len(rows))
+	for _, r := range rows {
+		// A blank status counts as open, as in ListProjects.
+		if st := ProjectStatus(r.Status); st != "" && st != ProjectStatusOpen {
+			continue
+		}
+		out = append(out, DashboardProject{
+			ID:          r.ID,
+			Name:        r.Name,
+			BudgetMinor: r.BudgetMinor,
+			SpentMinor:  r.SpentMinor,
+			LatestOn:    trimDateString(r.LatestOn),
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		aBud, bBud := a.BudgetMinor > 0, b.BudgetMinor > 0
+		if aBud != bBud {
+			return aBud
+		}
+		if aBud {
+			ua := usedBasisPoints(BudgetLine{SpentMinor: a.SpentMinor, BudgetMinor: a.BudgetMinor})
+			ub := usedBasisPoints(BudgetLine{SpentMinor: b.SpentMinor, BudgetMinor: b.BudgetMinor})
+			if ua != ub {
+				return ua > ub
+			}
+		} else if a.LatestOn != b.LatestOn {
+			// ISO dates sort as text; an empty date (no expenses) sorts last.
+			if a.LatestOn == "" || b.LatestOn == "" {
+				return a.LatestOn != ""
+			}
+			return a.LatestOn > b.LatestOn
+		}
+		fa, fb := foldName(a.Name), foldName(b.Name)
+		if fa != fb {
+			return fa < fb
+		}
+		return a.ID < b.ID
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}

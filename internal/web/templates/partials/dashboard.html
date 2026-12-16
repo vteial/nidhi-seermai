@@ -73,6 +73,22 @@
 </article>
 {{- end }}
 
+{{ define "dashboard_projects" -}}
+<article class="dashboard-card" aria-labelledby="dashboard-projects-heading">
+  <h2 id="dashboard-projects-heading">{{ T "dashboard.projects_heading" }}</h2>
+  <ul class="summary-categories dashboard-project-lines">
+    {{ range .Projects }}
+    <li>
+      <a class="summary-category-row" href="/projects/{{ .ID }}">
+        <span class="summary-category-name">{{ .Text }}</span>
+      </a>
+    </li>
+    {{ end }}
+  </ul>
+  <p class="link-row"><a href="/projects">{{ T "dashboard.projects_view_all" }}</a></p>
+</article>
+{{- end }}
+
 {{ define "dashboard_recent" -}}
 <article class="dashboard-card" aria-labelledby="dashboard-recent-heading">
   <h2 id="dashboard-recent-heading">{{ T "add.recent_heading" }}</h2>

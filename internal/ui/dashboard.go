@@ -26,6 +26,12 @@ type dashboardBudgetView struct {
 	Aria       string
 }
 
+// dashboardProjectView is one line of the Open projects card (DP-2).
+type dashboardProjectView struct {
+	ID   string
+	Text string
+}
+
 type dashboardView struct {
 	DueRows      []billRowView
 	HasBills     bool
@@ -34,6 +40,7 @@ type dashboardView struct {
 	MonthCount   int
 	TopCategory  []summaryCategoryView
 	BudgetLines  []dashboardBudgetView
+	Projects     []dashboardProjectView
 	Recent       []expenseRowView
 	HasRecent    bool
 	HasMonthData bool
@@ -111,6 +118,28 @@ func (h *Handler) handleRoot(e *core.RequestEvent) error {
 		})
 	}
 
+	// DP-1 to DP-3: up to three open projects, most used budget first.
+	openProjects, err := lsvc.DashboardProjects(ctx, sess.AccountID, ledger.DashboardProjectsLimit)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	projectViews := make([]dashboardProjectView, 0, len(openProjects))
+	for _, p := range openProjects {
+		spent := money.Format(p.SpentMinor, money.List)
+		var text string
+		switch {
+		case p.BudgetMinor <= 0:
+			text = tr.T("dashboard.projects_line_no_budget", "name", p.Name, "spent", spent)
+		case p.SpentMinor > p.BudgetMinor:
+			text = tr.T("dashboard.projects_line_over", "name", p.Name,
+				"amount", money.Format(p.SpentMinor-p.BudgetMinor, money.List))
+		default:
+			text = tr.T("dashboard.projects_line", "name", p.Name, "spent", spent,
+				"budget", money.Format(p.BudgetMinor, money.List))
+		}
+		projectViews = append(projectViews, dashboardProjectView{ID: p.ID, Text: text})
+	}
+
 	recent, err := lsvc.Recent(ctx, sess.AccountID, dashboardRecentLimit)
 	if err != nil {
 		return h.internalError(e, err)
@@ -128,6 +157,7 @@ func (h *Handler) handleRoot(e *core.RequestEvent) error {
 			MonthCount:   summary.Count,
 			TopCategory:  top,
 			BudgetLines:  budgetViews,
+			Projects:     projectViews,
 			HasMonthData: summary.Count > 0,
 			Recent:       toRowViews(tr, recent, true),
 			HasRecent:    len(recent) > 0,

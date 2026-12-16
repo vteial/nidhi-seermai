@@ -1079,11 +1079,11 @@ Changed rows (Key, new English, new Tamil):
 | `summary.by_project_link_aria` | View project {name} | {name} திட்டத்தைப் பார் | SP-1. aria-label of the project name link. | approved 2026-12-15 |
 | `summary.by_project_none_aria` | View expenses with no project in the Ledger | திட்டம் இல்லாத செலவுகளைப் பதிவுகளில் பார் | SP-1. aria-label of the No project link. | approved 2026-12-15 |
 | `summary.by_project_total` | Month total: {amount} | மாத மொத்தம்: {amount} | SP-2. Shown once under the card. | approved 2026-12-15 |
-| `dashboard.projects_heading` | Open projects | திறந்த திட்டங்கள் | DP-1. Card heading; திறந்த from G87. | owner-approved, build pending |
-| `dashboard.projects_view_all` | View all projects | அனைத்துத் திட்டங்களையும் பார் | DP-2. Pattern of `dashboard.view_all_bills`. | owner-approved, build pending |
-| `dashboard.projects_line` | {name}: {spent} of {budget} | {name}: {budget}-இல் {spent} | DP-2. A project with a budget. | owner-approved, build pending |
-| `dashboard.projects_line_over` | {name}: {amount} over budget | {name}: பட்ஜெட்டை விட {amount} அதிகம் | DP-2. | owner-approved, build pending |
-| `dashboard.projects_line_no_budget` | {name}: {spent} (No budget set) | {name}: {spent} (பட்ஜெட் அமைக்கப்படவில்லை) | DP-2. A project without a budget. | owner-approved, build pending |
+| `dashboard.projects_heading` | Open projects | திறந்த திட்டங்கள் | DP-1. Card heading; திறந்த from G87. | approved 2026-12-15 |
+| `dashboard.projects_view_all` | View all projects | அனைத்துத் திட்டங்களையும் பார் | DP-2. Pattern of `dashboard.view_all_bills`. | approved 2026-12-15 |
+| `dashboard.projects_line` | {name}: {spent} of {budget} | {name}: {budget}-இல் {spent} | DP-2. A project with a budget. | approved 2026-12-15 |
+| `dashboard.projects_line_over` | {name}: {amount} over budget | {name}: பட்ஜெட்டை விட {amount} அதிகம் | DP-2. | approved 2026-12-15 |
+| `dashboard.projects_line_no_budget` | {name}: {spent} (No budget set) | {name}: {spent} (பட்ஜெட் அமைக்கப்படவில்லை) | DP-2. A project without a budget. | approved 2026-12-15 |
 
 **Changed row** (text, not a table row, approved 2026-12-15):
 
