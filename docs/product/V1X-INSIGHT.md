@@ -79,6 +79,32 @@ Owner request 2026-12-15: the Mark paid form shows no Tags field, and a bill can
 - **BT-4 (MUST, NS-070)** Backup format 6 (also changed by NS-061): `recurring_bills.csv` gains a `tags` column last, in the same form `ledger_entries.csv` uses; a format 5 zip stays readable and imports with no default tags. `just try-seed` adds default tags to one bill (the Internet bill).
 - **BT-5 (MUST, NS-070)** Tamil: one label and one hint, drafted in T37 and approved by the owner as written.
 
+### 3.8 Keep unsaved form values between pages (NS-071)
+
+Owner request 2026-12-16: like a single-page app, keep what has been typed in a form while moving between Add, Ledger and Bills, until the owner clears it.
+
+- **FD-1 (MUST)** A form opts in with `data-draft="<name>"`. While the owner types, the form's field values are saved in the browser (`localStorage`, key prefix `nidhi-seermai.draft.`), after a short pause. When a page with that form loads, saved values are put back into fields that are still empty or at their default. A value already in a field (an edit form, or Mark paid or Duplicate pre-fill) is never overwritten.
+- **FD-2 (MUST)** Forms covered: the Add form with the quick-add box (`add`), the Add bill form (`bill-new`), and each Mark paid form (`bill-pay-<bill id>`, one draft per bill). Not covered: the entry edit form, sign-in, Settings, Data import, and all filters (Ledger filters live in the URL and Saved filters).
+- **FD-3 (MUST)** Never saved: the receipt file, password fields, the CSRF token and hidden fields. A draft stores no data the form would not show.
+- **FD-4 (MUST)** A draft is deleted when the form is saved successfully, when the owner presses **Clear form**, and when the owner signs out. A draft older than 30 days is ignored and deleted when read.
+- **FD-5 (MUST)** When a draft is restored, one line above the form says so ("Your unsaved entry was restored.") with a **Clear form** button. Screen readers hear the line (`role="status"`).
+- **FD-6 (PROPOSED)** Keyboard: **Esc**, pressed inside a covered form while no suggestion list or dialog is open, clears the form and its draft. The status line then reads "Form cleared." with an **Undo** link that puts the values back for as long as the page stays open. (Esc already closes the quick-add category list; the list takes the key first.)
+- **FD-7 (MUST)** No server change, no migration, no new route, no backup change, no new icon. If `localStorage` is unavailable the forms work as today. The drafts are per browser and per device; they are not synced.
+- **FD-8 (MUST)** Tamil: four strings in T38, approved by the owner as written.
+
+### 3.9 Same row, same date everywhere; sticky Ledger header (NS-072, NS-073)
+
+Owner request 2026-12-16: an expense should look the same on every page, with the year shown, and the Ledger's filter summary should stay in view while scrolling.
+
+- **RC-1 (MUST, NS-072)** Every list that shows an expense row with its own date (the Add page's Recent, the Dashboard's Recent, the bill payment history and any other row built with `ShowDate`) shows the date **with the year** ("12 Dec 2026"), built by the existing `formatDateLong` from the existing `date.short` and `month.short.*` strings. No new string. The Ledger keeps its date headings (they already show the year) and its rows keep hiding the date.
+- **RC-2 (MUST, NS-072)** Recent stays a **flat list in last added or edited order** (decision 46). It gets no date headings, because that order is not date order and headings would repeat or jump.
+- **RC-3 (MUST, NS-072)** The row's accessible labels (`expense.edit_aria`, `expense.delete_aria`, `expense.receipt_aria`, `expense.undo_aria` and `trash.restore_aria`) use the date with the year too, on every page. Everything else in the row (category, amount, note, payment method, tags, project, actions) is the same template as now.
+- **RC-4 (MUST, NS-072)** The date appears in the same place and style on every page that uses the row. Tests assert the year on Add, Dashboard and bill history, and no year-less date on a `ShowDate` row. Tamil and English are both checked in the Operator's render.
+- **SH-1 (MUST, NS-073)** On the Ledger, the block that holds the applied-filter chips and the result line stays at the top of the viewport while the list scrolls, directly under the sticky top bar. It sticks only when a filter or range is applied or a result line shows; the filter form itself scrolls away as now.
+- **SH-2 (MUST, NS-073)** On a phone the sticky block is one compact line: the result line and the chips on a single row that scrolls sideways, never wrapping to a tall block. Its height stays at or under 3.25 rem plus the top bar. Removing a chip still works from the sticky row.
+- **SH-3 (MUST, NS-073)** Layout and CSS only: no new string, no new route, no JS beyond what exists, no change to filter behaviour. The `aria-live` result region keeps its meaning. Colours reuse the Parchment variables (the drift check stays green).
+- **SH-4 (MUST)** NS-072 and NS-073 are separate PRs (behaviour and display apart from layout). The owner checks both visually with `just try` at 390, 768 and 1280 px, in both themes and in English and Tamil.
+
 ## 4. Pages
 
 | Route | Page | Status |
@@ -128,10 +154,14 @@ No new route and no new icon (the icon set stays at 28).
 | T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
 | NS-068 | Duplicate an entry: Ledger row action, `/add?from=`, tests, smoke rows; strings (T37) | T37 |
 | NS-069 | Tags field on the Mark paid form (full page and inline); no migration, no new string | S0 |
+| T38 | Tamil batch for the form draft strings | S0 |
+| NS-071 | Keep unsaved form values between pages (FD-1 to FD-8): `app.js`, `data-draft` on the covered forms, restore line, Clear form, Esc, clear on sign-out, tests | NS-068, NS-069, NS-070, T38 |
+| NS-072 | Same row and date with the year on every list; Recent stays flat (RC-1 to RC-4); no new string | S0 |
+| NS-073 | Sticky Ledger filter and result header, compact on a phone (SH-1 to SH-4); layout only | S0 |
 | NS-070 | Default tags on a bill: migration, bill forms, Mark paid pre-fill, detail chips, backup format 6 column, seed; strings (T37) | NS-061, NS-069, T37 |
 | P9 | `v1.9.0` release (the steps in `docs/process/release.md`); the owner tags and deploys | all above |
 
-NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch different files and can build in parallel once their dependency is merged. NS-065 and NS-063 both edit the Dashboard template, so they merge one at a time. NS-069 and NS-070 both edit the bill and pay handlers, and NS-070 and NS-061 both edit the backup code, so NS-069 then NS-070 merge in that order, and NS-070 after NS-061. NS-068 edits the Ledger row template and the Add handler only, and can build in parallel. Each milestone that adds strings waits for its Tamil batch.
+NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch different files and can build in parallel once their dependency is merged. NS-065 and NS-063 both edit the Dashboard template, so they merge one at a time. NS-069 and NS-070 both edit the bill and pay handlers, and NS-070 and NS-061 both edit the backup code, so NS-069 then NS-070 merge in that order, and NS-070 after NS-061. NS-068 edits the Ledger row template and the Add handler only, and can build in parallel. NS-072 and NS-073 touch the row template and the Ledger template and CSS, so they merge one at a time, NS-072 first. NS-071 edits `app.js` and the Add, bill and pay form templates, so it builds after NS-068, NS-069 and NS-070 have merged. Each milestone that adds strings waits for its Tamil batch.
 
 ## 8. Definition of Done (each milestone)
 
@@ -231,3 +261,7 @@ NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch di
 The owner chose the Operator's recommended scope and all defaults: the theme "plan and see" with the items above; category budgets per calendar month with no rollover, optional on any category, display only, archived categories hidden; the `~` token for projects; a fourth Dashboard card; a cross-account security test as a rider; category aliases, the Ledger extensions and the quick-add sheet held for a later release. The 80% threshold, the cap of 3 lines, and the card order are PROPOSED defaults that stand unless the owner names a change when merging. Recorded as spec decision 50.
 
 **Addition 2026-12-15 (spec decision 51).** The owner asked for three more items in v1.9.0: Duplicate an entry (NS-068), the missing Tags field on Mark paid (NS-069, confirmed absent on the iMac running v1.8.0) and default tags on a bill (NS-070). Chosen: amount pre-filled and selected, date today, receipt never copied; default tags pre-fill Mark paid and are editable. Tamil batch T37.
+
+**Addition 2026-12-16 (spec decision 52).** The owner asked to keep unsaved form values between pages (NS-071, `localStorage`, Tamil T38). Esc to clear the form is proposed (FD-6).
+
+**Addition 2026-12-16 (spec decision 53).** The owner chose NS-072 (same row and date with the year everywhere, Recent as a flat list) and NS-073 (sticky Ledger filter and result header).
