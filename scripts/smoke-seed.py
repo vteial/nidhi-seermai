@@ -1123,6 +1123,8 @@ def main() -> None:
         print("All data is INVENTED for local testing only.")
         print_budgets(rows)
         print("  Open /categories to see the Monthly budget column.")
+        print("  Summary shows a budget line under each of the three categories; the Dashboard shows "
+              "Near or over budget with the 85 percent and 115 percent ones.")
         return
     if args.projects_only:
         tag_map = ensure_tags(base, token, account_id)
@@ -1194,6 +1196,8 @@ def main() -> None:
     if budget_rows:
         print_budgets(budget_rows)
         print("  Open /categories to see the Monthly budget column.")
+        print("  Summary shows a budget line under each of the three categories; the Dashboard shows "
+              "Near or over budget with the 85 percent and 115 percent ones.")
     print()
 
 

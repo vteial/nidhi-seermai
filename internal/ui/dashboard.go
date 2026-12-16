@@ -6,6 +6,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/vteial/nidhi-seermai/internal/bills"
 	"github.com/vteial/nidhi-seermai/internal/i18n"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
@@ -18,6 +19,13 @@ const (
 	dashboardRecentLimit = 5
 )
 
+// dashboardBudgetView is one line of the Near or over budget block (CB-6).
+type dashboardBudgetView struct {
+	CategoryID string
+	Text       string
+	Aria       string
+}
+
 type dashboardView struct {
 	DueRows      []billRowView
 	HasBills     bool
@@ -25,6 +33,7 @@ type dashboardView struct {
 	MonthTotal   string
 	MonthCount   int
 	TopCategory  []summaryCategoryView
+	BudgetLines  []dashboardBudgetView
 	Recent       []expenseRowView
 	HasRecent    bool
 	HasMonthData bool
@@ -81,6 +90,27 @@ func (h *Handler) handleRoot(e *core.RequestEvent) error {
 		})
 	}
 
+	// CB-6: near or over budget this month, most used first.
+	nearLines, err := lsvc.BudgetLines(ctx, sess.AccountID, lsvc.CurrentMonth(), ledger.BudgetNearPercent, ledger.BudgetDashboardLimit)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	budgetViews := make([]dashboardBudgetView, 0, len(nearLines))
+	for _, bl := range nearLines {
+		spent := money.Format(bl.SpentMinor, money.List)
+		text := tr.T("dashboard.budget_line", "category", bl.Name, "spent", spent,
+			"budget", money.Format(bl.BudgetMinor, money.List))
+		if bl.SpentMinor > bl.BudgetMinor {
+			text = tr.T("dashboard.budget_line_over", "category", bl.Name,
+				"amount", money.Format(bl.SpentMinor-bl.BudgetMinor, money.List))
+		}
+		budgetViews = append(budgetViews, dashboardBudgetView{
+			CategoryID: bl.CategoryID,
+			Text:       text,
+			Aria:       tr.T("dashboard.budget_link_aria", "category", bl.Name),
+		})
+	}
+
 	recent, err := lsvc.Recent(ctx, sess.AccountID, dashboardRecentLimit)
 	if err != nil {
 		return h.internalError(e, err)
@@ -97,6 +127,7 @@ func (h *Handler) handleRoot(e *core.RequestEvent) error {
 			MonthTotal:   money.Format(summary.TotalMinor, money.List),
 			MonthCount:   summary.Count,
 			TopCategory:  top,
+			BudgetLines:  budgetViews,
 			HasMonthData: summary.Count > 0,
 			Recent:       toRowViews(tr, recent, true),
 			HasRecent:    len(recent) > 0,

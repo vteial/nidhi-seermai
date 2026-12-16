@@ -31,6 +31,21 @@ type summaryCategoryView struct {
 	AmountFormatted string
 	Count           int
 	Percent         int
+	// Budget is the monthly budget line under the row; nil when the category
+	// has no budget (or is archived).
+	Budget *summaryBudgetView
+}
+
+// summaryBudgetView is the budget block under a by-category row (CB-5, CB-7).
+// Text and Status carry the meaning in words; the bar only decorates. Value
+// and Max are integer paise, Value never above Max.
+type summaryBudgetView struct {
+	Text   string
+	Status string
+	Over   bool
+	Value  int64
+	Max    int64
+	Aria   string
 }
 
 type summaryTagView struct {
@@ -137,15 +152,28 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 	}
 
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+	// CB-2: the month the stepper shows, against each category's current budget.
+	budgetLines, err := svc.CategoryBudgetStatus(ctx, sess.AccountID, selectedMonth)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	budgetByCat := make(map[string]ledger.BudgetLine, len(budgetLines))
+	for _, bl := range budgetLines {
+		budgetByCat[bl.CategoryID] = bl
+	}
 	catViews := make([]summaryCategoryView, 0, len(summary.Categories))
 	for _, c := range summary.Categories {
-		catViews = append(catViews, summaryCategoryView{
+		view := summaryCategoryView{
 			CategoryID:      c.CategoryID,
 			CategoryName:    c.CategoryName,
 			AmountFormatted: money.Format(c.TotalMinor, money.List),
 			Count:           c.Count,
 			Percent:         c.Percent,
-		})
+		}
+		if bl, ok := budgetByCat[c.CategoryID]; ok {
+			view.Budget = newSummaryBudgetView(tr, bl)
+		}
+		catViews = append(catViews, view)
 	}
 
 	tagSums, err := svc.TagSummaries(ctx, sess.AccountID, selectedMonth)
@@ -220,6 +248,27 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 			TrendMonths:       trendMonths,
 		},
 	})
+}
+
+// newSummaryBudgetView builds the budget block for one category. Integer paise
+// only. Spent exactly at the budget reads as zero left, not over.
+func newSummaryBudgetView(tr *i18n.Translator, bl ledger.BudgetLine) *summaryBudgetView {
+	spent := money.Format(bl.SpentMinor, money.List)
+	budget := money.Format(bl.BudgetMinor, money.List)
+	v := &summaryBudgetView{
+		Text:  tr.T("summary.budget_text", "spent", spent, "budget", budget),
+		Max:   bl.BudgetMinor,
+		Value: bl.SpentMinor,
+		Aria:  tr.T("summary.budget_aria", "category", bl.Name, "spent", spent, "budget", budget),
+	}
+	if bl.SpentMinor > bl.BudgetMinor {
+		v.Over = true
+		v.Value = bl.BudgetMinor
+		v.Status = tr.T("summary.budget_over", "amount", money.Format(bl.SpentMinor-bl.BudgetMinor, money.List))
+	} else {
+		v.Status = tr.T("summary.budget_left", "amount", money.Format(bl.BudgetMinor-bl.SpentMinor, money.List))
+	}
+	return v
 }
 
 func buildTrendBars(tr *i18n.Translator, totals []ledger.MonthTotal, selectedMonth, minMonth, maxMonth string) ([]summaryTrendBarView, string, bool) {
