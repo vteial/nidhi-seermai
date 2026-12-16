@@ -54,6 +54,9 @@ type billPayFormView struct {
 	Projects   []ledger.Project
 	Inline     bool
 	Focus      bool
+	// TagsRaw keeps the typed Tags value across a validation error.
+	TagsRaw        string
+	TagSuggestions []string
 }
 
 type billRowView struct {
@@ -774,7 +777,7 @@ func isCategoryArchived(app core.App, accountID, catID string) bool {
 	return err == nil && cat != nil && cat.GetBool("archived")
 }
 
-func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, projects []ledger.Project, inline bool) *billPayFormView {
+func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, projects []ledger.Project, tagSuggestions []string, inline bool) *billPayFormView {
 	selectedCat := ""
 	for _, c := range cats {
 		if c.ID == b.CategoryID {
@@ -806,6 +809,9 @@ func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, p
 		Projects:   projects,
 		Inline:     inline,
 		Focus:      true,
+		// TagsRaw starts empty; NS-070 will pre-fill it from the bill's default tags.
+		TagsRaw:        "",
+		TagSuggestions: tagSuggestions,
 	}
 }
 
@@ -817,6 +823,7 @@ func billInputFromPayForm(e *core.RequestEvent) ledger.Input {
 		PaymentMethod: e.Request.FormValue("payment_method"),
 		ProjectID:     e.Request.FormValue("project_id"),
 		Note:          e.Request.FormValue("note"),
+		Tags:          parseTagsInput(e.Request.FormValue("tags")),
 	}
 }
 
@@ -850,7 +857,11 @@ func (h *Handler) handleBillPayGet(e *core.RequestEvent) error {
 	}
 
 	inline := isHTMX(e.Request)
-	form := billPayFormForBill(b, today, view.Categories, view.Projects, inline)
+	tagSuggestions, err := h.tagSuggestions(ctx, h.ledgerService(e.App), sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	form := billPayFormForBill(b, today, view.Categories, view.Projects, tagSuggestions, inline)
 	if inline {
 		row := findBillRow(view.Sections, id)
 		if row == nil {
@@ -952,6 +963,10 @@ func (h *Handler) handleBillPayPost(e *core.RequestEvent) error {
 			if loadErr != nil {
 				return h.internalError(e, loadErr)
 			}
+			tagSuggestions, tagErr := h.tagSuggestions(ctx, h.ledgerService(e.App), sess.AccountID)
+			if tagErr != nil {
+				return h.internalError(e, tagErr)
+			}
 			inline := isHTMX(e.Request)
 			payForm := &billPayFormView{
 				BillID:     bill.ID,
@@ -964,6 +979,9 @@ func (h *Handler) handleBillPayPost(e *core.RequestEvent) error {
 				Projects:   view.Projects,
 				Inline:     inline,
 				Focus:      true,
+
+				TagsRaw:        e.Request.FormValue("tags"),
+				TagSuggestions: tagSuggestions,
 			}
 			if inline {
 				row := findBillRow(view.Sections, id)
