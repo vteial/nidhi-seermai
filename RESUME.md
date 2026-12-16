@@ -137,7 +137,7 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 - **Scope (owner, 2026-12-14, "recommendation and all defaults"):** theme "plan and see". Monthly budget per category (per calendar month, no rollover, display only), By project card on Summary, an Open projects Dashboard card, the quick-add `~project` token and a cross-account security test. Held for later: category aliases, Ledger extensions (amount range, payment-method filter, more sort keys), the quick-add sheet.
 - **Order:** S0 (this docs PR); Tamil T35 to T37 approved 2026-12-15 (PR #173); T38 (form drafts) approved 2026-12-16 (#174); NS-061 (#175) and NS-062 (#176) are merged; NS-063 and NS-065 both edit the Dashboard template so they merge one at a time; NS-064, NS-066, NS-067 can run in parallel; then P9.
 - **Defaults (merged with #171, stand unless the owner names a change):** 80% near-budget threshold, up to 3 lines, Open projects card after This month, `~` token. The wireframes are in `V1X-INSIGHT.md` section 9.
-- **Next free ids after this plan:** spec decision 54, backlog NS-074, Tamil batch T39. (Decision 51, 2026-12-15, added NS-068 Duplicate an entry, NS-069 Tags on Mark paid and NS-070 default tags on a bill to v1.9.0, with Tamil T37.) Smoke rows start at 381.
+- **Next free ids after this plan:** spec decision 54, backlog NS-077, Tamil batch T39 (NS-074 relation ownership checks is planned for v2.0.0; NS-075 and NS-076 are logged and not scheduled; T39 is for NS-076 and is not drafted). (Decision 51, 2026-12-15, added NS-068 Duplicate an entry, NS-069 Tags on Mark paid and NS-070 default tags on a bill to v1.9.0, with Tamil T37.) Smoke rows start at 381.
 
 ## Notes for whoever resumes
 
