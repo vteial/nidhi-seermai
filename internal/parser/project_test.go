@@ -16,6 +16,8 @@ var testProjects = []ourparser.Project{
 	{ID: "p4", Name: "Roof"},
 	{ID: "p5", Name: "Roof repair"},
 	{ID: "p6", Name: "சமையலறை புதுப்பிப்பு"},
+	{ID: "p7", Name: "Mom's birthday"},
+	{ID: "p8", Name: "Phase-2"},
 }
 
 func parseWithProjects(t *testing.T, text string, projects []ourparser.Project) ourparser.Proposal {
@@ -67,6 +69,12 @@ func TestProjectToken(t *testing.T) {
 		{"tamil leading word", "250 ~சமையலறை", testProjects, "p6", "சமையலறை புதுப்பிப்பு", false, ""},
 		{"duplicates after folding are ambiguous", "250 tiles ~kitchen", []ourparser.Project{{ID: "a", Name: "Kitchen"}, {ID: "b", Name: "KITCHEN"}}, "", "", true, "tiles"},
 		{"spaces collapsed in project name", "250 tiles ~goa-trip", []ourparser.Project{{ID: "a", Name: "Goa   trip"}}, "a", "Goa   trip", false, "tiles"},
+		{"apostrophe name by leading word", "250 gift ~mom", testProjects, "p7", "Mom's birthday", false, "gift"},
+		{"apostrophe name by full key", "250 gift ~mom-s-birthday", testProjects, "p7", "Mom's birthday", false, "gift"},
+		{"apostrophe name, joined word is no match", "250 gift ~moms", testProjects, "", "", true, "gift"},
+		{"dash name exact", "250 x ~phase-2", testProjects, "p8", "Phase-2", false, "x"},
+		{"dash name by leading word", "250 x ~phase", testProjects, "p8", "Phase-2", false, "x"},
+		{"dash and space names normalise to one key", "250 x ~phase-2", []ourparser.Project{{ID: "a", Name: "Phase-2"}, {ID: "b", Name: "Phase 2"}}, "", "", true, "x"},
 		{"digits allowed after the first letter", "250 ~q4-budget", []ourparser.Project{{ID: "q", Name: "Q4 budget"}}, "q", "Q4 budget", false, ""},
 	}
 	for _, tc := range tests {

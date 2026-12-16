@@ -534,31 +534,30 @@ func parseProjectToken(w string) (string, bool) {
 	return raw, true
 }
 
-// projectKey folds capitals and collapses runs of spaces; with spaces set,
-// '-' and '_' are first turned into spaces (token side only).
-func projectKey(s string, dashesAreSpaces bool) string {
-	if dashesAreSpaces {
-		s = strings.Map(func(r rune) rune {
-			if r == '-' || r == '_' {
-				return ' '
-			}
+// projectKey normalises a token or a project name the same way: fold capitals,
+// turn every rune that is not a letter, digit or combining mark into a space,
+// collapse runs of spaces and trim.
+func projectKey(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) {
 			return r
-		}, s)
-	}
-	return strings.Join(strings.Fields(foldName(s)), " ")
+		}
+		return ' '
+	}, foldName(s))
+	return strings.Join(strings.Fields(s), " ")
 }
 
 // matchProject resolves a ~token against the open projects (QP-2): an exact
 // full-name match first, otherwise exactly one project whose name starts with
 // the token at a word boundary. Zero or several matches at a tier mean unresolved.
 func matchProject(token string, projects []Project) (string, string, bool) {
-	key := projectKey(token, true)
+	key := projectKey(token)
 	if key == "" {
 		return "", "", false
 	}
 	var exact, prefix []Project
 	for _, p := range projects {
-		name := projectKey(p.Name, false)
+		name := projectKey(p.Name)
 		switch {
 		case name == key:
 			exact = append(exact, p)

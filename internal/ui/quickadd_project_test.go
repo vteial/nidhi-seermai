@@ -44,6 +44,7 @@ func TestParseProjectToken(t *testing.T) {
 	kitchen := mustCreateProject(t, svc, acc, "Kitchen refresh")
 	goaTrip := mustCreateProject(t, svc, acc, "Goa trip")
 	goaWedding := mustCreateProject(t, svc, acc, "Goa wedding")
+	momBirthday := mustCreateProject(t, svc, acc, "Mom's birthday")
 	oldRoof := mustCreateProject(t, svc, acc, "Old roof")
 	if _, err := svc.CloseProject(context.Background(), acc, oldRoof.ID); err != nil {
 		t.Fatalf("CloseProject: %v", err)
@@ -81,6 +82,22 @@ func TestParseProjectToken(t *testing.T) {
 				notWant: []string{`id="project-check"`},
 			})
 		}
+	})
+
+	t.Run("name with an apostrophe is reachable", func(t *testing.T) {
+		for _, tk := range []string{"~mom", "~mom-s-birthday"} {
+			run(t, app, tk, call{
+				method: http.MethodPost, url: "/parse", tok: tok, htmx: true, form: parseForm("250 gift " + tk),
+				status:  http.StatusOK,
+				want:    []string{`<option value="` + momBirthday.ID + `" selected>Mom&#39;s birthday</option>`},
+				notWant: []string{`id="project-check"`},
+			})
+		}
+		run(t, app, "~moms", call{
+			method: http.MethodPost, url: "/parse", tok: tok, htmx: true, form: parseForm(settledPhrase + " ~moms"),
+			status: http.StatusOK,
+			want:   []string{`id="project-check"`},
+		})
 	})
 
 	t.Run("no match leaves None and focuses the project select", func(t *testing.T) {
