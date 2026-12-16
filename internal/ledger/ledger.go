@@ -110,6 +110,9 @@ type Category struct {
 	ID       string
 	Name     string
 	Archived bool
+	// MonthlyBudgetMinor is the optional monthly budget in paise; 0 means no
+	// budget (CB-1).
+	MonthlyBudgetMinor int64
 }
 
 // ProjectFilterNone matches ledger entries with no project assigned (PJ-11).
@@ -858,12 +861,13 @@ func (s *Service) Categories(ctx context.Context, accountID string) ([]Category,
 	}
 
 	var rows []struct {
-		ID       string `db:"id"`
-		Name     string `db:"name"`
-		Archived bool   `db:"archived"`
+		ID                 string `db:"id"`
+		Name               string `db:"name"`
+		Archived           bool   `db:"archived"`
+		MonthlyBudgetMinor int64  `db:"monthly_budget_minor"`
 	}
 	if err := s.app.DB().NewQuery(`
-		SELECT id, name, archived
+		SELECT id, name, archived, COALESCE(monthly_budget_minor, 0) AS monthly_budget_minor
 		FROM categories
 		WHERE account = {:account}
 		  AND archived = FALSE
@@ -877,9 +881,10 @@ func (s *Service) Categories(ctx context.Context, accountID string) ([]Category,
 	cats := make([]Category, len(rows))
 	for i, r := range rows {
 		cats[i] = Category{
-			ID:       r.ID,
-			Name:     r.Name,
-			Archived: r.Archived,
+			ID:                 r.ID,
+			Name:               r.Name,
+			Archived:           r.Archived,
+			MonthlyBudgetMinor: r.MonthlyBudgetMinor,
 		}
 	}
 	return cats, nil
