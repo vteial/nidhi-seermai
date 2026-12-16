@@ -206,7 +206,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [x] | T36 | Tamil batch for By project, Open projects and the quick-add hint | S0 |
 | [x] | NS-061 | Data layer: `monthly_budget_minor` migration, service, backup format 6, docs; no UI | S0 |
 | [x] | NS-062 | Categories page: budget in the add form and rows, validation, seed | NS-061, T35 |
-| [ ] | NS-063 | Budget lines on Summary and the Near or over budget block on the Dashboard | NS-062 |
+| [x] | NS-063 | Budget lines on Summary and the Near or over budget block on the Dashboard | NS-062 |
 | [x] | NS-064 | By project card on Summary | T36 |
 | [ ] | NS-065 | Open projects card on the Dashboard | NS-064, T36 |
 | [x] | NS-066 | Quick-add `~project` token and hint | T36 |

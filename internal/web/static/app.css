@@ -1472,6 +1472,33 @@ html:not(.js) [data-account-open] {
   }
 }
 
+/* Category budget line under a Summary row (NS-063). Text states over or under; the bar decorates. */
+.summary-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.35rem 1rem 0;
+  margin-inline-start: 0.75rem;
+}
+.summary-budget-text {
+  margin: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.summary-budget-over {
+  color: var(--pico-del-color);
+  font-weight: 600;
+}
+.budget-progress {
+  margin-bottom: 0;
+  width: 100%;
+  height: 0.45rem;
+}
+.budget-progress-over {
+  --pico-progress-color: var(--pico-del-color);
+  accent-color: var(--pico-del-color);
+}
 /* M4b quick-add (additive). */
 .quick-add {
   margin-bottom: 0;

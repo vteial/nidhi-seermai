@@ -53,6 +53,18 @@
     </li>
     {{ end }}
   </ul>
+  {{ if .BudgetLines }}
+  <h3 class="dashboard-subheading">{{ T "dashboard.budget_heading" }}</h3>
+  <ul class="summary-categories dashboard-budget-lines">
+    {{ range .BudgetLines }}
+    <li>
+      <a class="summary-category-row" href="/ledger?month={{ $.Month }}&amp;category={{ .CategoryID }}" aria-label="{{ .Aria }}">
+        <span class="summary-category-name">{{ .Text }}</span>
+      </a>
+    </li>
+    {{ end }}
+  </ul>
+  {{ end }}
   <p class="link-row"><a href="/summary">{{ T "dashboard.view_summary" }}</a></p>
   {{ else }}
   <p class="muted">{{ T "dashboard.month_empty" }}</p>

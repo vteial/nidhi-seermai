@@ -1054,14 +1054,14 @@ Changed rows (Key, new English, new Tamil):
 | `error.category.budget_invalid` | Enter a budget greater than zero, or leave it blank. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும், அல்லது காலியாக விடவும். | CB-1. Pattern of `error.project.budget_invalid`. | approved 2026-12-15 |
 | `categories.budget_saved_status` | Budget for {name}: {amount} a month. | {name} வகையின் பட்ஜெட்: மாதத்துக்கு {amount}. | Status line after saving a budget. | approved 2026-12-15 |
 | `categories.budget_cleared_status` | Budget removed for {name}. | {name} வகையின் பட்ஜெட் நீக்கப்பட்டது. | Status line after clearing a budget. | approved 2026-12-15 |
-| `summary.budget_text` | {spent} of {budget} | {budget}-இல் {spent} | CB-5. Same Tamil as `projects.progress_text`. | owner-approved, build pending |
-| `summary.budget_left` | {amount} left | {amount} மீதம் | CB-5. Same Tamil as `projects.left_text`. | owner-approved, build pending |
-| `summary.budget_over` | {amount} over budget | பட்ஜெட்டை விட {amount} அதிகம் | CB-5, CB-7. Same Tamil as `projects.over_text`. Over budget is stated in words. | owner-approved, build pending |
-| `summary.budget_aria` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-7. Accessible name of the progress bar; names the category and the figures. | owner-approved, build pending |
-| `dashboard.budget_heading` | Near or over budget | பட்ஜெட்டுக்கு அருகில் அல்லது மேல் | CB-6. Block heading in the This month card. | owner-approved, build pending |
-| `dashboard.budget_line` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-6. One line per category. | owner-approved, build pending |
-| `dashboard.budget_line_over` | {category}: {amount} over budget | {category}: பட்ஜெட்டை விட {amount} அதிகம் | CB-6, CB-7. | owner-approved, build pending |
-| `dashboard.budget_link_aria` | View {category} expenses this month in the Ledger | இந்த மாதம் {category} செலவுகளைப் பதிவுகளில் பார் | CB-6. aria-label of the line's link; pattern of `summary.by_tag_link_aria`. | owner-approved, build pending |
+| `summary.budget_text` | {spent} of {budget} | {budget}-இல் {spent} | CB-5. Same Tamil as `projects.progress_text`. | approved 2026-12-15 |
+| `summary.budget_left` | {amount} left | {amount} மீதம் | CB-5. Same Tamil as `projects.left_text`. | approved 2026-12-15 |
+| `summary.budget_over` | {amount} over budget | பட்ஜெட்டை விட {amount} அதிகம் | CB-5, CB-7. Same Tamil as `projects.over_text`. Over budget is stated in words. | approved 2026-12-15 |
+| `summary.budget_aria` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-7. Accessible name of the progress bar; names the category and the figures. | approved 2026-12-15 |
+| `dashboard.budget_heading` | Near or over budget | பட்ஜெட்டுக்கு அருகில் அல்லது மேல் | CB-6. Block heading in the This month card. | approved 2026-12-15 |
+| `dashboard.budget_line` | {category}: {spent} of {budget} | {category}: {budget}-இல் {spent} | CB-6. One line per category. | approved 2026-12-15 |
+| `dashboard.budget_line_over` | {category}: {amount} over budget | {category}: பட்ஜெட்டை விட {amount} அதிகம் | CB-6, CB-7. | approved 2026-12-15 |
+| `dashboard.budget_link_aria` | View {category} expenses this month in the Ledger | இந்த மாதம் {category} செலவுகளைப் பதிவுகளில் பார் | CB-6. aria-label of the line's link; pattern of `summary.by_tag_link_aria`. | approved 2026-12-15 |
 
 ### T36 — By project, Open projects and the quick-add hint (decision 50, v1.9.0, NS-064 to NS-066)
 

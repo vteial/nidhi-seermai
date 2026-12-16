@@ -23,6 +23,12 @@
         <progress class="summary-progress" value="{{ .Percent }}" max="100" aria-hidden="true"></progress>
         <span class="summary-percent amount">{{ T "summary.percent" "percent" .Percent }}</span>
       </a>
+      {{- with .Budget }}
+      <div class="summary-budget">
+        <p class="summary-budget-text"><span>{{ .Text }}</span> · <span{{ if .Over }} class="summary-budget-over"{{ end }}>{{ .Status }}</span></p>
+        <progress class="budget-progress{{ if .Over }} budget-progress-over{{ end }}" value="{{ .Value }}" max="{{ .Max }}" aria-label="{{ .Aria }}"></progress>
+      </div>
+      {{- end }}
     </li>
     {{ end }}
   </ul>
