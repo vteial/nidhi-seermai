@@ -210,7 +210,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [x] | NS-064 | By project card on Summary | T36 |
 | [x] | NS-065 | Open projects card on the Dashboard | NS-064, T36 |
 | [x] | NS-066 | Quick-add `~project` token and hint | T36 |
-| [ ] | NS-067 | Cross-account security test | NS-061 |
+| [x] | NS-067 | Cross-account security test | NS-061 |
 | [x] | T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
 | [x] | NS-068 | Duplicate an entry: Ledger row action and `/add?from=` (DU-1 to DU-5) | T37 |
 | [x] | NS-069 | Tags field on the Mark paid form (BT-1); no migration, no new string | S0 |
