@@ -583,9 +583,5 @@
   "projects.detail_entries": "Entries: {n}",
   "projects.detail_latest": "Latest entries",
   "projects.detail_view_all": "View all in the Ledger",
-  "projects.detail_empty": "No expenses in this project yet.",
-  "form.draft_restored": "Your unsaved entry was restored.",
-  "form.draft_clear": "Clear form",
-  "form.draft_cleared_status": "Form cleared.",
-  "form.draft_undo": "Undo"
+  "projects.detail_empty": "No expenses in this project yet."
 }

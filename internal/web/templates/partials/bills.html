@@ -11,10 +11,7 @@
   hx-post="/bills"
   hx-target="#bills-body"
   hx-swap="outerHTML"{{ if and .Fragment .IncludeAdd }}
-  hx-swap-oob="outerHTML"{{ end }}
-  data-draft="bill-new"
-  data-draft-clear-on-success>
-  {{ template "draft_bar" "bill-new" }}
+  hx-swap-oob="outerHTML"{{ end }}>
   {{ if .AddForm.HasErrors }}
   <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
   {{ end }}
@@ -542,10 +539,7 @@
   action="/bills/{{ .BillID }}/pay"{{ if .Inline }}
   hx-post="/bills/{{ .BillID }}/pay"
   hx-target="#bills-body"
-  hx-swap="outerHTML"{{ end }}
-  data-draft="bill-pay-{{ .BillID }}"
-  data-draft-clear-on-success>
-  {{ template "draft_bar" (printf "bill-pay-%v" .BillID) }}
+  hx-swap="outerHTML"{{ end }}>
   <input type="hidden" name="due" value="{{ .DueDate }}">
   {{ if .HasErrors }}
   <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>

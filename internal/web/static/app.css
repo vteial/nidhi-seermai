@@ -2796,28 +2796,3 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
     white-space: normal;
   }
 }
-
-/* Form drafts (NS-071): the line above a form that was restored or cleared. */
-.draft-bar {
-  margin-bottom: var(--pico-spacing);
-}
-
-.draft-bar[hidden],
-.draft-line[hidden] {
-  display: none;
-}
-
-.draft-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin: 0;
-  color: var(--pico-muted-color);
-}
-
-.draft-line .btn-compact {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}

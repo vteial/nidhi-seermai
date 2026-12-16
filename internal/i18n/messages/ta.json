@@ -583,9 +583,5 @@
   "projects.detail_entries": "பதிவுகள்: {n}",
   "projects.detail_latest": "சமீபத்திய பதிவுகள்",
   "projects.detail_view_all": "அனைத்தையும் பதிவுகளில் பார்",
-  "projects.detail_empty": "இந்தத் திட்டத்தில் இன்னும் செலவுகள் இல்லை.",
-  "form.draft_restored": "சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது.",
-  "form.draft_clear": "படிவத்தை அழி",
-  "form.draft_cleared_status": "படிவம் அழிக்கப்பட்டது.",
-  "form.draft_undo": "செயல்தவிர்"
+  "projects.detail_empty": "இந்தத் திட்டத்தில் இன்னும் செலவுகள் இல்லை."
 }
