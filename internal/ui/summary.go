@@ -41,6 +41,19 @@ type summaryTagView struct {
 	LedgerHref      string
 }
 
+type summaryProjectView struct {
+	ProjectID       string
+	Name            string
+	AmountFormatted string
+	Count           int
+}
+
+type summaryProjectNoneView struct {
+	AmountFormatted string
+	Count           int
+	LedgerHref      string
+}
+
 type summaryTrendBarView struct {
 	Month           string
 	MonthLabel      string
@@ -64,6 +77,8 @@ type summaryPageView struct {
 	TotalFormatted    string
 	Count             int
 	Categories        []summaryCategoryView
+	Projects          []summaryProjectView
+	ProjectNone       *summaryProjectNoneView
 	Tags              []summaryTagView
 	PrevMonth         string
 	NextMonth         string
@@ -139,6 +154,33 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 	}
 	monthFrom := selTime.Format(ledger.DateLayout)
 	monthTo := selTime.AddDate(0, 1, -1).Format(ledger.DateLayout)
+	projMonth, err := svc.ProjectSummaries(ctx, sess.AccountID, selectedMonth)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	var projectViews []summaryProjectView
+	var projectNone *summaryProjectNoneView
+	if summary.Count > 0 {
+		for _, pr := range projMonth.Rows {
+			projectViews = append(projectViews, summaryProjectView{
+				ProjectID:       pr.ProjectID,
+				Name:            pr.Name,
+				AmountFormatted: money.Format(pr.TotalMinor, money.List),
+				Count:           pr.Count,
+			})
+		}
+		if projMonth.None.Count > 0 {
+			q := url.Values{}
+			q.Set("from", monthFrom)
+			q.Set("to", monthTo)
+			q.Set("project", ledger.ProjectFilterNone)
+			projectNone = &summaryProjectNoneView{
+				AmountFormatted: money.Format(projMonth.None.TotalMinor, money.List),
+				Count:           projMonth.None.Count,
+				LedgerHref:      "/ledger?" + q.Encode(),
+			}
+		}
+	}
 	tagViews := make([]summaryTagView, 0, len(tagSums))
 	for _, ts := range tagSums {
 		q := url.Values{}
@@ -166,6 +208,8 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 			TotalFormatted:    money.Format(summary.TotalMinor, money.List),
 			Count:             summary.Count,
 			Categories:        catViews,
+			Projects:          projectViews,
+			ProjectNone:       projectNone,
 			Tags:              tagViews,
 			PrevMonth:         prevMonth,
 			NextMonth:         nextMonth,

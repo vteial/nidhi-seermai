@@ -36,6 +36,83 @@ type TagSummary struct {
 	Count      int
 }
 
+// ProjectMonthRow holds one project's spending within a month (SP-1).
+type ProjectMonthRow struct {
+	ProjectID  string
+	Name       string
+	TotalMinor int64
+	Count      int
+}
+
+// ProjectMonthNone holds the month's spending that has no project.
+type ProjectMonthNone struct {
+	TotalMinor int64
+	Count      int
+}
+
+// ProjectMonth splits a month's spending by project. An expense is in at most
+// one project, so Rows plus None add up to the month total (SP-2).
+type ProjectMonth struct {
+	Rows []ProjectMonthRow
+	None ProjectMonthNone
+}
+
+// ProjectSummaries returns, for accountID and month (YYYY-MM, empty means
+// the current month), each project with non-deleted outgoing spending in that
+// month (closed projects included), largest amount first, plus the spending
+// that has no project. Same predicates and month bounds as Summary.
+func (s *Service) ProjectSummaries(ctx context.Context, accountID, month string) (ProjectMonth, error) {
+	if err := ctx.Err(); err != nil {
+		return ProjectMonth{}, err
+	}
+	month = strings.TrimSpace(month)
+	if month == "" {
+		month = s.CurrentMonth()
+	}
+	monthStart, monthEnd, err := monthBounds(month)
+	if err != nil {
+		return ProjectMonth{}, err
+	}
+	var rows []struct {
+		ProjectID  string `db:"project_id"`
+		Name       string `db:"project_name"`
+		TotalMinor int64  `db:"total_minor"`
+		Count      int    `db:"cnt"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT COALESCE(p.id, '') AS project_id,
+		       COALESCE(p.name, '') AS project_name,
+		       COALESCE(SUM(le.amount_minor), 0) AS total_minor,
+		       COUNT(*) AS cnt
+		FROM ledger_entries le
+		LEFT JOIN projects p ON p.id = le.project AND p.account = le.account
+		WHERE le.account = {:account}
+		  AND le.direction = 'out'
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		  AND le.occurred_on >= {:monthStart}
+		  AND le.occurred_on < {:monthEnd}
+		GROUP BY p.id, p.name
+		ORDER BY total_minor DESC, LOWER(COALESCE(p.name, '')) ASC, COALESCE(p.name, '') ASC, COALESCE(p.id, '') ASC
+	`).Bind(dbx.Params{
+		"account":    accountID,
+		"monthStart": monthStart,
+		"monthEnd":   monthEnd,
+	}).All(&rows); err != nil {
+		return ProjectMonth{}, fmt.Errorf("query project month summary: %w", err)
+	}
+	out := ProjectMonth{Rows: []ProjectMonthRow{}}
+	for _, r := range rows {
+		if r.ProjectID == "" {
+			out.None = ProjectMonthNone{TotalMinor: r.TotalMinor, Count: r.Count}
+			continue
+		}
+		out.Rows = append(out.Rows, ProjectMonthRow{
+			ProjectID: r.ProjectID, Name: r.Name, TotalMinor: r.TotalMinor, Count: r.Count,
+		})
+	}
+	return out, nil
+}
+
 // MonthRange holds the earliest and latest YYYY-MM months that have active expenses.
 type MonthRange struct {
 	Earliest string

@@ -140,7 +140,9 @@ func TestSummaryByTagEmpty(t *testing.T) {
 	if !strings.Contains(body, "No tagged expenses in") {
 		t.Errorf("empty by-tag state missing")
 	}
-	if strings.Contains(body, `class="summary-tags"`) || strings.Contains(body, "do not add up") {
+	// The By project card shares the table class, so look only at the By tag card.
+	tagCard := body[strings.Index(body, `class="summary-by-tag"`):]
+	if strings.Contains(tagCard, `class="summary-tags"`) || strings.Contains(body, "do not add up") {
 		t.Errorf("table or note shown with no tagged expenses")
 	}
 }

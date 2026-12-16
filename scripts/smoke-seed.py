@@ -13,7 +13,7 @@ Usage:
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --budgets-only
 
 Creates ~60 expenses (3 soft-deleted), 5 tags attached to ~40% of entries
-(some with two tags, two trashed entries tagged, and "office" on 26 active
+(some with two tags, two trashed entries tagged, and "office" on 27 active
 current-month entries so Load more with a tag filter can be tested), 3 saved
 filters ("Office this month", "Last 90 days", "Trip <year>"), 12 bills
 (+ one settled bill), paid history linked to bills (including 14 for Phone and
@@ -770,7 +770,7 @@ def seed_projects(base: str, token: str, user_id: str, account_id: str, cat, tag
         (26, 780000, "Shopping", "Chimney and hob", ("reimbursable",), "card"),
         (19, 215000, "Groceries", "Snacks and tea for the workers", ("kids",), "cash"),
         (12, 480000, "Health", "Dust masks and first-aid kit", (), "upi"),
-        (5, 120000, "Entertainment", "Tile showroom coffee and parking", ("office",), "card"),
+        (0, 120000, "Entertainment", "Tile showroom coffee and parking", ("office",), "card"),
     ]
     for back, amount, category, note, tags, pay in kitchen_entries:
         create_entry(kitchen, back, amount, category, note, tag(*tags) if tags else (), pay)
@@ -787,7 +787,7 @@ def seed_projects(base: str, token: str, user_id: str, account_id: str, cat, tag
 
     # 3. Open, no budget, no dates: 1 expense.
     birthday = create_project("Mom's birthday", None, None, 0, "open")
-    create_entry(birthday, 9, 350000, "Shopping", "Saree and flowers", tag("festival"), "upi")
+    create_entry(birthday, 0, 350000, "Shopping", "Saree and flowers", tag("festival"), "upi")
 
     # BP-1: the Internet bill's default project is the open, budgeted one.
     internet = get(
@@ -1159,7 +1159,7 @@ def main() -> None:
     if not args.bills_only:
         for ym in sorted(per_month.keys()):
             print(f"  {ym}: {per_month[ym]} entries created")
-        print(f"  Tags (5): {', '.join(SEED_TAG_NAMES)} ({tagged_count} entries tagged; 26 active 'office' this month; 2 trashed tagged)")
+        print(f"  Tags (5): {', '.join(SEED_TAG_NAMES)} ({tagged_count} entries tagged; 27 active 'office' this month; 2 trashed tagged)")
         print(f"  Saved filters ({len(saved_filter_names)}): {', '.join(saved_filter_names)}")
         print(f"  Soft-deleted (trash): {trash_count + 1} ({trash_count} expenses, 1 Rent payment)")
     else:
@@ -1179,13 +1179,14 @@ def main() -> None:
     print("  Undo payment: available on the newest active payment of Phone and of Rent (older payments have none)")
     print("  Mark paid on Rent: date moves one cycle; on Month-end loan: lands on the 31st rule")
     print("  Skip on Old broadband: date advances, no entry; still overdue")
-    print(f"  Ledger: default range (this month) includes the month-end entry ({month_end(today)}); under More filters, filter by archived category Old hobby or tag 'office' for Load more (26 rows)")
+    print(f"  Ledger: default range (this month) includes the month-end entry ({month_end(today)}); under More filters, filter by archived category Old hobby or tag 'office' for Load more (27 rows)")
     print(f"  Saved filters: on Ledger, open Saved and apply Office this month, Last 90 days, or Trip {today.year}")
     print("  Backup zip: format_version 6, categories.csv (monthly_budget_minor column, 3 non-empty cells), tags.csv (5 rows), recurring_bills.csv (13 rows), projects.csv (3 rows), saved_filters.csv (3 rows), paid_due on newest Phone/Rent payments, bill_id on 18 entries, project and project_id on 12 entries")
     if pinfo:
         print("Projects (3): Kitchen refresh (open, budget 60,000.00, 8 expenses in 5 categories, some tagged), "
               "Goa weekend (closed, 3 expenses), Mom's birthday (open, no budget, 1 expense)")
         print(f"  {pinfo['bill_note']}. Open /projects to see them.")
+        print("  Summary: this month shows By project with Kitchen refresh, Mom's birthday and No project; step back a month or two to see Goa weekend")
     if budget_rows:
         print_budgets(budget_rows)
         print("  Open /categories to see the Monthly budget column.")

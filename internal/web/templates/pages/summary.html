@@ -35,6 +35,40 @@
   </article>
   {{ end }}
 
+  {{ if or .Summary.Projects .Summary.ProjectNone }}
+  <article class="summary-by-project">
+  <h2>{{ T "summary.by_project" }}</h2>
+  <table class="summary-tags">
+    <caption class="visually-hidden">{{ T "summary.by_project_caption" "month" .Summary.MonthLabel }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{{ T "summary.by_project_col_project" }}</th>
+        <th scope="col" class="num">{{ T "summary.by_project_col_count" }}</th>
+        <th scope="col" class="num">{{ T "summary.by_project_col_amount" }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{ range .Summary.Projects }}
+      <tr>
+        <th scope="row"><a href="/projects/{{ .ProjectID }}" aria-label="{{ T "summary.by_project_link_aria" "name" .Name }}">{{ .Name }}</a></th>
+        <td class="num">{{ .Count }}</td>
+        <td class="num amount">{{ .AmountFormatted }}</td>
+      </tr>
+      {{ end }}
+      {{ with .Summary.ProjectNone }}
+      <tr>
+        <th scope="row"><a href="{{ .LedgerHref }}" aria-label="{{ T "summary.by_project_none_aria" }}">{{ T "summary.by_project_none" }}</a></th>
+        <td class="num">{{ .Count }}</td>
+        <td class="num amount">{{ .AmountFormatted }}</td>
+      </tr>
+      {{ end }}
+    </tbody>
+  </table>
+  <p class="muted">{{ T "summary.by_project_note" }}</p>
+  <p class="muted">{{ T "summary.by_project_total" "amount" .Summary.TotalFormatted }}</p>
+  </article>
+  {{ end }}
+
   <article class="summary-by-tag">
   <h2>{{ T "summary.by_tag" }}</h2>
   {{ if .Summary.Tags }}
