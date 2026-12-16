@@ -56,6 +56,12 @@ func newInput(text string) ourparser.Input {
 	}
 }
 
+func newInputWithProjects(text string, projects []ourparser.Project) ourparser.Input {
+	in := newInput(text)
+	in.Projects = projects
+	return in
+}
+
 func mustParse(t *testing.T, text string) ourparser.Proposal {
 	t.Helper()
 	p, err := ourparser.New("rules")

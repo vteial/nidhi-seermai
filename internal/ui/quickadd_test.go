@@ -454,7 +454,7 @@ func TestAddPageHasExactlyOneAutofocus(t *testing.T) {
 		want: []string{`id="quick-text"`, `maxlength="500"`, `autocomplete="off"`, `action="/parse"`, `hx-post="/parse"`,
 			`hx-target="#expense-form-wrap"`, `placeholder="250 lunch #food ^yesterday @cash"`, `role="combobox"`,
 			`aria-controls="quick-suggest"`, `aria-expanded="false"`, `role="listbox"`, `/static/quickadd.js`,
-			`Tokens: #category ^date @payment &#43;tag`, `Fill the form`},
+			`Tokens: #category ^date @payment &#43;tag ~project`, `Fill the form`},
 		check: func(t testing.TB, _ *tests.TestApp, _ *http.Response, body string) {
 			if n := count(autofocusRe, body); n != 1 {
 				t.Errorf("autofocus count = %d, want 1", n)
@@ -839,7 +839,7 @@ func TestParseTagTokens(t *testing.T) {
 		})
 	})
 
-	t.Run("Tamil quick-add hint shows +tag", func(t *testing.T) {
+	t.Run("Tamil quick-add hint shows +tag and ~project", func(t *testing.T) {
 		(&tests.ApiScenario{
 			Name:   "GET /add in Tamil",
 			Method: http.MethodGet,
@@ -849,7 +849,7 @@ func TestParseTagTokens(t *testing.T) {
 			},
 			ExpectedStatus: http.StatusOK,
 			ExpectedContent: []string{
-				`குறியீடுகள்: #category ^date @payment &#43;tag`,
+				`குறியீடுகள்: #category ^date @payment &#43;tag ~project`,
 			},
 			DisableTestAppCleanup: true,
 			TestAppFactory:        func(testing.TB) *tests.TestApp { return app },

@@ -22,6 +22,7 @@ const (
 	focusNone    = ""
 	focusDate    = "date"
 	focusPayment = "payment"
+	focusProject = "project"
 	focusCat     = "category"
 )
 
@@ -32,6 +33,7 @@ type attentionView struct {
 	CategoryID    bool
 	OccurredOn    bool
 	PaymentMethod bool
+	ProjectID     bool
 }
 
 // aiMetaView carries the raw quick-add text and parser confidence into hidden
@@ -99,6 +101,7 @@ func aiMetaFromInput(in ledger.Input) *aiMetaView {
 // invents a value the parser did not return.
 func formFromProposal(prop parser.Proposal, text string, cats []ledger.Category) expenseFormData {
 	vals := ledger.Input{
+		ProjectID:     prop.ProjectID,
 		CategoryID:    prop.CategoryID,
 		OccurredOn:    prop.OccurredOn,
 		PaymentMethod: prop.PaymentMethod,
@@ -119,6 +122,8 @@ func formFromProposal(prop parser.Proposal, text string, cats []ledger.Category)
 			check.OccurredOn = true
 		case parser.FieldPayment:
 			check.PaymentMethod = true
+		case parser.FieldProject:
+			check.ProjectID = true
 		}
 	}
 
@@ -132,6 +137,8 @@ func formFromProposal(prop parser.Proposal, text string, cats []ledger.Category)
 		focus = focusDate
 	case check.PaymentMethod:
 		focus = focusPayment
+	case check.ProjectID:
+		focus = focusProject
 	}
 
 	return expenseFormData{
@@ -199,10 +206,16 @@ func (h *Handler) handleParsePost(e *core.RequestEvent) error {
 		pcats[i] = parser.Category{ID: c.ID, Name: c.Name}
 	}
 
+	pprojects := make([]parser.Project, len(projects))
+	for i, p := range projects {
+		pprojects[i] = parser.Project{ID: p.ID, Name: p.Name}
+	}
+
 	prop, perr := h.parser.Parse(ctx, parser.Input{
 		Text:       text,
 		Categories: pcats,
 		Tags:       tags,
+		Projects:   pprojects,
 		Now:        h.now(),
 		Loc:        h.loc,
 	})

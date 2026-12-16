@@ -209,7 +209,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [ ] | NS-063 | Budget lines on Summary and the Near or over budget block on the Dashboard | NS-062 |
 | [x] | NS-064 | By project card on Summary | T36 |
 | [ ] | NS-065 | Open projects card on the Dashboard | NS-064, T36 |
-| [ ] | NS-066 | Quick-add `~project` token and hint | T36 |
+| [x] | NS-066 | Quick-add `~project` token and hint | T36 |
 | [ ] | NS-067 | Cross-account security test | NS-061 |
 | [x] | T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
 | [ ] | NS-068 | Duplicate an entry: Ledger row action and `/add?from=` (DU-1 to DU-5) | T37 |

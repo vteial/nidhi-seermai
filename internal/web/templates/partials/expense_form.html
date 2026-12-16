@@ -140,9 +140,13 @@
     <label for="project_id">{{ T "form.project_label" }}</label>
     <select
       id="project_id"
-      name="project_id"{{ if .Errors.ProjectID }}
+      name="project_id"{{ if eq .Focus "project" }}
+      autofocus{{ end }}{{ if .Errors.ProjectID }}
       aria-invalid="true"
       aria-describedby="project-error"
+      class="needs-attention"{{ else if .Check.ProjectID }}
+      aria-invalid="true"
+      aria-describedby="project-check"
       class="needs-attention"{{ end }}>
       <option value="">{{ T "form.project_none" }}</option>
       {{ range .Projects }}
@@ -151,6 +155,8 @@
     </select>
     {{ if .Errors.ProjectID }}
     <small id="project-error" class="field-error">{{ T .Errors.ProjectID }}</small>
+    {{ else if .Check.ProjectID }}
+    <small id="project-check" class="field-error field-check">{{ T "form.check_this" }}</small>
     {{ end }}
   </div>
 
