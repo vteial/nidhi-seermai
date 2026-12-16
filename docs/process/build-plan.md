@@ -197,7 +197,7 @@ Source of truth: `docs/product/V1X-PROJECTS.md` (decision 49). NS-052 merges alo
 
 ## v1.9.0 — Plan and see
 
-Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alone before NS-062 and NS-063; NS-063 and NS-065 both edit the Dashboard template, so they merge one at a time.
+Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alone before NS-062 and NS-063; NS-063 and NS-065 both edit the Dashboard template, so they merge one at a time. All items are merged (NS-061 to NS-073, #175 to #190, with the NS-071 fix #189). The release PR (P9) prepares `v1.9.0`; the release is complete when the owner tags it.
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
@@ -219,7 +219,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [x] | NS-072 | Same row and date with the year on every list; Recent stays flat (RC-1 to RC-4) | S0 |
 | [x] | NS-073 | Sticky Ledger filter and result header, compact on a phone (SH-1 to SH-4) | S0 |
 | [x] | NS-070 | Default tags on a bill: migration, forms, Mark paid pre-fill, backup format 6 column, seed (BT-2 to BT-5) | NS-061, NS-069, T37 |
-| [ ] | P9 | `v1.9.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
+| [x] | P9 | `v1.9.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing
 
