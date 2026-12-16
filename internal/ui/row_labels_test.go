@@ -124,13 +124,13 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 	checkExpenseRow := func(t testing.TB, tr *i18n.Translator, rowHTML string, e ledger.Entry, wantReceipt bool) (editAria, deleteAria string) {
 		t.Helper()
 		amt := money.Format(e.AmountMinor, money.List)
-		dateShort := formatDateShort(tr, e.OccurredOn)
+		dateLong := formatDateLongTest(tr, e.OccurredOn)
 
-		wantEdit := tr.T("expense.edit_aria", "amount", amt, "category", e.CategoryName, "date", dateShort)
-		wantDelete := tr.T("expense.delete_aria", "amount", amt, "category", e.CategoryName, "date", dateShort)
+		wantEdit := tr.T("expense.edit_aria", "amount", amt, "category", e.CategoryName, "date", dateLong)
+		wantDelete := tr.T("expense.delete_aria", "amount", amt, "category", e.CategoryName, "date", dateLong)
 		for _, want := range []string{wantEdit, wantDelete} {
-			if !strings.Contains(want, amt) || !strings.Contains(want, e.CategoryName) || !strings.Contains(want, dateShort) {
-				t.Errorf("expense aria-label %q missing placeholder (amt=%q cat=%q date=%q)", want, amt, e.CategoryName, dateShort)
+			if !strings.Contains(want, amt) || !strings.Contains(want, e.CategoryName) || !strings.Contains(want, dateLong) {
+				t.Errorf("expense aria-label %q missing placeholder (amt=%q cat=%q date=%q)", want, amt, e.CategoryName, dateLong)
 			}
 		}
 
@@ -141,8 +141,8 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 		deleteAria = assertAriaLabelAndVisibleText(t, delBtn, "<button", "</button>", true, wantDelete, tr.T("expense.delete"))
 
 		if wantReceipt {
-			wantRcpt := tr.T("expense.receipt_aria", "amount", amt, "category", e.CategoryName, "date", dateShort)
-			if !strings.Contains(wantRcpt, amt) || !strings.Contains(wantRcpt, e.CategoryName) || !strings.Contains(wantRcpt, dateShort) {
+			wantRcpt := tr.T("expense.receipt_aria", "amount", amt, "category", e.CategoryName, "date", dateLong)
+			if !strings.Contains(wantRcpt, amt) || !strings.Contains(wantRcpt, e.CategoryName) || !strings.Contains(wantRcpt, dateLong) {
 				t.Errorf("receipt aria-label %q missing placeholder", wantRcpt)
 			}
 			rcptLink := extractTagBySubstr(t, rowHTML, "<a", "</a>", `href="/expenses/`+e.ID+`/receipt"`)
@@ -165,9 +165,9 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 					checkExpenseRow(t, tr, rRcpt, eReceipt, true)
 					if lang == "en" {
 						mustContain(t, rRcpt,
-							`aria-label="Receipt: ₹99 Food &amp; Dining, 3 Dec"`,
-							`aria-label="Edit ₹99 Food &amp; Dining, 3 Dec"`,
-							`aria-label="Delete ₹99 Food &amp; Dining, 3 Dec"`,
+							`aria-label="Receipt: ₹99 Food &amp; Dining, 3 Dec 2026"`,
+							`aria-label="Edit ₹99 Food &amp; Dining, 3 Dec 2026"`,
+							`aria-label="Delete ₹99 Food &amp; Dining, 3 Dec 2026"`,
 						)
 					}
 
@@ -256,13 +256,13 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 				headers: map[string]string{"HX-Request": "true"}, status: http.StatusOK,
 				check: func(t testing.TB, _ *http.Response, body string) {
 					amt := money.Format(eSwap.AmountMinor, money.List)
-					dateShort := formatDateShort(tr, eSwap.OccurredOn)
-					wantUndo := tr.T("expense.undo_aria", "amount", amt, "category", eSwap.CategoryName, "date", dateShort)
-					if !strings.Contains(wantUndo, amt) || !strings.Contains(wantUndo, eSwap.CategoryName) || !strings.Contains(wantUndo, dateShort) {
+					dateLong := formatDateLongTest(tr, eSwap.OccurredOn)
+					wantUndo := tr.T("expense.undo_aria", "amount", amt, "category", eSwap.CategoryName, "date", dateLong)
+					if !strings.Contains(wantUndo, amt) || !strings.Contains(wantUndo, eSwap.CategoryName) || !strings.Contains(wantUndo, dateLong) {
 						t.Errorf("undo aria-label %q missing placeholder", wantUndo)
 					}
 					if lang == "en" {
-						mustContain(t, body, `aria-label="Undo delete: `+esc(amt)+` Transport, 4 Dec"`)
+						mustContain(t, body, `aria-label="Undo delete: `+esc(amt)+` Transport, 4 Dec 2026"`)
 					}
 					undoBtn := extractFormSubmitButton(t, body, "/expenses/"+eSwap.ID+"/restore")
 					assertAriaLabelAndVisibleText(t, undoBtn, "<button", "</button>", true, wantUndo, tr.T("expense.undo"))
@@ -285,13 +285,13 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 				check: func(t testing.TB, _ *http.Response, body string) {
 					tRow := extractTrashRowHTML(t, body, eTrash.ID)
 					amt := money.Format(eTrash.AmountMinor, money.List)
-					dateShort := formatDateShort(tr, eTrash.OccurredOn)
-					wantRestore := tr.T("trash.restore_aria", "amount", amt, "category", eTrash.CategoryName, "date", dateShort)
-					if !strings.Contains(wantRestore, amt) || !strings.Contains(wantRestore, eTrash.CategoryName) || !strings.Contains(wantRestore, dateShort) {
+					dateLong := formatDateLongTest(tr, eTrash.OccurredOn)
+					wantRestore := tr.T("trash.restore_aria", "amount", amt, "category", eTrash.CategoryName, "date", dateLong)
+					if !strings.Contains(wantRestore, amt) || !strings.Contains(wantRestore, eTrash.CategoryName) || !strings.Contains(wantRestore, dateLong) {
 						t.Errorf("trash restore aria-label %q missing placeholder", wantRestore)
 					}
 					if lang == "en" {
-						mustContain(t, tRow, `aria-label="Restore ₹750 Transport, 2 Dec"`)
+						mustContain(t, tRow, `aria-label="Restore ₹750 Transport, 2 Dec 2026"`)
 					}
 					restoreBtn := extractFormSubmitButton(t, tRow, "/expenses/"+eTrash.ID+"/restore?from=trash")
 					assertAriaLabelAndVisibleText(t, restoreBtn, "<button", "</button>", true, wantRestore, tr.T("trash.restore"))

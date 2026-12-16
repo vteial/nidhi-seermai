@@ -579,7 +579,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			startShort:  "15 Dec",
 			advancedDue: "2027-01-15",
 			payDate:     "2026-12-10",
-			payShort:    "10 Dec",
+			payShort:    "10 Dec 2026",
 			amount:      "15000",
 			amtFmt:      "₹15,000",
 		},
@@ -590,7 +590,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			startShort:  "30 Nov",
 			advancedDue: "2027-02-28",
 			payDate:     "2026-12-05",
-			payShort:    "5 Dec",
+			payShort:    "5 Dec 2026",
 			amount:      "2400",
 			amtFmt:      "₹2,400",
 		},
@@ -601,7 +601,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			startShort:  "20 Dec",
 			advancedDue: "2027-12-20",
 			payDate:     "2026-12-09",
-			payShort:    "9 Dec",
+			payShort:    "9 Dec 2026",
 			amount:      "12500",
 			amtFmt:      "₹12,500",
 		},
@@ -612,7 +612,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			startShort:  "12 Dec",
 			advancedDue: "2026-12-12",
 			payDate:     "2026-12-10",
-			payShort:    "10 Dec",
+			payShort:    "10 Dec 2026",
 			amount:      "1500",
 			amtFmt:      "₹1,500",
 		},
@@ -956,8 +956,8 @@ func TestBillPaymentUndoRestoreTrashAndTamil(t *testing.T) {
 	payEntry := hist.Entries[0]
 
 	// Tamil detail page renders button, aria-label, and confirmation in Tamil with zero missing keys.
-	wantConfirmTa := ta.T("bills.undo_payment_confirm", "amount", "₹18,000", "date", "10 டிச", "due", "15 டிச")
-	wantAriaTa := ta.T("bills.undo_payment_aria", "amount", "₹18,000", "date", "10 டிச")
+	wantConfirmTa := ta.T("bills.undo_payment_confirm", "amount", "₹18,000", "date", "10 டிச 2026", "due", "15 டிச")
+	wantAriaTa := ta.T("bills.undo_payment_aria", "amount", "₹18,000", "date", "10 டிச 2026")
 	b.call("ta", http.MethodGet, "/bills/"+bill.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		assertLocalized(t, enKeys(t), body, false)
 		mustContain(t, body,

@@ -722,9 +722,9 @@ func TestReceiptViewModalImage(t *testing.T) {
 		method: http.MethodGet, url: viewPath, tok: tok, htmx: true, status: http.StatusOK,
 		want: []string{
 			`<dialog class="receipt-dialog" aria-labelledby="receipt-dialog-title">`,
-			`<h2 id="receipt-dialog-title">Receipt: ₹99 Food &amp; Dining, 3 Dec</h2>`,
+			`<h2 id="receipt-dialog-title">Receipt: ₹99 Food &amp; Dining, 3 Dec 2026</h2>`,
 			`data-receipt-close>Close</button>`,
-			`<img`, `src="` + rcptPath + `"`, `alt="Receipt: ₹99 Food &amp; Dining, 3 Dec"`,
+			`<img`, `src="` + rcptPath + `"`, `alt="Receipt: ₹99 Food &amp; Dining, 3 Dec 2026"`,
 			`href="` + rcptPath + `"`, `target="_blank"`, `rel="noopener noreferrer"`, `>Open in a new tab</a>`,
 			`href="` + rcptPath + `?download=1"`, `>Download</a>`,
 		},
@@ -811,7 +811,7 @@ func TestReceiptViewModalPDFAndHEIC(t *testing.T) {
 	run(t, app, "heic modal renders img and footer links", call{
 		method: http.MethodGet, url: "/expenses/" + heicEntry.ID + "/receipt/view", tok: tok, htmx: true, status: http.StatusOK,
 		want: []string{
-			`<img`, `src="` + heicRcptPath + `"`, `alt="Receipt: ₹199 Food &amp; Dining, 3 Dec"`,
+			`<img`, `src="` + heicRcptPath + `"`, `alt="Receipt: ₹199 Food &amp; Dining, 3 Dec 2026"`,
 			`href="` + heicRcptPath + `"`, `href="` + heicRcptPath + `?download=1"`,
 		},
 		notWant: []string{`<iframe`},

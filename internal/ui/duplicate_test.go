@@ -533,7 +533,7 @@ func TestDuplicateRowActionOnLedgerOnly(t *testing.T) {
 	for _, lang := range []string{"en", "ta"} {
 		tr := d.tr(lang)
 		aria := func(e ledger.Entry, amt string) string {
-			return `aria-label="` + esc(tr.T("expense.duplicate_aria", "amount", amt, "category", "Food & Dining", "date", formatDateShort(tr, e.OccurredOn))) + `"`
+			return `aria-label="` + esc(tr.T("expense.duplicate_aria", "amount", amt, "category", "Food & Dining", "date", formatDateLongTest(tr, e.OccurredOn))) + `"`
 		}
 		want := []string{link(e1.ID), aria(e1, "₹250"), ">" + tr.T("expense.duplicate") + "</a>"}
 
@@ -635,14 +635,14 @@ func TestDuplicateStringsRenderInBothLanguages(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string][3]string{
-		"en": {"Duplicate", "Duplicate ₹1 Food, 4 Dec", "Copied from an earlier expense. Check the amount and the date, then save."},
-		"ta": {"நகலெடு", "₹1 Food, 4 Dec செலவை நகலெடு", "முந்தைய செலவிலிருந்து நகலெடுக்கப்பட்டது. தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும்."},
+		"en": {"Duplicate", "Duplicate ₹1 Food, 4 Dec 2026", "Copied from an earlier expense. Check the amount and the date, then save."},
+		"ta": {"நகலெடு", "₹1 Food, 4 Dec 2026 செலவை நகலெடு", "முந்தைய செலவிலிருந்து நகலெடுக்கப்பட்டது. தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும்."},
 	}
 	for lang, w := range want {
 		tr := b.Translator(lang)
 		got := [3]string{
 			tr.T("expense.duplicate"),
-			tr.T("expense.duplicate_aria", "amount", "₹1", "category", "Food", "date", "4 Dec"),
+			tr.T("expense.duplicate_aria", "amount", "₹1", "category", "Food", "date", "4 Dec 2026"),
 			tr.T("add.duplicate_hint"),
 		}
 		if got != w {

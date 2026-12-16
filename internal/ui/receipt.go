@@ -204,6 +204,7 @@ type receiptDialogView struct {
 	AmountFormatted string
 	CategoryName    string
 	DateShort       string
+	DateLong        string
 	IsPDF           bool
 }
 
@@ -243,6 +244,7 @@ func (h *Handler) handleReceiptViewGet(e *core.RequestEvent) error {
 		AmountFormatted: rv.AmountFormatted,
 		CategoryName:    rv.CategoryName,
 		DateShort:       rv.DateShort,
+		DateLong:        rv.DateLong,
 		IsPDF:           contentType == "application/pdf",
 	})
 }

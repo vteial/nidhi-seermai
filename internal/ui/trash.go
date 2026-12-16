@@ -20,6 +20,7 @@ type trashRowView struct {
 	CategoryName     string
 	AmountFormatted  string
 	DateShort        string
+	DateLong         string
 	DeletedDateShort string
 	Note             string
 	PaymentKey       string
@@ -68,6 +69,7 @@ func (h *Handler) handleTrashGet(e *core.RequestEvent) error {
 			CategoryName:     entry.CategoryName,
 			AmountFormatted:  money.Format(entry.AmountMinor, money.List),
 			DateShort:        formatDateShort(tr, entry.OccurredOn),
+			DateLong:         formatDateLong(tr, entry.OccurredOn),
 			DeletedDateShort: formatTrashDeletedDate(tr, h.loc, entry.DeletedAt),
 			Note:             entry.Note,
 			PaymentKey:       paymentMethodKey(entry.PaymentMethod),

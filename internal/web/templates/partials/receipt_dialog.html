@@ -2,7 +2,7 @@
 <dialog class="receipt-dialog" aria-labelledby="receipt-dialog-title">
   <article class="receipt-dialog-card">
     <header class="receipt-dialog-header">
-      <h2 id="receipt-dialog-title">{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}</h2>
+      <h2 id="receipt-dialog-title">{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}</h2>
       <button type="button" class="secondary outline btn-compact receipt-dialog-close" data-receipt-close>{{ T "receipt.close" }}</button>
     </header>
     <div class="receipt-dialog-body">
@@ -15,7 +15,7 @@
       <img
         class="receipt-dialog-image"
         src="/expenses/{{ .ID }}/receipt"
-        alt="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">
+        alt="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}">
       {{- end }}
     </div>
     <footer class="receipt-dialog-footer">
