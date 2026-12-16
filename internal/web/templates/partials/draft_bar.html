@@ -1,0 +1,7 @@
+{{/* Draft bar (NS-071): hidden until app.js restores or clears a draft. The id argument must be unique per form. */}}
+{{ define "draft_bar" -}}
+<div class="draft-bar" data-draft-bar hidden>
+  <p id="draft-restored-{{ . }}" class="draft-line" role="status" data-draft-restored hidden>{{ T "form.draft_restored" }} <button type="button" class="secondary outline btn-compact" data-draft-clear>{{ T "form.draft_clear" }}</button></p>
+  <p id="draft-cleared-{{ . }}" class="draft-line" role="status" data-draft-cleared hidden>{{ T "form.draft_cleared_status" }} <button type="button" class="secondary outline btn-compact" data-draft-undo>{{ T "form.draft_undo" }}</button></p>
+</div>
+{{- end }}

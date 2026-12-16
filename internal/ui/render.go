@@ -31,6 +31,10 @@ type pageData struct {
 	UserName string
 	// UserInitials is the one or two letters shown in the shell's avatar.
 	UserInitials string
+	// DraftScope is the opaque signed-in account id; the browser keys saved form
+	// drafts with it (NS-071) so two accounts in one browser never share a draft.
+	// It is never an e-mail address and is empty on the sign-in page.
+	DraftScope string
 	// HideFab hides the floating Add button (Add and Edit pages).
 	HideFab bool
 
@@ -155,6 +159,7 @@ func (r *renderer) render(e *core.RequestEvent, status int, page string, data pa
 		data.UserEmail = sess.User.Email()
 		data.UserName = strings.TrimSpace(sess.User.GetString("name"))
 		data.UserInitials = initials(data.UserName, data.UserEmail)
+		data.DraftScope = sess.AccountID
 	}
 
 	cloned, err := base.Clone()

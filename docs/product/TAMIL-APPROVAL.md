@@ -1112,10 +1112,10 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `form.draft_restored` | Your unsaved entry was restored. | சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது. | FD-5. Line above the form; மீட்டெடு as in `categories.unarchive`. | owner-approved, build pending |
-| `form.draft_clear` | Clear form | படிவத்தை அழி | FD-5. Button; அழி is the approved Clear (decision 8), படிவம் is G47. | owner-approved, build pending |
-| `form.draft_cleared_status` | Form cleared. | படிவம் அழிக்கப்பட்டது. | FD-6. Status line after Clear form or Esc. | owner-approved, build pending |
-| `form.draft_undo` | Undo | செயல்தவிர் | FD-6. Link in the status line; same Tamil as `expense.undo`. | owner-approved, build pending |
+| `form.draft_restored` | Your unsaved entry was restored. | சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது. | FD-5. Line above the form; மீட்டெடு as in `categories.unarchive`. | approved 2026-12-16 |
+| `form.draft_clear` | Clear form | படிவத்தை அழி | FD-5. Button; அழி is the approved Clear (decision 8), படிவம் is G47. | approved 2026-12-16 |
+| `form.draft_cleared_status` | Form cleared. | படிவம் அழிக்கப்பட்டது. | FD-6. Status line after Clear form or Esc. | approved 2026-12-16 |
+| `form.draft_undo` | Undo | செயல்தவிர் | FD-6. Link in the status line; same Tamil as `expense.undo`. | approved 2026-12-16 |
 
 ## Coverage
 

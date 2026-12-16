@@ -17,7 +17,7 @@
   <script src="{{ asset "htmx.min.js" }}" defer></script>
   <script src="{{ asset "app.js" }}" defer></script>
 </head>
-<body>
+<body{{ if .DraftScope }} data-draft-scope="{{ .DraftScope }}"{{ end }}>
   {{ if .ShowNav -}}
   <a class="skip-link" href="#main">{{ T "nav.skip" }}</a>
   <div class="app-shell">

@@ -151,6 +151,7 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 		form = h.duplicateForm(ctx, svc, src, cats, projects, tags)
 		// The amount field holds the page's single autofocus.
 		qa = h.quickAddFor(cats, "", "", false)
+		qa.NoDraft = true
 	}
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	return h.renderer.render(e, http.StatusOK, "add", pageData{

@@ -1,5 +1,6 @@
 {{ define "quick_add_form" -}}
-<form id="quick-add" class="quick-add" method="post" action="/parse" hx-post="/parse" hx-target="#expense-form-wrap" hx-swap="innerHTML"{{ if .OOB }} hx-swap-oob="true"{{ end }}>
+<form id="quick-add" class="quick-add" method="post" action="/parse" hx-post="/parse" hx-target="#expense-form-wrap" hx-swap="innerHTML"{{ if .OOB }} hx-swap-oob="true"{{ end }}{{ if not .NoDraft }} data-draft="add"{{ end }}>
+  {{ if not .NoDraft }}{{ template "draft_bar" "quick-add" }}{{ end }}
   <label for="quick-text">{{ T "quickadd.label" }}</label>
   <input
     id="quick-text"
