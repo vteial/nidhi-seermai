@@ -46,6 +46,9 @@ type billFormView struct {
 	// form, or what the owner typed after a validation error.
 	TagsRaw        string
 	TagSuggestions []string
+	// DateIsDefault marks a fresh Add bill form whose due date is today, so form
+	// drafts (NS-071) may restore a changed date.
+	DateIsDefault bool
 }
 
 type billPayFormView struct {
@@ -62,6 +65,8 @@ type billPayFormView struct {
 	// TagsRaw keeps the typed Tags value across a validation error.
 	TagsRaw        string
 	TagSuggestions []string
+	// DateIsDefault marks a fresh form whose payment date is today (NS-071).
+	DateIsDefault bool
 }
 
 type billRowView struct {
@@ -153,6 +158,7 @@ func defaultBillAddForm(today time.Time) billFormView {
 			Cycle:   bills.CycleMonthly,
 			DueDate: today.Format(bills.DateLayout),
 		},
+		DateIsDefault: true,
 	}
 }
 
@@ -898,6 +904,8 @@ func billPayFormForBill(b bills.Bill, today time.Time, cats []ledger.Category, p
 		Projects:   projects,
 		Inline:     inline,
 		Focus:      true,
+		// A fresh form shows today as the payment date (NS-071 drafts).
+		DateIsDefault: true,
 		// The bill's default tags (BT-2). The owner may change them here; saving
 		// the payment never writes them back to the bill.
 		TagsRaw:        formatTagsInput(billTagsToLedger(b.Tags)),

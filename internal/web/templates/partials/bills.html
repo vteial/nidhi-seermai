@@ -122,7 +122,8 @@
       <input
         id="bill-add-due-date"
         name="due_date"
-        type="date"
+        type="date"{{ if .AddForm.DateIsDefault }}
+        data-draft-default{{ end }}
         value="{{ .AddForm.Values.DueDate }}"{{ if .AddForm.Errors.DueDate }}
         aria-invalid="true"
         aria-describedby="bill-add-due-date-error"
@@ -578,7 +579,8 @@
       <input
         id="bill-pay-date-{{ .BillID }}"
         name="occurred_on"
-        type="date"
+        type="date"{{ if .DateIsDefault }}
+        data-draft-default{{ end }}
         value="{{ .Values.OccurredOn }}"{{ if .Errors.OccurredOn }}
         aria-invalid="true"
         aria-describedby="bill-pay-date-error-{{ .BillID }}"

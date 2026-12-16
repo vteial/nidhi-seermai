@@ -318,7 +318,10 @@
     return el.value !== el.defaultValue;
   }
   // blankDefault: the server left the field empty, unchecked, or on its first option.
+  // data-draft-default marks a value the server rendered only as the plain default
+  // (a date that is today on a fresh form), which counts as blank.
   function blankDefault(el) {
+    if (el.hasAttribute("data-draft-default")) return true;
     if (isCheck(el)) return !el.defaultChecked;
     if (el.tagName === "SELECT") {
       var i = defaultIndex(el);
