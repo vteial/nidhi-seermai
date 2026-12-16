@@ -3,6 +3,11 @@
 :root {
   --oor-max-width: 64rem;
   --page-gap: 1.25rem;
+  /* Height of the sticky top bar. The top bar's min-height and the Ledger sticky block's top both
+     read it (NS-073), so the block always sits directly under the bar. */
+  --topbar-h: 3.25rem;
+  /* Measured height of the Ledger sticky block, used only for the focus scroll padding. */
+  --ledger-sticky-h: 7.5rem;
 }
 /* Root size cap (owner request 2026-12-13, MacBook 13): Pico steps the root up to 125% at 1280 px
    and 131.25% at 1536 px; from 1024 px keep it at 118.75%. Below 1024 px Pico's steps stand. */
@@ -442,8 +447,8 @@ html {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 3.25rem;
-  padding: 0.4rem 1rem;
+  min-height: var(--topbar-h);
+  padding: 0.3rem 1rem;
   background: var(--pico-background-color);
   border-bottom: 1px solid var(--pico-muted-border-color);
 }
@@ -1190,6 +1195,30 @@ html:not(.js) [data-account-open] {
 .saved-menu-body .saved-filter-form {
   margin-bottom: 1rem;
 }
+/* Sticky Ledger header (NS-073, V1X-INSIGHT 3.9): the chips and the result header stay under the
+   top bar while the rows scroll. The block lives inside #ledger-results, so it ends with the list. */
+.ledger-sticky {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 5;
+  max-height: 30vh;
+  overflow-y: auto;
+  padding-block: 0.5rem;
+  margin-bottom: 0.5rem;
+  background: var(--pico-background-color);
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+.ledger-sticky .filter-chips {
+  margin-bottom: 0.5rem;
+}
+.ledger-sticky .result-header,
+.ledger-sticky .sort-control {
+  margin-bottom: 0;
+}
+/* Keep keyboard focus clear of the top bar and the sticky block (WCAG 2.4.11). */
+html:has(.ledger-sticky) {
+  scroll-padding-top: calc(var(--topbar-h) + min(var(--ledger-sticky-h), 30vh) + 1rem);
+}
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1341,6 +1370,42 @@ html:not(.js) [data-account-open] {
   }
   .sort-control {
     margin-inline-start: 0;
+  }
+  /* One line that scrolls sideways: result line, then chips, then the sort link pinned at the end. */
+  .ledger-sticky {
+    --ledger-sticky-h: 3.25rem;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.75rem;
+    max-height: 3.25rem;
+    padding-block: 0.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .ledger-sticky .result-header {
+    display: contents;
+  }
+  .ledger-sticky .result-summary {
+    order: 1;
+    flex: 0 0 auto;
+    min-width: 0;
+    overflow-wrap: normal;
+  }
+  .ledger-sticky .filter-chips {
+    order: 2;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+  }
+  .ledger-sticky .sort-control {
+    order: 3;
+    position: sticky;
+    inset-inline-end: 0;
+    padding-inline-start: 0.5rem;
+    background: var(--pico-background-color);
   }
 }
 /* M3 summary and trash styles (additive for parallel merge safety). */
@@ -2721,5 +2786,13 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   }
   .project-categories-table .project-cat-share {
     grid-column: 1 / -1;
+  }
+}
+@media print {
+  .ledger-sticky {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    white-space: normal;
   }
 }

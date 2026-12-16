@@ -217,7 +217,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [x] | T38 | Tamil batch for the form draft strings | S0 |
 | [ ] | NS-071 | Keep unsaved form values between pages (FD-1 to FD-8) | NS-068, NS-069, NS-070, T38 |
 | [x] | NS-072 | Same row and date with the year on every list; Recent stays flat (RC-1 to RC-4) | S0 |
-| [ ] | NS-073 | Sticky Ledger filter and result header, compact on a phone (SH-1 to SH-4) | S0 |
+| [x] | NS-073 | Sticky Ledger filter and result header, compact on a phone (SH-1 to SH-4) | S0 |
 | [x] | NS-070 | Default tags on a bill: migration, forms, Mark paid pre-fill, backup format 6 column, seed (BT-2 to BT-5) | NS-061, NS-069, T37 |
 | [ ] | P9 | `v1.9.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 

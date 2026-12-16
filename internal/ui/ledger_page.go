@@ -24,6 +24,8 @@ type ledgerResultsView struct {
 	// HeaderParts are the filter names before the count: range, category,
 	// #tag and search chip, in that order (LF-9).
 	HeaderParts []string
+	// Chips are the removable extra filters, rendered inside the sticky header block.
+	Chips       []ledgerChipView
 	Groups      []dateGroupView
 	LoadMoreURL string
 	// Sort control (LF-10): the link flips the direction and keeps the rest.
@@ -65,7 +67,6 @@ type ledgerPageView struct {
 	SelectedProject  string
 	Query            string
 	MoreCount        int
-	Chips            []ledgerChipView
 	// ExportURL is the /export.csv link carrying the filter on screen.
 	ExportURL    string
 	Results      ledgerResultsView
@@ -538,6 +539,7 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 	chipFilter := m.Form
 	chipFilter.From, chipFilter.To = m.Active.From, m.Active.To
 
+	results.Chips = ledgerChips(tr, chipFilter, cats, tags, projects)
 	moreCount := 0
 	if _, ok := categoryNameByID(cats, m.Form.CategoryID); ok && m.Form.CategoryID != "" {
 		moreCount++
@@ -568,7 +570,6 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 			SelectedProject:  m.Form.ProjectID,
 			Query:            m.Form.Query,
 			MoreCount:        moreCount,
-			Chips:            ledgerChips(tr, chipFilter, cats, tags, projects),
 			ExportURL:        exportURL("", m.Active.From, m.Active.To, m.Active.CategoryID, m.Active.TagID, m.Active.ProjectID, m.Active.Query),
 			Results:          results,
 			SavedFilters:     saved,

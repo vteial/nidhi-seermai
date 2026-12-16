@@ -76,14 +76,6 @@
     </details>
   </article>
 
-  {{ if .Ledger.Chips }}
-  <ul class="filter-chips" role="list">
-    {{ range .Ledger.Chips }}
-    <li class="filter-chip"><span>{{ .Label }}</span><a href="{{ .Href }}" aria-label="{{ .RemoveLabel }}">{{ template "icon-x" }}</a></li>
-    {{ end }}
-  </ul>
-  {{ end }}
-
   <div id="ledger-results" aria-live="polite">
     {{ template "ledger_results" .Ledger.Results }}
   </div>
