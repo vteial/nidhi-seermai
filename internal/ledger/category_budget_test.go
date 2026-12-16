@@ -432,3 +432,93 @@ func TestBudgetLinesLargeSumsDoNotOverflow(t *testing.T) {
 		t.Errorf("lines = %+v, want Small (huge ratio) then Big at 300%%", lines)
 	}
 }
+
+func countCategories(t *testing.T, f fixture, accountID string) int {
+	t.Helper()
+	cats, err := f.svc.ListAllCategories(context.Background(), accountID)
+	if err != nil {
+		t.Fatalf("ListAllCategories: %v", err)
+	}
+	return len(cats)
+}
+
+func TestCreateCategoryWithBudget(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("valid name and budget", func(t *testing.T) {
+		f := newFixture(t, nil)
+		c, err := f.svc.CreateCategoryWithBudget(ctx, f.accountA, "Pets", "2500.50")
+		if err != nil {
+			t.Fatalf("CreateCategoryWithBudget: %v", err)
+		}
+		if c.MonthlyBudgetMinor != 250050 || budgetOf(t, f, f.accountA, c.ID) != 250050 {
+			t.Errorf("budget = %d, want 250050", c.MonthlyBudgetMinor)
+		}
+	})
+
+	t.Run("valid name and blank budget", func(t *testing.T) {
+		f := newFixture(t, nil)
+		c, err := f.svc.CreateCategoryWithBudget(ctx, f.accountA, "Pets", "  ")
+		if err != nil {
+			t.Fatalf("CreateCategoryWithBudget: %v", err)
+		}
+		if c.MonthlyBudgetMinor != 0 || budgetOf(t, f, f.accountA, c.ID) != 0 {
+			t.Errorf("budget = %d, want 0", c.MonthlyBudgetMinor)
+		}
+	})
+
+	t.Run("CreateCategory still works", func(t *testing.T) {
+		f := newFixture(t, nil)
+		c, err := f.svc.CreateCategory(ctx, f.accountA, "Pets")
+		if err != nil || c.MonthlyBudgetMinor != 0 {
+			t.Fatalf("CreateCategory = %+v, %v", c, err)
+		}
+	})
+
+	for _, raw := range []string{"0", "-5", "abc", "1.234"} {
+		t.Run("invalid budget "+raw+" creates nothing", func(t *testing.T) {
+			f := newFixture(t, nil)
+			before := countCategories(t, f, f.accountA)
+			_, err := f.svc.CreateCategoryWithBudget(ctx, f.accountA, "Pets", raw)
+			var ve *ledger.ValidationError
+			if !errors.As(err, &ve) || len(ve.Fields) != 1 || ve.Fields[0].Field != "budget" {
+				t.Fatalf("err = %v, want *ValidationError on budget", err)
+			}
+			if after := countCategories(t, f, f.accountA); after != before {
+				t.Errorf("categories %d -> %d, want unchanged", before, after)
+			}
+		})
+	}
+
+	t.Run("duplicate name with valid budget creates nothing", func(t *testing.T) {
+		f := newFixture(t, nil)
+		if _, err := f.svc.CreateCategoryWithBudget(ctx, f.accountA, "Pets", "100"); err != nil {
+			t.Fatal(err)
+		}
+		before := countCategories(t, f, f.accountA)
+		_, err := f.svc.CreateCategoryWithBudget(ctx, f.accountA, "pets", "200")
+		var se *ledger.Error
+		if !errors.As(err, &se) || se.Reason != ledger.ReasonCategoryNameDuplicate {
+			t.Fatalf("err = %v, want duplicate name", err)
+		}
+		if after := countCategories(t, f, f.accountA); after != before {
+			t.Errorf("categories %d -> %d, want unchanged", before, after)
+		}
+	})
+
+	t.Run("both invalid reports the name error first", func(t *testing.T) {
+		f := newFixture(t, nil)
+		before := countCategories(t, f, f.accountA)
+		_, err := f.svc.CreateCategoryWithBudget(ctx, f.accountA, "   ", "abc")
+		var se *ledger.Error
+		if !errors.As(err, &se) || se.Reason != ledger.ReasonCategoryNameRequired {
+			t.Fatalf("err = %v, want name required", err)
+		}
+		if _, berr := ledger.ParseCategoryBudget("abc"); berr == nil {
+			t.Error("ParseCategoryBudget(abc) = nil error")
+		}
+		if after := countCategories(t, f, f.accountA); after != before {
+			t.Errorf("categories %d -> %d, want unchanged", before, after)
+		}
+	})
+}

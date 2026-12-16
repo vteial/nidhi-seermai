@@ -167,12 +167,26 @@ func recordToCategory(rec *core.Record) Category {
 	}
 }
 
-// CreateCategory adds an active category named name to accountID.
+// CreateCategory adds an active category named name to accountID, with no budget.
 func (s *Service) CreateCategory(ctx context.Context, accountID, name string) (Category, error) {
+	return s.CreateCategoryWithBudget(ctx, accountID, name, "")
+}
+
+// CreateCategoryWithBudget adds an active category named name to accountID with
+// the monthly budget in rawBudget (blank means none, same rules as
+// SetCategoryBudget). Name and budget are both validated before anything is
+// written, and both are written in one transaction. A name problem returns the
+// existing *Error sentinels (checked first); a budget problem returns a
+// *ValidationError on field "budget".
+func (s *Service) CreateCategoryWithBudget(ctx context.Context, accountID, name, rawBudget string) (Category, error) {
 	if err := ctx.Err(); err != nil {
 		return Category{}, err
 	}
 	clean, err := normalizeCategoryName(name)
+	if err != nil {
+		return Category{}, err
+	}
+	budget, err := ParseCategoryBudget(rawBudget)
 	if err != nil {
 		return Category{}, err
 	}
@@ -193,6 +207,9 @@ func (s *Service) CreateCategory(ctx context.Context, accountID, name string) (C
 		rec.Set("account", accountID)
 		rec.Set("name", clean)
 		rec.Set("archived", false)
+		if budget > 0 {
+			rec.Set("monthly_budget_minor", budget)
+		}
 		if err := tx.Save(rec); err != nil {
 			return mapSaveError("create", err)
 		}

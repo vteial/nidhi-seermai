@@ -10,6 +10,7 @@ Usage:
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --force
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --projects-only
+    python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --budgets-only
 
 Creates ~60 expenses (3 soft-deleted), 5 tags attached to ~40% of entries
 (some with two tags, two trashed entries tagged, and "office" on 26 active
@@ -20,7 +21,9 @@ a trashed payment for Rent, with paid_due set on the newest active payment of
 Phone and Rent so Undo payment can be tested), and an archived category with
 two entries, and 3 projects (an open "Kitchen refresh" with a budget and 8 expenses in
 5 categories, some tagged; a closed "Goa weekend" with 3 expenses; an open "Mom's
-birthday" with no budget and 1 expense) plus the default project of the Internet bill.
+birthday" with no budget and 1 expense) plus the default project of the Internet bill, and a monthly budget on three categories
+computed from this month's spending in each: one under (about 50%), one near (about 85%)
+and one over (about 115%), all in whole rupees.
 
 Options:
     --base        Base URL of the running server (must be 127.0.0.1 or localhost).
@@ -31,6 +34,10 @@ Options:
                   Skip the expenses and bills; seed only the project data (3 projects,
                   their expenses, and the Internet bill's default project) into a database
                   seeded earlier. Refuses if the account already has any project unless --force.
+    --budgets-only
+                  Skip everything except the three category budgets (about 50%, 85% and 115% of
+                  this month's spending in that category), for a database seeded earlier. Refuses
+                  if any category of the account already has a budget unless --force.
 """
 
 import argparse
@@ -801,6 +808,80 @@ def seed_projects(base: str, token: str, user_id: str, account_id: str, cat, tag
 # Saved filters (V1.5.0)
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Category budgets (V1.9.0, CB-9)
+# ---------------------------------------------------------------------------
+# (label, percent of the budget that this month's spending will be)
+BUDGET_TARGETS = (("under", 50), ("near", 85), ("over", 115))
+MIN_BUDGET_SPEND_MINOR = 100_00  # a category needs at least 100 rupees of spending
+def count_budgets(base: str, token: str, account_id: str) -> int:
+    """Categories of the account that have a monthly budget."""
+    flt = urllib.parse.quote(f"account='{account_id}' && monthly_budget_minor>0")
+    resp = get(f"{base}/api/collections/categories/records?filter={flt}&perPage=1", token)
+    return resp.get("totalItems", 0)
+def month_spending(base: str, token: str, account_id: str, today: date) -> dict:
+    """Sum of amount_minor per category id for the current month (IST): the
+    account's active (not trashed) direction=out entries, as the app counts them."""
+    start = today.replace(day=1)
+    end = (start + timedelta(days=32)).replace(day=1)
+    flt = urllib.parse.quote(
+        f"account='{account_id}' && direction='out' && deleted_at='' "
+        f"&& occurred_on>='{start:%Y-%m-%d} 00:00:00.000Z' && occurred_on<'{end:%Y-%m-%d} 00:00:00.000Z'"
+    )
+    totals: dict[str, int] = {}
+    page = 1
+    while True:
+        resp = get(
+            f"{base}/api/collections/ledger_entries/records"
+            f"?filter={flt}&perPage=200&page={page}",
+            token,
+        )
+        for r in resp.get("items", []):
+            totals[r["category"]] = totals.get(r["category"], 0) + int(r["amount_minor"])
+        if page >= resp.get("totalPages", 1):
+            break
+        page += 1
+    return totals
+def seed_budgets(base: str, token: str, account_id: str, today: date) -> list:
+    """Give three categories a whole-rupee budget so this month's spending is about
+    50%, 85% and 115% of it. Uses the amounts that exist now, so run it after the
+    expenses are created. Returns [(label, name, spent_minor, budget_minor)]."""
+    cats_resp = get(
+        f"{base}/api/collections/categories/records"
+        f"?perPage=200&filter=account%3D%27{account_id}%27",
+        token,
+    )
+    names = {r["id"]: r["name"] for r in cats_resp.get("items", []) if not r.get("archived")}
+    spent = month_spending(base, token, account_id, today)
+    # Most spending first; ties by name so a run is repeatable.
+    candidates = sorted(
+        ((amt, names[cid], cid) for cid, amt in spent.items()
+         if cid in names and amt >= MIN_BUDGET_SPEND_MINOR),
+        key=lambda t: (-t[0], t[1]),
+    )
+    if len(candidates) < len(BUDGET_TARGETS):
+        print(
+            f"ERROR: need {len(BUDGET_TARGETS)} active categories with at least "
+            f"{MIN_BUDGET_SPEND_MINOR // 100} rupees spent this month, found {len(candidates)}. "
+            "Seed the expenses first.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    out = []
+    for (label, pct), (amt, name, cid) in zip(BUDGET_TARGETS, candidates):
+        rupees = max(1, round(amt * 100 / pct / 100))  # whole rupees
+        budget_minor = rupees * 100
+        patch(f"{base}/api/collections/categories/records/{cid}",
+              {"monthly_budget_minor": budget_minor}, token)
+        out.append((label, name, amt, budget_minor))
+    return out
+def format_rupees(minor: int) -> str:
+    return f"{minor // 100:,}.{minor % 100:02d}"
+def print_budgets(rows: list) -> None:
+    print("Category budgets (3, whole rupees, from this month's spending):")
+    for label, name, spent, budget in rows:
+        print(f"  {name}: budget {format_rupees(budget)}, spent {format_rupees(spent)} "
+              f"({spent * 100 // budget}%, {label})")
 def seed_saved_filters(base: str, token: str, account_id: str, tag, today: date) -> list[str]:
     """Create three saved filters for account_id (skipping duplicates by folded name)."""
     resp = get(
@@ -876,9 +957,12 @@ def main() -> None:
     parser.add_argument("--projects-only", action="store_true",
                         help="Skip the expenses and bills; seed only the 3 projects, their expenses and the "
                              "Internet bill's default project")
+    parser.add_argument("--budgets-only", action="store_true",
+                        help="Skip everything except the three category budgets (about 50%%, 85%% and 115%% "
+                             "of this month's spending); refuses if a category already has a budget")
     args = parser.parse_args()
-    if args.projects_only and args.bills_only:
-        parser.error("--projects-only and --bills-only cannot be combined")
+    if sum([args.projects_only, args.bills_only, args.budgets_only]) > 1:
+        parser.error("--bills-only, --projects-only and --budgets-only cannot be combined")
 
     base = args.base.rstrip("/")
 
@@ -945,8 +1029,20 @@ def main() -> None:
 
     # Refuse before writing anything if the account already holds seed-like data.
     refused = False
-    bill_count = 0 if args.projects_only else count_bills(base, token, account_id)
-    project_count = 0 if args.bills_only else count_projects(base, token, account_id)
+    bill_count = 0 if (args.projects_only or args.budgets_only) else count_bills(base, token, account_id)
+    project_count = 0 if (args.bills_only or args.budgets_only) else count_projects(base, token, account_id)
+    seeds_budgets = not (args.bills_only or args.projects_only)
+    budget_count = count_budgets(base, token, account_id) if seeds_budgets else 0
+    if budget_count > 0 and not args.force:
+        print(
+            f"ERROR: {budget_count} categor{'y' if budget_count == 1 else 'ies'} of this account already "
+            "have a budget. Pass --force to set the budgets anyway "
+            "(`just try-seed <port> --budgets-only --force`).",
+            file=sys.stderr,
+        )
+        refused = True
+    elif budget_count > 0:
+        print(f"Note: {budget_count} categories already have a budget; --force given, continuing.")
     if project_count > 0 and not args.force:
         print(
             f"ERROR: account already has {project_count} project(s), closed ones included. "
@@ -957,7 +1053,7 @@ def main() -> None:
         refused = True
     elif project_count > 0:
         print(f"Note: account already has {project_count} projects; --force given, continuing.")
-    if not args.bills_only and not args.projects_only:
+    if not args.bills_only and not args.projects_only and not args.budgets_only:
         existing_resp = get(
             f"{base}/api/collections/ledger_entries/records"
             f"?filter=account%3D%27{account_id}%27&perPage=1",
@@ -1016,6 +1112,14 @@ def main() -> None:
     trash_count = 0
     tagged_count = 0
     saved_filter_names: list[str] = []
+    if args.budgets_only:
+        rows = seed_budgets(base, token, account_id, today)
+        print()
+        print("=== Seed summary (budgets only) ===")
+        print("All data is INVENTED for local testing only.")
+        print_budgets(rows)
+        print("  Open /categories to see the Monthly budget column.")
+        return
     if args.projects_only:
         tag_map = ensure_tags(base, token, account_id)
 
@@ -1047,6 +1151,7 @@ def main() -> None:
     if not args.bills_only:
         pinfo = seed_projects(base, token, user_id, account_id, cat, tag, today)
 
+    budget_rows = seed_budgets(base, token, account_id, today) if not args.bills_only else None
     # Summary.
     print()
     print("=== Seed summary ===")
@@ -1076,11 +1181,14 @@ def main() -> None:
     print("  Skip on Old broadband: date advances, no entry; still overdue")
     print(f"  Ledger: default range (this month) includes the month-end entry ({month_end(today)}); under More filters, filter by archived category Old hobby or tag 'office' for Load more (26 rows)")
     print(f"  Saved filters: on Ledger, open Saved and apply Office this month, Last 90 days, or Trip {today.year}")
-    print("  Backup zip: format_version 5, tags.csv (5 rows), recurring_bills.csv (13 rows), projects.csv (3 rows), saved_filters.csv (3 rows), paid_due on newest Phone/Rent payments, bill_id on 18 entries, project and project_id on 12 entries")
+    print("  Backup zip: format_version 6, categories.csv (monthly_budget_minor column, 3 non-empty cells), tags.csv (5 rows), recurring_bills.csv (13 rows), projects.csv (3 rows), saved_filters.csv (3 rows), paid_due on newest Phone/Rent payments, bill_id on 18 entries, project and project_id on 12 entries")
     if pinfo:
         print("Projects (3): Kitchen refresh (open, budget 60,000.00, 8 expenses in 5 categories, some tagged), "
               "Goa weekend (closed, 3 expenses), Mom's birthday (open, no budget, 1 expense)")
         print(f"  {pinfo['bill_note']}. Open /projects to see them.")
+    if budget_rows:
+        print_budgets(budget_rows)
+        print("  Open /categories to see the Monthly budget column.")
     print()
 
 

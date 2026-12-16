@@ -112,7 +112,7 @@ func TestCategoriesPageRendersEveryLabel(t *testing.T) {
 			for _, key := range []string{
 				"categories.heading", "categories.hint", "categories.add_heading", "categories.name_label",
 				"categories.add_button", "categories.list_heading", "categories.col_name", "categories.col_status",
-				"categories.status_active", "categories.status_archived", "categories.rename", "categories.archive",
+				"categories.status_active", "categories.status_archived", "categories.edit", "categories.archive",
 				"categories.unarchive", "nav.categories",
 			} {
 				mustContain(t, body, esc(tr.T(key)))
@@ -124,21 +124,23 @@ func TestCategoriesPageRendersEveryLabel(t *testing.T) {
 			if n := strings.Count(body, "<h1"); n != 1 {
 				t.Errorf("h1 count = %d, want 1", n)
 			}
-			// Other: no Rename or Archive control on its row.
+			// Other: Edit (budget only) but no Archive control on its row.
 			row := rowHTML(t, body, c.otherID())
-			mustNotContain(t, row, "/rename", "/archive", "/restore")
+			mustContain(t, row, "/rename")
+			mustNotContain(t, row, "/archive", "/restore")
 			mustContain(t, row, esc(tr.T("categories.protected_note", "name", "Other")))
 			// Archived row: Restore only, with icon-restore before the label.
 			arch := rowHTML(t, body, old.ID)
 			mustContain(t, arch, "/restore", esc(tr.T("categories.status_archived")))
 			mustNotContain(t, arch, "/rename", "/archive")
+			mustContain(t, arch, esc(tr.T("categories.budget_archived_note")))
 			if !iconThenLabel(arch, `<button type="submit"`, `</button>`, tr.T("categories.unarchive")) {
 				t.Error("Restore: icon then label not found")
 			}
-			// Active row: Rename with an icon, Archive without one.
+			// Active row: Edit with an icon, Archive without one.
 			act := rowHTML(t, body, hobby.ID)
-			if !iconThenLabel(act, `<a`, `</a>`, tr.T("categories.rename")) {
-				t.Error("Rename: icon then label not found")
+			if !iconThenLabel(act, `<a`, `</a>`, tr.T("categories.edit")) {
+				t.Error("Edit: icon then label not found")
 			}
 			if !strings.Contains(act, `class="secondary outline btn-compact">`+esc(tr.T("categories.archive"))+`</button>`) {
 				t.Error("Archive button should hold only its text")
@@ -364,13 +366,10 @@ func TestOtherCategoryRefusesForcedRequests(t *testing.T) {
 		c.call(lang, http.MethodPost, "/categories/"+other+"/archive", nil, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
 			mustContain(t, body, wantMsg, `role="status"`)
 		})
-		c.call(lang, http.MethodPost, "/categories/"+other, url.Values{"name": {"Misc"}}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
-			mustContain(t, body, wantMsg)
-			if lang == "ta" {
-				assertLocalized(t, enKeys(t), body, false)
-			}
+		// A name sent for Other is ignored, never an error (CB-4).
+		c.call(lang, http.MethodPost, "/categories/"+other, url.Values{"name": {"Misc"}}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			mustNotContain(t, body, wantMsg, "Misc")
 		})
-		c.call(lang, http.MethodGet, "/categories/"+other+"/rename", nil, true, http.StatusForbidden, nil)
 		c.call(lang, http.MethodPost, "/categories/"+other+"/archive", nil, false, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
 			mustContain(t, body, "<html", wantMsg)
 		})
@@ -395,6 +394,7 @@ func TestCategoryRoutesAnswerNotFoundForOtherAccountsID(t *testing.T) {
 		}{
 			{http.MethodGet, "/categories/" + catB.ID + "/rename", nil},
 			{http.MethodPost, "/categories/" + catB.ID, url.Values{"name": {"Hijack"}}},
+			{http.MethodPost, "/categories/" + catB.ID, url.Values{"budget": {"500"}}},
 			{http.MethodPost, "/categories/" + catB.ID + "/archive", nil},
 			{http.MethodPost, "/categories/" + catB.ID + "/restore", nil},
 			{http.MethodPost, "/categories/doesnotexist/archive", nil},
