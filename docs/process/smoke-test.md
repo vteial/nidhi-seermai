@@ -696,7 +696,9 @@ There is no screen for a category budget in this PR, so these rows only check th
 | 383 | On a database that already has data (the iMac or MacBook copy, or `just try-seed`), start the new build and open `/categories`, `/summary`, `/dashboard` and `/ledger` | The migration applies at start with no error; the pages look and behave as in v1.8.0, with no budget text anywhere | CB-1, CB-9 |
 
 ### Category budget on the Categories page (NS-062)
+
 Run `just try`, then `just try-seed` on a fresh database. The seed gives three categories a budget (about 50%, 85% and 115% of this month's spending in each; the script prints their names and amounts).
+
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 384 | Open `/categories`. Add a category "Pets" with the budget `2500`, then add "Birds" with the budget field blank | The list has a "Monthly budget" column between Name and Status. "Pets" shows ₹2,500 and "Birds" shows "No budget set" in muted text. The status line reads "Added category: ..." and the cursor is back in the name field. The hint "Leave blank for no limit. It applies to every month." sits under the budget field | CB-1, CB-4 |
