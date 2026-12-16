@@ -79,6 +79,19 @@ Owner request 2026-12-15: the Mark paid form shows no Tags field, and a bill can
 - **BT-4 (MUST, NS-070)** Backup format 6 (also changed by NS-061): `recurring_bills.csv` gains a `tags` column last, in the same form `ledger_entries.csv` uses; a format 5 zip stays readable and imports with no default tags. `just try-seed` adds default tags to one bill (the Internet bill).
 - **BT-5 (MUST, NS-070)** Tamil: one label and one hint, drafted in T37 and approved by the owner as written.
 
+### 3.8 Keep unsaved form values between pages (NS-071)
+
+Owner request 2026-12-16: like a single-page app, keep what has been typed in a form while moving between Add, Ledger and Bills, until the owner clears it.
+
+- **FD-1 (MUST)** A form opts in with `data-draft="<name>"`. While the owner types, the form's field values are saved in the browser (`localStorage`, key prefix `nidhi-seermai.draft.`), after a short pause. When a page with that form loads, saved values are put back into fields that are still empty or at their default. A value already in a field (an edit form, or Mark paid or Duplicate pre-fill) is never overwritten.
+- **FD-2 (MUST)** Forms covered: the Add form with the quick-add box (`add`), the Add bill form (`bill-new`), and each Mark paid form (`bill-pay-<bill id>`, one draft per bill). Not covered: the entry edit form, sign-in, Settings, Data import, and all filters (Ledger filters live in the URL and Saved filters).
+- **FD-3 (MUST)** Never saved: the receipt file, password fields, the CSRF token and hidden fields. A draft stores no data the form would not show.
+- **FD-4 (MUST)** A draft is deleted when the form is saved successfully, when the owner presses **Clear form**, and when the owner signs out. A draft older than 30 days is ignored and deleted when read.
+- **FD-5 (MUST)** When a draft is restored, one line above the form says so ("Your unsaved entry was restored.") with a **Clear form** button. Screen readers hear the line (`role="status"`).
+- **FD-6 (PROPOSED)** Keyboard: **Esc**, pressed inside a covered form while no suggestion list or dialog is open, clears the form and its draft. The status line then reads "Form cleared." with an **Undo** link that puts the values back for as long as the page stays open. (Esc already closes the quick-add category list; the list takes the key first.)
+- **FD-7 (MUST)** No server change, no migration, no new route, no backup change, no new icon. If `localStorage` is unavailable the forms work as today. The drafts are per browser and per device; they are not synced.
+- **FD-8 (MUST)** Tamil: four strings in T38, approved by the owner as written.
+
 ## 4. Pages
 
 | Route | Page | Status |
@@ -128,10 +141,12 @@ No new route and no new icon (the icon set stays at 28).
 | T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
 | NS-068 | Duplicate an entry: Ledger row action, `/add?from=`, tests, smoke rows; strings (T37) | T37 |
 | NS-069 | Tags field on the Mark paid form (full page and inline); no migration, no new string | S0 |
+| T38 | Tamil batch for the form draft strings | S0 |
+| NS-071 | Keep unsaved form values between pages (FD-1 to FD-8): `app.js`, `data-draft` on the covered forms, restore line, Clear form, Esc, clear on sign-out, tests | NS-068, NS-069, NS-070, T38 |
 | NS-070 | Default tags on a bill: migration, bill forms, Mark paid pre-fill, detail chips, backup format 6 column, seed; strings (T37) | NS-061, NS-069, T37 |
 | P9 | `v1.9.0` release (the steps in `docs/process/release.md`); the owner tags and deploys | all above |
 
-NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch different files and can build in parallel once their dependency is merged. NS-065 and NS-063 both edit the Dashboard template, so they merge one at a time. NS-069 and NS-070 both edit the bill and pay handlers, and NS-070 and NS-061 both edit the backup code, so NS-069 then NS-070 merge in that order, and NS-070 after NS-061. NS-068 edits the Ledger row template and the Add handler only, and can build in parallel. Each milestone that adds strings waits for its Tamil batch.
+NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch different files and can build in parallel once their dependency is merged. NS-065 and NS-063 both edit the Dashboard template, so they merge one at a time. NS-069 and NS-070 both edit the bill and pay handlers, and NS-070 and NS-061 both edit the backup code, so NS-069 then NS-070 merge in that order, and NS-070 after NS-061. NS-068 edits the Ledger row template and the Add handler only, and can build in parallel. NS-071 edits `app.js` and the Add, bill and pay form templates, so it builds after NS-068, NS-069 and NS-070 have merged. Each milestone that adds strings waits for its Tamil batch.
 
 ## 8. Definition of Done (each milestone)
 
@@ -231,3 +246,5 @@ NS-061 merges alone before NS-062 and NS-063. NS-064, NS-066 and NS-067 touch di
 The owner chose the Operator's recommended scope and all defaults: the theme "plan and see" with the items above; category budgets per calendar month with no rollover, optional on any category, display only, archived categories hidden; the `~` token for projects; a fourth Dashboard card; a cross-account security test as a rider; category aliases, the Ledger extensions and the quick-add sheet held for a later release. The 80% threshold, the cap of 3 lines, and the card order are PROPOSED defaults that stand unless the owner names a change when merging. Recorded as spec decision 50.
 
 **Addition 2026-12-15 (spec decision 51).** The owner asked for three more items in v1.9.0: Duplicate an entry (NS-068), the missing Tags field on Mark paid (NS-069, confirmed absent on the iMac running v1.8.0) and default tags on a bill (NS-070). Chosen: amount pre-filled and selected, date today, receipt never copied; default tags pre-fill Mark paid and are editable. Tamil batch T37.
+
+**Addition 2026-12-16 (spec decision 52).** The owner asked to keep unsaved form values between pages (NS-071, `localStorage`, Tamil T38). Esc to clear the form is proposed (FD-6).

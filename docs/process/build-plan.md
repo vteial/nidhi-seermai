@@ -214,6 +214,8 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [ ] | T37 | Tamil batch for Duplicate and the bill default tags strings | S0 |
 | [ ] | NS-068 | Duplicate an entry: Ledger row action and `/add?from=` (DU-1 to DU-5) | T37 |
 | [ ] | NS-069 | Tags field on the Mark paid form (BT-1); no migration, no new string | S0 |
+| [ ] | T38 | Tamil batch for the form draft strings | S0 |
+| [ ] | NS-071 | Keep unsaved form values between pages (FD-1 to FD-8) | NS-068, NS-069, NS-070, T38 |
 | [ ] | NS-070 | Default tags on a bill: migration, forms, Mark paid pre-fill, backup format 6 column, seed (BT-2 to BT-5) | NS-061, NS-069, T37 |
 | [ ] | P9 | `v1.9.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 

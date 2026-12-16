@@ -1104,6 +1104,17 @@ Changed rows (Key, new English, new Tamil):
 | `bills.tags_hint` | Mark paid fills these tags into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தக் குறிச்சொற்கள் செலவுப் படிவத்தில் நிரப்பப்படும். | BT-2. Pattern of `bills.project_hint`. | owner-approved, build pending |
 | `bills.tags_line` | Tags: {names} | குறிச்சொற்கள்: {names} | BT-3. Visible line on the bill detail page. Same Tamil as `expense.tags_aria`. | owner-approved, build pending |
 
+### T38 — Form drafts (decision 52, v1.9.0, NS-071)
+
+4 rows, **proposed**, not yet approved. Machine-drafted and not checked by a native speaker. None of these keys is in `en.json` yet. No new term.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `form.draft_restored` | Your unsaved entry was restored. | சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது. | FD-5. Line above the form; மீட்டெடு as in `categories.unarchive`. | proposed |
+| `form.draft_clear` | Clear form | படிவத்தை அழி | FD-5. Button; அழி is the approved Clear (decision 8), படிவம் is G47. | proposed |
+| `form.draft_cleared_status` | Form cleared. | படிவம் அழிக்கப்பட்டது. | FD-6. Status line after Clear form or Esc. | proposed |
+| `form.draft_undo` | Undo | செயல்தவிர் | FD-6. Link in the status line; same Tamil as `expense.undo`. | proposed |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -1145,4 +1156,5 @@ Changed rows (Key, new English, new Tamil):
 | T35 | 19 | 19 | 19 |
 | T36 | 15 new (1 changed row) | 16 | 16 |
 | T37 | 6 | 6 | 6 |
-| **Total** | **595** | **595** | **595** |
+| T38 | 4 | 4 | 0 |
+| **Total** | **599** | **599** | **595** |
