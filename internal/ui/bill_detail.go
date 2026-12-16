@@ -79,7 +79,7 @@ func (h *Handler) loadBillDetail(e *core.RequestEvent, accountID, billID, cursor
 		rows[i].UndoConfirm = tr.T(
 			"bills.undo_payment_confirm",
 			"amount", rows[i].AmountFormatted,
-			"date", rows[i].DateShort,
+			"date", rows[i].DateLong,
 			"due", formatDateShort(tr, entry.PaidDue),
 		)
 		break

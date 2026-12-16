@@ -107,7 +107,7 @@
   </div>
   <div class="expense-row-bottom">
     <span class="expense-meta muted">
-      {{- .DateShort -}}
+      {{- .DateLong -}}
       {{- if .Note }} · {{ .Note }}{{ end -}}
       {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end -}}
     </span>
@@ -121,7 +121,7 @@
         hx-target="#bill-detail-body"
         hx-swap="outerHTML">
         <input type="hidden" name="due" value="{{ $.Bill.DueDate }}">
-        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.undo_payment_aria" "amount" .AmountFormatted "date" .DateShort }}">{{ T "bills.undo_payment" }}</button>
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.undo_payment_aria" "amount" .AmountFormatted "date" .DateLong }}">{{ T "bills.undo_payment" }}</button>
       </form>
     </span>
     {{- end }}

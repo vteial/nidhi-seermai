@@ -9,3 +9,6 @@ func SetBuildCommitForTest(fn func() string) (restore func()) {
 	buildCommit = fn
 	return func() { buildCommit = old }
 }
+
+// FormatDateLongForTest exposes formatDateLong.
+var FormatDateLongForTest = formatDateLong

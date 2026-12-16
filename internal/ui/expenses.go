@@ -77,6 +77,7 @@ type expenseRowView struct {
 	AmountFormatted string
 	OccurredOn      string
 	DateShort       string
+	DateLong        string
 	Note            string
 	PaymentKey      string
 	ProjectName     string
@@ -956,6 +957,7 @@ func toRowView(tr *i18n.Translator, e ledger.Entry, showDate bool) expenseRowVie
 		AmountFormatted: money.Format(e.AmountMinor, money.List),
 		OccurredOn:      e.OccurredOn,
 		DateShort:       formatDateShort(tr, e.OccurredOn),
+		DateLong:        formatDateLong(tr, e.OccurredOn),
 		Note:            e.Note,
 		PaymentKey:      paymentMethodKey(e.PaymentMethod),
 		ProjectName:     e.ProjectName,

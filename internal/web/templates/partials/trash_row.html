@@ -6,7 +6,7 @@
   </div>
   <div class="expense-row-bottom">
     <span class="expense-meta muted">
-      {{- .DateShort -}}
+      {{- .DateLong -}}
       {{- if .Note }} · {{ .Note }}{{ end -}}
       {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end }} · {{ T "trash.deleted_on" "date" .DeletedDateShort -}}
     </span>
@@ -17,7 +17,7 @@
         hx-post="/expenses/{{ .ID }}/restore?from=trash"
         hx-target="#trash-row-{{ .ID }}"
         hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "trash.restore_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">{{ template "icon-restore" }}{{ T "trash.restore" }}</button>
+        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "trash.restore_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}">{{ template "icon-restore" }}{{ T "trash.restore" }}</button>
       </form>
     </span>
   </div>
