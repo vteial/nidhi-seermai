@@ -3,6 +3,9 @@
   {{ if .HasErrors }}
   <p class="alert-error" role="alert">{{ T "form.validation_summary" }}</p>
   {{ end }}
+  {{ if .Duplicate }}
+  <p class="muted duplicate-hint">{{ T "add.duplicate_hint" }}</p>
+  {{ end }}
   {{ if .AI }}
   <input type="hidden" name="ai_source_text" value="{{ .AI.SourceText }}">
   <input type="hidden" name="ai_confidence" value="{{ .AI.Confidence }}">
@@ -19,7 +22,8 @@
           type="text"
           inputmode="decimal"
           autocomplete="off"{{ if eq .Focus "amount" }}
-          autofocus{{ end }}
+          autofocus{{ end }}{{ if .Duplicate }}
+          data-select-on-load{{ end }}
           value="{{ .Values.Amount }}"{{ if or .Errors.Amount .Check.Amount }}
           aria-invalid="true"
           class="needs-attention"{{ end }}{{ if and .Check.Amount (not .Errors.Amount) }}

@@ -226,3 +226,15 @@
     cancelBtn.focus();
   });
 })();
+// Select the text of any field marked data-select-on-load (Duplicate, NS-068) so
+// the owner can type over it, on load and after an htmx swap.
+(function () {
+  function select(root) {
+    var el = root.querySelector ? root.querySelector("[data-select-on-load]") : null;
+    if (el && typeof el.select === "function") el.select();
+  }
+  select(document);
+  document.addEventListener("htmx:afterSwap", function (e) {
+    if (e.detail && e.detail.target) select(e.detail.target);
+  });
+})();

@@ -1289,6 +1289,7 @@ html:not(.js) [data-account-open] {
 
 .expense-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   flex-shrink: 0;
   align-items: center;
