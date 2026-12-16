@@ -30,6 +30,12 @@ type Category struct {
 	Name string
 }
 
+// Project is an open project supplied by the caller for ~project matching.
+type Project struct {
+	ID   string
+	Name string
+}
+
 // Field names which fields need attention in the UI.
 type Field string
 
@@ -38,6 +44,7 @@ const (
 	FieldCategory Field = "category"
 	FieldDate     Field = "date"
 	FieldPayment  Field = "payment"
+	FieldProject  Field = "project"
 )
 
 // fieldOrder defines the canonical order for Attention entries.
@@ -46,6 +53,7 @@ var fieldOrder = map[Field]int{
 	FieldCategory: 1,
 	FieldDate:     2,
 	FieldPayment:  3,
+	FieldProject:  4,
 }
 
 // Proposal is what the rules parser returns. It never writes to the DB.
@@ -59,14 +67,17 @@ type Proposal struct {
 	Tags          []string // up to 5 proposed tag names
 	Direction     string   // always "out" in V1
 	ConfidencePct int      // 0..100
-	Attention     []Field  // fields needing highlight (FR-AI4), ordered: amount, category, date, payment
+	ProjectID     string   // "" = unresolved or no ~token
+	ProjectName   string   // "" = unresolved or no ~token
+	Attention     []Field  // fields needing highlight (FR-AI4), ordered: amount, category, date, payment, project
 }
 
 // Input carries all caller-supplied context for one Parse call.
 type Input struct {
 	Text       string
 	Categories []Category
-	Tags       []string // existing account tag names, for case-folded matching
+	Tags       []string  // existing account tag names, for case-folded matching
+	Projects   []Project // the account's OPEN projects only; the caller filters
 	Now        time.Time
 	Loc        *time.Location
 }
@@ -158,7 +169,7 @@ func (p *rulesParser) Parse(ctx context.Context, in Input) (Proposal, error) {
 		}, nil
 	}
 
-	return parse(text, in.Categories, in.Tags, now, loc)
+	return parse(text, in.Categories, in.Tags, in.Projects, now, loc)
 }
 
 const (
@@ -169,7 +180,7 @@ const (
 // ── Core parse function ───────────────────────────────────────────────────────
 
 // parse is the stateless implementation of the rules pipeline.
-func parse(text string, cats []Category, existingTagNames []string, now time.Time, loc *time.Location) (Proposal, error) {
+func parse(text string, cats []Category, existingTagNames []string, projects []Project, now time.Time, loc *time.Location) (Proposal, error) {
 	todayStr := now.Format("2006-01-02")
 
 	// We work on a list of tokens (whitespace-split words), tracking which
@@ -187,6 +198,8 @@ func parse(text string, cats []Category, existingTagNames []string, now time.Tim
 		payment        string
 		amountMinor    int64
 		tags           []string
+		projID         string
+		projName       string
 	)
 
 	var attention []Field
@@ -201,6 +214,7 @@ func parse(text string, cats []Category, existingTagNames []string, now time.Tim
 	tokenDateAttempted := false
 	tokenPayResolved := false
 	tokenPayAttempted := false
+	tokenProjAttempted := false
 
 	for i, w := range words {
 		if len(w) < 2 {
@@ -262,6 +276,24 @@ func parse(text string, cats []Category, existingTagNames []string, now time.Tim
 				tokenPayResolved = true
 			} else {
 				attention = addField(attention, FieldPayment)
+			}
+
+		case '~':
+			name, ok := parseProjectToken(w)
+			if !ok {
+				// Not a project token (~250, ~-x, ~kit.chen): falls through unchanged.
+				continue
+			}
+			if tokenProjAttempted {
+				noteOnly[i] = true // a second ~token stays in the note (QP-3)
+				continue
+			}
+			tokenProjAttempted = true
+			consumed[i] = true
+			if id, pname, found := matchProject(name, projects); found {
+				projID, projName = id, pname
+			} else {
+				attention = addField(attention, FieldProject)
 			}
 
 		case '+':
@@ -423,6 +455,8 @@ func parse(text string, cats []Category, existingTagNames []string, now time.Tim
 		Tags:          tags,
 		Direction:     "out",
 		ConfidencePct: conf,
+		ProjectID:     projID,
+		ProjectName:   projName,
 		Attention:     attention,
 	}, nil
 }
@@ -469,6 +503,79 @@ func parseTagToken(w string) (raw string, startsLetter bool, valid bool) {
 		}
 	}
 	return raw, true, true
+}
+
+// maxProjectTokenLength is the longest ~project token, counted in runes after the '~'.
+const maxProjectTokenLength = 60
+
+// parseProjectToken inspects a '~'-prefixed word (QP-1). It returns the text
+// after '~' and true when the first rune is a letter and every following rune
+// is a letter, digit, combining mark (so Tamil vowel signs work), '-' or '_',
+// up to 60 runes. Anything else is not a project token.
+func parseProjectToken(w string) (string, bool) {
+	if len(w) < 2 || w[0] != '~' {
+		return "", false
+	}
+	raw := w[1:]
+	if utf8.RuneCountInString(raw) > maxProjectTokenLength {
+		return "", false
+	}
+	for i, r := range raw {
+		switch {
+		case i == 0:
+			if !unicode.IsLetter(r) {
+				return "", false
+			}
+		case unicode.IsLetter(r), unicode.IsDigit(r), unicode.IsMark(r), r == '-', r == '_':
+		default:
+			return "", false
+		}
+	}
+	return raw, true
+}
+
+// projectKey folds capitals and collapses runs of spaces; with spaces set,
+// '-' and '_' are first turned into spaces (token side only).
+func projectKey(s string, dashesAreSpaces bool) string {
+	if dashesAreSpaces {
+		s = strings.Map(func(r rune) rune {
+			if r == '-' || r == '_' {
+				return ' '
+			}
+			return r
+		}, s)
+	}
+	return strings.Join(strings.Fields(foldName(s)), " ")
+}
+
+// matchProject resolves a ~token against the open projects (QP-2): an exact
+// full-name match first, otherwise exactly one project whose name starts with
+// the token at a word boundary. Zero or several matches at a tier mean unresolved.
+func matchProject(token string, projects []Project) (string, string, bool) {
+	key := projectKey(token, true)
+	if key == "" {
+		return "", "", false
+	}
+	var exact, prefix []Project
+	for _, p := range projects {
+		name := projectKey(p.Name, false)
+		switch {
+		case name == key:
+			exact = append(exact, p)
+		case strings.HasPrefix(name, key+" "):
+			prefix = append(prefix, p)
+		}
+	}
+	if len(exact) > 0 {
+		if len(exact) == 1 {
+			return exact[0].ID, exact[0].Name, true
+		}
+		return "", "", false
+	}
+	if len(prefix) == 1 {
+		return prefix[0].ID, prefix[0].Name, true
+	}
+	return "", "", false
 }
 
 // foldName returns a key equal for names differing only in capitals, matching
@@ -655,7 +762,7 @@ func addField(attention []Field, f Field) []Field {
 	return append(attention, f)
 }
 
-// sortAttention puts attention fields in canonical order: amount, category, date, payment.
+// sortAttention puts attention fields in canonical order: amount, category, date, payment, project.
 func sortAttention(a []Field) {
 	sort.Slice(a, func(i, j int) bool {
 		return fieldOrder[a[i]] < fieldOrder[a[j]]
