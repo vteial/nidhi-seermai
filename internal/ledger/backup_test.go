@@ -648,13 +648,27 @@ func TestBackupBillsCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	rent.Set("project", billProj.ID)
+	// Default tags (NS-070): two on the rent bill (stored in reverse order), none
+	// on the quarterly one, and one formula-looking name on the deleted bill.
+	mustTag := func(name string) string {
+		tg, err := f.svc.CreateTag(context.Background(), f.accountA, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tg.ID
+	}
+	rent.Set("tags", []string{mustTag("B"), mustTag("A")})
+	deleted.Set("tags", []string{mustTag("=formula")})
+	if err := f.app.Save(deleted); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.app.Save(rent); err != nil {
 		t.Fatal(err)
 	}
 	res := runBackup(t, f, f.accountA)
 
 	recs := parseCSVFile(t, res.files["recurring_bills.csv"])
-	if strings.Join(recs[0], ",") != "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated,project_id" {
+	if strings.Join(recs[0], ",") != "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated,project_id,tags" {
 		t.Fatalf("header = %v", recs[0])
 	}
 	if strings.Join(recs[0], ",") != strings.Join(ledger.BackupBillsHeader, ",") {
@@ -666,7 +680,7 @@ func TestBackupBillsCSV(t *testing.T) {
 	}
 	byID := map[string][]string{}
 	for _, r := range rows {
-		if len(r) != 15 {
+		if len(r) != 16 {
 			t.Fatalf("row width = %d", len(r))
 		}
 		byID[r[0]] = r
@@ -688,6 +702,17 @@ func TestBackupBillsCSV(t *testing.T) {
 	if byID[quarterly.Id][14] != "" || byID[deleted.Id][14] != "" {
 		t.Errorf("bills without a default project have project_id %q / %q", byID[quarterly.Id][14], byID[deleted.Id][14])
 	}
+	// tags is the last column: names joined by "; " in the order of the entries
+	// file, formula-safe, empty when none, kept on a deleted bill.
+	if r[15] != "A; B" {
+		t.Errorf("rent tags = %q, want %q", r[15], "A; B")
+	}
+	if got := byID[quarterly.Id][15]; got != "" {
+		t.Errorf("quarterly tags = %q, want empty", got)
+	}
+	if got := byID[deleted.Id][15]; got != "'=formula" {
+		t.Errorf("deleted bill tags = %q, want %q", got, "'=formula")
+	}
 	q := byID[quarterly.Id]
 	if q[2] != "2500.00" || q[6] != "quarterly" || q[7] != "2027-01-01" || q[9] != "false" {
 		t.Errorf("quarterly row = %q", q)
@@ -698,6 +723,20 @@ func TestBackupBillsCSV(t *testing.T) {
 	}
 	if !strings.HasPrefix(q[1], "'") || !strings.HasPrefix(q[10], "'") {
 		t.Errorf("quarterly name/note not formula-safe: %q %q", q[1], q[10])
+	}
+	// The manifest checksum covers the new column.
+	var manifestHash string
+	for _, mf := range res.manifest.Files {
+		if mf.Path == "recurring_bills.csv" {
+			manifestHash = mf.SHA256
+		}
+	}
+	sumBytes := sha256.Sum256(res.files["recurring_bills.csv"])
+	if manifestHash != hex.EncodeToString(sumBytes[:]) {
+		t.Errorf("manifest sha256 for recurring_bills.csv = %q, want %x", manifestHash, sumBytes)
+	}
+	if res.manifest.FormatVersion != 6 {
+		t.Errorf("format_version = %d, want 6 (unchanged)", res.manifest.FormatVersion)
 	}
 	d := byID[deleted.Id]
 	if d[2] != "0.99" || d[11] != "2026-04-01T09:00:00Z" || d[7] != "2026-03-31" {
@@ -1180,7 +1219,7 @@ func TestBackupProjectsCSVAndEntryColumns(t *testing.T) {
 
 	// Exact headers and column order of the three changed files.
 	const wantEntriesHeader = "date,amount,category,payment_method,note,id,category_id,receipt,deleted_at,created,updated,source,ai_source_text,ai_confidence,bill_id,tags,tag_ids,paid_due,project,project_id"
-	const wantBillsHeader = "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated,project_id"
+	const wantBillsHeader = "id,name,amount,category,category_id,payment_method,cycle,due_date,anchor_day,active,note,deleted_at,created,updated,project_id,tags"
 	const wantProjectsHeader = "id,name,start,end,budget_minor,status,created"
 	for file, want := range map[string]string{
 		"ledger_entries.csv":  wantEntriesHeader,

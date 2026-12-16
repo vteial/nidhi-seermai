@@ -30,9 +30,13 @@ package ledger
 //	recurring_bills.csv  ALL of the account's recurring bills, soft-deleted ones
 //	                     included. Columns: id,name,amount,category,category_id,
 //	                     payment_method,cycle,due_date,anchor_day,active,note,
-//	                     deleted_at,created,updated,project_id. due_date is
+//	                     deleted_at,created,updated,project_id,tags. due_date is
 //	                     YYYY-MM-DD in APP_TZ; project_id is the bill's default
-//	                     project, empty when none. Ordered by created then id.
+//	                     project, empty when none; tags (the bill's default tags,
+//	                     names joined by "; " in the same order and form as the
+//	                     tags column of ledger_entries.csv, empty when none) is
+//	                     the last column, so the earlier columns did not move.
+//	                     Deleted bills keep their tags. Ordered by created then id.
 //	projects.csv         id,name,start,end,budget_minor,status,created for ALL
 //	                     projects of the account, closed ones included. start
 //	                     and end are YYYY-MM-DD or empty, budget_minor is an
@@ -111,7 +115,7 @@ var BackupTagsHeader = []string{"id", "name", "created"}
 var BackupBillsHeader = []string{
 	"id", "name", "amount", "category", "category_id", "payment_method", "cycle",
 	"due_date", "anchor_day", "active", "note", "deleted_at", "created", "updated",
-	"project_id",
+	"project_id", "tags",
 }
 
 // BackupProjectsHeader is the header row of projects.csv in the backup.
@@ -545,11 +549,12 @@ func (s *Service) writeBillsCSV(ctx context.Context, accountID string, w io.Writ
 		Created       string `db:"created"`
 		Updated       string `db:"updated"`
 		Project       string `db:"project"`
+		TagsJSON      string `db:"tags"`
 	}
 	if err := s.app.DB().NewQuery(`
 		SELECT rb.id, rb.name, rb.amount_minor, rb.category, COALESCE(c.name, '') AS category_name,
 		       rb.payment_method, rb.cycle, rb.due_date, COALESCE(rb.anchor_day, 0) AS anchor_day,
-		       rb.active, rb.note, rb.deleted_at, rb.created, rb.updated, rb.project
+		       rb.active, rb.note, rb.deleted_at, rb.created, rb.updated, rb.project, rb.tags
 		FROM recurring_bills rb
 		LEFT JOIN categories c ON c.id = rb.category AND c.account = rb.account
 		WHERE rb.account = {:account}
@@ -557,7 +562,15 @@ func (s *Service) writeBillsCSV(ctx context.Context, accountID string, w io.Writ
 	`).Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
 		return fmt.Errorf("backup bills: %w", err)
 	}
-	for _, r := range rows {
+	rawTagJSONs := make([]string, len(rows))
+	for i, r := range rows {
+		rawTagJSONs[i] = r.TagsJSON
+	}
+	rowTags, err := loadEntryTagMap(s.app, accountID, rawTagJSONs)
+	if err != nil {
+		return fmt.Errorf("backup bill tags: %w", err)
+	}
+	for i, r := range rows {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -565,10 +578,11 @@ func (s *Service) writeBillsCSV(ctx context.Context, accountID string, w io.Writ
 		if dt, err := types.ParseDateTime(strings.TrimSpace(r.DueDate)); err == nil && !dt.IsZero() {
 			due = dt.Time().In(s.loc).Format("2006-01-02")
 		}
+		tagNames, _ := formatCSVTags(rowTags[i])
 		rec := []string{
 			r.ID, escapeCell(r.Name), money.FormValue(r.AmountMinor), escapeCell(r.CategoryName), r.Category,
 			r.PaymentMethod, r.Cycle, due, strconv.Itoa(r.AnchorDay), strconv.FormatBool(r.Active), escapeCell(r.Note),
-			rfc3339(r.DeletedAt), rfc3339(r.Created), rfc3339(r.Updated), r.Project,
+			rfc3339(r.DeletedAt), rfc3339(r.Created), rfc3339(r.Updated), r.Project, escapeCell(tagNames),
 		}
 		if err := out.cw.Write(rec); err != nil {
 			return err
@@ -685,7 +699,8 @@ func backupReadme(createdAt, appTZ string) string {
 		"tags.csv            every tag of this account.",
 		"recurring_bills.csv every recurring bill, including deleted ones.",
 		"                    ledger_entries.csv has a bill_id column that links a paid entry to its bill.",
-		"                    A project_id column holds the bill's default project.",
+		"                    A project_id column holds the bill's default project and a tags column",
+		"                    (last) holds its default tags, names joined by \"; \".",
 		"projects.csv        every project of this account, closed ones included",
 		"                    (id, name, start, end, budget_minor in paise, status, created).",
 		"saved_filters.csv   every saved filter of this account.",

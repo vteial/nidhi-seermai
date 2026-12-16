@@ -21,7 +21,7 @@ a trashed payment for Rent, with paid_due set on the newest active payment of
 Phone and Rent so Undo payment can be tested), and an archived category with
 two entries, and 3 projects (an open "Kitchen refresh" with a budget and 8 expenses in
 5 categories, some tagged; a closed "Goa weekend" with 3 expenses; an open "Mom's
-birthday" with no budget and 1 expense) plus the default project of the Internet bill, and a monthly budget on three categories
+birthday" with no budget and 1 expense) plus the default project and default tags (office, reimbursable) of the Internet bill, and a monthly budget on three categories
 computed from this month's spending in each: one under (about 50%), one near (about 85%)
 and one over (about 115%), all in whole rupees.
 
@@ -630,8 +630,12 @@ def seed_bills(base: str, token: str, user_id: str, account_id: str, cat, cat_ma
                           note="Flat rent, pay to landlord", payment_method="upi")
     create_bill("Old broadband", 79900, "Bills & Utilities", "monthly", today - d(days=95),
                 note="Still overdue after one payment", payment_method="card")
-    create_bill("Internet", 104900, "Bills & Utilities", "monthly", today,
-                note="Fibre plan", payment_method="upi")
+    internet_id = create_bill("Internet", 104900, "Bills & Utilities", "monthly", today,
+                              note="Fibre plan", payment_method="upi")
+    # BT-2: the Internet bill carries two default tags (Mark paid pre-fills them).
+    tag_map = ensure_tags(base, token, account_id)
+    patch(f"{base}/api/collections/recurring_bills/records/{internet_id}",
+          {"tags": [tag_map["office"], tag_map["reimbursable"]]}, token)
     create_bill("Home insurance", 12500050, "Health", "quarterly", today + d(days=6),
                 note="Quarterly premium", payment_method="card")
     create_bill("Gym", 150000, "Health", "monthly", today + d(days=7),
@@ -1166,7 +1170,7 @@ def main() -> None:
         print("  Soft-deleted (trash): +1 (Rent payment)")
     print("Bills (12 created, plus Passport fee):")
     print(f"  Overdue 2: Rent (due {info['rent_due']}), Old broadband (95 days)")
-    print("  Due today 1: Internet. Due in 6 days 1: Home insurance (₹1,25,000.50)")
+    print("  Due today 1: Internet (default tags: office, reimbursable). Due in 6 days 1: Home insurance (₹1,25,000.50)")
     print("  Boundary: Gym (7 days, Upcoming, not on the Dashboard)")
     print(f"  Upcoming: Domain renewal, Month-end loan ({info['loan_due']}), Mom's phone & DTH, Phone")
     print("  One-time: Water tax. Paused: Magazine. Soft-deleted: Old gym (cancelled)")
