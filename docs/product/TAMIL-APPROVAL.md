@@ -1099,9 +1099,9 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `expense.duplicate` | Duplicate | நகலெடு | DU-1. Ledger row action, new term G88. Sits beside `expense.edit` and `expense.delete`. | owner-approved, build pending |
-| `expense.duplicate_aria` | Duplicate {amount} {category}, {date} | {amount} {category}, {date} செலவை நகலெடு | DU-1. aria-label, pattern of `expense.edit_aria`. | owner-approved, build pending |
-| `add.duplicate_hint` | Copied from an earlier expense. Check the amount and the date, then save. | முந்தைய செலவிலிருந்து நகலெடுக்கப்பட்டது. தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும். | DU-4. One line above the form when it was opened with Duplicate. | owner-approved, build pending |
+| `expense.duplicate` | Duplicate | நகலெடு | DU-1. Ledger row action, new term G88. Sits beside `expense.edit` and `expense.delete`. | approved 2026-12-15 |
+| `expense.duplicate_aria` | Duplicate {amount} {category}, {date} | {amount} {category}, {date} செலவை நகலெடு | DU-1. aria-label, pattern of `expense.edit_aria`. | approved 2026-12-15 |
+| `add.duplicate_hint` | Copied from an earlier expense. Check the amount and the date, then save. | முந்தைய செலவிலிருந்து நகலெடுக்கப்பட்டது. தொகையையும் தேதியையும் சரிபார்த்துச் சேமிக்கவும். | DU-4. One line above the form when it was opened with Duplicate. | approved 2026-12-15 |
 | `bills.tags_label` | Default tags (optional) | இயல்புநிலைக் குறிச்சொற்கள் (விருப்பமானவை) | BT-2. Label of the tags field on the bill form. இயல்புநிலை as in `categories.protected_note`. | approved 2026-12-15 |
 | `bills.tags_hint` | Mark paid fills these tags into the expense form. | செலுத்தியதாகக் குறிக்கும்போது இந்தக் குறிச்சொற்கள் செலவுப் படிவத்தில் நிரப்பப்படும். | BT-2. Pattern of `bills.project_hint`. | approved 2026-12-15 |
 | `bills.tags_line` | Tags: {names} | குறிச்சொற்கள்: {names} | BT-3. Visible line on the bill detail page. Same Tamil as `expense.tags_aria`. | approved 2026-12-15 |

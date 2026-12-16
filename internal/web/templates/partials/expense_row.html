@@ -31,6 +31,13 @@
         hx-get="/expenses/{{ .ID }}/edit"
         hx-target="#expense-row-{{ .ID }}"
         hx-swap="outerHTML">{{ template "icon-edit" }}{{ T "expense.edit" }}</a>
+      {{- if .ShowDuplicate }}
+      <a
+        href="/add?from={{ .ID }}"
+        role="button"
+        class="secondary outline btn-compact"
+        aria-label="{{ T "expense.duplicate_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateShort }}">{{ T "expense.duplicate" }}</a>
+      {{- end }}
       <button
         type="button"
         class="secondary outline btn-compact"

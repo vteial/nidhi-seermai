@@ -50,6 +50,10 @@ type expenseFormData struct {
 	// quick-add parse swaps the form, which drops a chosen file.
 	ReceiptRetry bool
 	AttachHint   bool
+
+	// Duplicate is set only on a form opened with Add?from=<entry> (DU-4): it
+	// shows the hint line and selects the amount text on load.
+	Duplicate bool
 }
 
 type expenseEditView struct {
@@ -79,6 +83,7 @@ type expenseRowView struct {
 	Tags            []string
 	TagsNames       string
 	ShowDate        bool
+	ShowDuplicate   bool // Ledger rows only (DU-1)
 	HasReceipt      bool
 	CanUndoPayment  bool
 	UndoConfirm     string
@@ -141,6 +146,11 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 
 	form := h.emptyForm(svc, cats, projects, tags, h.defaultFormFocus())
 	qa := h.quickAddFor(cats, "", "", true)
+	if src, ok := h.duplicateSource(ctx, svc, sess.AccountID, e.Request.URL.Query().Get("from")); ok {
+		form = h.duplicateForm(ctx, svc, src, cats, projects, tags)
+		// The amount field holds the page's single autofocus.
+		qa = h.quickAddFor(cats, "", "", false)
+	}
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 	return h.renderer.render(e, http.StatusOK, "add", pageData{
 		TitleKey:    "add.title",
@@ -151,6 +161,62 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 		QuickAdd:    qa,
 		Recent:      toRowViews(tr, recentEntries, true),
 	})
+}
+
+// duplicateSource returns the entry named by Add?from= when it is an active
+// entry of the signed-in account. Anything else (empty, garbage, unknown,
+// another account, Trash) is not an error: the caller shows the blank form.
+func (h *Handler) duplicateSource(ctx context.Context, svc *ledger.Service, accountID, raw string) (ledger.Entry, bool) {
+	id := strings.TrimSpace(raw)
+	if id == "" || len(id) > 64 {
+		return ledger.Entry{}, false
+	}
+	src, err := svc.Get(ctx, accountID, id)
+	if err != nil {
+		if !errors.Is(err, ledger.ErrNotFound) {
+			h.logger.Warn("duplicate source lookup failed", "err", err)
+		}
+		return ledger.Entry{}, false
+	}
+	return src, true
+}
+
+// duplicateForm pre-fills the Add form from src (DU-3, DU-5). The date is
+// today. The receipt, bill link and paid-due date are never copied, and an
+// archived category or a closed project is left unselected.
+func (h *Handler) duplicateForm(ctx context.Context, svc *ledger.Service, src ledger.Entry, cats []ledger.Category, projects []ledger.Project, tags []string) expenseFormData {
+	form := h.emptyForm(svc, cats, projects, tags, focusAmount)
+	form.Duplicate = true
+	form.Values.Amount = money.FormValue(src.AmountMinor)
+	form.Values.Note = src.Note
+	form.Values.PaymentMethod = src.PaymentMethod
+	form.TagsRaw = formatTagsInput(src.Tags)
+	for _, c := range cats {
+		if c.ID == src.CategoryID && !c.Archived {
+			form.Values.CategoryID = c.ID
+			break
+		}
+	}
+	for _, p := range projects {
+		if p.ID == src.ProjectID {
+			form.Values.ProjectID = p.ID
+			break
+		}
+	}
+	return form
+}
+
+// onLedgerPage reports whether an htmx request was issued from the Ledger
+// page, which is where rows carry the Duplicate action.
+func onLedgerPage(r *http.Request) bool {
+	u, err := url.Parse(strings.TrimSpace(r.Header.Get("HX-Current-URL")))
+	return err == nil && u.Path == "/ledger"
+}
+
+// ledgerRow marks a row re-rendered for the Ledger page so it keeps Duplicate.
+func ledgerRow(rv expenseRowView, r *http.Request) expenseRowView {
+	rv.ShowDuplicate = onLedgerPage(r)
+	return rv
 }
 
 func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
@@ -272,7 +338,7 @@ func (h *Handler) handleExpenseRowGet(e *core.RequestEvent) error {
 	}
 
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
-	return h.renderer.renderPartial(e, http.StatusOK, "expense_row", toRowView(tr, entry, false))
+	return h.renderer.renderPartial(e, http.StatusOK, "expense_row", ledgerRow(toRowView(tr, entry, false), e.Request))
 }
 
 func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
@@ -440,7 +506,7 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 		}
 		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 		return h.renderer.renderPartial(e, http.StatusOK, "expense_row_with_total", expenseMutationResponseView{
-			Row:            toRowView(tr, entry, onAdd),
+			Row:            ledgerRow(toRowView(tr, entry, onAdd), e.Request),
 			IncludeTotal:   includeTotal,
 			TotalFormatted: totalFormatted,
 			Count:          count,
@@ -528,7 +594,7 @@ func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
 		}
 		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 		return h.renderer.renderPartial(e, http.StatusOK, "expense_row_with_total", expenseMutationResponseView{
-			Row:            toRowView(tr, restored, onAdd),
+			Row:            ledgerRow(toRowView(tr, restored, onAdd), e.Request),
 			IncludeTotal:   includeTotal,
 			TotalFormatted: totalFormatted,
 			Count:          count,
@@ -914,6 +980,7 @@ func groupRowsByDate(tr *i18n.Translator, entries []ledger.Entry, prevDate strin
 
 	for _, e := range entries {
 		rv := toRowView(tr, e, false)
+		rv.ShowDuplicate = true
 		if len(groups) == 0 || groups[len(groups)-1].Date != e.OccurredOn {
 			heading := ""
 			if e.OccurredOn != lastDate {
