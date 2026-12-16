@@ -32,6 +32,7 @@ const (
 	ReasonCategoryNameTooLong   Reason = "category_name_too_long"
 	ReasonCategoryNameDuplicate Reason = "category_name_duplicate"
 	ReasonCategoryProtected     Reason = "category_protected"
+	ReasonCategoryBudgetInvalid Reason = "category_budget_invalid"
 
 	// Tags (decision 37).
 	ReasonTagNameRequired  Reason = "tag_name_required"

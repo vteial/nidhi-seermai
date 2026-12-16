@@ -305,7 +305,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 
 	// categories.csv: all categories of the account, archived included, none of B's.
 	cats := parseCSVFile(t, res.files["categories.csv"])
-	if strings.Join(cats[0], ",") != "id,name,archived,created" {
+	if strings.Join(cats[0], ",") != "id,name,archived,created,monthly_budget_minor" {
 		t.Fatalf("categories header = %v", cats[0])
 	}
 	dbCats, _ := f.app.FindAllRecords("categories", dbx.HashExp{"account": f.accountA})
@@ -366,7 +366,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := res.manifest
-	if m.FormatVersion != 5 || m.App != "nidhi-seermai" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
+	if m.FormatVersion != 6 || m.App != "nidhi-seermai" || m.Currency != "INR" || m.AppTZ != "Asia/Kolkata" ||
 		m.CreatedAt != "2026-12-05T13:30:16Z" || m.SchemaVersion != latest.File || m.SchemaVersion == "" || m.SchemaVersion == "unknown" {
 		t.Errorf("manifest = %+v (latest migration %q)", m, latest.File)
 	}
@@ -374,7 +374,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		t.Errorf("missing receipts = %v", m.MissingReceipts)
 	}
 	raw := string(res.files["manifest.json"])
-	if !strings.HasPrefix(raw, "{\n  \"format_version\": 5,\n  \"app\": \"nidhi-seermai\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
+	if !strings.HasPrefix(raw, "{\n  \"format_version\": 6,\n  \"app\": \"nidhi-seermai\",\n  \"created_at\"") || !strings.Contains(raw, `"missing_receipts": []`) {
 		t.Errorf("manifest key order or indentation unexpected:\n%s", raw[:min(200, len(raw))])
 	}
 	if !strings.Contains(string(res.files["README.txt"]), "NOT encrypted") ||
@@ -382,7 +382,7 @@ func TestBackupZipLayoutAndLedgerCSV(t *testing.T) {
 		!strings.Contains(string(res.files["README.txt"]), "tags.csv") ||
 		!strings.Contains(string(res.files["README.txt"]), "saved_filters.csv") ||
 		!strings.Contains(string(res.files["README.txt"]), "paid_due") ||
-		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 5") ||
+		!strings.Contains(string(res.files["README.txt"]), "Manifest format version: 6") ||
 		!strings.Contains(string(res.files["README.txt"]), "projects.csv") ||
 		!strings.Contains(string(res.files["README.txt"]), "project_id") {
 		t.Errorf("README missing required statements:\n%s", res.files["README.txt"])
@@ -466,7 +466,7 @@ func TestBackupEmptyAccount(t *testing.T) {
 	if got := string(res.files["ledger_entries.csv"]); got != bom+strings.Join(ledger.BackupEntriesHeader, ",")+"\r\n" {
 		t.Errorf("entries csv = %q", got)
 	}
-	if got := string(res.files["categories.csv"]); got != bom+"id,name,archived,created\r\n" {
+	if got := string(res.files["categories.csv"]); got != bom+"id,name,archived,created,monthly_budget_minor\r\n" {
 		t.Errorf("categories csv = %q", got)
 	}
 	if got := string(res.files["tags.csv"]); got != bom+"id,name,created\r\n" {
@@ -713,7 +713,7 @@ func TestBackupBillsCSV(t *testing.T) {
 		t.Errorf("another account's bill is in the zip")
 	}
 	// Manifest.
-	if res.manifest.Counts.Bills != 3 || res.sum.Bills != 3 || res.manifest.FormatVersion != 5 {
+	if res.manifest.Counts.Bills != 3 || res.sum.Bills != 3 || res.manifest.FormatVersion != 6 {
 		t.Errorf("manifest = %+v", res.manifest)
 	}
 	found := false
@@ -892,8 +892,8 @@ func TestBackupTagsCSVAndEntryColumns(t *testing.T) {
 
 	res := runBackup(t, f, f.accountA)
 
-	// Manifest format_version 5, counts.tags, and tags.csv checksum.
-	if res.manifest.FormatVersion != 5 || res.manifest.Counts.Tags != 3 || res.sum.Tags != 3 {
+	// Manifest format_version 6, counts.tags, and tags.csv checksum.
+	if res.manifest.FormatVersion != 6 || res.manifest.Counts.Tags != 3 || res.sum.Tags != 3 {
 		t.Fatalf("manifest = %+v, sum = %+v", res.manifest, res.sum)
 	}
 	cnt, err := f.svc.CountBackup(context.Background(), f.accountA)
@@ -1062,7 +1062,7 @@ func TestBackupSavedFiltersCSVAndPaidDue(t *testing.T) {
 	res := runBackup(t, f, f.accountA)
 
 	// Manifest counts, format version 4, and saved_filters.csv checksum.
-	if res.manifest.FormatVersion != 5 || res.manifest.Counts.SavedFilters != 3 || res.sum.SavedFilters != 3 {
+	if res.manifest.FormatVersion != 6 || res.manifest.Counts.SavedFilters != 3 || res.sum.SavedFilters != 3 {
 		t.Fatalf("manifest = %+v, sum = %+v", res.manifest, res.sum)
 	}
 	cnt, err := f.svc.CountBackup(ctx, f.accountA)
@@ -1252,8 +1252,8 @@ func TestBackupProjectsCSVAndEntryColumns(t *testing.T) {
 		t.Errorf("trashed entry has no deleted_at")
 	}
 
-	// Manifest: format 5, counts.projects, projects.csv checksum.
-	if res.manifest.FormatVersion != 5 || res.manifest.Counts.Projects != 3 || res.sum.Projects != 3 {
+	// Manifest: format 6, counts.projects, projects.csv checksum.
+	if res.manifest.FormatVersion != 6 || res.manifest.Counts.Projects != 3 || res.sum.Projects != 3 {
 		t.Errorf("manifest format %d, projects %d / %d", res.manifest.FormatVersion, res.manifest.Counts.Projects, res.sum.Projects)
 	}
 	if !strings.Contains(string(res.files["manifest.json"]), `"projects": 3`) {

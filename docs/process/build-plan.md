@@ -204,7 +204,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 | [ ] | S0 | Requirements and owner direction (2026-12-14; spec decision 50), backlog rows NS-061 to NS-070 (decision 51 added NS-068 to NS-070); the owner approves the wireframes (section 9) | owner |
 | [ ] | T35 | Tamil batch for the category budget strings (owner approves each string) | S0 |
 | [ ] | T36 | Tamil batch for By project, Open projects and the quick-add hint | S0 |
-| [ ] | NS-061 | Data layer: `monthly_budget_minor` migration, service, backup format 6, docs; no UI | S0 |
+| [x] | NS-061 | Data layer: `monthly_budget_minor` migration, service, backup format 6, docs; no UI | S0 |
 | [ ] | NS-062 | Categories page: budget in the add form and rows, validation, seed | NS-061, T35 |
 | [ ] | NS-063 | Budget lines on Summary and the Near or over budget block on the Dashboard | NS-062 |
 | [ ] | NS-064 | By project card on Summary | T36 |

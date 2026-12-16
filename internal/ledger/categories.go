@@ -80,12 +80,13 @@ func (s *Service) ListAllCategories(ctx context.Context, accountID string) ([]Ca
 		return nil, err
 	}
 	var rows []struct {
-		ID       string `db:"id"`
-		Name     string `db:"name"`
-		Archived bool   `db:"archived"`
+		ID                 string `db:"id"`
+		Name               string `db:"name"`
+		Archived           bool   `db:"archived"`
+		MonthlyBudgetMinor int64  `db:"monthly_budget_minor"`
 	}
 	if err := s.app.DB().NewQuery(`
-		SELECT id, name, archived
+		SELECT id, name, archived, COALESCE(monthly_budget_minor, 0) AS monthly_budget_minor
 		FROM categories
 		WHERE account = {:account}
 	`).Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
@@ -93,7 +94,7 @@ func (s *Service) ListAllCategories(ctx context.Context, accountID string) ([]Ca
 	}
 	cats := make([]Category, len(rows))
 	for i, r := range rows {
-		cats[i] = Category{ID: r.ID, Name: r.Name, Archived: r.Archived}
+		cats[i] = Category{ID: r.ID, Name: r.Name, Archived: r.Archived, MonthlyBudgetMinor: r.MonthlyBudgetMinor}
 	}
 	sort.SliceStable(cats, func(i, j int) bool {
 		a, b := cats[i], cats[j]
@@ -158,7 +159,12 @@ func mapSaveError(op string, err error) error {
 }
 
 func recordToCategory(rec *core.Record) Category {
-	return Category{ID: rec.Id, Name: rec.GetString("name"), Archived: rec.GetBool("archived")}
+	return Category{
+		ID:                 rec.Id,
+		Name:               rec.GetString("name"),
+		Archived:           rec.GetBool("archived"),
+		MonthlyBudgetMinor: int64(rec.GetInt("monthly_budget_minor")),
+	}
 }
 
 // CreateCategory adds an active category named name to accountID.
