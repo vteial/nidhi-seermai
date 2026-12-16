@@ -3,16 +3,18 @@ package ui
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 // Focus targets inside a category row, set on the element that should take
 // focus after an htmx swap (UI-DESIGN section 7).
 const (
-	catFocusRename  = "rename"
+	catFocusEdit    = "edit"
 	catFocusRestore = "restore"
 )
 
@@ -21,32 +23,49 @@ type categoryRowView struct {
 	Name      string
 	Archived  bool
 	Protected bool
-
-	// Renaming shows the inline rename form instead of the buttons.
-	Renaming    bool
-	RenameValue string
-	RenameError string // already translated; empty when none
-
+	// BudgetMinor is the monthly budget in paise (0 means none);
+	// BudgetFormatted is it for display ("" when none).
+	BudgetMinor     int64
+	BudgetFormatted string
+	// Editing shows the inline edit form instead of the buttons. The protected
+	// "Other" category edits its budget only.
+	Editing     bool
+	EditName    string
+	EditBudget  string
+	NameError   string // already translated; empty when none
+	BudgetError string // already translated; empty when none
 	// Focus names the one button that takes focus after a swap ("" for none).
 	Focus string
 }
 
 type categoriesView struct {
 	Rows []categoryRowView
-
-	// Add form state. AddError is already translated; FocusAdd puts the page's
-	// single autofocus on the add field.
-	AddValue string
-	AddError string
-	FocusAdd bool
-
-	// Status is the already translated message shown in the role="status" region.
-	Status string
-
+	// Add form state. The errors are already translated; FocusAdd puts the
+	// page's single autofocus on the add field (the budget field when only
+	// the budget is wrong).
+	AddValue       string
+	AddBudget      string
+	AddError       string
+	AddBudgetError string
+	FocusAdd       bool
+	// Statuses are the already translated messages shown in the role="status"
+	// region, one paragraph each.
+	Statuses []string
 	// Fragment marks an htmx response: the status region and, when IncludeAdd
 	// is set, the add form are sent out of band next to the list.
 	Fragment   bool
 	IncludeAdd bool
+}
+
+// FocusAddBudget reports whether the add form's autofocus belongs on the
+// budget field: its error is the only one.
+func (v categoriesView) FocusAddBudget() bool {
+	return v.FocusAdd && v.AddBudgetError != "" && v.AddError == ""
+}
+
+// FocusAddName reports whether the add form's autofocus belongs on the name field.
+func (v categoriesView) FocusAddName() bool {
+	return v.FocusAdd && !v.FocusAddBudget()
 }
 
 func (h *Handler) categoryTranslator(e *core.RequestEvent) *i18n.Translator {
@@ -61,7 +80,10 @@ func (h *Handler) categoryRows(e *core.RequestEvent, accountID string) ([]catego
 	}
 	rows := make([]categoryRowView, len(cats))
 	for i, c := range cats {
-		rows[i] = categoryRowView{ID: c.ID, Name: c.Name, Archived: c.Archived, Protected: c.Protected()}
+		rows[i] = categoryRowView{ID: c.ID, Name: c.Name, Archived: c.Archived, Protected: c.Protected(), BudgetMinor: c.MonthlyBudgetMinor}
+		if c.MonthlyBudgetMinor > 0 {
+			rows[i].BudgetFormatted = money.Format(c.MonthlyBudgetMinor, money.List)
+		}
 	}
 	return rows, nil
 }
@@ -84,6 +106,18 @@ func categoryNameError(tr *i18n.Translator, err error) (string, bool) {
 		return tr.T("error.category_name.too_long", "max", ledger.MaxCategoryNameLength), true
 	case errors.Is(err, ledger.ErrCategoryNameDuplicate):
 		return tr.T("error.category_name.duplicate"), true
+	}
+	return "", false
+}
+
+// categoryBudgetError returns the translated text when err is a budget
+// validation error.
+func categoryBudgetError(tr *i18n.Translator, err error) (string, bool) {
+	var ve *ledger.ValidationError
+	if errors.As(err, &ve) {
+		if _, ok := ve.HasField("budget"); ok {
+			return tr.T("error.category.budget_invalid"), true
+		}
 	}
 	return "", false
 }
@@ -130,9 +164,9 @@ func (h *Handler) handleCategoryCreate(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 	name := e.Request.FormValue("name")
+	budget := e.Request.FormValue("budget")
 	tr := h.categoryTranslator(e)
-
-	cat, err := h.ledgerService(e.App).CreateCategory(e.Request.Context(), sess.AccountID, name)
+	cat, err := h.ledgerService(e.App).CreateCategoryWithBudget(e.Request.Context(), sess.AccountID, name, budget)
 	if err == nil {
 		if !isHTMX(e.Request) {
 			return e.Redirect(http.StatusSeeOther, "/categories")
@@ -143,29 +177,33 @@ func (h *Handler) handleCategoryCreate(e *core.RequestEvent) error {
 		}
 		return h.renderCategories(e, http.StatusOK, categoriesView{
 			Rows:     rows,
-			Status:   tr.T("categories.added_status", "name", cat.Name),
+			Statuses: []string{tr.T("categories.added_status", "name", cat.Name)},
 			FocusAdd: true,
 		}, true)
 	}
-
-	text, ok := categoryNameError(tr, err)
-	if !ok {
+	view := categoriesView{AddValue: name, AddBudget: budget, FocusAdd: true}
+	if text, ok := categoryBudgetError(tr, err); ok {
+		view.AddBudgetError = text
+	} else if text, ok := categoryNameError(tr, err); ok {
+		view.AddError = text
+		// The service reports the name first; show the budget's state too.
+		if _, berr := ledger.ParseCategoryBudget(budget); berr != nil {
+			view.AddBudgetError = tr.T("error.category.budget_invalid")
+		}
+	} else {
 		return h.internalError(e, err)
 	}
 	rows, err := h.categoryRows(e, sess.AccountID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
-	return h.renderCategories(e, http.StatusUnprocessableEntity, categoriesView{
-		Rows:     rows,
-		AddValue: name,
-		AddError: text,
-		FocusAdd: true,
-	}, true)
+	view.Rows = rows
+	return h.renderCategories(e, http.StatusUnprocessableEntity, view, true)
 }
 
-// handleCategoryRenameGet shows the inline rename form: a single row for htmx,
-// the whole page with that row open otherwise.
+// handleCategoryRenameGet shows the inline edit form (name and budget): a
+// single row for htmx, the whole page with that row open otherwise. The route
+// keeps its old name.
 func (h *Handler) handleCategoryRenameGet(e *core.RequestEvent) error {
 	sess, ok := SessionFromContext(e.Request.Context())
 	if !ok {
@@ -180,18 +218,24 @@ func (h *Handler) handleCategoryRenameGet(e *core.RequestEvent) error {
 	if row == nil {
 		return h.categoryNotFound(e)
 	}
-	if row.Protected {
+	if row.Archived {
 		tr := h.categoryTranslator(e)
-		return e.String(http.StatusForbidden, tr.T("error.category.protected", "name", row.Name))
+		return e.String(http.StatusUnprocessableEntity, tr.T("error.category.archived"))
 	}
-	row.Renaming = true
-	row.RenameValue = row.Name
+	row.Editing = true
+	row.EditName = row.Name
+	if row.BudgetMinor > 0 {
+		row.EditBudget = money.FormValue(row.BudgetMinor)
+	}
 	if isHTMX(e.Request) {
 		return h.renderer.renderPartial(e, http.StatusOK, "category_row", *row)
 	}
 	return h.renderCategories(e, http.StatusOK, categoriesView{Rows: rows}, false)
 }
 
+// handleCategoryRename saves the inline edit form: a rename when the name
+// changed, then a budget set or clear when the budget changed. The route keeps
+// its old name. A form without a "budget" field leaves the budget alone.
 func (h *Handler) handleCategoryRename(e *core.RequestEvent) error {
 	sess, ok := SessionFromContext(e.Request.Context())
 	if !ok {
@@ -202,26 +246,94 @@ func (h *Handler) handleCategoryRename(e *core.RequestEvent) error {
 	}
 	id := e.Request.PathValue("id")
 	name := e.Request.FormValue("name")
+	_, hasBudget := e.Request.PostForm["budget"]
+	budget := e.Request.PostForm.Get("budget")
 	tr := h.categoryTranslator(e)
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
 
-	res, err := h.ledgerService(e.App).RenameCategory(e.Request.Context(), sess.AccountID, id, name)
-	if err == nil {
-		if !isHTMX(e.Request) {
-			return e.Redirect(http.StatusSeeOther, "/categories")
-		}
-		rows, err := h.categoryRows(e, sess.AccountID)
-		if err != nil {
-			return h.internalError(e, err)
-		}
-		if row := findCategoryRow(rows, id); row != nil {
-			row.Focus = catFocusRename
-		}
-		return h.renderCategories(e, http.StatusOK, categoriesView{
-			Rows:   rows,
-			Status: tr.T("categories.renamed_status", "old", res.PreviousName, "new", res.Category.Name),
+	rows, err := h.categoryRows(e, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	row := findCategoryRow(rows, id)
+	if row == nil {
+		return h.categoryNotFound(e)
+	}
+	if row.Archived {
+		return h.renderCategories(e, http.StatusUnprocessableEntity, categoriesView{
+			Rows:     rows,
+			Statuses: []string{tr.T("error.category.archived")},
 		}, false)
 	}
-	return h.categoryActionError(e, sess.AccountID, id, name, err)
+	// reopen shows the edit row again with the typed values and the errors.
+	reopen := func(nameErr, budgetErr string) error {
+		row.Editing = true
+		row.EditName = name
+		if row.Protected {
+			row.EditName = row.Name
+		}
+		row.EditBudget = budget
+		row.NameError = nameErr
+		row.BudgetError = budgetErr
+		return h.renderCategories(e, http.StatusUnprocessableEntity, categoriesView{Rows: rows}, false)
+	}
+
+	// Validate the budget before anything is written, so a bad budget never
+	// leaves a half-saved edit behind.
+	newBudget := row.BudgetMinor
+	if hasBudget {
+		newBudget, err = ledger.ParseCategoryBudget(budget)
+		if err != nil {
+			if text, ok := categoryBudgetError(tr, err); ok {
+				return reopen("", text)
+			}
+			return h.internalError(e, err)
+		}
+	}
+
+	var statuses []string
+	if !row.Protected && strings.TrimSpace(name) != row.Name {
+		res, err := svc.RenameCategory(ctx, sess.AccountID, id, name)
+		if err != nil {
+			if errors.Is(err, ledger.ErrNotFound) {
+				return h.categoryNotFound(e)
+			}
+			if text, ok := categoryNameError(tr, err); ok {
+				return reopen(text, "")
+			}
+			return h.internalError(e, err)
+		}
+		if res.PreviousName != res.Category.Name {
+			statuses = append(statuses, tr.T("categories.renamed_status", "old", res.PreviousName, "new", res.Category.Name))
+		}
+	}
+	if newBudget != row.BudgetMinor {
+		cat, err := svc.SetCategoryBudget(ctx, sess.AccountID, id, budget)
+		if err != nil {
+			if errors.Is(err, ledger.ErrNotFound) {
+				return h.categoryNotFound(e)
+			}
+			return h.internalError(e, err)
+		}
+		if newBudget > 0 {
+			statuses = append(statuses, tr.T("categories.budget_saved_status", "name", cat.Name, "amount", money.Format(newBudget, money.List)))
+		} else {
+			statuses = append(statuses, tr.T("categories.budget_cleared_status", "name", cat.Name))
+		}
+	}
+
+	if !isHTMX(e.Request) {
+		return e.Redirect(http.StatusSeeOther, "/categories")
+	}
+	rows, err = h.categoryRows(e, sess.AccountID)
+	if err != nil {
+		return h.internalError(e, err)
+	}
+	if r := findCategoryRow(rows, id); r != nil {
+		r.Focus = catFocusEdit
+	}
+	return h.renderCategories(e, http.StatusOK, categoriesView{Rows: rows, Statuses: statuses}, false)
 }
 
 func (h *Handler) handleCategoryArchive(e *core.RequestEvent) error {
@@ -246,7 +358,7 @@ func (h *Handler) categorySetArchived(e *core.RequestEvent, archive bool) error 
 		cat      ledger.Category
 		err      error
 		statusID = "categories.unarchived_status"
-		focus    = catFocusRename
+		focus    = catFocusEdit
 	)
 	if archive {
 		cat, err = svc.ArchiveCategory(ctx, sess.AccountID, id)
@@ -255,7 +367,7 @@ func (h *Handler) categorySetArchived(e *core.RequestEvent, archive bool) error 
 		cat, err = svc.RestoreCategory(ctx, sess.AccountID, id)
 	}
 	if err != nil {
-		return h.categoryActionError(e, sess.AccountID, id, "", err)
+		return h.categoryActionError(e, sess.AccountID, id, err)
 	}
 	if !isHTMX(e.Request) {
 		return e.Redirect(http.StatusSeeOther, "/categories")
@@ -268,15 +380,14 @@ func (h *Handler) categorySetArchived(e *core.RequestEvent, archive bool) error 
 		row.Focus = focus
 	}
 	return h.renderCategories(e, http.StatusOK, categoriesView{
-		Rows:   rows,
-		Status: tr.T(statusID, "name", cat.Name),
+		Rows:     rows,
+		Statuses: []string{tr.T(statusID, "name", cat.Name)},
 	}, false)
 }
 
-// categoryActionError answers a failed rename, archive or restore. A name
-// error reopens the rename form with the text beside the field; a protected
+// categoryActionError answers a failed archive or restore. A protected
 // category is reported in the status region; an unknown id is a 404.
-func (h *Handler) categoryActionError(e *core.RequestEvent, accountID, id, name string, err error) error {
+func (h *Handler) categoryActionError(e *core.RequestEvent, accountID, id string, err error) error {
 	tr := h.categoryTranslator(e)
 	if errors.Is(err, ledger.ErrNotFound) {
 		return h.categoryNotFound(e)
@@ -285,23 +396,15 @@ func (h *Handler) categoryActionError(e *core.RequestEvent, accountID, id, name 
 	if rowsErr != nil {
 		return h.internalError(e, rowsErr)
 	}
-	row := findCategoryRow(rows, id)
-
 	if errors.Is(err, ledger.ErrCategoryProtected) {
 		protectedName := ""
-		if row != nil {
+		if row := findCategoryRow(rows, id); row != nil {
 			protectedName = row.Name
 		}
 		return h.renderCategories(e, http.StatusUnprocessableEntity, categoriesView{
-			Rows:   rows,
-			Status: tr.T("error.category.protected", "name", protectedName),
+			Rows:     rows,
+			Statuses: []string{tr.T("error.category.protected", "name", protectedName)},
 		}, false)
-	}
-	if text, ok := categoryNameError(tr, err); ok && row != nil {
-		row.Renaming = true
-		row.RenameValue = name
-		row.RenameError = text
-		return h.renderCategories(e, http.StatusUnprocessableEntity, categoriesView{Rows: rows}, false)
 	}
 	return h.internalError(e, err)
 }

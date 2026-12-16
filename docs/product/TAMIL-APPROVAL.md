@@ -1043,17 +1043,17 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `categories.budget_label` | Monthly budget (optional) | மாதாந்திர பட்ஜெட் (விருப்பமானது) | CB-1. Label of the budget field beside the name in the add form. Pattern of `projects.budget_label`; மாதாந்திர is already approved in `bills.cashflow_monthly`. | owner-approved, build pending |
-| `categories.budget_hint` | Leave blank for no limit. It applies to every month. | வரம்பு வேண்டாம் எனில் காலியாக விடவும். இது ஒவ்வொரு மாதத்துக்கும் பொருந்தும். | CB-1, CB-2. Under the field. | owner-approved, build pending |
-| `categories.col_budget` | Monthly budget | மாதாந்திர பட்ஜெட் | CB-4. Column heading of the categories list. | owner-approved, build pending |
-| `categories.no_budget` | No budget set | பட்ஜெட் அமைக்கப்படவில்லை | CB-4. Same Tamil as `projects.no_budget`. | owner-approved, build pending |
-| `categories.edit` | Edit | திருத்து | CB-4. Row action that opens the inline edit (name and budget). Same Tamil as `expense.edit`. | owner-approved, build pending |
-| `categories.edit_aria` | Edit {name} | {name} வகையைத் திருத்து | CB-4. aria-label, pattern of `categories.rename_aria`. | owner-approved, build pending |
-| `categories.budget_edit_label` | Monthly budget for {name} | {name} வகையின் மாதாந்திர பட்ஜெட் | CB-4. Label of the budget field in the inline edit; a blank value clears it. | owner-approved, build pending |
-| `categories.budget_archived_note` | Restore this category to change its budget. | இதன் பட்ஜெட்டை மாற்ற, வகையை மீட்டெடுக்கவும். | CB-4. Shown on an archived row. மீட்டெடு follows `categories.unarchive`. | owner-approved, build pending |
-| `error.category.budget_invalid` | Enter a budget greater than zero, or leave it blank. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும், அல்லது காலியாக விடவும். | CB-1. Pattern of `error.project.budget_invalid`. | owner-approved, build pending |
-| `categories.budget_saved_status` | Budget for {name}: {amount} a month. | {name} வகையின் பட்ஜெட்: மாதத்துக்கு {amount}. | Status line after saving a budget. | owner-approved, build pending |
-| `categories.budget_cleared_status` | Budget removed for {name}. | {name} வகையின் பட்ஜெட் நீக்கப்பட்டது. | Status line after clearing a budget. | owner-approved, build pending |
+| `categories.budget_label` | Monthly budget (optional) | மாதாந்திர பட்ஜெட் (விருப்பமானது) | CB-1. Label of the budget field beside the name in the add form. Pattern of `projects.budget_label`; மாதாந்திர is already approved in `bills.cashflow_monthly`. | approved 2026-12-15 |
+| `categories.budget_hint` | Leave blank for no limit. It applies to every month. | வரம்பு வேண்டாம் எனில் காலியாக விடவும். இது ஒவ்வொரு மாதத்துக்கும் பொருந்தும். | CB-1, CB-2. Under the field. | approved 2026-12-15 |
+| `categories.col_budget` | Monthly budget | மாதாந்திர பட்ஜெட் | CB-4. Column heading of the categories list. | approved 2026-12-15 |
+| `categories.no_budget` | No budget set | பட்ஜெட் அமைக்கப்படவில்லை | CB-4. Same Tamil as `projects.no_budget`. | approved 2026-12-15 |
+| `categories.edit` | Edit | திருத்து | CB-4. Row action that opens the inline edit (name and budget). Same Tamil as `expense.edit`. | approved 2026-12-15 |
+| `categories.edit_aria` | Edit {name} | {name} வகையைத் திருத்து | CB-4. aria-label, pattern of `categories.rename_aria`. | approved 2026-12-15 |
+| `categories.budget_edit_label` | Monthly budget for {name} | {name} வகையின் மாதாந்திர பட்ஜெட் | CB-4. Label of the budget field in the inline edit; a blank value clears it. | approved 2026-12-15 |
+| `categories.budget_archived_note` | Restore this category to change its budget. | இதன் பட்ஜெட்டை மாற்ற, வகையை மீட்டெடுக்கவும். | CB-4. Shown on an archived row. மீட்டெடு follows `categories.unarchive`. | approved 2026-12-15 |
+| `error.category.budget_invalid` | Enter a budget greater than zero, or leave it blank. | பூஜ்யத்தை விட அதிகமான பட்ஜெட்டை உள்ளிடவும், அல்லது காலியாக விடவும். | CB-1. Pattern of `error.project.budget_invalid`. | approved 2026-12-15 |
+| `categories.budget_saved_status` | Budget for {name}: {amount} a month. | {name} வகையின் பட்ஜெட்: மாதத்துக்கு {amount}. | Status line after saving a budget. | approved 2026-12-15 |
+| `categories.budget_cleared_status` | Budget removed for {name}. | {name} வகையின் பட்ஜெட் நீக்கப்பட்டது. | Status line after clearing a budget. | approved 2026-12-15 |
 | `summary.budget_text` | {spent} of {budget} | {budget}-இல் {spent} | CB-5. Same Tamil as `projects.progress_text`. | owner-approved, build pending |
 | `summary.budget_left` | {amount} left | {amount} மீதம் | CB-5. Same Tamil as `projects.left_text`. | owner-approved, build pending |
 | `summary.budget_over` | {amount} over budget | பட்ஜெட்டை விட {amount} அதிகம் | CB-5, CB-7. Same Tamil as `projects.over_text`. Over budget is stated in words. | owner-approved, build pending |

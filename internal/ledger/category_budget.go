@@ -34,6 +34,31 @@ type BudgetLine struct {
 	SpentMinor  int64
 }
 
+// ParseCategoryBudget parses a raw budget field. A blank value (after trimming)
+// means no budget and returns 0. Otherwise it is parsed with money.Parse, so the
+// value is greater than 0 and at most money.MaxMinor; anything else returns a
+// *ValidationError on field "budget".
+func ParseCategoryBudget(raw string) (int64, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return 0, nil
+	}
+	minor, err := money.Parse(trimmed)
+	if err != nil {
+		var pe *money.ParseError
+		var mr money.Reason
+		if errors.As(err, &pe) {
+			mr = pe.Reason
+		}
+		return 0, &ValidationError{Fields: []FieldError{{
+			Field:       "budget",
+			Reason:      ReasonCategoryBudgetInvalid,
+			MoneyReason: mr,
+		}}}
+	}
+	return minor, nil
+}
+
 // SetCategoryBudget sets or clears the monthly budget of a category of
 // accountID. A blank raw (after trimming) clears it. Otherwise raw is parsed
 // with money.Parse, so the value is greater than 0 and at most money.MaxMinor;
@@ -56,21 +81,9 @@ func (s *Service) SetCategoryBudget(ctx context.Context, accountID, id, raw stri
 		if rec.GetBool("archived") {
 			return &Error{Reason: ReasonCategoryArchived}
 		}
-		var minor int64
-		if trimmed := strings.TrimSpace(raw); trimmed != "" {
-			minor, err = money.Parse(trimmed)
-			if err != nil {
-				var pe *money.ParseError
-				var mr money.Reason
-				if errors.As(err, &pe) {
-					mr = pe.Reason
-				}
-				return &ValidationError{Fields: []FieldError{{
-					Field:       "budget",
-					Reason:      ReasonCategoryBudgetInvalid,
-					MoneyReason: mr,
-				}}}
-			}
+		minor, err := ParseCategoryBudget(raw)
+		if err != nil {
+			return err
 		}
 		if int64(rec.GetInt("monthly_budget_minor")) != minor {
 			rec.Set("monthly_budget_minor", minor)

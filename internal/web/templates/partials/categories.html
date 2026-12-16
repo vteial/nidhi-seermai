@@ -1,5 +1,5 @@
 {{ define "categories_status" -}}
-<div id="categories-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ if .Status }}<p>{{ .Status }}</p>{{ end }}</div>
+<div id="categories-status" role="status" aria-live="polite"{{ if .Fragment }} hx-swap-oob="outerHTML"{{ end }}>{{ range .Statuses }}<p>{{ . }}</p>{{ end }}</div>
 {{- end }}
 {{ define "category_add_form" -}}
 <form
@@ -11,24 +11,48 @@
   hx-target="#categories-list"
   hx-swap="outerHTML"{{ if and .Fragment .IncludeAdd }}
   hx-swap-oob="outerHTML"{{ end }}>
-  <label for="category-add-name">{{ T "categories.name_label" }}</label>
-  <div class="category-add-row">
-    <input
-      id="category-add-name"
-      name="name"
-      type="text"
-      maxlength="40"
-      autocomplete="off"
-      value="{{ .AddValue }}"{{ if .FocusAdd }}
-      autofocus{{ end }}{{ if .AddError }}
-      aria-invalid="true"
-      aria-describedby="category-add-error"
-      class="needs-attention"{{ end }}>
-    <button type="submit">{{ template "icon-add" }}{{ T "categories.add_button" }}</button>
+  <div class="category-add-fields">
+    <div class="category-add-field">
+      <label for="category-add-name">{{ T "categories.name_label" }}</label>
+      <input
+        id="category-add-name"
+        name="name"
+        type="text"
+        maxlength="40"
+        autocomplete="off"
+        value="{{ .AddValue }}"{{ if .FocusAddName }}
+        autofocus{{ end }}{{ if .AddError }}
+        aria-invalid="true"
+        aria-describedby="category-add-error"
+        class="needs-attention"{{ end }}>
+      {{ if .AddError }}
+      <small id="category-add-error" class="field-error">{{ .AddError }}</small>
+      {{ end }}
+    </div>
+    <div class="category-add-field">
+      <label for="category-add-budget">{{ T "categories.budget_label" }}</label>
+      <div class="amount-input">
+        <span class="rupee-prefix" aria-hidden="true">₹</span>
+        <input
+          id="category-add-budget"
+          name="budget"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          value="{{ .AddBudget }}"{{ if .FocusAddBudget }}
+          autofocus{{ end }}{{ if .AddBudgetError }}
+          aria-invalid="true"
+          aria-describedby="category-add-budget-error category-add-budget-hint"
+          class="needs-attention"{{ else }}
+          aria-describedby="category-add-budget-hint"{{ end }}>
+      </div>
+      {{ if .AddBudgetError }}
+      <small id="category-add-budget-error" class="field-error">{{ .AddBudgetError }}</small>
+      {{ end }}
+      <small id="category-add-budget-hint" class="muted">{{ T "categories.budget_hint" }}</small>
+    </div>
   </div>
-  {{ if .AddError }}
-  <small id="category-add-error" class="field-error">{{ .AddError }}</small>
-  {{ end }}
+  <button type="submit">{{ template "icon-add" }}{{ T "categories.add_button" }}</button>
 </form>
 {{- end }}
 {{ define "categories_list" -}}
@@ -37,6 +61,7 @@
     <thead>
       <tr>
         <th scope="col">{{ T "categories.col_name" }}</th>
+        <th scope="col" class="category-budget-col">{{ T "categories.col_budget" }}</th>
         <th scope="col">{{ T "categories.col_status" }}</th>
         <td></td>
       </tr>
@@ -50,15 +75,16 @@
 </div>
 {{- end }}
 {{ define "category_row" -}}
-{{ if .Renaming -}}
+{{ if .Editing -}}
 <tr id="category-row-{{ .ID }}" class="category-row category-row-editing">
-  <td colspan="3">
+  <td colspan="4">
     <form
       method="post"
       action="/categories/{{ .ID }}"
       hx-post="/categories/{{ .ID }}"
       hx-target="#categories-list"
       hx-swap="outerHTML">
+      {{ if not .Protected }}
       <label for="category-rename-{{ .ID }}">{{ T "categories.rename_label" "name" .Name }}</label>
       <input
         id="category-rename-{{ .ID }}"
@@ -66,14 +92,34 @@
         type="text"
         maxlength="40"
         autocomplete="off"
-        autofocus
-        value="{{ .RenameValue }}"{{ if .RenameError }}
+        {{ if not .BudgetError }}autofocus
+        {{ end }}value="{{ .EditName }}"{{ if .NameError }}
         aria-invalid="true"
         aria-describedby="category-rename-error-{{ .ID }}"
         class="needs-attention"{{ end }}>
-      {{ if .RenameError }}
-      <small id="category-rename-error-{{ .ID }}" class="field-error">{{ .RenameError }}</small>
+      {{ if .NameError }}
+      <small id="category-rename-error-{{ .ID }}" class="field-error">{{ .NameError }}</small>
       {{ end }}
+      {{ end }}
+      <label for="category-budget-{{ .ID }}">{{ T "categories.budget_edit_label" "name" .Name }}</label>
+      <div class="amount-input">
+        <span class="rupee-prefix" aria-hidden="true">₹</span>
+        <input
+          id="category-budget-{{ .ID }}"
+          name="budget"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          {{ if or .Protected .BudgetError }}autofocus
+          {{ end }}value="{{ .EditBudget }}"{{ if .BudgetError }}
+          aria-invalid="true"
+          aria-describedby="category-budget-error-{{ .ID }}"
+          class="needs-attention"{{ end }}>
+      </div>
+      {{ if .BudgetError }}
+      <small id="category-budget-error-{{ .ID }}" class="field-error">{{ .BudgetError }}</small>
+      {{ end }}
+      {{ if .Protected }}<small class="muted">{{ T "categories.protected_note" "name" .Name }}</small>{{ end }}
       <div class="form-actions">
         <button type="submit" class="btn-compact">{{ template "icon-save" }}{{ T "form.save" }}</button>
         <a
@@ -91,11 +137,10 @@
 {{- else -}}
 <tr id="category-row-{{ .ID }}" class="category-row">
   <td class="category-name">{{ .Name }}</td>
+  <td class="category-budget">{{ if .BudgetFormatted }}{{ .BudgetFormatted }}{{ else }}<span class="muted">{{ T "categories.no_budget" }}</span>{{ end }}</td>
   <td>{{ if .Archived }}{{ T "categories.status_archived" }}{{ else }}{{ T "categories.status_active" }}{{ end }}</td>
   <td class="category-actions">
-    {{- if .Protected }}
-    <small class="muted">{{ T "categories.protected_note" "name" .Name }}</small>
-    {{- else if .Archived }}
+    {{- if .Archived }}
     <form
       method="post"
       action="/categories/{{ .ID }}/restore"
@@ -104,16 +149,20 @@
       hx-swap="outerHTML">
       <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "categories.unarchive_aria" "name" .Name }}"{{ if eq .Focus "restore" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "categories.unarchive" }}</button>
     </form>
+    <small class="muted">{{ T "categories.budget_archived_note" }}</small>
     {{- else }}
     <a
       href="/categories/{{ .ID }}/rename"
       role="button"
       class="secondary outline btn-compact"
-      aria-label="{{ T "categories.rename_aria" "name" .Name }}"
+      aria-label="{{ T "categories.edit_aria" "name" .Name }}"
       hx-get="/categories/{{ .ID }}/rename"
       hx-target="#category-row-{{ .ID }}"
-      hx-swap="outerHTML"{{ if eq .Focus "rename" }}
-      autofocus{{ end }}>{{ template "icon-edit" }}{{ T "categories.rename" }}</a>
+      hx-swap="outerHTML"{{ if eq .Focus "edit" }}
+      autofocus{{ end }}>{{ template "icon-edit" }}{{ T "categories.edit" }}</a>
+    {{- if .Protected }}
+    <small class="muted">{{ T "categories.protected_note" "name" .Name }}</small>
+    {{- else }}
     <form
       method="post"
       action="/categories/{{ .ID }}/archive"
@@ -124,10 +173,12 @@
       <button type="submit" aria-label="{{ T "categories.archive_aria" "name" .Name }}" class="secondary outline btn-compact">{{ T "categories.archive" }}</button>
     </form>
     {{- end }}
+    {{- end }}
   </td>
 </tr>
 {{- end }}
 {{- end }}
+
 {{ define "categories_response" -}}
 {{ template "categories_list" . }}
 {{ template "categories_status" . }}

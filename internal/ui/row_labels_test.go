@@ -315,13 +315,13 @@ func TestCategoryRowButtonAriaLabels(t *testing.T) {
 
 	checkActiveRow := func(t testing.TB, tr *i18n.Translator, row, id, name string) {
 		t.Helper()
-		wantRename := tr.T("categories.rename_aria", "name", name)
+		wantRename := tr.T("categories.edit_aria", "name", name)
 		wantArchive := tr.T("categories.archive_aria", "name", name)
 		if !strings.Contains(wantRename, name) || !strings.Contains(wantArchive, name) {
 			t.Errorf("category aria-labels (%q, %q) missing name %q", wantRename, wantArchive, name)
 		}
 		renameLink := extractTagBySubstr(t, row, "<a", "</a>", `href="/categories/`+id+`/rename"`)
-		assertAriaLabelAndVisibleText(t, renameLink, "<a", "</a>", true, wantRename, tr.T("categories.rename"))
+		assertAriaLabelAndVisibleText(t, renameLink, "<a", "</a>", true, wantRename, tr.T("categories.edit"))
 
 		archiveBtn := extractFormSubmitButton(t, row, "/categories/"+id+"/archive")
 		assertAriaLabelAndVisibleText(t, archiveBtn, "<button", "</button>", false, wantArchive, tr.T("categories.archive"))
@@ -344,7 +344,7 @@ func TestCategoryRowButtonAriaLabels(t *testing.T) {
 			activeRow := rowHTML(t, body, pets.ID)
 			checkActiveRow(t, tr, activeRow, pets.ID, pets.Name)
 			if lang == "en" {
-				mustContain(t, activeRow, `aria-label="Rename Pets"`, `aria-label="Archive Pets"`)
+				mustContain(t, activeRow, `aria-label="Edit Pets"`, `aria-label="Archive Pets"`)
 			}
 
 			archRow := rowHTML(t, body, archived.ID)
@@ -353,9 +353,10 @@ func TestCategoryRowButtonAriaLabels(t *testing.T) {
 				mustContain(t, archRow, `aria-label="Restore Old Hobby"`)
 			}
 
-			// Other protected row: no Rename, Archive, Restore, or aria-label.
+			// Other protected row: Edit (budget only), but no Archive or Restore.
 			otherRow := rowHTML(t, body, c.otherID())
-			mustNotContain(t, otherRow, "/rename", "/archive", "/restore", "aria-label")
+			mustContain(t, otherRow, `aria-label="`+esc(tr.T("categories.edit_aria", "name", "Other"))+`"`)
+			mustNotContain(t, otherRow, "/archive", "/restore")
 			mustContain(t, otherRow, esc(tr.T("categories.protected_note", "name", "Other")))
 		})
 
