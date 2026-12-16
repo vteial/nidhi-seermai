@@ -1139,6 +1139,7 @@ def main() -> None:
         print("  Projects (3): Kitchen refresh (open, budget 60,000.00, 8 expenses), "
               "Goa weekend (closed, 3 expenses), Mom's birthday (open, no budget, 1 expense)")
         print(f"  Project expenses created: {pinfo['entries']}. {pinfo['bill_note']}.")
+        print("  Dashboard: the Open projects card shows Kitchen refresh, then Mom's birthday, and not Goa weekend")
         return
     if not args.bills_only:
         tag_map = ensure_tags(base, token, account_id)
@@ -1193,6 +1194,7 @@ def main() -> None:
               "Goa weekend (closed, 3 expenses), Mom's birthday (open, no budget, 1 expense)")
         print(f"  {pinfo['bill_note']}. Open /projects to see them.")
         print("  Summary: this month shows By project with Kitchen refresh, Mom's birthday and No project; step back a month or two to see Goa weekend")
+        print("  Dashboard: the Open projects card shows Kitchen refresh, then Mom's birthday, and not Goa weekend")
     if budget_rows:
         print_budgets(budget_rows)
         print("  Open /categories to see the Monthly budget column.")

@@ -117,11 +117,11 @@ func TestPagePatternSpecifics(t *testing.T) {
 	b.call("en", http.MethodGet, "/add", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body, `<article id="expense-form-wrap">`, `hx-target="#expense-form-wrap"`, `<article class="recent-section">`)
 	})
-	// Dashboard: three cards and no page header.
+	// Dashboard: four cards (the fixture has an open project, NS-065) and no page header.
 	b.call("en", http.MethodGet, "/", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
 		mustNotContain(t, body, "page-header")
 		ids, _ := dashCards(body)
-		if len(ids) != 3 {
+		if len(ids) != 4 {
 			t.Errorf("dashboard cards = %v", ids)
 		}
 	})

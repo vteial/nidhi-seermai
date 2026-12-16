@@ -2,6 +2,7 @@
 <section class="page">
   {{ template "dashboard_due" .Dashboard }}
   {{ template "dashboard_month" .Dashboard }}
+  {{ if .Dashboard.Projects }}{{ template "dashboard_projects" .Dashboard }}{{ end }}
   {{ template "dashboard_recent" .Dashboard }}
 </section>
 {{- end }}
