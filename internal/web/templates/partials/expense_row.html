@@ -348,8 +348,11 @@
 {{ end }}
 <div class="result-header">
   <p class="result-summary">{{ range .HeaderParts }}{{ . }} · {{ end }}<span id="ledger-count">{{ template "ledger_count_text" .Count }}</span> · <span id="ledger-total" class="ledger-total">{{ T "ledger.total_this_filter" "amount" .TotalFormatted }}</span></p>
-  <div class="sort-control" role="group" aria-label="{{ T "ledger.sort_label" }}">
-    <a href="{{ .SortHref }}" aria-label="{{ .SortAria }}">{{ .SortText }} <span aria-hidden="true">{{ .SortArrow }}</span></a>
+  <div class="result-tools">
+    <a href="{{ .ExportURL }}" role="button" class="btn-compact export-link" aria-label="{{ T "ledger.export_csv" }}">{{ template "icon-export" }}<span class="export-label">{{ T "ledger.export_csv" }}</span></a>
+    <div class="sort-control" role="group" aria-label="{{ T "ledger.sort_label" }}">
+      <a href="{{ .SortHref }}" aria-label="{{ .SortAria }}">{{ .SortText }} <span aria-hidden="true">{{ .SortArrow }}</span></a>
+    </div>
   </div>
 </div>
 </div>

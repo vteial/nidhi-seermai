@@ -182,8 +182,9 @@ func TestExpenseAndTrashRowButtonAriaLabels(t *testing.T) {
 						t.Errorf("same-amount/category rows on different days produced identical delete aria-label %q", del1)
 					}
 
-					exportRow := extractTagBySubstr(t, body, "<div", "</div>", `class="ledger-actions"`)
-					mustNotContain(t, exportRow, "aria-label")
+					exportRow := extractTagBySubstr(t, body, "<a", "</a>", `class="btn-compact export-link"`)
+					// Phone layout hides the text, so the link carries the same text as its aria-label (NS-082).
+					mustContain(t, exportRow, `aria-label="`+tr.T("ledger.export_csv")+`"`)
 				},
 			})
 		})
