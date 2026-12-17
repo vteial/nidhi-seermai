@@ -42,23 +42,25 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.AIMode != "rules" {
 		t.Errorf("AIMode = %q, want %q", cfg.AIMode, "rules")
 	}
-	if cfg.AdminEmail != "" || cfg.AdminPassword != "" || cfg.UserEmail != "" || cfg.UserPassword != "" {
+	if cfg.AdminEmail != "" || cfg.AdminPassword != "" || cfg.UserEmail != "" || cfg.UserPassword != "" || cfg.TestUserEmail != "" || cfg.TestUserPassword != "" {
 		t.Errorf("expected credential fields to default to empty strings")
 	}
 }
 
 func TestLoadOverrides(t *testing.T) {
 	env := map[string]string{
-		"PORT":           "8091",
-		"BIND":           "0.0.0.0",
-		"PB_DATA_DIR":    "/var/lib/nidhi-seermai/pb_data",
-		"AUTH_MODE":      "multi",
-		"APP_TZ":         "UTC",
-		"AI_MODE":        "none",
-		"ADMIN_EMAIL":    "  admin@example.invalid  ",
-		"ADMIN_PASSWORD": "  admin-pass-123  ",
-		"USER_EMAIL":     "  user@example.invalid  ",
-		"USER_PASSWORD":  "  user-pass-123  ",
+		"PORT":               "8091",
+		"BIND":               "0.0.0.0",
+		"PB_DATA_DIR":        "/var/lib/nidhi-seermai/pb_data",
+		"AUTH_MODE":          "multi",
+		"APP_TZ":             "UTC",
+		"AI_MODE":            "none",
+		"ADMIN_EMAIL":        "  admin@example.invalid  ",
+		"ADMIN_PASSWORD":     "  admin-pass-123  ",
+		"USER_EMAIL":         "  user@example.invalid  ",
+		"USER_PASSWORD":      "  user-pass-123  ",
+		"TEST_USER_EMAIL":    "  test-user-1@nidhi.invalid  ",
+		"TEST_USER_PASSWORD": "  test-user-pass-123  ",
 	}
 
 	cfg, err := LoadFrom(mapLookup(env))
@@ -101,6 +103,12 @@ func TestLoadOverrides(t *testing.T) {
 	}
 	if cfg.UserPassword != "user-pass-123" {
 		t.Errorf("UserPassword mismatch after trimming")
+	}
+	if cfg.TestUserEmail != "test-user-1@nidhi.invalid" {
+		t.Errorf("TestUserEmail = %q, want %q", cfg.TestUserEmail, "test-user-1@nidhi.invalid")
+	}
+	if cfg.TestUserPassword != "test-user-pass-123" {
+		t.Errorf("TestUserPassword mismatch after trimming")
 	}
 }
 
@@ -182,6 +190,42 @@ func TestLoadValidationErrors(t *testing.T) {
 			wantSub:   "USER_PASSWORD",
 			forbidSub: "abc123",
 		},
+		{
+			name:    "invalid TEST_USER_EMAIL",
+			env:     map[string]string{"TEST_USER_EMAIL": "not-an-email"},
+			wantSub: "TEST_USER_EMAIL",
+		},
+		{
+			name:    "dotless domain in TEST_USER_EMAIL",
+			env:     map[string]string{"TEST_USER_EMAIL": "test@localhost"},
+			wantSub: "TEST_USER_EMAIL",
+		},
+		{
+			name:      "short TEST_USER_PASSWORD",
+			env:       map[string]string{"TEST_USER_PASSWORD": "short7!"},
+			wantSub:   "TEST_USER_PASSWORD",
+			forbidSub: "short7!",
+		},
+		{
+			name: "TEST_USER_EMAIL equals USER_EMAIL case-insensitively",
+			env: map[string]string{
+				"USER_EMAIL":         "user@example.invalid",
+				"USER_PASSWORD":      "user-pass-123",
+				"TEST_USER_EMAIL":    "USER@EXAMPLE.INVALID",
+				"TEST_USER_PASSWORD": "test-pass-123",
+			},
+			wantSub: "USER_EMAIL",
+		},
+		{
+			name: "TEST_USER_EMAIL equals ADMIN_EMAIL case-insensitively",
+			env: map[string]string{
+				"ADMIN_EMAIL":        "admin@example.invalid",
+				"ADMIN_PASSWORD":     "admin-pass-123",
+				"TEST_USER_EMAIL":    "Admin@example.invalid",
+				"TEST_USER_PASSWORD": "test-pass-123",
+			},
+			wantSub: "ADMIN_EMAIL",
+		},
 	}
 
 	for _, tc := range tests {
@@ -228,4 +272,30 @@ func TestLoadFromProcessEnv(t *testing.T) {
 	if cfg.UserEmail != "user@example.invalid" {
 		t.Errorf("UserEmail = %q, want %q", cfg.UserEmail, "user@example.invalid")
 	}
+}
+
+func TestLoadTestUserPartialAllowed(t *testing.T) {
+	t.Run("only TEST_USER_EMAIL set", func(t *testing.T) {
+		cfg, err := LoadFrom(mapLookup(map[string]string{
+			"TEST_USER_EMAIL": "test-user-1@nidhi.invalid",
+		}))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.TestUserEmail != "test-user-1@nidhi.invalid" || cfg.TestUserPassword != "" {
+			t.Errorf("got (%q, %q), want (test-user-1@nidhi.invalid, empty)", cfg.TestUserEmail, cfg.TestUserPassword)
+		}
+	})
+
+	t.Run("only TEST_USER_PASSWORD set", func(t *testing.T) {
+		cfg, err := LoadFrom(mapLookup(map[string]string{
+			"TEST_USER_PASSWORD": "test-pass-123",
+		}))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.TestUserEmail != "" || cfg.TestUserPassword != "test-pass-123" {
+			t.Errorf("got (%q, %q), want (empty, test-pass-123)", cfg.TestUserEmail, cfg.TestUserPassword)
+		}
+	})
 }

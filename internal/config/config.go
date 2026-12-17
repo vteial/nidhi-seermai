@@ -30,17 +30,19 @@ var (
 
 // Config holds runtime configuration loaded from environment variables.
 type Config struct {
-	Port          int
-	Bind          string
-	PBDataDir     string
-	AuthMode      string
-	AppTZ         string
-	Location      *time.Location
-	AIMode        string
-	AdminEmail    string
-	AdminPassword string
-	UserEmail     string
-	UserPassword  string
+	Port             int
+	Bind             string
+	PBDataDir        string
+	AuthMode         string
+	AppTZ            string
+	Location         *time.Location
+	AIMode           string
+	AdminEmail       string
+	AdminPassword    string
+	UserEmail        string
+	UserPassword     string
+	TestUserEmail    string
+	TestUserPassword string
 }
 
 // Addr returns the host:port TCP address to bind the HTTP server to.
@@ -129,6 +131,29 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 			return Config{}, fmt.Errorf("invalid USER_PASSWORD: must be at least %d characters", MinPasswordLength)
 		}
 		cfg.UserPassword = v
+	}
+
+	if v, ok := lookupTrimmed(lookup, "TEST_USER_EMAIL"); ok {
+		if err := validateEmail(v); err != nil {
+			return Config{}, fmt.Errorf("invalid TEST_USER_EMAIL %q: %w", v, err)
+		}
+		cfg.TestUserEmail = v
+	}
+
+	if v, ok := lookupTrimmed(lookup, "TEST_USER_PASSWORD"); ok {
+		if utf8.RuneCountInString(v) < MinPasswordLength {
+			return Config{}, fmt.Errorf("invalid TEST_USER_PASSWORD: must be at least %d characters", MinPasswordLength)
+		}
+		cfg.TestUserPassword = v
+	}
+
+	if cfg.TestUserEmail != "" {
+		if cfg.UserEmail != "" && strings.EqualFold(cfg.TestUserEmail, cfg.UserEmail) {
+			return Config{}, fmt.Errorf("invalid TEST_USER_EMAIL %q: must differ from USER_EMAIL", cfg.TestUserEmail)
+		}
+		if cfg.AdminEmail != "" && strings.EqualFold(cfg.TestUserEmail, cfg.AdminEmail) {
+			return Config{}, fmt.Errorf("invalid TEST_USER_EMAIL %q: must differ from ADMIN_EMAIL", cfg.TestUserEmail)
+		}
 	}
 
 	return cfg, nil
