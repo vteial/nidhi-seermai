@@ -248,17 +248,25 @@
 (function () {
   var PREFIX = "nidhi-seermai.draft.";
   var PENDING = "nidhi-seermai.draftpending";
+  var APPLIED = "nidhi-seermai.draftapplied";
+  var SKIP = "nidhi-seermai.draftskip";
+  var UNDO = "nidhi-seermai.draftundo";
   var MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+  var MAX_RANGE_DAYS = 1096;
   var PAUSE = 300;
   var TYPED = /^(text|number|date|search|email|tel|url|month|week|time|datetime-local|checkbox|radio)$/;
   var timers = {};
   var carry = new WeakMap(); // form -> {field: value} for values already in place from the draft or the server
   var undoState = null;
+  var applyUndo = null;
 
   function scope() {
     return (document.body && document.body.getAttribute("data-draft-scope")) || "";
   }
   function key(name) { return PREFIX + scope() + "." + name; }
+  function sget(k) { try { return sessionStorage.getItem(k); } catch (_) { return null; } }
+  function sset(k, v) { try { sessionStorage.setItem(k, v); } catch (_) { /* storage unavailable */ } }
+  function sdel(k) { try { sessionStorage.removeItem(k); } catch (_) { /* storage unavailable */ } }
   function read(name) {
     if (!scope()) return null;
     try {
@@ -275,6 +283,7 @@
     }
   }
   function write(name, f) {
+    if (!scope()) return;
     try { localStorage.setItem(key(name), JSON.stringify({ v: 1, t: Date.now(), f: f })); } catch (_) { /* storage unavailable */ }
   }
   function remove(name) {
@@ -287,8 +296,11 @@
         var k = localStorage.key(i);
         if (k && k.indexOf(PREFIX) === 0) localStorage.removeItem(k);
       }
-      sessionStorage.removeItem(PENDING);
     } catch (_) { /* storage unavailable */ }
+    sdel(PENDING);
+    sdel(APPLIED);
+    sdel(SKIP);
+    sdel(UNDO);
   }
 
   function formsOf(name) {
@@ -333,7 +345,23 @@
     if (isCheck(el)) return el.checked ? (el.type === "radio" ? el.value : true) : "";
     return el.value;
   }
+  function collectApply(form) {
+    var f = {};
+    fieldsOf(form).forEach(function (el) {
+      var v = valueOf(el);
+      if (v === "" || (el.type === "radio" && !el.checked)) return;
+      f[el.name] = v;
+    });
+    var defFrom = form.getAttribute("data-default-from") || "";
+    var defTo = form.getAttribute("data-default-to") || "";
+    if (defFrom && defTo && f.from === defFrom && f.to === defTo) {
+      delete f.from;
+      delete f.to;
+    }
+    return f;
+  }
   function collect(form) {
+    if (form.hasAttribute("data-draft-apply")) return collectApply(form);
     var f = {}, owned = carry.get(form) || {};
     fieldsOf(form).forEach(function (el) {
       var v = valueOf(el);
@@ -409,13 +437,104 @@
     carry.set(form, owned);
     if (n > 0) showLine(form, "restored");
   }
+  function parseUTCDate(s) {
+    if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var p = s.split("-"), y = +p[0], m = +p[1], d = +p[2];
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return dt;
+  }
+  function validRange(from, to) {
+    var fdt = parseUTCDate(from), tdt = parseUTCDate(to);
+    if (!fdt || !tdt) return false;
+    var days = (tdt.getTime() - fdt.getTime()) / 86400000;
+    return days >= 0 && days < MAX_RANGE_DAYS;
+  }
+  function buildApplyURL(form, rawFields) {
+    var defFrom = form.getAttribute("data-default-from") || "";
+    var defTo = form.getAttribute("data-default-to") || "";
+    var kept = {}, hasExtra = false;
+    fieldsOf(form).forEach(function (el) {
+      var v = rawFields[el.name];
+      if (typeof v !== "string" || v === "") return;
+      if (el.tagName === "SELECT") {
+        if (![].some.call(el.options, function (o) { return o.value === v; })) return;
+      } else if (el.name === "from" || el.name === "to") {
+        if (!parseUTCDate(v)) return;
+      }
+      kept[el.name] = v;
+      if (el.name !== "from" && el.name !== "to") hasExtra = true;
+    });
+    var from = kept.from || "", to = kept.to || "";
+    if (from && to && !validRange(from, to)) {
+      from = "";
+      to = "";
+    }
+    if (!from && defFrom) from = defFrom;
+    if (!to && defTo) to = defTo;
+    if (from && to && !validRange(from, to)) {
+      from = defFrom;
+      to = defTo;
+    }
+    var customDates = !!(from && to && (from !== defFrom || to !== defTo));
+    if (!hasExtra && !customDates) return "";
+    var params = new URLSearchParams();
+    params.set("f", "1");
+    if (from && to) {
+      params.set("from", from);
+      params.set("to", to);
+    }
+    fieldsOf(form).forEach(function (el) {
+      if (el.name === "from" || el.name === "to") return;
+      if (el.name in kept) params.set(el.name, kept[el.name]);
+    });
+    return (form.getAttribute("action") || "/ledger") + "?" + params.toString();
+  }
+  function initApplyForm(form) {
+    var name = form.getAttribute("data-draft");
+    var search = location.search;
+    if (!search || search === "?") {
+      var skip = sget(SKIP);
+      sdel(SKIP);
+      var rawUndo = sget(UNDO);
+      if (skip === name && rawUndo) {
+        try {
+          var u = JSON.parse(rawUndo);
+          if (u && u.scope === scope() && u.name === name && u.f && typeof u.f === "object") {
+            applyUndo = u;
+            showLine(form, "cleared");
+            return;
+          }
+        } catch (_) { /* ignore malformed stash */ }
+      }
+      sdel(UNDO);
+      var d = read(name);
+      if (d) {
+        var url = buildApplyURL(form, d.f);
+        if (url) {
+          sset(APPLIED, name);
+          location.replace(url);
+          return;
+        }
+        remove(name);
+      }
+      return;
+    }
+    sdel(SKIP);
+    sdel(UNDO);
+    var applied = sget(APPLIED);
+    sdel(APPLIED);
+    if (applied === name) showLine(form, "restored");
+    if (!form.querySelector("[aria-invalid]")) save(name);
+  }
   function init(rootEl) {
     if (!scope()) return;
     if (undoState && !undoState.origin.isConnected) undoState = null;
     [].forEach.call((rootEl || document).querySelectorAll("form[data-draft]"), function (form) {
       if (form.hasAttribute("data-draft-ready")) return;
       form.setAttribute("data-draft-ready", "");
-      restore(form);
+      if (form.hasAttribute("data-draft-apply")) initApplyForm(form);
+      else restore(form);
     });
   }
 
@@ -456,11 +575,51 @@
     save(u.name);
   }
 
+  function clearApplyForm(name, form) {
+    clearTimeout(timers[name]);
+    delete timers[name];
+    var f = collectApply(form);
+    if (!Object.keys(f).length) {
+      var d = read(name);
+      if (d) f = d.f;
+    }
+    if (Object.keys(f).length) {
+      sset(UNDO, JSON.stringify({ scope: scope(), name: name, f: f }));
+    }
+    sset(SKIP, name);
+    remove(name);
+    sdel(APPLIED);
+    location.assign(form.getAttribute("action") || "/ledger");
+  }
+  function undoApply(name, form) {
+    var u = applyUndo;
+    applyUndo = null;
+    sdel(UNDO);
+    if (!u || u.name !== name || !u.f || !Object.keys(u.f).length) {
+      hideBar(form);
+      return;
+    }
+    write(name, u.f);
+    var url = buildApplyURL(form, u.f);
+    if (!url) {
+      remove(name);
+      hideBar(form);
+      return;
+    }
+    sset(APPLIED, name);
+    location.replace(url);
+  }
+
   document.addEventListener("input", edited);
   document.addEventListener("change", edited);
   function edited(e) {
     var form = e.target.closest && e.target.closest("form[data-draft]");
     if (!form || !fieldsOf(form).some(function (el) { return el === e.target; })) return;
+    if (form.hasAttribute("data-draft-apply") && (applyUndo || sget(UNDO))) {
+      applyUndo = null;
+      sdel(UNDO);
+      hideBar(form);
+    }
     if (undoState) { // a new edit drops the undo
       hideBar(undoState.origin);
       undoState = null;
@@ -469,24 +628,44 @@
   }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest ? e.target.closest("[data-draft-clear], [data-draft-undo], form[data-draft] a[href='/add']") : null;
+    var t = e.target.closest ? e.target.closest("[data-draft-clear], [data-draft-undo], form[data-draft] a[href='/add'], form[data-draft-apply] a[href='/ledger']") : null;
     if (!t) return;
     var form = t.closest("form[data-draft]");
     if (!form) return;
-    if (t.hasAttribute("data-draft-clear")) { clearForm(form.getAttribute("data-draft"), form); focusFirst(form); }
+    var name = form.getAttribute("data-draft");
+    if (form.hasAttribute("data-draft-apply")) {
+      if (t.hasAttribute("data-draft-clear")) clearApplyForm(name, form);
+      else if (t.hasAttribute("data-draft-undo")) undoApply(name, form);
+      else {
+        clearTimeout(timers[name]);
+        delete timers[name];
+        remove(name);
+        sdel(APPLIED);
+        sdel(SKIP);
+        sdel(UNDO);
+        applyUndo = null;
+      }
+      return;
+    }
+    if (t.hasAttribute("data-draft-clear")) { clearForm(name, form); focusFirst(form); }
     else if (t.hasAttribute("data-draft-undo")) { undo(form); focusFirst(form); }
-    else remove(form.getAttribute("data-draft")); // the Add form's Clear link reloads /add: drop the draft first
+    else remove(name); // the Add form's Clear link reloads /add: drop the draft first
   });
 
-  // Esc clears a form that has something to clear, unless another control already
-  // used the key (the quick-add suggestion list) or a dialog is open.
+  // Esc clears a form that has something to clear, unless opted out
+  // (data-draft-no-esc), another control already used the key (quick-add
+  // suggestions), or a dialog is open.
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+    if (document.querySelector("dialog[open]")) return;
     var form = e.target.closest && e.target.closest("form[data-draft]");
     if (!form) return;
+    if (form.hasAttribute("data-draft-no-esc")) {
+      if (e.target.type === "search") e.preventDefault();
+      return;
+    }
     var list = document.getElementById("quick-suggest");
     if (list && !list.hidden) return;
-    if (document.querySelector("dialog[open]")) return;
     var name = form.getAttribute("data-draft");
     if (!dirty(name)) return;
     e.preventDefault();

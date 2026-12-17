@@ -6,9 +6,16 @@
       id="ledger-filter-form"
       method="get"
       action="/ledger"
-      class="range-form">
+      class="range-form"
+      data-draft="ledger-filter"
+      data-draft-apply
+      data-draft-no-esc
+      data-default-from="{{ .Ledger.DefaultFrom }}"
+      data-default-to="{{ .Ledger.DefaultTo }}">
       <input type="hidden" name="sort" value="{{ .Ledger.Sort }}">
       <input type="hidden" name="f" value="1">
+
+      {{ template "draft_bar" "ledger-filter" }}
 
       {{ template "ledger_range_fields" .Ledger.Range }}
 

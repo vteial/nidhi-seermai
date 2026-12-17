@@ -2935,6 +2935,11 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   margin-bottom: var(--pico-spacing);
 }
 
+.ledger-bar .draft-bar {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
 .draft-bar[hidden],
 .draft-line[hidden] {
   display: none;

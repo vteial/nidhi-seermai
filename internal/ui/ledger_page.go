@@ -119,6 +119,8 @@ type ledgerChipView struct {
 
 type ledgerPageView struct {
 	Range            ledgerRangeView
+	DefaultFrom      string
+	DefaultTo        string
 	Sort             string
 	Picks            []ledgerPickView
 	Categories       []ledger.Category
@@ -667,14 +669,20 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 		moreCount++ // Min and Max count as one filter
 	}
 
+	now := svc.Clock()
+	defaultFrom := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC).Format(ledger.DateLayout)
+	defaultTo := time.Date(now.Year(), now.Month()+1, 0, 0, 0, 0, 0, time.UTC).Format(ledger.DateLayout)
+
 	return h.renderer.render(e, m.Status, "ledger", pageData{
 		TitleKey:  "ledger.title",
 		ShowNav:   true,
 		ActiveNav: "ledger",
 		Ledger: ledgerPageView{
 			Range:            m.Range,
+			DefaultFrom:      defaultFrom,
+			DefaultTo:        defaultTo,
 			Sort:             ledger.NormalizeSort(m.Form.Sort),
-			Picks:            ledgerPicks(tr, svc.Clock(), m.Active),
+			Picks:            ledgerPicks(tr, now, m.Active),
 			Categories:       cats,
 			SelectedCategory: m.Form.CategoryID,
 			Tags:             tags,

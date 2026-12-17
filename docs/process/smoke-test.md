@@ -68,7 +68,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047); 315 to 322 (page header and cards, NS-048) |
 | `v1.8.0` | 342 to 348 (Projects page under Organise, NS-053); 349 to 356 (Project field on Add/Edit, rows, Ledger Project filter and saved filters, NS-054); 357 to 361 (A bill's default project, NS-056); 362 to 364 (By tag card on Summary, NS-057); 365 to 370 (Project detail page, NS-055); 371 to 372 (Bill detail status badge on the Back link line, NS-058); 373 to 375 (CSV export project column, backup format 5 and seed, NS-059); 376 to 380 (CSV import project column and the Settings Projects count, NS-060) |
 | `v1.9.0` | 381 to 383 (Category budget data layer and backup format 6, NS-061; no UI); 384 to 391 (Category budget on the Categories page, NS-062); 392 to 399 (By project card on Summary, NS-064); 400 to 407 (Tags on the Mark paid form, NS-069); 408 to 416 (Quick-add `~project` token, NS-066); 417 to 425 (Default tags on a bill, NS-070); 426 to 434 (Duplicate an entry, NS-068); 435 to 443 (Budget lines on Summary and the Dashboard, NS-063); 444 to 452 (Same row and date with the year everywhere, NS-072); 453 to 462 (Open projects card on the Dashboard, NS-065); 463 to 474 (Sticky Ledger filter and result header, NS-073); 475 to 490 (Keep unsaved form values between pages, NS-071) |
-| `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087); 506 to 508 (Duplicate on Recent, NS-079); 509 to 511 (year on bill due dates, NS-081); 512 to 514 (tag delete text, NS-076); 515 to 516 (By tag overflow, NS-075); 517 to 519 (Export CSV in the result header, NS-082); 520 to 522 (year on Ledger day headings, NS-080); 523 to 527 (amount filter, NS-083); 528 to 533 (Summary date range, NS-085); 537 to 540 (scaled budgets and the range chart, NS-086) |
+| `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087); 506 to 508 (Duplicate on Recent, NS-079); 509 to 511 (year on bill due dates, NS-081); 512 to 514 (tag delete text, NS-076); 515 to 516 (By tag overflow, NS-075); 517 to 519 (Export CSV in the result header, NS-082); 520 to 522 (year on Ledger day headings, NS-080); 523 to 527 (amount filter, NS-083); 528 to 533 (Summary date range, NS-085); 534 to 536 (Ledger filter draft, NS-084); 537 to 540 (scaled budgets and the range chart, NS-086) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -992,6 +992,16 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded across
 | 531 | In **Custom**, test From after To, a span over 3 years, and an empty From or To; repeat in Tamil | Each shows the Ledger's existing `error.range.*` message beside the fields (in Tamil too), highlights the invalid field(s), and keeps the default This month result below | SR-4 |
 | 532 | On a multi-month period (for example This financial year), click a category, a project and a tag row | The Ledger opens with the same `from` and `to` dates and the same total as the Summary row | SR-6 |
 | 533 | At 390 px in English and Tamil, light and dark, check the default view, This financial year, Last 12 months and Custom open | The preset chips wrap without clipping, the Custom form fits, and nothing scrolls sideways | SR-1, FR-UI8, FR-UI9, FR-UI10 |
+
+### Ledger filter draft (NS-084)
+
+Run `just try` (signed in as `test-user-1@nidhi.invalid`). Plain `/ledger` restores and applies the last filter draft in the browser; any URL that already carries a filter ignores the draft and mirrors itself.
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 534 | Set a filter (category, Min amount, a search word), go to `/add` and come back through the sidebar Ledger link | The same filter is applied (`/ledger?f=1&...`), with the "restored" line, matching chips and matching total | LD-1, LD-3, LD-4 |
+| 535 | Click **Clear form**, then click **Undo**, then click **Reset**, and press `Esc` in the search box | **Clear form** returns to the default This month list with "Form cleared." and **Undo**; **Undo** brings the filter back; the **Reset** link clears it for good; `Esc` in the search box does nothing | LD-1, LD-4, LD-5 |
+| 536 | Open a bookmarked or shared `/ledger` link with a filter, then sign out and sign in again; check once in Tamil at 390 px | The bookmarked link always shows exactly what it says; after sign-out and sign-in nothing is restored; at 390 px in Tamil the restored bar and form wrap cleanly with no sideways scroll | LD-2, LD-4, FR-UI8, FR-UI9, FR-UI10 |
 
 ### Scaled budgets and the range chart on Summary (NS-086)
 
