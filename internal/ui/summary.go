@@ -18,6 +18,7 @@ import (
 const (
 	trendMonthsCount = 12
 	trendPadX        = 6
+	trendPlotWidth   = 528
 	trendSlotWidth   = 44
 	trendBarWidth    = 26
 	trendPlotTop     = 24
@@ -76,6 +77,7 @@ type summaryTrendBarView struct {
 	MonthLabel      string
 	ShortMonth      string
 	Year            string
+	Href            string
 	AmountFormatted string
 	BarX            int
 	BarEndX         int
@@ -83,6 +85,9 @@ type summaryTrendBarView struct {
 	BarWidth        int
 	BarHeight       int
 	CenterX         int
+	LabelX          int
+	LabelAnchor     string
+	ShowLabel       bool
 	Selected        bool
 	InRange         bool
 	HideOnMobile    bool
@@ -96,30 +101,35 @@ type summaryPresetView struct {
 }
 
 type summaryPageView struct {
-	IsSingleMonth     bool
-	From              string
-	To                string
-	PeriodLabel       string
-	PeriodCaption     string
-	Presets           []summaryPresetView
-	CustomOpen        bool
-	CustomCurrent     bool
-	Range             ledgerRangeView
-	Month             string
-	MonthLabel        string
-	TotalFormatted    string
-	Count             int
-	Categories        []summaryCategoryView
-	Projects          []summaryProjectView
-	ProjectNone       *summaryProjectNoneView
-	Tags              []summaryTagView
-	PrevMonth         string
-	NextMonth         string
-	HasPrev           bool
-	HasNext           bool
-	HasTrendChart     bool
-	TrendMaxFormatted string
-	TrendMonths       []summaryTrendBarView
+	IsSingleMonth       bool
+	From                string
+	To                  string
+	PeriodLabel         string
+	PeriodCaption       string
+	Presets             []summaryPresetView
+	CustomOpen          bool
+	CustomCurrent       bool
+	Range               ledgerRangeView
+	Month               string
+	MonthLabel          string
+	TotalFormatted      string
+	Count               int
+	Categories          []summaryCategoryView
+	ShowBudgetRangeNote bool
+	Projects            []summaryProjectView
+	ProjectNone         *summaryProjectNoneView
+	Tags                []summaryTagView
+	PrevMonth           string
+	NextMonth           string
+	HasPrev             bool
+	HasNext             bool
+	HasTrendChart       bool
+	TrendHeading        string
+	TrendAria           string
+	TrendTableCaption   string
+	TrendColLabel       string
+	TrendMaxFormatted   string
+	TrendMonths         []summaryTrendBarView
 }
 
 type summaryPresetDef struct {
@@ -340,9 +350,11 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 	var totalCount int
 	var rawCategories []ledger.CategorySummary
 	var budgetByCat map[string]ledger.BudgetLine
+	budgetMonths := 1
 	var trendMonths []summaryTrendBarView
 	var trendMaxFormatted string
 	var hasTrendChart bool
+	var trendHeading, trendAria, trendTableCaption, trendColLabel string
 	var prevMonth, nextMonth, monthLabel string
 
 	if isSingleMonth {
@@ -364,6 +376,10 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 			return h.internalError(e, err)
 		}
 		trendMonths, trendMaxFormatted, hasTrendChart = buildTrendBars(tr, totals, summary.Month, minMonth, maxMonth)
+		trendHeading = tr.T("summary.trend_heading")
+		trendAria = tr.T("summary.chart_trend_aria", "month", monthLabel)
+		trendTableCaption = tr.T("summary.trend_table_caption")
+		trendColLabel = tr.T("summary.month_label")
 
 		// CB-2: the month the stepper shows, against each category's current budget.
 		budgetLines, err := svc.CategoryBudgetStatus(ctx, sess.AccountID, selectedMonth)
@@ -382,10 +398,30 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 		totalMinor = periodSum.TotalMinor
 		totalCount = periodSum.Count
 		rawCategories = periodSum.Categories
-		// NS-086 adds scaled category budget lines and the grouped range chart.
-		hasTrendChart = false
+
+		grain, err := ledger.PeriodGrainForRange(activeFrom, activeTo)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		buckets, err := svc.PeriodTotals(ctx, sess.AccountID, activeFrom, activeTo, grain)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		trendMonths, trendMaxFormatted, hasTrendChart = buildPeriodBars(tr, buckets, grain)
+		trendHeading, trendAria, trendTableCaption, trendColLabel = periodChartTexts(tr, grain, activeFrom, activeTo)
+
+		var budgetLines []ledger.BudgetLine
+		budgetLines, budgetMonths, err = svc.CategoryBudgetStatusRange(ctx, sess.AccountID, activeFrom, activeTo)
+		if err != nil {
+			return h.internalError(e, err)
+		}
+		budgetByCat = make(map[string]ledger.BudgetLine, len(budgetLines))
+		for _, bl := range budgetLines {
+			budgetByCat[bl.CategoryID] = bl
+		}
 	}
 
+	hasBudgetLine := false
 	catViews := make([]summaryCategoryView, 0, len(rawCategories))
 	for _, c := range rawCategories {
 		catHref := "/ledger?month=" + selectedMonth + "&category=" + c.CategoryID
@@ -400,10 +436,12 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 			Percent:         c.Percent,
 			LedgerHref:      catHref,
 		}
-		if isSingleMonth {
-			if bl, ok := budgetByCat[c.CategoryID]; ok {
-				view.Budget = newSummaryBudgetView(tr, bl)
+		if bl, ok := budgetByCat[c.CategoryID]; ok {
+			if !isSingleMonth {
+				bl.SpentMinor = c.TotalMinor
 			}
+			view.Budget = newSummaryBudgetView(tr, bl, budgetMonths)
+			hasBudgetLine = true
 		}
 		catViews = append(catViews, view)
 	}
@@ -464,44 +502,56 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 		ShowNav:   true,
 		ActiveNav: "summary",
 		Summary: summaryPageView{
-			IsSingleMonth:     isSingleMonth,
-			From:              activeFrom,
-			To:                activeTo,
-			PeriodLabel:       periodLabel,
-			PeriodCaption:     periodCaption,
-			Presets:           presets,
-			CustomOpen:        customOpen,
-			CustomCurrent:     customCurrent,
-			Range:             rangeView,
-			Month:             selectedMonth,
-			MonthLabel:        monthLabel,
-			TotalFormatted:    money.Format(totalMinor, money.List),
-			Count:             totalCount,
-			Categories:        catViews,
-			Projects:          projectViews,
-			ProjectNone:       projectNone,
-			Tags:              tagViews,
-			PrevMonth:         prevMonth,
-			NextMonth:         nextMonth,
-			HasPrev:           isSingleMonth && prevMonth >= minMonth,
-			HasNext:           isSingleMonth && nextMonth <= maxMonth,
-			HasTrendChart:     hasTrendChart,
-			TrendMaxFormatted: trendMaxFormatted,
-			TrendMonths:       trendMonths,
+			IsSingleMonth:       isSingleMonth,
+			From:                activeFrom,
+			To:                  activeTo,
+			PeriodLabel:         periodLabel,
+			PeriodCaption:       periodCaption,
+			Presets:             presets,
+			CustomOpen:          customOpen,
+			CustomCurrent:       customCurrent,
+			Range:               rangeView,
+			Month:               selectedMonth,
+			MonthLabel:          monthLabel,
+			TotalFormatted:      money.Format(totalMinor, money.List),
+			Count:               totalCount,
+			Categories:          catViews,
+			ShowBudgetRangeNote: !isSingleMonth && budgetMonths >= 2 && hasBudgetLine,
+			Projects:            projectViews,
+			ProjectNone:         projectNone,
+			Tags:                tagViews,
+			PrevMonth:           prevMonth,
+			NextMonth:           nextMonth,
+			HasPrev:             isSingleMonth && prevMonth >= minMonth,
+			HasNext:             isSingleMonth && nextMonth <= maxMonth,
+			HasTrendChart:       hasTrendChart,
+			TrendHeading:        trendHeading,
+			TrendAria:           trendAria,
+			TrendTableCaption:   trendTableCaption,
+			TrendColLabel:       trendColLabel,
+			TrendMaxFormatted:   trendMaxFormatted,
+			TrendMonths:         trendMonths,
 		},
 	})
 }
 
 // newSummaryBudgetView builds the budget block for one category. Integer paise
 // only. Spent exactly at the budget reads as zero left, not over.
-func newSummaryBudgetView(tr *i18n.Translator, bl ledger.BudgetLine) *summaryBudgetView {
+func newSummaryBudgetView(tr *i18n.Translator, bl ledger.BudgetLine, months int) *summaryBudgetView {
 	spent := money.Format(bl.SpentMinor, money.List)
 	budget := money.Format(bl.BudgetMinor, money.List)
+	text := tr.T("summary.budget_text", "spent", spent, "budget", budget)
+	aria := tr.T("summary.budget_aria", "category", bl.Name, "spent", spent, "budget", budget)
+	if months >= 2 {
+		n := strconv.Itoa(months)
+		text = tr.T("summary.budget_text_months", "spent", spent, "budget", budget, "n", n)
+		aria = tr.T("summary.budget_aria_months", "category", bl.Name, "spent", spent, "budget", budget, "n", n)
+	}
 	v := &summaryBudgetView{
-		Text:  tr.T("summary.budget_text", "spent", spent, "budget", budget),
+		Text:  text,
 		Max:   bl.BudgetMinor,
 		Value: bl.SpentMinor,
-		Aria:  tr.T("summary.budget_aria", "category", bl.Name, "spent", spent, "budget", budget),
+		Aria:  aria,
 	}
 	if bl.SpentMinor > bl.BudgetMinor {
 		v.Over = true
@@ -543,11 +593,17 @@ func buildTrendBars(tr *i18n.Translator, totals []ledger.MonthTotal, selectedMon
 		}
 
 		selected := mt.Month == selectedMonth
+		inRange := mt.Month >= minMonth && mt.Month <= maxMonth
+		href := ""
+		if inRange {
+			href = "/summary?month=" + mt.Month
+		}
 		bars = append(bars, summaryTrendBarView{
 			Month:           mt.Month,
 			MonthLabel:      formatMonthLabel(tr, mt.Month),
 			ShortMonth:      shortMonth,
 			Year:            year,
+			Href:            href,
 			AmountFormatted: money.Format(mt.TotalMinor, money.List),
 			BarX:            barX,
 			BarEndX:         barX + trendBarWidth,
@@ -555,9 +611,156 @@ func buildTrendBars(tr *i18n.Translator, totals []ledger.MonthTotal, selectedMon
 			BarWidth:        trendBarWidth,
 			BarHeight:       barHeight,
 			CenterX:         centerX,
+			LabelX:          centerX,
+			LabelAnchor:     "middle",
+			ShowLabel:       true,
 			Selected:        selected,
-			InRange:         mt.Month >= minMonth && mt.Month <= maxMonth,
+			InRange:         inRange,
 			HideOnMobile:    i%3 != 0 && !selected,
+		})
+	}
+	return bars, money.Format(maxMinor, money.List), true
+}
+
+func periodChartTexts(tr *i18n.Translator, grain ledger.PeriodGrain, from, to string) (heading, aria, caption, col string) {
+	fromLong := formatDateLong(tr, from)
+	toLong := formatDateLong(tr, to)
+	switch grain {
+	case ledger.GrainDay:
+		return tr.T("summary.trend_heading_day"),
+			tr.T("summary.chart_aria_day", "from", fromLong, "to", toLong),
+			tr.T("summary.trend_table_caption_day"),
+			tr.T("summary.col_day")
+	case ledger.GrainWeek:
+		return tr.T("summary.trend_heading_week"),
+			tr.T("summary.chart_aria_week", "from", fromLong, "to", toLong),
+			tr.T("summary.trend_table_caption_week"),
+			tr.T("summary.col_week")
+	default:
+		return tr.T("summary.trend_heading_month"),
+			tr.T("summary.chart_aria_month", "from", fromLong, "to", toLong),
+			tr.T("summary.trend_table_caption"),
+			tr.T("summary.month_label")
+	}
+}
+
+func buildPeriodBars(tr *i18n.Translator, buckets []ledger.PeriodBucket, grain ledger.PeriodGrain) ([]summaryTrendBarView, string, bool) {
+	var maxMinor int64
+	for _, b := range buckets {
+		if b.TotalMinor > maxMinor {
+			maxMinor = b.TotalMinor
+		}
+	}
+	if maxMinor <= 0 || len(buckets) == 0 {
+		return nil, "", false
+	}
+
+	n := len(buckets)
+	slotWidth := trendPlotWidth / n
+	if slotWidth < 1 {
+		slotWidth = 1
+	}
+	barWidth := slotWidth * 6 / 10
+	if barWidth < 6 {
+		barWidth = 6
+	}
+	if barWidth > 48 {
+		barWidth = 48
+	}
+	padX := (540 - n*slotWidth) / 2
+
+	minDesktopGap := 72
+	minMobileGap := 130
+	if grain == ledger.GrainMonth {
+		minDesktopGap = 44
+		minMobileGap = 112
+	}
+	desktopStep := (minDesktopGap + slotWidth - 1) / slotWidth
+	if desktopStep < 1 {
+		desktopStep = 1
+	}
+	stepWidth := desktopStep * slotWidth
+	mobileMult := (minMobileGap + stepWidth - 1) / stepWidth
+	if mobileMult < 1 {
+		mobileMult = 1
+	}
+	mobileStep := desktopStep * mobileMult
+
+	bars := make([]summaryTrendBarView, 0, n)
+	lastYear := -1
+	for i, b := range buckets {
+		slotX := padX + i*slotWidth
+		centerX := slotX + slotWidth/2
+		barX := centerX - barWidth/2
+		barHeight := scaleBarHeight(b.TotalMinor, maxMinor, trendPlotHeight)
+		barY := trendBaselineY - barHeight
+
+		var rowLabel, shortLabel, href string
+		switch grain {
+		case ledger.GrainDay:
+			rowLabel = formatDateLong(tr, b.From)
+			shortLabel = formatDateShort(tr, b.From)
+			href = ledgerDrillDownHref(b.From, b.To, "", "")
+		case ledger.GrainWeek:
+			rowLabel = tr.T("ledger.period_range_both", "from", formatDateLong(tr, b.From), "to", formatDateLong(tr, b.To))
+			shortLabel = formatDateShort(tr, b.From)
+			href = ledgerDrillDownHref(b.From, b.To, "", "")
+		default:
+			if m, isFull := singleCalendarMonth(b.From, b.To); isFull {
+				rowLabel = formatMonthLabel(tr, m)
+				href = "/summary?month=" + m
+			} else {
+				rowLabel = tr.T("ledger.period_range_both", "from", formatDateLong(tr, b.From), "to", formatDateLong(tr, b.To))
+				href = ledgerDrillDownHref(b.From, b.To, "", "")
+			}
+			ft, err := time.Parse(ledger.DateLayout, b.From)
+			if err == nil {
+				shortLabel = tr.T(fmt.Sprintf("month.short.%02d", int(ft.Month())))
+			} else {
+				shortLabel = b.From
+			}
+		}
+
+		showLabel := i%desktopStep == 0
+		hideOnMobile := i%mobileStep != 0
+		year := ""
+		if showLabel {
+			if ft, err := time.Parse(ledger.DateLayout, b.From); err == nil {
+				if lastYear == -1 || ft.Year() != lastYear {
+					year = strconv.Itoa(ft.Year())
+					lastYear = ft.Year()
+				}
+			}
+		}
+
+		labelX := centerX
+		labelAnchor := "middle"
+		if showLabel {
+			if centerX < 44 {
+				labelX = padX
+				labelAnchor = "start"
+			} else if centerX > 496 {
+				labelX = padX + n*slotWidth
+				labelAnchor = "end"
+			}
+		}
+
+		bars = append(bars, summaryTrendBarView{
+			MonthLabel:      rowLabel,
+			ShortMonth:      shortLabel,
+			Year:            year,
+			Href:            href,
+			AmountFormatted: money.Format(b.TotalMinor, money.List),
+			BarX:            barX,
+			BarEndX:         barX + barWidth,
+			BarY:            barY,
+			BarWidth:        barWidth,
+			BarHeight:       barHeight,
+			CenterX:         centerX,
+			LabelX:          labelX,
+			LabelAnchor:     labelAnchor,
+			ShowLabel:       showLabel,
+			HideOnMobile:    hideOnMobile,
 		})
 	}
 	return bars, money.Format(maxMinor, money.List), true

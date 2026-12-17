@@ -3,6 +3,7 @@ package ledger_test
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -521,4 +522,96 @@ func TestCreateCategoryWithBudget(t *testing.T) {
 			t.Errorf("categories %d -> %d, want unchanged", before, after)
 		}
 	})
+}
+
+func TestMonthsTouchedAndScaleBudget(t *testing.T) {
+	cases := []struct {
+		name    string
+		from    string
+		to      string
+		want    int
+		wantErr error
+	}{
+		{"single day", "2026-12-15", "2026-12-15", 1, nil},
+		{"partial same month", "2026-12-02", "2026-12-31", 1, nil},
+		{"full single month", "2026-12-01", "2026-12-31", 1, nil},
+		{"leap year feb", "2024-02-01", "2024-02-29", 1, nil},
+		{"leap feb boundary", "2024-02-29", "2024-03-01", 2, nil},
+		{"year boundary", "2026-12-31", "2027-01-01", 2, nil},
+		{"three months", "2026-10-01", "2026-12-31", 3, nil},
+		{"financial year", "2026-04-01", "2027-03-31", 12, nil},
+		{"37 months at 3-year cap", "2023-01-15", "2026-01-14", 37, nil},
+		{"over 3 years rejected", "2023-01-01", "2026-01-01", 0, ledger.ErrRangeTooWide},
+		{"reversed order rejected", "2026-12-31", "2026-12-01", 0, ledger.ErrRangeOrder},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ledger.MonthsTouched(tc.from, tc.to)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("MonthsTouched(%q, %q) err = %v, want %v", tc.from, tc.to, err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("MonthsTouched(%q, %q): %v", tc.from, tc.to, err)
+			}
+			if got != tc.want {
+				t.Errorf("MonthsTouched(%q, %q) = %d, want %d", tc.from, tc.to, got, tc.want)
+			}
+		})
+	}
+
+	t.Run("scaling with maximum budget does not wrap", func(t *testing.T) {
+		got := ledger.ScaleBudgetMinor(money.MaxMinor, 37)
+		const want int64 = 3_699_999_999_963
+		if got != want || got <= money.MaxMinor {
+			t.Errorf("ScaleBudgetMinor(MaxMinor, 37) = %d, want %d", got, want)
+		}
+		if sat := ledger.ScaleBudgetMinor(math.MaxInt64, 37); sat != math.MaxInt64 {
+			t.Errorf("ScaleBudgetMinor(MaxInt64, 37) = %d, want MaxInt64", sat)
+		}
+		if zero := ledger.ScaleBudgetMinor(0, 12); zero != 0 {
+			t.Errorf("ScaleBudgetMinor(0, 12) = %d, want 0", zero)
+		}
+	})
+}
+
+func TestCategoryBudgetStatusRange(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+	setBudget(t, f, f.foodCatA, "500")
+	// Archived category with budget must be excluded.
+	arch, err := f.svc.CreateCategoryWithBudget(ctx, f.accountA, "Old", "200")
+	if err != nil {
+		t.Fatal(err)
+	}
+	spend(t, f, arch.ID, "150", "2026-12-05")
+	if _, err := f.svc.ArchiveCategory(ctx, f.accountA, arch.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Second account spending and budget must never leak.
+	if _, err := f.svc.SetCategoryBudget(ctx, f.accountB, f.catB, "100"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Create(ctx, f.accountB, f.userB, ledger.Input{Amount: "900", CategoryID: f.catB, OccurredOn: "2026-12-10"}); err != nil {
+		t.Fatal(err)
+	}
+
+	spend(t, f, f.foodCatA, "300", "2026-11-30")
+	spend(t, f, f.foodCatA, "400", "2026-12-05")
+
+	lines, n, err := f.svc.CategoryBudgetStatusRange(ctx, f.accountA, "2026-11-30", "2026-12-15")
+	if err != nil {
+		t.Fatalf("CategoryBudgetStatusRange: %v", err)
+	}
+	if n != 2 {
+		t.Fatalf("months = %d, want 2", n)
+	}
+	if len(lines) != 1 {
+		t.Fatalf("len(lines) = %d, want 1 (%+v)", len(lines), lines)
+	}
+	if lines[0].CategoryID != f.foodCatA || lines[0].BudgetMinor != 100000 || lines[0].SpentMinor != 70000 {
+		t.Errorf("line = %+v, want foodCatA budget=100000 spent=70000", lines[0])
+	}
 }

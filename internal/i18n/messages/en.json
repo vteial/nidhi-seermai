@@ -605,5 +605,18 @@
   "summary.by_tag_empty_range": "No tagged expenses in this period.",
   "summary.by_tag_note_range": "An expense counts under each of its tags, so these rows do not add up to the period's total.",
   "summary.by_project_note_range": "Each expense is in at most one project, so these rows add up to the period's total.",
-  "summary.by_project_total_range": "Period total: {amount}"
+  "summary.by_project_total_range": "Period total: {amount}",
+  "summary.budget_text_months": "{spent} of {budget} (budget for {n} months)",
+  "summary.budget_aria_months": "{category}: {spent} of {budget}, budget for {n} months",
+  "summary.budget_range_note": "Budgets are monthly. For a longer period each budget is multiplied by the number of months the period touches, and a partly covered month counts as a whole month.",
+  "summary.trend_heading_month": "By month",
+  "summary.trend_heading_week": "By week",
+  "summary.trend_heading_day": "By day",
+  "summary.chart_aria_month": "Bar chart of the total spent in each month, {from} to {to}",
+  "summary.chart_aria_week": "Bar chart of the total spent in each week, {from} to {to}",
+  "summary.chart_aria_day": "Bar chart of the total spent on each day, {from} to {to}",
+  "summary.trend_table_caption_week": "Total spent by week",
+  "summary.trend_table_caption_day": "Total spent by day",
+  "summary.col_week": "Week",
+  "summary.col_day": "Day"
 }

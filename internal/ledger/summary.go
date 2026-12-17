@@ -178,6 +178,54 @@ type MonthTotal struct {
 	Count      int
 }
 
+// PeriodGrain selects how PeriodTotals groups an inclusive date range.
+type PeriodGrain string
+
+const (
+	GrainDay   PeriodGrain = "day"
+	GrainWeek  PeriodGrain = "week"
+	GrainMonth PeriodGrain = "month"
+
+	// Proposed default cut-offs for non-single-month Summary charts (SR-7, decision 57).
+	PeriodDayMaxDays  = 31
+	PeriodWeekMaxDays = 186
+)
+
+// PeriodBucket holds spending totals for one day, Monday-to-Sunday week, or
+// calendar month bucket within a date range.
+type PeriodBucket struct {
+	From       string
+	To         string
+	TotalMinor int64
+	Count      int
+}
+
+// PeriodGrainForRange returns the proposed chart grain for an inclusive
+// [from, to] calendar range: day for <= 31 days, week for <= 186 days,
+// and month beyond that.
+func PeriodGrainForRange(from, to string) (PeriodGrain, error) {
+	cleanFrom, cleanTo, _, _, err := periodSQLBounds(from, to)
+	if err != nil {
+		return "", err
+	}
+	ft, err := time.Parse(DateLayout, cleanFrom)
+	if err != nil {
+		return "", ErrRangeFromInvalid
+	}
+	tt, err := time.Parse(DateLayout, cleanTo)
+	if err != nil {
+		return "", ErrRangeToInvalid
+	}
+	days := int(tt.Sub(ft)/(24*time.Hour)) + 1
+	if days <= PeriodDayMaxDays {
+		return GrainDay, nil
+	}
+	if days <= PeriodWeekMaxDays {
+		return GrainWeek, nil
+	}
+	return GrainMonth, nil
+}
+
 // Summary computes monthly expense totals and per-category breakdown for accountID and month.
 // Only direction=out, non-deleted rows in [first of month, first of next month) are included.
 func (s *Service) Summary(ctx context.Context, accountID, month string) (MonthlySummary, error) {
@@ -374,6 +422,128 @@ func (s *Service) MonthlyTotals(ctx context.Context, accountID, endMonth string,
 		out[i] = entry
 	}
 	return out, nil
+}
+
+// PeriodTotals returns zero-filled buckets in chronological order for accountID
+// over the inclusive [from, to] range (YYYY-MM-DD), grouped by grain (day, week,
+// or month; empty selects PeriodGrainForRange). Weeks run Monday to Sunday and
+// months are calendar months; the first and last buckets are clipped to [from, to].
+// Uses the same date predicate and account scope as SummaryRange.
+func (s *Service) PeriodTotals(ctx context.Context, accountID, from, to string, grain PeriodGrain) ([]PeriodBucket, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	cleanFrom, cleanTo, rangeStart, rangeEnd, err := periodSQLBounds(from, to)
+	if err != nil {
+		return nil, err
+	}
+	if grain == "" {
+		grain, err = PeriodGrainForRange(cleanFrom, cleanTo)
+		if err != nil {
+			return nil, err
+		}
+	}
+	switch grain {
+	case GrainDay, GrainWeek, GrainMonth:
+	default:
+		return nil, fmt.Errorf("invalid period grain %q", grain)
+	}
+
+	var rows []struct {
+		Day        string `db:"day"`
+		TotalMinor int64  `db:"total_minor"`
+		Count      int    `db:"cnt"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT substr(le.occurred_on, 1, 10) AS day,
+		       COALESCE(SUM(le.amount_minor), 0) AS total_minor,
+		       COUNT(*) AS cnt
+		FROM ledger_entries le
+		WHERE le.account = {:account}
+		  AND le.direction = 'out'
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		  AND le.occurred_on >= {:rangeStart}
+		  AND le.occurred_on <= {:rangeEnd}
+		GROUP BY substr(le.occurred_on, 1, 10)
+		ORDER BY day ASC
+	`).Bind(dbx.Params{
+		"account":    accountID,
+		"rangeStart": rangeStart,
+		"rangeEnd":   rangeEnd,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("query period totals: %w", err)
+	}
+
+	type dayTotals struct {
+		total int64
+		count int
+	}
+	byDay := make(map[string]dayTotals, len(rows))
+	for _, r := range rows {
+		byDay[r.Day] = dayTotals{total: r.TotalMinor, count: r.Count}
+	}
+
+	fromTime, _ := time.Parse(DateLayout, cleanFrom)
+	toTime, _ := time.Parse(DateLayout, cleanTo)
+
+	sumSpan := func(start, end time.Time) (int64, int) {
+		var total int64
+		var count int
+		for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
+			if dt, ok := byDay[d.Format(DateLayout)]; ok {
+				total += dt.total
+				count += dt.count
+			}
+		}
+		return total, count
+	}
+
+	var buckets []PeriodBucket
+	switch grain {
+	case GrainDay:
+		for d := fromTime; !d.After(toTime); d = d.AddDate(0, 0, 1) {
+			ds := d.Format(DateLayout)
+			dt := byDay[ds]
+			buckets = append(buckets, PeriodBucket{
+				From:       ds,
+				To:         ds,
+				TotalMinor: dt.total,
+				Count:      dt.count,
+			})
+		}
+	case GrainWeek:
+		for curStart := fromTime; !curStart.After(toTime); {
+			offsetFromMonday := (int(curStart.Weekday()) + 6) % 7
+			curEnd := curStart.AddDate(0, 0, 6-offsetFromMonday)
+			if curEnd.After(toTime) {
+				curEnd = toTime
+			}
+			total, count := sumSpan(curStart, curEnd)
+			buckets = append(buckets, PeriodBucket{
+				From:       curStart.Format(DateLayout),
+				To:         curEnd.Format(DateLayout),
+				TotalMinor: total,
+				Count:      count,
+			})
+			curStart = curEnd.AddDate(0, 0, 1)
+		}
+	case GrainMonth:
+		for curStart := fromTime; !curStart.After(toTime); {
+			curEnd := time.Date(curStart.Year(), curStart.Month()+1, 0, 0, 0, 0, 0, time.UTC)
+			if curEnd.After(toTime) {
+				curEnd = toTime
+			}
+			total, count := sumSpan(curStart, curEnd)
+			buckets = append(buckets, PeriodBucket{
+				From:       curStart.Format(DateLayout),
+				To:         curEnd.Format(DateLayout),
+				TotalMinor: total,
+				Count:      count,
+			})
+			curStart = curEnd.AddDate(0, 0, 1)
+		}
+	}
+	return buckets, nil
 }
 
 // roundHalfUpPercent computes round_half_up(100 * part / total) using exact integer arithmetic.

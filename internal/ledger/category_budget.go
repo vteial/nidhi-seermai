@@ -8,6 +8,7 @@ import (
 	"math/bits"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
@@ -178,6 +179,119 @@ func (s *Service) CategoryBudgetStatus(ctx context.Context, accountID, month str
 		return lines[i].CategoryID < lines[j].CategoryID
 	})
 	return lines, nil
+}
+
+// MonthsTouched returns the number of calendar months covered by the inclusive
+// [from, to] date range (YYYY-MM-DD), from from's month to to's month
+// inclusive. A partly covered month counts as a whole month (SR-5).
+func MonthsTouched(from, to string) (int, error) {
+	cleanFrom, cleanTo, _, _, err := periodSQLBounds(from, to)
+	if err != nil {
+		return 0, err
+	}
+	ft, err := time.Parse(DateLayout, cleanFrom)
+	if err != nil {
+		return 0, ErrRangeFromInvalid
+	}
+	tt, err := time.Parse(DateLayout, cleanTo)
+	if err != nil {
+		return 0, ErrRangeToInvalid
+	}
+	return (tt.Year()-ft.Year())*12 + int(tt.Month()-ft.Month()) + 1, nil
+}
+
+// ScaleBudgetMinor multiplies a monthly budget in integer paise by months
+// without integer overflow, saturating at math.MaxInt64 if exceeded.
+func ScaleBudgetMinor(monthlyMinor int64, months int) int64 {
+	if monthlyMinor <= 0 || months <= 0 {
+		return 0
+	}
+	hi, lo := bits.Mul64(uint64(monthlyMinor), uint64(months))
+	if hi != 0 || lo > math.MaxInt64 {
+		return math.MaxInt64
+	}
+	return int64(lo)
+}
+
+// CategorySpentRange returns, for accountID and inclusive [from, to] (YYYY-MM-DD),
+// the sum of amount_minor in paise per category id, using the same date predicate
+// and account scope as SummaryRange.
+func (s *Service) CategorySpentRange(ctx context.Context, accountID, from, to string) (map[string]int64, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	_, _, rangeStart, rangeEnd, err := periodSQLBounds(from, to)
+	if err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		CategoryID string `db:"category_id"`
+		TotalMinor int64  `db:"total_minor"`
+	}
+	if err := s.app.DB().NewQuery(`
+		SELECT le.category AS category_id,
+		       COALESCE(SUM(le.amount_minor), 0) AS total_minor
+		FROM ledger_entries le
+		WHERE le.account = {:account}
+		  AND le.direction = 'out'
+		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+		  AND le.occurred_on >= {:rangeStart}
+		  AND le.occurred_on <= {:rangeEnd}
+		GROUP BY le.category
+	`).Bind(dbx.Params{
+		"account":    accountID,
+		"rangeStart": rangeStart,
+		"rangeEnd":   rangeEnd,
+	}).All(&rows); err != nil {
+		return nil, fmt.Errorf("query category spent range: %w", err)
+	}
+	out := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		out[r.CategoryID] = r.TotalMinor
+	}
+	return out, nil
+}
+
+// CategoryBudgetStatusRange returns one BudgetLine for every active (not archived)
+// category of accountID that has a budget, with BudgetMinor scaled by
+// MonthsTouched(from, to) and SpentMinor summed over [from, to] (SR-5).
+// Also returns the number of months touched.
+func (s *Service) CategoryBudgetStatusRange(ctx context.Context, accountID, from, to string) ([]BudgetLine, int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
+	months, err := MonthsTouched(from, to)
+	if err != nil {
+		return nil, 0, err
+	}
+	spent, err := s.CategorySpentRange(ctx, accountID, from, to)
+	if err != nil {
+		return nil, 0, err
+	}
+	cats, err := s.ListAllCategories(ctx, accountID)
+	if err != nil {
+		return nil, 0, err
+	}
+	lines := make([]BudgetLine, 0, len(cats))
+	for _, c := range cats {
+		if c.Archived || c.MonthlyBudgetMinor <= 0 {
+			continue
+		}
+		lines = append(lines, BudgetLine{
+			CategoryID:  c.ID,
+			Name:        c.Name,
+			BudgetMinor: ScaleBudgetMinor(c.MonthlyBudgetMinor, months),
+			SpentMinor:  spent[c.ID],
+		})
+	}
+	sort.SliceStable(lines, func(i, j int) bool {
+		a, b := foldName(lines[i].Name), foldName(lines[j].Name)
+		if a != b {
+			return a < b
+		}
+		return lines[i].CategoryID < lines[j].CategoryID
+	})
+	return lines, months, nil
 }
 
 // BudgetLines returns the active categories with a budget whose spent for
