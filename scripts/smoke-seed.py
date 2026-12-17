@@ -7,41 +7,55 @@
 """
 Usage:
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091
+    python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --if-empty
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --force
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --projects-only
     python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --budgets-only
 
-Creates ~60 expenses (3 soft-deleted), 5 tags attached to ~40% of entries
-(some with two tags, two trashed entries tagged, and "office" on 27 active
-current-month entries so Load more with a tag filter can be tested), 3 saved
-filters ("Office this month", "Last 90 days", "Trip <year>"), 12 bills
-(+ one settled bill), paid history linked to bills (including 14 for Phone and
-a trashed payment for Rent, with paid_due set on the newest active payment of
-Phone and Rent so Undo payment can be tested), and an archived category with
-two entries, and 3 projects (an open "Kitchen refresh" with a budget and 8 expenses in
-5 categories, some tagged; a closed "Goa weekend" with 3 expenses; an open "Mom's
-birthday" with no budget and 1 expense) plus the default project and default tags (office, reimbursable) of the Internet bill, and a monthly budget on three categories
-computed from this month's spending in each: one under (about 50%), one near (about 85%)
-and one over (about 115%), all in whole rupees.
+Creates 61 recent expenses (3 soft-deleted) over the current month and the two
+before it (m0, m1, m2), plus financial-year history entries ("History: ...", 4
+per month across 4 categories with no tags, project, or receipt) for every
+calendar month from 1 April of the previous financial year up to the month
+before m2, 5 tags attached to ~40% of the recent entries (some with two tags,
+two trashed entries tagged, and "office" on 27 active current-month entries so
+Load more with a tag filter can be tested), 3 saved filters ("Office this month",
+"Last 90 days", "Trip <year>"), 12 bills (+ one settled bill), paid history
+linked to bills (including 14 for Phone and a trashed payment for Rent, with
+paid_due set on the newest active payment of Phone and Rent so Undo payment can
+be tested), an archived category with two entries, 3 projects (an open
+"Kitchen refresh" with a budget and 8 expenses in 5 categories, some tagged; a
+closed "Goa weekend" with 3 expenses; an open "Mom's birthday" with no budget and
+1 expense) plus the default project and default tags (office, reimbursable) of
+the Internet bill, and a monthly budget on three categories computed from this
+month's spending in each: one under (about 50%), one near (about 85%) and one
+over (about 115%), all in whole rupees.
+
+Credentials (in priority order; never falls back to USER_EMAIL / USER_PASSWORD):
+    1. --user-email and --user-password
+    2. NS_SEED_USER_EMAIL and NS_SEED_USER_PASSWORD environment variables
+    3. TEST_USER_EMAIL and TEST_USER_PASSWORD in .env.smoke, then in .env
 
 Options:
-    --base        Base URL of the running server (must be 127.0.0.1 or localhost).
-    --force       Seed even if ledger entries or bills already exist for this user.
-    --bills-only  Skip the expenses; seed only the bill data. Refuses if the account
-                  already has any recurring bills (deleted ones included) unless --force.
+    --base          Base URL of the running server (must be 127.0.0.1 or localhost).
+    --if-empty      Exit 0 without writing if the account already has any ledger
+                    entry. Cannot be combined with --force or any *-only flag.
+    --force         Seed even if ledger entries or bills already exist for this user.
+    --bills-only    Skip the expenses; seed only the bill data. Refuses if the account
+                    already has any recurring bills (deleted ones included) unless --force.
     --projects-only
-                  Skip the expenses and bills; seed only the project data (3 projects,
-                  their expenses, and the Internet bill's default project) into a database
-                  seeded earlier. Refuses if the account already has any project unless --force.
+                    Skip the expenses and bills; seed only the project data (3 projects,
+                    their expenses, and the Internet bill's default project) into a database
+                    seeded earlier. Refuses if the account already has any project unless --force.
     --budgets-only
-                  Skip everything except the three category budgets (about 50%, 85% and 115% of
-                  this month's spending in that category), for a database seeded earlier. Refuses
-                  if any category of the account already has a budget unless --force.
+                    Skip everything except the three category budgets (about 50%, 85% and 115% of
+                    this month's spending in that category), for a database seeded earlier. Refuses
+                    if any category of the account already has a budget unless --force.
 """
 
 import argparse
 import json
+import os
 import sys
 import urllib.error
 import urllib.parse
@@ -478,6 +492,45 @@ def seed_expenses(base: str, token: str, user_id: str, account_id: str, cat, tag
             note="Month-end pre-booked order",
         ),
     ]
+
+    # Financial-year history (TA-8): every calendar month from 1 April of the
+    # previous financial year up to the month before m2. Appended after the
+    # existing entries so created_ids[:3] (the 3 trashed entries) stays unchanged.
+    fy_start_year = today.year if today.month >= 4 else today.year - 1
+    history_from = date(fy_start_year - 1, 4, 1)
+    history_specs = [
+        ("Food & Dining", "upi", "History: dining out", 480),
+        ("Groceries", "upi", "History: monthly groceries", 1850),
+        ("Transport", "cash", "History: local travel", 340),
+        ("Bills & Utilities", "other", "History: utility bill", 1120),
+        ("Shopping", "card", "History: household supplies", 1450),
+        ("Health", "other", "History: pharmacy and check-up", 680),
+        ("Entertainment", "card", "History: weekend outing", 550),
+        ("Other", "", "History: miscellaneous spend", 290),
+    ]
+    history_days = (4, 11, 18, 25)
+    hy, hm = history_from.year, history_from.month
+    month_idx = 0
+    while date(hy, hm, 1) < m2_start:
+        for slot, day in enumerate(history_days):
+            cat_name, pay_method, note, base_rupees = history_specs[
+                (month_idx + slot) % len(history_specs)
+            ]
+            rupees = base_rupees + ((month_idx * 73 + slot * 41) % 300)
+            entries.append(
+                dict(
+                    occurred_on=fmt_date(clamp(date(hy, hm, day))),
+                    amount_minor=rupees * 100,
+                    category=cat(cat_name),
+                    payment_method=pay_method,
+                    note=note,
+                )
+            )
+        month_idx += 1
+        hm += 1
+        if hm > 12:
+            hm = 1
+            hy += 1
 
     # Create entries.
     created_ids: list[str] = []
@@ -947,6 +1000,61 @@ def seed_saved_filters(base: str, token: str, account_id: str, tag, today: date)
 # Entry point
 # ---------------------------------------------------------------------------
 
+def resolve_credentials(cli_email: str | None, cli_password: str | None) -> tuple[str, str]:
+    """Resolve test-user credentials: CLI flags, then NS_SEED_*, then TEST_USER_* in .env.smoke / .env."""
+    c_email = (cli_email or "").strip()
+    c_password = (cli_password or "").strip()
+    if c_email or c_password:
+        if c_email and c_password:
+            return c_email, c_password
+        print(
+            "ERROR: both --user-email and --user-password must be provided together.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    env_email = os.environ.get("NS_SEED_USER_EMAIL", "").strip()
+    env_password = os.environ.get("NS_SEED_USER_PASSWORD", "").strip()
+    if env_email or env_password:
+        if env_email and env_password:
+            return env_email, env_password
+        print(
+            "ERROR: both NS_SEED_USER_EMAIL and NS_SEED_USER_PASSWORD must be set together.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    for env_file in (".env.smoke", ".env"):
+        f_email = ""
+        f_password = ""
+        try:
+            with open(env_file) as fh:
+                for line in fh:
+                    line = line.strip()
+                    if line.startswith("#") or "=" not in line:
+                        continue
+                    k, _, v = line.partition("=")
+                    k = k.strip()
+                    v = v.strip()
+                    if k == "TEST_USER_EMAIL":
+                        f_email = v
+                    elif k == "TEST_USER_PASSWORD":
+                        f_password = v
+            if f_email and f_password:
+                return f_email, f_password
+        except FileNotFoundError:
+            continue
+
+    print(
+        "ERROR: test user credentials not found. Supply them via one of:\n"
+        "  1. --user-email and --user-password\n"
+        "  2. NS_SEED_USER_EMAIL and NS_SEED_USER_PASSWORD environment variables\n"
+        "  3. TEST_USER_EMAIL and TEST_USER_PASSWORD in .env.smoke or .env",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -955,6 +1063,11 @@ def main() -> None:
     parser.add_argument("--base", required=True, help="Base URL, e.g. http://127.0.0.1:8091")
     parser.add_argument("--user-email", default=None, help="App user email (overrides env)")
     parser.add_argument("--user-password", default=None, help="App user password (overrides env)")
+    parser.add_argument(
+        "--if-empty",
+        action="store_true",
+        help="Exit 0 without writing if the account already has any ledger entry",
+    )
     parser.add_argument("--force", action="store_true", help="Seed even if entries or bills already exist")
     parser.add_argument("--bills-only", action="store_true",
                         help="Skip the expenses; seed only bills, paid history and the archived category")
@@ -967,6 +1080,8 @@ def main() -> None:
     args = parser.parse_args()
     if sum([args.projects_only, args.bills_only, args.budgets_only]) > 1:
         parser.error("--bills-only, --projects-only and --budgets-only cannot be combined")
+    if args.if_empty and (args.force or args.bills_only or args.projects_only or args.budgets_only):
+        parser.error("--if-empty cannot be combined with --force, --bills-only, --projects-only, or --budgets-only")
 
     base = args.base.rstrip("/")
 
@@ -980,39 +1095,10 @@ def main() -> None:
         )
         sys.exit(1)
 
-    # Credentials: prefer CLI args, then .env.smoke, then .env.
-    user_email = args.user_email
-    user_password = args.user_password
-    if not user_email or not user_password:
-        for env_file in (".env.smoke", ".env"):
-            try:
-                with open(env_file) as fh:
-                    for line in fh:
-                        line = line.strip()
-                        if line.startswith("#") or "=" not in line:
-                            continue
-                        k, _, v = line.partition("=")
-                        k = k.strip()
-                        v = v.strip()
-                        if k == "USER_EMAIL" and not user_email:
-                            user_email = v
-                        if k == "USER_PASSWORD" and not user_password:
-                            user_password = v
-                if user_email and user_password:
-                    break
-            except FileNotFoundError:
-                continue
-
-    if not user_email or not user_password:
-        print(
-            "ERROR: USER_EMAIL and USER_PASSWORD must be set in .env.smoke, .env, "
-            "or via --user-email / --user-password.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+    user_email, user_password = resolve_credentials(args.user_email, args.user_password)
 
     # Authenticate as the app user (never the superuser).
-    print("Authenticating as app user…")
+    print(f"Authenticating as {user_email}…")
     auth_resp = post(
         f"{base}/api/collections/users/auth-with-password",
         {"identity": user_email, "password": user_password},
@@ -1030,6 +1116,19 @@ def main() -> None:
         sys.exit(1)
     # Do NOT print the token.
     print(f"Authenticated. user_id={user_id}  account_id={account_id}")
+
+    # Check ledger entries first so --if-empty exits 0 before any write.
+    existing_count = 0
+    if not args.bills_only and not args.projects_only and not args.budgets_only:
+        existing_resp = get(
+            f"{base}/api/collections/ledger_entries/records"
+            f"?filter=account%3D%27{account_id}%27&perPage=1",
+            token,
+        )
+        existing_count = existing_resp.get("totalItems", 0)
+        if args.if_empty and existing_count > 0:
+            print("already seeded: nothing written (--if-empty)")
+            return
 
     # Refuse before writing anything if the account already holds seed-like data.
     refused = False
@@ -1058,12 +1157,6 @@ def main() -> None:
     elif project_count > 0:
         print(f"Note: account already has {project_count} projects; --force given, continuing.")
     if not args.bills_only and not args.projects_only and not args.budgets_only:
-        existing_resp = get(
-            f"{base}/api/collections/ledger_entries/records"
-            f"?filter=account%3D%27{account_id}%27&perPage=1",
-            token,
-        )
-        existing_count: int = existing_resp.get("totalItems", 0)
         if existing_count > 0 and not args.force:
             print(
                 f"ERROR: account already has {existing_count} ledger entry/entries. "

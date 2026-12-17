@@ -10,16 +10,18 @@
 From the **main checkout** (no cd into a worktree needed):
 
 ```sh
-just try <PR number|branch|main>   # fetches, creates a sibling worktree, builds, starts server
+just try <PR number|branch|main>   # fetches, creates a sibling worktree, builds, starts server, seeds test-user-1
 ```
 
-In a second terminal (optional — fills ~60 invented expenses so the Ledger, Load more, and Trash views have rows, plus 5 tags attached to ~40% of entries including 2 trashed entries and 27 active current-month `office` entries so Load more with a tag filter can be tested, plus 3 saved filters (`Office this month`, `Last 90 days`, `Trip <year>`), plus 12 invented bills (overdue, due soon, upcoming, one-time, paused, one soft-deleted), paid history linked to bills (14 for Phone to test Load more, 2 active and 1 trashed for Rent, with `paid_due` set on the newest active payment of Phone and of Rent so Undo payment can be tested), a settled one-time bill and an archived category with two entries, so the Dashboard, Bills page, Bill history, Undo payment, Mark paid, Skip, the archived/tag/saved Ledger filters and the backup zip have data):
+Once `/healthz` returns 200, `just try` automatically runs `scripts/smoke-seed.py --if-empty` against `test-user-1@nidhi.invalid` (never `test-user-0@nidhi.invalid`, which stays empty). That fills 61 recent invented expenses (3 soft-deleted) over the current month and the two before it plus financial-year history entries (`History: ...`, 4 per month from April of the previous financial year up to the month before `m2`, so 101–145 expenses from `seed_expenses` depending on the run month, plus 32 bill- and project-linked entries), 5 tags attached to ~40% of the recent entries (including 2 trashed entries and 27 active current-month `office` entries so Load more with a tag filter can be tested), 3 saved filters (`Office this month`, `Last 90 days`, `Trip <year>`), 12 invented bills (overdue, due soon, upcoming, one-time, paused, one soft-deleted), paid history linked to bills (14 for Phone to test Load more, 2 active and 1 trashed for Rent, with `paid_due` set on the newest active payment of Phone and of Rent so Undo payment can be tested), a settled one-time bill, an archived category with two entries, 3 projects (`Kitchen refresh`, `Goa weekend`, `Mom's birthday`), and 3 category budgets — so the Dashboard, Ledger, Summary, Bills page, Bill history, Undo payment, Mark paid, Skip, Projects, Budgets, the archived/tag/saved Ledger filters and the backup zip all have data.
+
+In a second terminal, `just try-seed` is for flags (such as `--bills-only`, `--projects-only`, `--budgets-only`, or `--force`) or re-running the seed by hand against `test-user-1` (`TEST_USER_*` in `.env.smoke`):
 
 ```sh
-just try-seed                      # uses port 8091 by default; pass port=NNNN to match a custom port
+just try-seed 8091 --force        # pass port first when giving flags (port defaults to 8091)
 ```
 
-Already seeded expenses earlier? Add only the bill data with `python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only`. The script refuses to run twice (`--force` overrides) and refuses `--bills-only` if the account already has bills. You can also pass flags via `just` by giving the port first: `just try-seed 8091 --bills-only` or `just try-seed 8099 --bills-only --force`.
+Already seeded expenses earlier? Add only the bill data with `just try-seed 8091 --bills-only` (or `python3 scripts/smoke-seed.py --base http://127.0.0.1:8091 --bills-only`). The script refuses to run twice (`--force` overrides, `--if-empty` exits 0 without writing) and refuses `--bills-only` if the account already has bills. You can pass any flag via `just` by giving the port first: `just try-seed 8091 --bills-only` or `just try-seed 8099 --bills-only --force`.
 
 When done:
 
@@ -27,7 +29,7 @@ When done:
 just try-clean <ref>               # removes that worktree and its test database
 ```
 
-The server prints a banner with the URL, credentials, worktree path, and cleanup command before starting. Ctrl+C stops it. `just try-clean` deletes the test database (`pb_data`) along with the worktree.
+The server prints a banner with the URL, all accounts (`test-user-0` marked empty/not seeded, `test-user-1` marked seeded), worktree path, and cleanup command once seeding finishes. Ctrl+C stops the server cleanly. `just try-clean` deletes the test database (`pb_data`) along with the worktree.
 
 Report back with "all fine" or the failing row numbers (a screenshot helps for visual rows).
 
@@ -35,12 +37,13 @@ Report back with "all fine" or the failing row numbers (a screenshot helps for v
 
 These credentials are **fake, invented, and committed intentionally** in `.env.smoke`. They work only on `127.0.0.1` (port 8091 by default) and must never be used for real data.
 
-| Account | Email | Password | Port |
-|---------|-------|----------|------|
-| App user | `user@example.invalid` | `passpass` | 8091 |
-| Admin (PocketBase `/_/`) | `admin@example.invalid` | `passpass` | 8091 |
+| Account | Email | Password | State after `just try` | Port |
+|---------|-------|----------|------------------------|------|
+| Main app user | `test-user-0@nidhi.invalid` | `passpass` | Empty, never seeded | 8091 |
+| Test app user | `test-user-1@nidhi.invalid` | `passpass` | Seeded automatically | 8091 |
+| Admin (PocketBase `/_/`) | `admin@example.invalid` | `passpass` | PocketBase superuser | 8091 |
 
-`just try-seed` fills about 60 invented expenses spread over three months (current + previous two), including entries that exercise Load more (>25 in one month, and >25 active `office`-tagged entries in the current month), lakh-sized amounts, unicode notes, notes containing `%` and `_`, 5 tags (`trip`, `office`, `reimbursable`, `kids`, `festival`) across ~40% of entries (some with two tags), and 3 saved filters (`Office this month`, `Last 90 days`, `Trip <year>`). Three expenses (two tagged) and one Rent payment are soft-deleted so the Trash view has rows (and Rent's History omits the trashed payment). The newest active payment of Phone and of Rent carries `paid_due` so Undo payment can be tried immediately. The Internet bill also gets two default tags (`office`, `reimbursable`), which Mark paid pre-fills.
+`just try` (and `just try-seed`) fills `test-user-1` with 61 recent invented expenses spread over three months (current + previous two) plus 4 financial-year history entries per calendar month from 1 April of the previous financial year up to the month before `m2` (101–145 expenses from `seed_expenses` depending on the month, plus 32 bill- and project-linked entries), including entries that exercise Load more (>25 in one month, and >25 active `office`-tagged entries in the current month), lakh-sized amounts, unicode notes, notes containing `%` and `_`, 5 tags (`trip`, `office`, `reimbursable`, `kids`, `festival`) across ~40% of recent entries (some with two tags), and 3 saved filters (`Office this month`, `Last 90 days`, `Trip <year>`). Three expenses (two tagged) and one Rent payment are soft-deleted so the Trash view has rows (and Rent's History omits the trashed payment). The newest active payment of Phone and of Rent carries `paid_due` so Undo payment can be tried immediately. The Internet bill also gets two default tags (`office`, `reimbursable`) and the default project `Kitchen refresh`, which Mark paid pre-fills.
 
 ## Rules for this file
 
@@ -65,6 +68,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047); 315 to 322 (page header and cards, NS-048) |
 | `v1.8.0` | 342 to 348 (Projects page under Organise, NS-053); 349 to 356 (Project field on Add/Edit, rows, Ledger Project filter and saved filters, NS-054); 357 to 361 (A bill's default project, NS-056); 362 to 364 (By tag card on Summary, NS-057); 365 to 370 (Project detail page, NS-055); 371 to 372 (Bill detail status badge on the Back link line, NS-058); 373 to 375 (CSV export project column, backup format 5 and seed, NS-059); 376 to 380 (CSV import project column and the Settings Projects count, NS-060) |
 | `v1.9.0` | 381 to 383 (Category budget data layer and backup format 6, NS-061; no UI); 384 to 391 (Category budget on the Categories page, NS-062); 392 to 399 (By project card on Summary, NS-064); 400 to 407 (Tags on the Mark paid form, NS-069); 408 to 416 (Quick-add `~project` token, NS-066); 417 to 425 (Default tags on a bill, NS-070); 426 to 434 (Duplicate an entry, NS-068); 435 to 443 (Budget lines on Summary and the Dashboard, NS-063); 444 to 452 (Same row and date with the year everywhere, NS-072); 453 to 462 (Open projects card on the Dashboard, NS-065); 463 to 474 (Sticky Ledger filter and result header, NS-073); 475 to 490 (Keep unsaved form values between pages, NS-071) |
+| `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -878,3 +882,17 @@ Run `just try`, then `just try-seed` on a fresh database. From v1.9.0 the Add fo
 | 488 | At 390 px in Tamil, in light and in dark, restore a draft and then press **Clear form** | The line reads "சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது." with "படிவத்தை அழி", then "படிவம் அழிக்கப்பட்டது." with "செயல்தவிர்". The text wraps with no clipping and the page does not scroll sideways | FD-8, T38 |
 | 489 | Use only the keyboard: Tab to **Clear form** and press Enter, then Tab to **Undo** and press Enter. With VoiceOver on, restore a draft and clear it | Both buttons are reachable and show a focus ring. VoiceOver reads the restored line and the "Form cleared." line. (Announcement of a line that appears after the page loads is not checked by an automated test) | FD-5, FD-6, accessibility |
 | 490 | On `/add` set the date to a past day, type an amount, go to `/ledger` and back | The amount AND the past date return, with the restored line. Leave the date at today and type only an amount: the amount returns and the date stays today. Do the same with the due date on `/bills` (Add bill) and the payment date on a Mark paid form: a changed date returns, and the bill's amount, category and tags stay as the bill supplies them | FD-1 |
+
+### Test accounts on `just try` (NS-078)
+
+Run `just try <ref> [port]` on a fresh ref/worktree. It starts both accounts (`test-user-0@nidhi.invalid` empty, `test-user-1@nidhi.invalid` seeded automatically after `/healthz` answers 200).
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 491 | Run `just try <ref> [port]` on a fresh worktree and read the terminal output | Seeding runs after `/healthz` returns 200, and the banner shows both accounts (`test-user-0@nidhi.invalid` marked "empty, not seeded", `test-user-1@nidhi.invalid` marked "seeded") | TA-4, TA-5 |
+| 492 | Sign in at `http://127.0.0.1:<port>/` as `test-user-0@nidhi.invalid` / `passpass`, then open Dashboard and `/ledger` | Dashboard shows the empty-account cards (no bills, no expenses this month, no recent entries) and `/ledger` has 0 entries | TA-4, TA-5 |
+| 493 | Sign out, sign in as `test-user-1@nidhi.invalid` / `passpass`, then open `/ledger` and `/summary` | `/ledger` and `/summary` show the seeded entries, and Summary's Last 12 months chart has bars in several months back into the financial-year history | TA-4, TA-8 |
+| 494 | While signed in as `test-user-1`, open More -> Import / Export and click "Export everything"; then sign in as `test-user-0` and export everything | `test-user-1`'s CSV contains all active seeded expenses (and none of `test-user-0`'s); `test-user-0`'s CSV has only the header (and any entry added to `test-user-0`), never `test-user-1`'s data | TA-3, TA-4 |
+| 495 | Stop the server, run `just try <ref> [port]` a second time on the same ref/worktree | Output prints `already seeded: nothing written (--if-empty)` and exits the seeder cleanly; the entry count in `test-user-1` is unchanged | TA-5 |
+| 496 | Press Ctrl+C in the `just try` terminal, then run `lsof -ti tcp:<port>` | The server stops cleanly and `lsof -ti tcp:<port>` prints nothing | TA-5 |
+| 497 | While `just try <ref> <port>` is running, run `just try-seed <port> --force` in a second shell | `just try-seed` targets `test-user-1@nidhi.invalid` by default and seeds again because `--force` was passed | TA-5 |

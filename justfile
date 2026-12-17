@@ -196,7 +196,7 @@ smoke port="8099": build
     AI_MODE="rules" \
     ADMIN_EMAIL="admin@example.invalid" \
     ADMIN_PASSWORD="smoke-admin-password" \
-    USER_EMAIL="user@example.invalid" \
+    USER_EMAIL="test-user-0@nidhi.invalid" \
     USER_PASSWORD="smoke-user-password" \
     ./bin/nidhi-seermai >"$tmp_dir/server.log" 2>&1 &
     pid=$!
@@ -340,18 +340,100 @@ try ref port="8091":
     admin_password=""
     user_email=""
     user_password=""
+    test_user_email=""
+    test_user_password=""
 
     while IFS= read -r envline; do
         envline="${envline%%#*}"   # strip inline comments
         envline="$(echo "$envline" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
         [ -z "$envline" ] && continue
         case "$envline" in
-            ADMIN_EMAIL=*)    admin_email="${envline#ADMIN_EMAIL=}" ;;
-            ADMIN_PASSWORD=*) admin_password="${envline#ADMIN_PASSWORD=}" ;;
-            USER_EMAIL=*)     user_email="${envline#USER_EMAIL=}" ;;
-            USER_PASSWORD=*)  user_password="${envline#USER_PASSWORD=}" ;;
+            ADMIN_EMAIL=*)        admin_email="${envline#ADMIN_EMAIL=}" ;;
+            ADMIN_PASSWORD=*)     admin_password="${envline#ADMIN_PASSWORD=}" ;;
+            USER_EMAIL=*)         user_email="${envline#USER_EMAIL=}" ;;
+            USER_PASSWORD=*)      user_password="${envline#USER_PASSWORD=}" ;;
+            TEST_USER_EMAIL=*)    test_user_email="${envline#TEST_USER_EMAIL=}" ;;
+            TEST_USER_PASSWORD=*) test_user_password="${envline#TEST_USER_PASSWORD=}" ;;
         esac
     done < "$smoke_env"
+
+    if [ -z "$test_user_email" ] || [ -z "$test_user_password" ]; then
+        echo "ERROR: TEST_USER_EMAIL and TEST_USER_PASSWORD must both be set in ${smoke_env}." >&2
+        exit 1
+    fi
+
+    # --- start the server in the background and stop it cleanly on exit/signal ---
+    server_pid=""
+    stopping=0
+    cleanup() {
+        if [ "$stopping" -eq 1 ]; then
+            return
+        fi
+        stopping=1
+        if [ -n "$server_pid" ] && kill -0 "$server_pid" 2>/dev/null; then
+            kill -TERM "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+        fi
+    }
+    trap cleanup EXIT
+    trap 'cleanup; exit 130' INT
+    trap 'cleanup; exit 143' TERM
+
+    env \
+        ADMIN_EMAIL="$admin_email" \
+        ADMIN_PASSWORD="$admin_password" \
+        USER_EMAIL="$user_email" \
+        USER_PASSWORD="$user_password" \
+        TEST_USER_EMAIL="$test_user_email" \
+        TEST_USER_PASSWORD="$test_user_password" \
+        PORT="$port" \
+        BIND="127.0.0.1" \
+        PB_DATA_DIR="${wt_path}/pb_data" \
+        AUTH_MODE="single" \
+        APP_TZ="Asia/Kolkata" \
+        AI_MODE="rules" \
+        "${wt_path}/bin/nidhi-seermai" &
+    server_pid=$!
+
+    # --- poll /healthz up to 30s ---
+    ready=0
+    status=""
+    for _ in $(seq 1 150); do
+        if ! kill -0 "$server_pid" 2>/dev/null; then
+            set +e
+            wait "$server_pid"
+            srv_rc=$?
+            set -e
+            server_pid=""
+            echo "ERROR: server exited early with status ${srv_rc}." >&2
+            if [ "$srv_rc" -eq 0 ]; then
+                exit 1
+            fi
+            exit "$srv_rc"
+        fi
+        status="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${port}/healthz" || true)"
+        if [ "$status" = "200" ]; then
+            ready=1
+            break
+        fi
+        sleep 0.2
+    done
+
+    if [ "$ready" -ne 1 ]; then
+        echo "ERROR: timed out after 30s waiting for http://127.0.0.1:${port}/healthz (last status: ${status:-none})." >&2
+        exit 1
+    fi
+
+    # --- seed test-user-1 (never abort the server if seeding fails) ---
+    seed_status="seeded"
+    if ! NS_SEED_USER_EMAIL="$test_user_email" \
+         NS_SEED_USER_PASSWORD="$test_user_password" \
+         python3 "${repo_root}/scripts/smoke-seed.py" \
+             --base "http://127.0.0.1:${port}" \
+             --if-empty; then
+        seed_status="seeding failed (see warning above)"
+        echo "WARNING: automatic seeding failed (for example, this ref may predate NS-077 so ${test_user_email} does not exist). Keeping server running; seed manually with 'just try-seed ${port}'." >&2
+    fi
 
     # --- print banner ---
     echo ""
@@ -360,7 +442,8 @@ try ref port="8091":
     echo "├─────────────────────────────────────────────────────────────────┤"
     echo "│  URL:          http://127.0.0.1:${port}/"
     echo "│  Admin UI:     http://127.0.0.1:${port}/_/"
-    echo "│  User:         ${user_email}  /  ${user_password}"
+    echo "│  Main user:    ${user_email}  /  ${user_password}  (empty, not seeded)"
+    echo "│  Test user:    ${test_user_email}  /  ${test_user_password}  (${seed_status})"
     echo "│  Admin:        ${admin_email}  /  ${admin_password}"
     echo "│  Worktree:     ${wt_path}"
     echo "│  Commit:       ${commit_sha::12}  ${commit_subject}"
@@ -370,24 +453,19 @@ try ref port="8091":
     echo "└─────────────────────────────────────────────────────────────────┘"
     echo ""
 
-    # --- run the binary (exec so Ctrl+C stops it directly) ---
-    exec env \
-        ADMIN_EMAIL="$admin_email" \
-        ADMIN_PASSWORD="$admin_password" \
-        USER_EMAIL="$user_email" \
-        USER_PASSWORD="$user_password" \
-        PORT="$port" \
-        BIND="127.0.0.1" \
-        PB_DATA_DIR="${wt_path}/pb_data" \
-        AUTH_MODE="single" \
-        APP_TZ="Asia/Kolkata" \
-        AI_MODE="rules" \
-        "${wt_path}/bin/nidhi-seermai"
+    set +e
+    wait "$server_pid"
+    srv_rc=$?
+    set -e
+    server_pid=""
+    exit "$srv_rc"
 
-# Seed the running try-server with invented data: ~30 expenses (3 in Trash), 11 bills
-# plus a settled one, paid history linked to bills, and an archived category.
-# Extra flags (--bills-only, --force) require an explicit port: `just try-seed --bills-only` fails (the flag lands in port).
-# Usage: just try-seed [port=8091] [flags...]  (e.g. just try-seed 8091 --bills-only, just try-seed 8099 --bills-only --force)
+# Seed the Test account (TEST_USER_* in .env.smoke by default, never the main user) on a running try-server.
+# Creates 61 recent expenses (3 in Trash) + financial-year history, 5 tags, 3 saved filters, 13 bills,
+# paid history linked to bills, an archived category, 3 projects, and 3 category budgets.
+# Extra flags (--if-empty, --bills-only, --projects-only, --budgets-only, --force) require an explicit port:
+# `just try-seed --bills-only` fails (the flag lands in port).
+# Usage: just try-seed [port=8091] [flags...]  (e.g. just try-seed 8091 --bills-only, just try-seed 8099 --force)
 try-seed port="8091" *flags="":
     python3 scripts/smoke-seed.py --base http://127.0.0.1:{{port}} {{flags}}
 
