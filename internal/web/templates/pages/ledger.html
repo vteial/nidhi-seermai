@@ -52,6 +52,36 @@
             </select>
           </div>
 
+          <div class="filter-field">
+            <label for="filter-min">{{ T "ledger.filter_amount_min" }}</label>
+            <input
+              id="filter-min"
+              name="min"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="{{ .Ledger.Amount.Min }}"{{ if .Ledger.Amount.MinErrKey }}
+              aria-describedby="filter-min-error"
+              aria-invalid="true"
+              class="needs-attention"{{ end }}>
+            {{ if .Ledger.Amount.MinErrKey }}<small id="filter-min-error" class="field-error" role="alert">{{ T .Ledger.Amount.MinErrKey }}</small>{{ end }}
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-max">{{ T "ledger.filter_amount_max" }}</label>
+            <input
+              id="filter-max"
+              name="max"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="{{ .Ledger.Amount.Max }}"{{ if .Ledger.Amount.MaxErrKey }}
+              aria-describedby="filter-max-error"
+              aria-invalid="true"
+              class="needs-attention"{{ end }}>
+            {{ if .Ledger.Amount.MaxErrKey }}<small id="filter-max-error" class="field-error" role="alert">{{ T .Ledger.Amount.MaxErrKey }}</small>{{ end }}
+          </div>
+
           <div class="filter-field filter-search">
             <label for="filter-q">{{ T "ledger.filter_search" }}</label>
             <input

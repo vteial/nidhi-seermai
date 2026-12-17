@@ -127,7 +127,11 @@ type ListFilter struct {
 	TagID      string // optional
 	ProjectID  string // optional: project ID, ProjectFilterNone ("none") for unlinked entries, or "" for all
 	Query      string // optional case-insensitive substring match on note
-	Sort       string // "asc" lists oldest first; anything else lists newest first (OOR-039)
+	// MinMinor and MaxMinor are optional inclusive amount bounds in paise (AM-1, AM-2).
+	// nil means "no bound", which differs from a bound of 0.
+	MinMinor *int64
+	MaxMinor *int64
+	Sort     string // "asc" lists oldest first; anything else lists newest first (OOR-039)
 }
 
 // Sort directions for the Ledger list (OOR-039, LF-10).
@@ -675,7 +679,7 @@ func (s *Service) List(ctx context.Context, accountID string, filter ListFilter,
 		}
 	}
 
-	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.ProjectID, filter.Query)
+	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.ProjectID, filter.Query, filter.MinMinor, filter.MaxMinor)
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -1018,7 +1022,7 @@ func ValidateDateRange(from, to string) error {
 
 // buildLedgerWhere builds the shared WHERE clause and bound parameters for
 // non-deleted expense (direction = 'out') listing and CSV export queries.
-func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, projectID, query string) (string, dbx.Params, error) {
+func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, projectID, query string, minMinor, maxMinor *int64) (string, dbx.Params, error) {
 	where := []string{
 		"le.account = {:account}",
 		"le.direction = 'out'",
@@ -1074,6 +1078,15 @@ func buildLedgerWhere(accountID, month, from, to, categoryID, tagID, projectID, 
 	if q := strings.TrimSpace(query); q != "" {
 		where = append(where, `LOWER(le.note) LIKE {:q} ESCAPE '\'`)
 		params["q"] = "%" + strings.ToLower(escapeLike(q)) + "%"
+	}
+	// Amount bounds are inclusive integer paise (AM-1, AM-2); the account scope above applies.
+	if minMinor != nil {
+		where = append(where, "le.amount_minor >= {:minAmount}")
+		params["minAmount"] = *minMinor
+	}
+	if maxMinor != nil {
+		where = append(where, "le.amount_minor <= {:maxAmount}")
+		params["maxAmount"] = *maxMinor
 	}
 
 	return strings.Join(where, " AND "), params, nil

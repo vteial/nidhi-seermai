@@ -367,6 +367,15 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 		filenameScope = month
 	}
 
+	minMinor, maxMinor, amountView := parseAmountBounds(q.Get("min"), q.Get("max"))
+	if amountView.hasError() {
+		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
+		key := amountView.MinErrKey
+		if key == "" {
+			key = amountView.MaxErrKey
+		}
+		return e.String(http.StatusUnprocessableEntity, tr.T(key))
+	}
 	tagID := strings.TrimSpace(q.Get("tag"))
 	if tagID != "" {
 		var err error
@@ -399,6 +408,8 @@ func (h *Handler) handleExportGet(e *core.RequestEvent) error {
 		TagID:      tagID,
 		ProjectID:  projectID,
 		Query:      q.Get("q"),
+		MinMinor:   minMinor,
+		MaxMinor:   maxMinor,
 	}, e.Response)
 	if err != nil {
 		// The status line is already sent; log and end the body.
@@ -421,8 +432,14 @@ func (h *Handler) handleImportSampleGet(e *core.RequestEvent) error {
 }
 
 // exportURL builds the link to /export.csv for the filter shown on the ledger.
-func exportURL(month, from, to, category, tag, project, q string) string {
+func exportURL(month, from, to, category, tag, project, q string, minMinor, maxMinor *int64) string {
 	v := url.Values{}
 	applyFilterParams(v, month, from, to, category, tag, project, q)
+	if minMinor != nil {
+		v.Set("min", money.FormValue(*minMinor))
+	}
+	if maxMinor != nil {
+		v.Set("max", money.FormValue(*maxMinor))
+	}
 	return "/export.csv?" + v.Encode()
 }

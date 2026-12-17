@@ -614,7 +614,11 @@ func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
 }
 
 func listFilterFromValues(q url.Values) ledger.ListFilter {
+	// An invalid bound is dropped here; the Ledger page and the export report it.
+	minMinor, maxMinor, _ := parseAmountBounds(q.Get("min"), q.Get("max"))
 	return ledger.ListFilter{
+		MinMinor:   minMinor,
+		MaxMinor:   maxMinor,
 		Month:      q.Get("month"),
 		From:       strings.TrimSpace(q.Get("from")),
 		To:         strings.TrimSpace(q.Get("to")),

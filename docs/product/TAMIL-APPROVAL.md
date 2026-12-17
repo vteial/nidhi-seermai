@@ -1135,12 +1135,12 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.filter_amount_min` | Min amount | குறைந்தபட்சத் தொகை | AM-1. Label of the first amount field in the Ledger filter. Alternatives: குறைந்த தொகை, தொகை (குறைந்தது). | owner-approved, build pending |
-| `ledger.filter_amount_max` | Max amount | அதிகபட்சத் தொகை | AM-1. Label of the second amount field. | owner-approved, build pending |
-| `ledger.amount_chip_min` | Amount at least {amount} | தொகை குறைந்தது {amount} | AM-4. Removable chip when only Min is set. Remove label reuses `ledger.chip_remove_aria`. | owner-approved, build pending |
-| `ledger.amount_chip_max` | Amount at most {amount} | தொகை அதிகபட்சம் {amount} | AM-4. Chip when only Max is set. Alternative: தொகை {amount} வரை (up to). | owner-approved, build pending |
-| `ledger.amount_chip_range` | Amount {min} to {max} | தொகை {min} முதல் {max} வரை | AM-4. Chip when both are set; pattern of `ledger.period_range_both`. | owner-approved, build pending |
-| `error.amount_filter.min_over_max` | Min amount cannot be more than Max amount. | குறைந்தபட்சத் தொகை அதிகபட்சத் தொகையை விட அதிகமாக இருக்கக்கூடாது. | AM-3. Shown beside the Min field. Pattern of `error.amount.negative` (இருக்கக்கூடாது). | owner-approved, build pending |
+| `ledger.filter_amount_min` | Min amount | குறைந்தபட்சத் தொகை | AM-1. Label of the first amount field in the Ledger filter. Alternatives: குறைந்த தொகை, தொகை (குறைந்தது). | approved 2026-12-17 |
+| `ledger.filter_amount_max` | Max amount | அதிகபட்சத் தொகை | AM-1. Label of the second amount field. | approved 2026-12-17 |
+| `ledger.amount_chip_min` | Amount at least {amount} | தொகை குறைந்தது {amount} | AM-4. Removable chip when only Min is set. Remove label reuses `ledger.chip_remove_aria`. | approved 2026-12-17 |
+| `ledger.amount_chip_max` | Amount at most {amount} | தொகை அதிகபட்சம் {amount} | AM-4. Chip when only Max is set. Alternative: தொகை {amount} வரை (up to). | approved 2026-12-17 |
+| `ledger.amount_chip_range` | Amount {min} to {max} | தொகை {min} முதல் {max} வரை | AM-4. Chip when both are set; pattern of `ledger.period_range_both`. | approved 2026-12-17 |
+| `error.amount_filter.min_over_max` | Min amount cannot be more than Max amount. | குறைந்தபட்சத் தொகை அதிகபட்சத் தொகையை விட அதிகமாக இருக்கக்கூடாது. | AM-3. Shown beside the Min field. Pattern of `error.amount.negative` (இருக்கக்கூடாது). | approved 2026-12-17 |
 | `date.heading` (changed) | {weekday} {day} {month} {year} | {weekday} {day} {month} {year} | YR-1, YR-2. Ledger day heading, for example "Sat 10 Jan 2026". Adds `{year}`; the order of the other three parts is unchanged and the year follows the month as in `date.month_year`. Previous text: `{weekday} {day} {month}` in both languages. | approved 2026-12-17 |
 
 ### T41 — Summary date range, scaled budgets and the range chart (decision 54, v1.10.0, NS-085 and NS-086)
