@@ -243,7 +243,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 | [ ] | NS-088 | Saved filters carry the Min and Max amount: migration, backup format 7 (AM-7) | NS-083 |
 | [x] | NS-075 | By tag table overflow at 390 px (SR-8) | S0 |
 | [ ] | T41 | Tamil batch for the Summary range | S0 |
-| [ ] | NS-085 | Summary date range, presets, range-aware cards, drill-down (SR-1 to SR-4, SR-6) | NS-075, NS-083, T41 |
+| [x] | NS-085 | Summary date range, presets, range-aware cards, drill-down (SR-1 to SR-4, SR-6) | NS-075, NS-083, T41 |
 | [ ] | NS-086 | Budgets scaled by the months in the range, range-aware chart (SR-5, SR-7) | NS-085 |
 | [ ] | P10 | `v1.10.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 

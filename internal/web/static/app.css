@@ -1462,6 +1462,78 @@ html:has(.ledger-sticky) {
   text-align: center;
 }
 
+.summary-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.65rem;
+}
+
+.summary-range-bar {
+  min-width: 0;
+}
+
+.summary-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.summary-custom {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.summary-custom[open] {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.summary-custom > summary.quick-pick {
+  display: inline-block;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--pico-color);
+}
+
+.summary-custom > summary.quick-pick::-webkit-details-marker {
+  display: none;
+}
+
+.summary-custom > summary.quick-pick::after {
+  display: none;
+}
+
+.summary-custom > summary.quick-pick:hover {
+  border-color: var(--pico-primary);
+}
+
+.summary-custom > summary.quick-pick[aria-current="true"] {
+  color: var(--pico-primary-inverse);
+  background: var(--pico-primary-background);
+  border-color: var(--pico-primary-background);
+}
+
+.summary-range-form {
+  margin-top: 0.75rem;
+}
+
+.summary-range-bar .filter-field {
+  min-width: 0;
+}
+
+.summary-range-bar label {
+  margin-bottom: 0.25rem;
+}
+
+.summary-range-bar input,
+.summary-range-bar button {
+  margin-bottom: 0;
+}
+
 .summary-total {
   display: flex;
   justify-content: space-between;

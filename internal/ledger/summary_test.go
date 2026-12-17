@@ -492,3 +492,173 @@ func TestMonthlyTotals(t *testing.T) {
 		t.Errorf("cancelled MonthlyTotals err = %v, want context.Canceled", err)
 	}
 }
+
+func TestSummaryRangeProjectAndTagParityAndBounds(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	transRec, err := f.app.FindFirstRecordByFilter("categories", "account = {:acc} && name = 'Transport'", dbx.Params{"acc": f.accountA})
+	if err != nil {
+		t.Fatalf("find Transport: %v", err)
+	}
+	projA, err := f.svc.CreateProject(ctx, f.accountA, ledger.ProjectInput{Name: "Renovation"})
+	if err != nil {
+		t.Fatalf("CreateProject A: %v", err)
+	}
+	projB, err := f.svc.CreateProject(ctx, f.accountB, ledger.ProjectInput{Name: "Foreign Project"})
+	if err != nil {
+		t.Fatalf("CreateProject B: %v", err)
+	}
+
+	mk := func(acc, user, cat, amount, date, project string, tags ...string) ledger.Entry {
+		t.Helper()
+		e, err := f.svc.Create(ctx, acc, user, ledger.Input{
+			Amount: amount, CategoryID: cat, OccurredOn: date, ProjectID: project, Tags: tags,
+		})
+		if err != nil {
+			t.Fatalf("Create(%s %s): %v", date, amount, err)
+		}
+		return e
+	}
+
+	// Range [2026-04-01, 2026-06-15]: boundary exclusions on 2026-03-31 and 2026-06-16.
+	mk(f.accountA, f.userA, f.foodCatA, "900", "2026-03-31", projA.ID, "Trip") // before from
+	mk(f.accountA, f.userA, f.foodCatA, "100", "2026-04-01", projA.ID, "Trip", "Food")
+	mk(f.accountA, f.userA, transRec.Id, "250.50", "2026-05-10", "", "Trip")
+	mk(f.accountA, f.userA, f.otherCatA, "49.50", "2026-06-15", projA.ID)      // on to (inclusive)
+	mk(f.accountA, f.userA, f.foodCatA, "800", "2026-06-16", projA.ID, "Trip") // after to
+
+	// Soft-deleted entry inside range must be excluded.
+	del := mk(f.accountA, f.userA, f.foodCatA, "777", "2026-05-12", projA.ID, "Trip")
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, del.ID); err != nil {
+		t.Fatalf("SoftDelete: %v", err)
+	}
+
+	// Incoming direction=in entry inside range must be excluded.
+	leCol, err := f.app.FindCollectionByNameOrId("ledger_entries")
+	if err != nil {
+		t.Fatalf("find ledger_entries: %v", err)
+	}
+	inRec := core.NewRecord(leCol)
+	inRec.Set("account", f.accountA)
+	inRec.Set("direction", "in")
+	inRec.Set("amount_minor", 500000)
+	inRec.Set("currency", "INR")
+	inRec.Set("category", f.foodCatA)
+	inRec.Set("project", projA.ID)
+	inRec.Set("occurred_on", "2026-05-01 00:00:00.000Z")
+	inRec.Set("created_by", f.userA)
+	if err := f.app.Save(inRec); err != nil {
+		t.Fatalf("save direction=in: %v", err)
+	}
+
+	// Account B entry inside same range must never appear in Account A.
+	mk(f.accountB, f.userB, f.catB, "6000", "2026-05-05", projB.ID, "ForeignTag")
+
+	from, to := "2026-04-01", "2026-06-15"
+	sum, err := f.svc.SummaryRange(ctx, f.accountA, from, to)
+	if err != nil {
+		t.Fatalf("SummaryRange: %v", err)
+	}
+	listRes, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{From: from, To: to}, "", 50)
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+
+	const wantTotal int64 = 40000 // 100 + 250.50 + 49.50 = ₹400.00
+	if sum.From != from || sum.To != to || sum.TotalMinor != wantTotal || sum.Count != 3 {
+		t.Fatalf("SummaryRange = %+v, want from=%s to=%s total=%d count=3", sum, from, to, wantTotal)
+	}
+	if sum.TotalMinor != listRes.TotalMinor || sum.Count != listRes.Count {
+		t.Errorf("SummaryRange (%d, %d) != List (%d, %d)", sum.TotalMinor, sum.Count, listRes.TotalMinor, listRes.Count)
+	}
+	var catSum int64
+	for _, c := range sum.Categories {
+		catSum += c.TotalMinor
+		catList, err := f.svc.List(ctx, f.accountA, ledger.ListFilter{From: from, To: to, CategoryID: c.CategoryID}, "", 50)
+		if err != nil {
+			t.Fatalf("List cat %s: %v", c.CategoryID, err)
+		}
+		if c.TotalMinor != catList.TotalMinor || c.Count != catList.Count {
+			t.Errorf("category %s (%d, %d) != List (%d, %d)", c.CategoryName, c.TotalMinor, c.Count, catList.TotalMinor, catList.Count)
+		}
+	}
+	if catSum != sum.TotalMinor {
+		t.Errorf("category sum %d != TotalMinor %d", catSum, sum.TotalMinor)
+	}
+
+	proj, err := f.svc.ProjectSummariesRange(ctx, f.accountA, from, to)
+	if err != nil {
+		t.Fatalf("ProjectSummariesRange: %v", err)
+	}
+	if len(proj.Rows) != 1 || proj.Rows[0].ProjectID != projA.ID || proj.Rows[0].TotalMinor != 14950 || proj.Rows[0].Count != 2 {
+		t.Errorf("ProjectSummariesRange rows = %+v", proj.Rows)
+	}
+	if proj.None.TotalMinor != 25050 || proj.None.Count != 1 {
+		t.Errorf("ProjectSummariesRange None = %+v", proj.None)
+	}
+	if proj.Rows[0].TotalMinor+proj.None.TotalMinor != sum.TotalMinor {
+		t.Errorf("projects + None != TotalMinor")
+	}
+
+	tags, err := f.svc.TagSummariesRange(ctx, f.accountA, from, to)
+	if err != nil {
+		t.Fatalf("TagSummariesRange: %v", err)
+	}
+	if len(tags) != 2 || tags[0].TagName != "Trip" || tags[0].TotalMinor != 35050 || tags[0].Count != 2 || tags[1].TagName != "Food" || tags[1].TotalMinor != 10000 {
+		t.Errorf("TagSummariesRange = %+v", tags)
+	}
+	// Tag rows exceed total because of multi-tag entry (10000 counted twice -> 45050 > 40000).
+	if tags[0].TotalMinor+tags[1].TotalMinor <= sum.TotalMinor {
+		t.Errorf("expected tag sum > total, got %d vs %d", tags[0].TotalMinor+tags[1].TotalMinor, sum.TotalMinor)
+	}
+
+	// Empty range returns zeros and no rows.
+	emptySum, err := f.svc.SummaryRange(ctx, f.accountA, "2025-01-01", "2025-03-31")
+	if err != nil || emptySum.TotalMinor != 0 || emptySum.Count != 0 || len(emptySum.Categories) != 0 {
+		t.Errorf("empty SummaryRange = %+v, err=%v", emptySum, err)
+	}
+	emptyProj, err := f.svc.ProjectSummariesRange(ctx, f.accountA, "2025-01-01", "2025-03-31")
+	if err != nil || len(emptyProj.Rows) != 0 || emptyProj.None != (ledger.ProjectMonthNone{}) {
+		t.Errorf("empty ProjectSummariesRange = %+v, err=%v", emptyProj, err)
+	}
+	emptyTags, err := f.svc.TagSummariesRange(ctx, f.accountA, "2025-01-01", "2025-03-31")
+	if err != nil || len(emptyTags) != 0 {
+		t.Errorf("empty TagSummariesRange = %+v, err=%v", emptyTags, err)
+	}
+
+	// Invalid range bounds return typed errors.
+	for _, tc := range []struct {
+		from, to string
+		want     error
+	}{
+		{"", "2026-06-15", ledger.ErrRangeFromInvalid},
+		{"2026-04-01", "", ledger.ErrRangeToInvalid},
+		{"2026-02-30", "2026-04-01", ledger.ErrRangeFromInvalid},
+		{"2026-04-01", "2026-02-30", ledger.ErrRangeToInvalid},
+		{"2026-06-16", "2026-04-01", ledger.ErrRangeOrder},
+		{"2023-01-01", "2026-01-01", ledger.ErrRangeTooWide},
+	} {
+		if _, err := f.svc.SummaryRange(ctx, f.accountA, tc.from, tc.to); !errors.Is(err, tc.want) {
+			t.Errorf("SummaryRange(%q, %q) err = %v, want %v", tc.from, tc.to, err, tc.want)
+		}
+		if _, err := f.svc.ProjectSummariesRange(ctx, f.accountA, tc.from, tc.to); !errors.Is(err, tc.want) {
+			t.Errorf("ProjectSummariesRange(%q, %q) err = %v, want %v", tc.from, tc.to, err, tc.want)
+		}
+		if _, err := f.svc.TagSummariesRange(ctx, f.accountA, tc.from, tc.to); !errors.Is(err, tc.want) {
+			t.Errorf("TagSummariesRange(%q, %q) err = %v, want %v", tc.from, tc.to, err, tc.want)
+		}
+	}
+
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := f.svc.SummaryRange(cctx, f.accountA, from, to); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled SummaryRange err = %v", err)
+	}
+	if _, err := f.svc.ProjectSummariesRange(cctx, f.accountA, from, to); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled ProjectSummariesRange err = %v", err)
+	}
+	if _, err := f.svc.TagSummariesRange(cctx, f.accountA, from, to); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled TagSummariesRange err = %v", err)
+	}
+}

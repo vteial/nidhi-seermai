@@ -10,7 +10,7 @@ import (
 	"github.com/pocketbase/dbx"
 )
 
-// CategorySummary holds spending totals for a single category within a month.
+// CategorySummary holds spending totals for a single category within a period.
 type CategorySummary struct {
 	CategoryID   string
 	CategoryName string
@@ -27,7 +27,17 @@ type MonthlySummary struct {
 	Categories []CategorySummary
 }
 
-// TagSummary holds spending for one tag within a month. An entry with several
+// PeriodSummary holds the expense total and per-category breakdown for an
+// inclusive [From, To] calendar-date range.
+type PeriodSummary struct {
+	From       string
+	To         string
+	TotalMinor int64
+	Count      int
+	Categories []CategorySummary
+}
+
+// TagSummary holds spending for one tag within a period. An entry with several
 // tags is counted under each of them, so the rows are not additive (TT-2).
 type TagSummary struct {
 	TagID      string
@@ -36,7 +46,7 @@ type TagSummary struct {
 	Count      int
 }
 
-// ProjectMonthRow holds one project's spending within a month (SP-1).
+// ProjectMonthRow holds one project's spending within a period (SP-1).
 type ProjectMonthRow struct {
 	ProjectID  string
 	Name       string
@@ -44,17 +54,48 @@ type ProjectMonthRow struct {
 	Count      int
 }
 
-// ProjectMonthNone holds the month's spending that has no project.
+// ProjectMonthNone holds the period's spending that has no project.
 type ProjectMonthNone struct {
 	TotalMinor int64
 	Count      int
 }
 
-// ProjectMonth splits a month's spending by project. An expense is in at most
-// one project, so Rows plus None add up to the month total (SP-2).
+// ProjectMonth splits a period's spending by project. An expense is in at most
+// one project, so Rows plus None add up to the period total (SP-2).
 type ProjectMonth struct {
 	Rows []ProjectMonthRow
 	None ProjectMonthNone
+}
+
+// monthDateRange converts a YYYY-MM month string (empty means CurrentMonth) into
+// its inclusive first and last calendar dates (YYYY-MM-DD).
+func (s *Service) monthDateRange(month string) (normalized, from, to string, err error) {
+	month = strings.TrimSpace(month)
+	if month == "" {
+		month = s.CurrentMonth()
+	}
+	t, err := time.Parse(MonthLayout, month)
+	if err != nil || t.Format(MonthLayout) != month {
+		return "", "", "", &Error{Reason: ReasonMonthInvalid, Detail: month}
+	}
+	return month, t.Format(DateLayout), t.AddDate(0, 1, -1).Format(DateLayout), nil
+}
+
+// periodSQLBounds validates an inclusive [from, to] calendar range (YYYY-MM-DD)
+// and returns the SQL comparison bounds matching buildLedgerWhere.
+func periodSQLBounds(from, to string) (cleanFrom, cleanTo, rangeStart, rangeEnd string, err error) {
+	cleanFrom = strings.TrimSpace(from)
+	cleanTo = strings.TrimSpace(to)
+	if cleanFrom == "" {
+		return "", "", "", "", ErrRangeFromInvalid
+	}
+	if cleanTo == "" {
+		return "", "", "", "", ErrRangeToInvalid
+	}
+	if err := ValidateDateRange(cleanFrom, cleanTo); err != nil {
+		return "", "", "", "", err
+	}
+	return cleanFrom, cleanTo, cleanFrom, cleanTo + " 23:59:59.999Z", nil
 }
 
 // ProjectSummaries returns, for accountID and month (YYYY-MM, empty means
@@ -65,11 +106,22 @@ func (s *Service) ProjectSummaries(ctx context.Context, accountID, month string)
 	if err := ctx.Err(); err != nil {
 		return ProjectMonth{}, err
 	}
-	month = strings.TrimSpace(month)
-	if month == "" {
-		month = s.CurrentMonth()
+	_, from, to, err := s.monthDateRange(month)
+	if err != nil {
+		return ProjectMonth{}, err
 	}
-	monthStart, monthEnd, err := monthBounds(month)
+	return s.ProjectSummariesRange(ctx, accountID, from, to)
+}
+
+// ProjectSummariesRange returns, for accountID and inclusive [from, to]
+// (YYYY-MM-DD), each project with non-deleted outgoing spending in that period
+// (closed projects included), largest amount first, plus the spending that has
+// no project. Uses the same date predicate as buildLedgerWhere.
+func (s *Service) ProjectSummariesRange(ctx context.Context, accountID, from, to string) (ProjectMonth, error) {
+	if err := ctx.Err(); err != nil {
+		return ProjectMonth{}, err
+	}
+	_, _, rangeStart, rangeEnd, err := periodSQLBounds(from, to)
 	if err != nil {
 		return ProjectMonth{}, err
 	}
@@ -89,16 +141,16 @@ func (s *Service) ProjectSummaries(ctx context.Context, accountID, month string)
 		WHERE le.account = {:account}
 		  AND le.direction = 'out'
 		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
-		  AND le.occurred_on >= {:monthStart}
-		  AND le.occurred_on < {:monthEnd}
+		  AND le.occurred_on >= {:rangeStart}
+		  AND le.occurred_on <= {:rangeEnd}
 		GROUP BY p.id, p.name
 		ORDER BY total_minor DESC, LOWER(COALESCE(p.name, '')) ASC, COALESCE(p.name, '') ASC, COALESCE(p.id, '') ASC
 	`).Bind(dbx.Params{
 		"account":    accountID,
-		"monthStart": monthStart,
-		"monthEnd":   monthEnd,
+		"rangeStart": rangeStart,
+		"rangeEnd":   rangeEnd,
 	}).All(&rows); err != nil {
-		return ProjectMonth{}, fmt.Errorf("query project month summary: %w", err)
+		return ProjectMonth{}, fmt.Errorf("query project period summary: %w", err)
 	}
 	out := ProjectMonth{Rows: []ProjectMonthRow{}}
 	for _, r := range rows {
@@ -133,14 +185,35 @@ func (s *Service) Summary(ctx context.Context, accountID, month string) (Monthly
 		return MonthlySummary{}, err
 	}
 
-	month = strings.TrimSpace(month)
-	if month == "" {
-		month = s.CurrentMonth()
-	}
-
-	monthStart, monthEnd, err := monthBounds(month)
+	normalized, from, to, err := s.monthDateRange(month)
 	if err != nil {
 		return MonthlySummary{}, err
+	}
+
+	ps, err := s.SummaryRange(ctx, accountID, from, to)
+	if err != nil {
+		return MonthlySummary{}, err
+	}
+
+	return MonthlySummary{
+		Month:      normalized,
+		TotalMinor: ps.TotalMinor,
+		Count:      ps.Count,
+		Categories: ps.Categories,
+	}, nil
+}
+
+// SummaryRange computes expense totals and per-category breakdown for accountID
+// over the inclusive [from, to] calendar dates (YYYY-MM-DD). Uses the same
+// date predicate as buildLedgerWhere.
+func (s *Service) SummaryRange(ctx context.Context, accountID, from, to string) (PeriodSummary, error) {
+	if err := ctx.Err(); err != nil {
+		return PeriodSummary{}, err
+	}
+
+	cleanFrom, cleanTo, rangeStart, rangeEnd, err := periodSQLBounds(from, to)
+	if err != nil {
+		return PeriodSummary{}, err
 	}
 
 	var rows []struct {
@@ -159,16 +232,16 @@ func (s *Service) Summary(ctx context.Context, accountID, month string) (Monthly
 		WHERE le.account = {:account}
 		  AND le.direction = 'out'
 		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
-		  AND le.occurred_on >= {:monthStart}
-		  AND le.occurred_on < {:monthEnd}
+		  AND le.occurred_on >= {:rangeStart}
+		  AND le.occurred_on <= {:rangeEnd}
 		GROUP BY le.category, c.name
 		ORDER BY total_minor DESC, LOWER(COALESCE(c.name, '')) ASC, COALESCE(c.name, '') ASC
 	`).Bind(dbx.Params{
 		"account":    accountID,
-		"monthStart": monthStart,
-		"monthEnd":   monthEnd,
+		"rangeStart": rangeStart,
+		"rangeEnd":   rangeEnd,
 	}).All(&rows); err != nil {
-		return MonthlySummary{}, fmt.Errorf("query monthly summary: %w", err)
+		return PeriodSummary{}, fmt.Errorf("query period summary: %w", err)
 	}
 
 	var totalMinor int64
@@ -179,8 +252,9 @@ func (s *Service) Summary(ctx context.Context, accountID, month string) (Monthly
 	}
 
 	if totalMinor == 0 {
-		return MonthlySummary{
-			Month:      month,
+		return PeriodSummary{
+			From:       cleanFrom,
+			To:         cleanTo,
 			TotalMinor: 0,
 			Count:      totalCount,
 		}, nil
@@ -197,8 +271,9 @@ func (s *Service) Summary(ctx context.Context, accountID, month string) (Monthly
 		})
 	}
 
-	return MonthlySummary{
-		Month:      month,
+	return PeriodSummary{
+		From:       cleanFrom,
+		To:         cleanTo,
 		TotalMinor: totalMinor,
 		Count:      totalCount,
 		Categories: categories,
@@ -325,11 +400,23 @@ func (s *Service) TagSummaries(ctx context.Context, accountID, month string) ([]
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	month = strings.TrimSpace(month)
-	if month == "" {
-		month = s.CurrentMonth()
+	_, from, to, err := s.monthDateRange(month)
+	if err != nil {
+		return nil, err
 	}
-	monthStart, monthEnd, err := monthBounds(month)
+	return s.TagSummariesRange(ctx, accountID, from, to)
+}
+
+// TagSummariesRange returns, for accountID and inclusive [from, to]
+// (YYYY-MM-DD), each tag used by a non-deleted outgoing entry in that period
+// with its entry count and integer paise sum, largest amount first. An entry
+// with several tags is counted under each of its tags, so the sum of the rows
+// is not the period total. Untagged entries are not listed.
+func (s *Service) TagSummariesRange(ctx context.Context, accountID, from, to string) ([]TagSummary, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	_, _, rangeStart, rangeEnd, err := periodSQLBounds(from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -349,16 +436,16 @@ func (s *Service) TagSummaries(ctx context.Context, accountID, month string) ([]
 		WHERE le.account = {:account}
 		  AND le.direction = 'out'
 		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
-		  AND le.occurred_on >= {:monthStart}
-		  AND le.occurred_on < {:monthEnd}
+		  AND le.occurred_on >= {:rangeStart}
+		  AND le.occurred_on <= {:rangeEnd}
 		GROUP BY t.id, t.name
 		ORDER BY total_minor DESC, LOWER(t.name) ASC, t.name ASC, t.id ASC
 	`).Bind(dbx.Params{
 		"account":    accountID,
-		"monthStart": monthStart,
-		"monthEnd":   monthEnd,
+		"rangeStart": rangeStart,
+		"rangeEnd":   rangeEnd,
 	}).All(&rows); err != nil {
-		return nil, fmt.Errorf("query tag summary: %w", err)
+		return nil, fmt.Errorf("query tag period summary: %w", err)
 	}
 	out := make([]TagSummary, len(rows))
 	for i, r := range rows {
