@@ -16,6 +16,7 @@ import (
 	"github.com/vteial/nidhi-seermai/internal/bills"
 	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 	"github.com/vteial/nidhi-seermai/internal/seed"
 	"github.com/vteial/nidhi-seermai/internal/ui"
 )
@@ -518,7 +519,7 @@ func TestDuplicateOfMarkPaidPaymentHasNoBillLink(t *testing.T) {
 	}
 }
 
-func TestDuplicateRowActionOnLedgerOnly(t *testing.T) {
+func TestDuplicateRowActionOnLedgerAndAddRecent(t *testing.T) {
 	d := newDupEnv(t, "rules")
 	e1 := d.entry(ledger.Input{Amount: "250", OccurredOn: "2026-12-04", Note: "one"})
 	gone := d.entry(ledger.Input{Amount: "60", OccurredOn: "2026-12-05", Note: "to trash"})
@@ -526,56 +527,176 @@ func TestDuplicateRowActionOnLedgerOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d.entry(ledger.Input{Amount: "70", OccurredOn: "2026-12-06", ProjectID: proj.ID})
-	hx := map[string]string{"HX-Request": "true", "HX-Current-URL": "http://localhost/ledger?month=2026-12"}
+	eProj := d.entry(ledger.Input{Amount: "70", OccurredOn: "2026-12-06", ProjectID: proj.ID})
+	ledgerHX := map[string]string{"HX-Request": "true", "HX-Current-URL": "http://localhost/ledger?month=2026-12"}
+	addHX := map[string]string{"HX-Request": "true", "HX-Current-URL": "http://localhost/add"}
+	dashHX := map[string]string{"HX-Request": "true", "HX-Current-URL": "http://localhost/"}
+	keys := enKeys(t)
 
 	link := func(id string) string { return `href="/add?from=` + id + `"` }
-	for _, lang := range []string{"en", "ta"} {
-		tr := d.tr(lang)
-		aria := func(e ledger.Entry, amt string) string {
-			return `aria-label="` + esc(tr.T("expense.duplicate_aria", "amount", amt, "category", "Food & Dining", "date", formatDateLongTest(tr, e.OccurredOn))) + `"`
+	assertRowDup := func(t testing.TB, tr *i18n.Translator, container string, e ledger.Entry) {
+		t.Helper()
+		row := dupRowHTML(t, container, e.ID)
+		amt := money.Format(e.AmountMinor, money.List)
+		aria := `aria-label="` + esc(tr.T("expense.duplicate_aria", "amount", amt, "category", "Food & Dining", "date", formatDateLongTest(tr, e.OccurredOn))) + `"`
+		mustContain(t, row, link(e.ID), aria, ">"+tr.T("expense.duplicate")+"</a>", `class="secondary outline btn-compact"`)
+		// Order: Edit, Duplicate, Delete.
+		iE, iD, iX := strings.Index(row, `href="/expenses/`+e.ID+`/edit"`), strings.Index(row, link(e.ID)), strings.Index(row, "hx-delete")
+		if !(iE >= 0 && iE < iD && iD < iX) {
+			t.Errorf("action order wrong for %s: edit=%d duplicate=%d delete=%d", e.ID, iE, iD, iX)
 		}
-		want := []string{link(e1.ID), aria(e1, "₹250"), ">" + tr.T("expense.duplicate") + "</a>"}
-
-		d.get(lang, "/ledger", nil, http.StatusOK, func(t testing.TB, body string) {
-			row := dupRowHTML(t, body, e1.ID)
-			mustContain(t, row, want...)
-			mustContain(t, row, `class="secondary outline btn-compact"`)
-			// Order: Edit, Duplicate, Delete.
-			iE, iD, iX := strings.Index(row, `href="/expenses/`+e1.ID+`/edit"`), strings.Index(row, link(e1.ID)), strings.Index(row, "hx-delete")
-			if !(iE < iD && iD < iX) {
-				t.Errorf("action order wrong: edit=%d duplicate=%d delete=%d", iE, iD, iX)
-			}
-			if lang == "ta" {
-				assertLocalized(t, enKeys(t), body, true)
-			}
-		})
-
-		// Edit Save (htmx from the Ledger) keeps the action; so does Cancel.
-		d.do(lang, http.MethodPut, "/expenses/"+e1.ID, url.Values{
-			"amount": {"250"}, "category_id": {d.food}, "occurred_on": {"2026-12-04"}, "note": {"one"},
-		}, hx, http.StatusOK, func(t testing.TB, body string) { mustContain(t, body, want...) })
-		d.get(lang, "/expenses/"+e1.ID, hx, http.StatusOK, func(t testing.TB, body string) { mustContain(t, body, want...) })
-
-		// Delete then Undo on the Ledger.
-		d.do(lang, http.MethodDelete, "/expenses/"+gone.ID, nil, hx, http.StatusOK, func(t testing.TB, body string) {
-			mustNotContain(t, body, "/add?from=")
-		})
-		d.do(lang, http.MethodPost, "/expenses/"+gone.ID+"/restore", nil, hx, http.StatusOK, func(t testing.TB, body string) {
-			mustContain(t, body, link(gone.ID), aria(gone, "₹60"))
-		})
-
-		// Load more fragment.
-		d.get(lang, "/ledger?month=2026-12&limit=1", hx, http.StatusOK, nil)
+	}
+	recentChunk := func(t testing.TB, body string) string {
+		t.Helper()
+		i := strings.Index(body, `id="recent-list"`)
+		if i < 0 {
+			t.Fatalf("recent-list not found")
+		}
+		return body[i:]
 	}
 
-	// Edit Save and Undo from the Add page do not get the action.
-	addHX := map[string]string{"HX-Request": "true", "HX-Current-URL": "http://localhost/add"}
-	d.do("en", http.MethodPut, "/expenses/"+e1.ID, url.Values{
-		"amount": {"250"}, "category_id": {d.food}, "occurred_on": {"2026-12-04"},
-	}, addHX, http.StatusOK, func(t testing.TB, body string) { mustNotContain(t, body, "/add?from=") })
+	for _, lang := range []string{"en", "ta"} {
+		tr := d.tr(lang)
 
-	// Absent on Trash, Add Recent, Dashboard, Project detail and bill history.
+		// Ledger: initial render, Edit Save, Cancel, Delete (no Duplicate on Undo), Undo, Load more.
+		d.get(lang, "/ledger", nil, http.StatusOK, func(t testing.TB, body string) {
+			assertRowDup(t, tr, body, e1)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, true)
+			}
+		})
+		d.do(lang, http.MethodPut, "/expenses/"+e1.ID, url.Values{
+			"amount": {"250"}, "category_id": {d.food}, "occurred_on": {"2026-12-04"}, "note": {"one"},
+		}, ledgerHX, http.StatusOK, func(t testing.TB, body string) {
+			assertRowDup(t, tr, body, e1)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+		d.get(lang, "/expenses/"+e1.ID, ledgerHX, http.StatusOK, func(t testing.TB, body string) {
+			assertRowDup(t, tr, body, e1)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+		d.do(lang, http.MethodDelete, "/expenses/"+gone.ID, nil, ledgerHX, http.StatusOK, func(t testing.TB, body string) {
+			mustNotContain(t, body, "/add?from=")
+		})
+		d.do(lang, http.MethodPost, "/expenses/"+gone.ID+"/restore", nil, ledgerHX, http.StatusOK, func(t testing.TB, body string) {
+			assertRowDup(t, tr, body, gone)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+		d.get(lang, "/ledger?month=2026-12&limit=1", ledgerHX, http.StatusOK, nil)
+
+		// Add Recent: GET /add and GET /add?from=<id> (Duplicate page itself).
+		for _, path := range []string{"/add", "/add?from=" + e1.ID} {
+			d.get(lang, path, nil, http.StatusOK, func(t testing.TB, body string) {
+				recent := recentChunk(t, body)
+				for _, e := range []ledger.Entry{e1, gone, eProj} {
+					assertRowDup(t, tr, recent, e)
+				}
+				if lang == "ta" {
+					assertLocalized(t, keys, body, true)
+				}
+			})
+		}
+
+		// POST /expenses from /add: OOB Recent list rows carry Duplicate; "Saved:" banner does not.
+		var createdID string
+		d.do(lang, http.MethodPost, "/expenses", url.Values{
+			"amount": {"110"}, "category_id": {d.food}, "occurred_on": {"2026-12-08"}, "note": {"added-on-add"},
+		}, addHX, http.StatusOK, func(t testing.TB, body string) {
+			iStatus := strings.Index(body, `id="add-status"`)
+			iRecent := strings.Index(body, `id="recent-list"`)
+			if iStatus < 0 || iRecent <= iStatus {
+				t.Fatalf("missing add-status or recent-list in create response")
+			}
+			savedBanner := body[iStatus:iRecent]
+			mustContain(t, savedBanner, esc(tr.T("add.saved_status", "amount", "₹110", "category", "Food & Dining", "date", formatDateShort(tr, "2026-12-08"))))
+			mustNotContain(t, savedBanner, "/add?from=")
+
+			recent := recentChunk(t, body)
+			res, err := d.lsvc.List(t.Context(), d.acc, ledger.ListFilter{Month: "2026-12"}, "", 25)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var created ledger.Entry
+			for _, e := range res.Entries {
+				if e.Note == "added-on-add" {
+					created = e
+					createdID = e.ID
+					break
+				}
+			}
+			if created.ID == "" {
+				t.Fatal("created entry not found")
+			}
+			assertRowDup(t, tr, recent, created)
+			assertRowDup(t, tr, recent, e1)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+
+		// Undo from the "Saved:" banner deletes via ?from=add and keeps Duplicate on OOB Recent rows.
+		d.do(lang, http.MethodDelete, "/expenses/"+createdID+"?from=add", nil, addHX, http.StatusOK, func(t testing.TB, body string) {
+			iRecent := strings.Index(body, `id="recent-list"`)
+			if iRecent < 0 {
+				t.Fatalf("missing recent-list in add_undone_response")
+			}
+			mustNotContain(t, body[:iRecent], "/add?from=")
+			assertRowDup(t, tr, body[iRecent:], e1)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+
+		// Edit Save, Cancel, and Delete-then-Undo issued from /add.
+		d.do(lang, http.MethodPut, "/expenses/"+e1.ID, url.Values{
+			"amount": {"250"}, "category_id": {d.food}, "occurred_on": {"2026-12-04"}, "note": {"one"},
+		}, addHX, http.StatusOK, func(t testing.TB, body string) {
+			assertRowDup(t, tr, body, e1)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+		d.get(lang, "/expenses/"+e1.ID, addHX, http.StatusOK, func(t testing.TB, body string) {
+			assertRowDup(t, tr, body, e1)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+		d.do(lang, http.MethodDelete, "/expenses/"+gone.ID, nil, addHX, http.StatusOK, func(t testing.TB, body string) {
+			mustNotContain(t, body, "/add?from=")
+		})
+		d.do(lang, http.MethodPost, "/expenses/"+gone.ID+"/restore", nil, addHX, http.StatusOK, func(t testing.TB, body string) {
+			assertRowDup(t, tr, body, gone)
+			if lang == "ta" {
+				assertLocalized(t, keys, body, false)
+			}
+		})
+
+		// Quick-add parse from /add: Recent list in the response keeps Duplicate.
+		d.do(lang, http.MethodPost, "/parse", url.Values{"text": {"250 lunch"}}, map[string]string{"Referer": "http://localhost/add"}, http.StatusOK, func(t testing.TB, body string) {
+			recent := recentChunk(t, body)
+			for _, e := range []ledger.Entry{e1, gone, eProj} {
+				assertRowDup(t, tr, recent, e)
+			}
+			if lang == "ta" {
+				assertLocalized(t, keys, body, true)
+			}
+		})
+	}
+
+	// Absent on Dashboard (GET / and htmx edit from /), Trash, Project detail, and Bill history.
+	for _, lang := range []string{"en", "ta"} {
+		d.get(lang, "/", nil, http.StatusOK, func(t testing.TB, body string) { mustNotContain(t, body, "/add?from=") })
+		d.do(lang, http.MethodPut, "/expenses/"+e1.ID, url.Values{
+			"amount": {"250"}, "category_id": {d.food}, "occurred_on": {"2026-12-04"},
+		}, dashHX, http.StatusOK, func(t testing.TB, body string) { mustNotContain(t, body, "/add?from=") })
+	}
 	if _, err := d.lsvc.SoftDelete(t.Context(), d.acc, gone.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -583,9 +704,9 @@ func TestDuplicateRowActionOnLedgerOnly(t *testing.T) {
 		mustContain(t, body, "to trash")
 		mustNotContain(t, body, "/add?from=")
 	})
-	for _, path := range []string{"/add", "/", "/projects/" + proj.ID} {
-		d.get("en", path, nil, http.StatusOK, func(t testing.TB, body string) { mustNotContain(t, body, "/add?from=") })
-	}
+	d.get("en", "/projects/"+proj.ID, nil, http.StatusOK, func(t testing.TB, body string) {
+		mustNotContain(t, body, "/add?from=")
+	})
 	bill, err := d.bsvc.Create(t.Context(), d.acc, bills.Input{Name: "Phone", Amount: "499", Cycle: bills.CycleMonthly, DueDate: "2026-12-12", CategoryID: d.food})
 	if err != nil {
 		t.Fatal(err)
