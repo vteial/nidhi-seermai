@@ -6,7 +6,7 @@ Two Macs, one script (`scripts/deploy.sh`). Git origin is the only thing they sh
 
 | Mac | Role | Command | Port | How it runs |
 |---|---|---|---|---|
-| MacBook | **staging** and ad-hoc testing | `just deploy staging [ref]` | 8190 | Foreground. Ctrl+C stops it. Placeholder credentials allowed with a warning. |
+| MacBook | **staging** and ad-hoc testing | `just deploy staging [ref]` | 8190 | Background child with terminal logs and Test-account seeding. Ctrl+C or `just deploy-stop` stops it. Placeholder credentials allowed with a warning. |
 | iMac | **private prod**, reached over the tailnet | `just deploy private [ref]` | 9090 | `launchd` agent `local.nidhi-seermai`. Real credentials required. |
 
 `BIND` is always `127.0.0.1`. `start.sh` forces it, whatever `env/.env` says.
@@ -21,13 +21,13 @@ On each Mac:
 2. Install Go (at least the version in `go.mod`), `git`, `just` and `curl`.
 3. Run `just deploy-check`. It prints the machine, its role and whether each target is allowed.
 
-**MacBook (staging):** `just deploy staging`. It builds `origin/main`, creates `env/.env` with placeholder credentials (warning), and runs in the foreground at `http://127.0.0.1:8190/`.
+**MacBook (staging):** `just deploy staging`. It builds `origin/main`, creates `env/.env` with placeholder credentials (warning) plus the staging Test account (`test-user-1@nidhi.invalid` / `passpass`), starts the app in the background with logs on the terminal, seeds `test-user-1` once `/healthz` answers, and waits until you press Ctrl+C or run `just deploy-stop`. Open `http://127.0.0.1:8190/`.
 
 **iMac (private):**
 
 1. `just deploy private`. It builds the latest annotated tag, creates `~/prod-home/nidhi-seermai/env/.env`, and **stops** because the credentials are placeholders.
-2. Edit `~/prod-home/nidhi-seermai/env/.env`: set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` (passwords at least 8 characters). The script refuses to go on while the file contains `.invalid` or `change-me`. These values are used on the first start only; once the superuser and app user exist they are ignored.
-3. `just deploy private` again. It starts the agent and polls `/healthz` for up to 30 seconds.
+2. Edit `~/prod-home/nidhi-seermai/env/.env`: set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` (passwords at least 8 characters). Optionally add `TEST_USER_EMAIL` and `TEST_USER_PASSWORD` (see [Credentials](#credentials) and [test-accounts.md](test-accounts.md)). The script refuses to go on while the file contains `.invalid` (except on `TEST_USER_EMAIL`) or `change-me`. These values are used on the first start only; once the superuser and users exist they are ignored.
+3. `just deploy private` again. It starts the agent, polls `/healthz` for up to 30 seconds, and (when both `TEST_USER_*` keys are set) seeds the Test account once if it has no entries.
 4. Symlink the plist once, so the agent starts at login (the script never touches `~/Library/LaunchAgents`):
    ```sh
    ln -s ~/prod-home/_shared/launchd/local.nidhi-seermai.plist ~/Library/LaunchAgents/local.nidhi-seermai.plist
@@ -77,24 +77,50 @@ Created only where missing. `_shared` is also used by arivagam-lab; the script n
 | `... --dry-run` | Runs the guard and read-only checks, prints the steps, writes nothing (no fetch, no folders). |
 | `just deploy-check` | Hostname, `hw.model`, role and how it was decided, prod-home path, which targets are allowed, whether the app is running. |
 | `just deploy-status` | Role, `run/DEPLOYED`, `/healthz`, and whether the listener on the port is our binary. Private also prints an `offsite:` line (the last iCloud Drive copy: `ok ...`, `FAILED ...` or `never ran`). |
-| `just deploy-stop` | Private: `launchctl bootout`. Staging: stops the recorded background process, or says it runs in the foreground. |
+| `just deploy-stop` | Private: `launchctl bootout`. Staging: stops the recorded background process (from `just deploy staging`). |
 | `just deploy-logs` | Private: `tail -F` both logs. Staging: logs go to the terminal. |
 | `just deploy-backup` | Verified copy of `data/` to `_shared/backups/nidhi-seermai/pb_data-<UTC>-manual`, without `data/backups` (the file count and bytes are compared without it). Private stops the agent first and restarts it. Staging needs the app stopped. |
+| `just test-reseed <staging\|private> [--dry-run]` | Wipes and re-seeds **only** the Test account (`test-user-1`) on the running app. Runs the machine guard, prints `--plan` (Test and other-account counts), requires typing `staging` or `private` at a terminal, deletes only Test records, checks other accounts are untouched, and runs `scripts/smoke-seed.py`. Takes no backup (only invented Test data changes). |
 | `bash scripts/deploy.sh offsite-install [--dry-run]` | Private only. Writes `_shared/launchd/local.nidhi-seermai.offsite.plist` (the iCloud Drive copy at 11:30 and 18:30) and prints the hand steps and the undo. Runs no `launchctl`. Not a `just` recipe. See [Offsite backup copy (iMac only)](#offsite-backup-copy-imac-only). |
 | `bash scripts/deploy.sh rename-home [--dry-run]` | One-time move from the old Oorangadi names (v1.6.0). Not a `just` recipe. See [Renaming from Oorangadi (v1.6.0)](#renaming-from-oorangadi-v160). |
 
-Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod` version, free port or our own binary, disk for a backup); fetch (tags too) and `git -C app checkout --detach <ref>`; build to `run/nidhi-seermai.new` (under 40 MB); create `env/.env` on first run; stop the app and back up `data/` (without `data/backups`); swap the binary (old one becomes `nidhi-seermai.prev`); start; print next steps. Any failure before the stop step leaves the running app alone. If the backup fails, the app stays **stopped** until you decide; nothing is deleted. Backups are never deleted automatically; the script warns when there are more than 20.
+Deploy steps, in order: guard; preconditions (bash, git, Go at least the `go.mod` version, free port or our own binary, disk for a backup); fetch (tags too) and `git -C app checkout --detach <ref>`; build to `run/nidhi-seermai.new` (under 40 MB); create `env/.env` on first run (and append the staging `TEST_USER_*` keys on staging) and validate credentials before stopping; stop the app and back up `data/` (without `data/backups`); swap the binary (old one becomes `nidhi-seermai.prev`); start (private: launchd + health check + seed; staging: background `start.sh` + health check + seed + wait with `INT`/`TERM` forwarded to the app); print next steps. Any failure before the stop step leaves the running app alone. If the backup fails, the app stays **stopped** until you decide; nothing is deleted. Backups are never deleted automatically; the script warns when there are more than 20.
 
-`start.sh` starts the binary with a clean environment (`env -i`): only `HOME`, `PATH` and the keys `PORT`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD` from `env/.env`, plus a forced `BIND=127.0.0.1` and `PB_DATA_DIR`. The repo's dev `.env` (which `just` loads), `GOFLAGS` and any other variable from your shell do not reach the app. The plist holds no credentials.
+Test-account seeding after `/healthz` (`seed_test_account`) runs `scripts/smoke-seed.py --if-empty` when both `TEST_USER_*` keys are set. It skips when the Test account already has entries, when the keys are absent, or when an older ref lacks `--if-empty`, and on any seeding failure it logs a warning and returns 0 so seeding **never fails a deploy** and **never stops the app**.
+
+`start.sh` starts the binary with a clean environment (`env -i`): only `HOME`, `PATH` and the keys `PORT`, `AUTH_MODE`, `APP_TZ`, `AI_MODE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD`, `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` from `env/.env`, plus a forced `BIND=127.0.0.1` and `PB_DATA_DIR`. The repo's dev `.env` (which `just` loads), `GOFLAGS` and any other variable from your shell do not reach the app. The plist holds no credentials.
 
 ## Credentials
 
-`env/.env` holds four first-run values: `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the PocketBase admin at `/_/`) and `USER_EMAIL` and `USER_PASSWORD` (the login you use in the app). Passwords need 8 characters or more. The file is mode 600 and never goes into git. The app reads these values **only while no user exists** (`internal/seed/seed.go`); once the database has a superuser and an app user, editing `env/.env` changes nothing. So set them **before the first start**, and treat the file afterwards as a record, not a control.
+`env/.env` holds four required first-run values (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USER_EMAIL`, `USER_PASSWORD`) and two optional Test-account values (`TEST_USER_EMAIL`, `TEST_USER_PASSWORD`). Passwords need 8 characters or more. The file is mode 600 and never goes into git. The app reads these values **only while the corresponding user does not exist** (`internal/seed/seed.go`); once the superuser, main user, or Test user exists, editing `env/.env` changes nothing for that user. So set them **before the first start**, and treat the file afterwards as a record, not a control.
+
+**Test account keys (`TEST_USER_EMAIL`, `TEST_USER_PASSWORD`):**
+
+- **Staging (MacBook):** `deploy.sh` adds these automatically when creating `env/.env`, and appends them once to an existing `env/.env` that has neither active key:
+  ```sh
+  # Test account (NS-087): seeded after each deploy. passpass is for staging only.
+  TEST_USER_EMAIL=test-user-1@nidhi.invalid
+  TEST_USER_PASSWORD=passpass
+  ```
+- **Private (iMac):** optional; `deploy.sh` never writes these keys to a private `env/.env` (when absent, step 9 prints a one-line hint). To enable the Test account on private, add these two lines to `~/prod-home/nidhi-seermai/env/.env` by hand (with a real password, never `passpass`):
+  ```sh
+  TEST_USER_EMAIL=test-user-1@nidhi.invalid
+  TEST_USER_PASSWORD=<real-password-at-least-8-chars>
+  ```
+- **Refusal rules (checked in step 5 before stopping the running app):**
+  - Only one of `TEST_USER_EMAIL` / `TEST_USER_PASSWORD` is set.
+  - `TEST_USER_EMAIL` equals `USER_EMAIL` or `ADMIN_EMAIL` (case-insensitive).
+  - `TEST_USER_PASSWORD` has fewer than 8 characters.
+  - On `private`, `TEST_USER_PASSWORD` equals `passpass`.
+  - Placeholders: `.invalid` is allowed on `TEST_USER_EMAIL` only; `change-me` anywhere (including `TEST_USER_PASSWORD`) and `.invalid` on any other key are still refused on `private`.
+- **Privacy note:** On `private`, the Test account shares the SQLite database with the real ledger, so its invented entries appear in whole-database copies (the verified copy each deploy takes, PocketBase's scheduled backups and the offsite iCloud copy). The Settings backup zip is scoped to the signed-in account, so the owner's own zip never includes Test data.
+
+**Refreshing Test data (`just test-reseed`):** Run `just test-reseed staging` or `just test-reseed private` against a running app when relative dates ("due soon", "this month") go stale. It enforces the machine guard, prints `--plan` (Test and other-account counts), requires typing `staging` or `private` at a terminal, deletes only Test account data (never `users` or `accounts`), verifies all other accounts are untouched, and re-runs `scripts/smoke-seed.py`. No backup is taken because only invented Test data changes.
 
 **Set them before the first start:**
 
-- **Private (iMac):** the first `just deploy private` creates `env/.env` and stops. Edit it, then run the command again. The script refuses to start while the file contains `.invalid` or `change-me`.
-- **Staging (MacBook):** the first `just deploy staging` creates `env/.env` and **starts at once** with the placeholder values (`user@example.invalid` and `change-me-user-pass`), which is fine for throwaway staging. To use real values instead, create the file first: `mkdir -p ~/prod-home/nidhi-seermai/env`, copy `.env.example` there as `.env`, edit it, `chmod 600` it, then run `just deploy staging`.
+- **Private (iMac):** the first `just deploy private` creates `env/.env` and stops. Edit it, then run the command again. The script refuses to start while the file contains `.invalid` (outside `TEST_USER_EMAIL`) or `change-me`.
+- **Staging (MacBook):** the first `just deploy staging` creates `env/.env` (with the staging Test keys) and **starts at once** with the placeholder values (`user@example.invalid` and `change-me-user-pass`), which is fine for throwaway staging. To use real values instead, create the file first: `mkdir -p ~/prod-home/nidhi-seermai/env`, copy `.env.example` there as `.env`, edit it, `chmod 600` it, then run `just deploy staging`.
 
 **Change them after the first start** (the app must be running for the first method; the data keeps the new values, and the backup covers them):
 
@@ -221,6 +247,6 @@ The self-test also covers `rename-home` for both roles (dry run, real run, the r
 
 It also covers the `data/backups` exclusion of the deploy, `deploy-backup` and `rename-home` copies, `scripts/offsite-backup.sh` (a temp `HOME` with a fake iCloud Drive folder and a temp prod home: good copy, idempotent second run, missing iCloud Drive, staging refusal, no or stale zip, retention, no `.partial`, `--dry-run`, usage), `offsite-install` and the `offsite:` status line. It never touches the real iCloud folder.
 
-Test hooks (`NIDHI_SEERMAI_FAKE_HW_MODEL`, `NIDHI_SEERMAI_FAKE_HOSTNAME`, `NIDHI_SEERMAI_SKIP_LAUNCHD`, `NIDHI_SEERMAI_TEST_NO_EXEC`, `NIDHI_SEERMAI_TEST_PRIVATE_PORT`, `NIDHI_SEERMAI_TEST_STAGING_PORT`) are honoured only when `NIDHI_SEERMAI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
+Test hooks (`NIDHI_SEERMAI_FAKE_HW_MODEL`, `NIDHI_SEERMAI_FAKE_HOSTNAME`, `NIDHI_SEERMAI_SKIP_LAUNCHD`, `NIDHI_SEERMAI_TEST_NO_EXEC`, `NIDHI_SEERMAI_TEST_PRIVATE_PORT`, `NIDHI_SEERMAI_TEST_STAGING_PORT`, `NIDHI_SEERMAI_TEST_CONFIRM_REPLY`) are honoured only when `NIDHI_SEERMAI_PROD_HOME` is a plain folder path (no `//`, `/./` or `..`) whose physical path, with symlinks resolved, lies under the system temp directory (`$TMPDIR`, `/tmp` or `/private/tmp`) and is not the real `~/prod-home`. An alias of the real folder (a symlink, or a trailing slash) is treated as the real folder, and the hooks are ignored with a warning. Values with `//`, `/./` or `..` are refused.
 
 Process ownership ("is the listener our binary?") compares the listener's executable path, read from the kernel's text mapping with `lsof -a -p <pid> -d txt`, with `ps -o comm=` as a fallback. It does not parse `ps -o command=`, which depends on argv and on what `ps` is allowed to show.

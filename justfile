@@ -766,3 +766,6 @@ deploy-logs:
 # Stop-safe verified copy of the deployed data to _shared/backups/nidhi-seermai.
 deploy-backup:
     bash scripts/deploy.sh backup
+# Wipe and re-seed ONLY the Test account on a running deployed instance after typed confirmation.
+test-reseed target *flags="":
+    bash scripts/deploy.sh test-reseed "{{target}}" {{flags}}

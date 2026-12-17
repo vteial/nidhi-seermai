@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Nidhi Seermai deploy tool (OOR-011, renamed in NS-043). Run through `just`, or directly:
 #   bash scripts/deploy.sh deploy <staging|private> [ref] [--dry-run]
+#   bash scripts/deploy.sh test-reseed <staging|private> [--dry-run]
 #   bash scripts/deploy.sh rename-home [--dry-run]   (one-time move from the old "oorangadi" names)
 #   bash scripts/deploy.sh check | status | stop | logs | backup
 #   bash scripts/deploy.sh offsite-install [--dry-run]   (private only; writes the iCloud copy agent plist)
@@ -15,7 +16,7 @@ STAGING_PORT=8190
 PRIVATE_PORT=9090
 MAX_BINARY_BYTES=40000000
 MIN_FREE_KB_MARGIN=204800 # 200 MB beyond the data copy, for the build and logs
-APP_KEYS="PORT AUTH_MODE APP_TZ AI_MODE ADMIN_EMAIL ADMIN_PASSWORD USER_EMAIL USER_PASSWORD"
+APP_KEYS="PORT AUTH_MODE APP_TZ AI_MODE ADMIN_EMAIL ADMIN_PASSWORD USER_EMAIL USER_PASSWORD TEST_USER_EMAIL TEST_USER_PASSWORD"
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
@@ -88,7 +89,7 @@ valid_port() {
     [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
 }
 if [ "$TEST_MODE" -eq 0 ]; then
-    for v in NIDHI_SEERMAI_FAKE_HW_MODEL NIDHI_SEERMAI_FAKE_HOSTNAME NIDHI_SEERMAI_SKIP_LAUNCHD NIDHI_SEERMAI_TEST_NO_EXEC NIDHI_SEERMAI_TEST_PRIVATE_PORT NIDHI_SEERMAI_TEST_STAGING_PORT; do
+    for v in NIDHI_SEERMAI_FAKE_HW_MODEL NIDHI_SEERMAI_FAKE_HOSTNAME NIDHI_SEERMAI_SKIP_LAUNCHD NIDHI_SEERMAI_TEST_NO_EXEC NIDHI_SEERMAI_TEST_PRIVATE_PORT NIDHI_SEERMAI_TEST_STAGING_PORT NIDHI_SEERMAI_TEST_CONFIRM_REPLY; do
         if [ -n "${!v:-}" ]; then
             warn "$v is set but ignored: test hooks work only when NIDHI_SEERMAI_PROD_HOME is a folder under the system temp directory that is not the real ${REAL_PROD_HOME}"
             unset "$v"
@@ -224,12 +225,124 @@ validate_ref() {
 
 env_get() { # key -> value from env/.env (last wins), empty if absent
     [ -f "$ENVF" ] || return 0
-    awk -F= -v k="$1" '$1 == k { sub(/^[^=]*=/, ""); v = $0 } END { print v }' "$ENVF" | tr -d '\r'
+    local v
+    v="$(awk -F= -v k="$1" '$1 == k { sub(/^[^=]*=/, ""); v = $0 } END { print v }' "$ENVF" | tr -d '\r')"
+    v="$(printf '%s' "$v" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    case "$v" in
+        \"*\") v="${v#\"}"; v="${v%\"}" ;;
+        \'*\') v="${v#\'}"; v="${v%\'}" ;;
+    esac
+    printf '%s\n' "$v"
+}
+
+env_has_active_key() { # key -> 0 if an uncommented KEY= line exists in env/.env
+    [ -f "$ENVF" ] || return 1
+    grep -qE "^[[:space:]]*$1=" "$ENVF"
 }
 
 env_has_placeholders() {
     [ -f "$ENVF" ] || return 1
-    grep -v '^[[:space:]]*#' "$ENVF" | grep -qE '\.invalid|change-me'
+    awk '
+        /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+        /change-me/ { found = 1; exit }
+        /^[[:space:]]*TEST_USER_EMAIL=/ { next }
+        /\.invalid/ { found = 1; exit }
+        END { exit(found ? 0 : 1) }
+    ' "$ENVF"
+}
+
+lower_ascii() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+
+append_staging_test_keys() {
+    local has_newline=1
+    if [ -s "$ENVF" ] && [ -n "$(tail -c 1 "$ENVF" 2>/dev/null || true)" ]; then
+        has_newline=0
+    fi
+    {
+        [ "$has_newline" -eq 1 ] || printf '\n'
+        printf '# Test account (NS-087): seeded after each deploy. passpass is for staging only.\n'
+        printf 'TEST_USER_EMAIL=test-user-1@nidhi.invalid\n'
+        printf 'TEST_USER_PASSWORD=passpass\n'
+    } >> "$ENVF"
+}
+
+# validate_test_env_msg <target>: prints error message if TEST_USER_* in env/.env is invalid; empty otherwise.
+validate_test_env_msg() {
+    local target="$1" test_email test_pw user_email admin_email
+    [ -f "$ENVF" ] || return 0
+    test_email="$(env_get TEST_USER_EMAIL)"
+    test_pw="$(env_get TEST_USER_PASSWORD)"
+    [ -z "$test_email" ] && [ -z "$test_pw" ] && return 0
+    if [ -n "$test_email" ] && [ -z "$test_pw" ]; then
+        printf '%s' "TEST_USER_EMAIL is set in $ENVF, but TEST_USER_PASSWORD is missing or empty. Set TEST_USER_PASSWORD (at least 8 characters) or remove TEST_USER_EMAIL."
+        return 0
+    fi
+    if [ -z "$test_email" ] && [ -n "$test_pw" ]; then
+        printf '%s' "TEST_USER_PASSWORD is set in $ENVF, but TEST_USER_EMAIL is missing or empty. Set TEST_USER_EMAIL or remove TEST_USER_PASSWORD."
+        return 0
+    fi
+    user_email="$(env_get USER_EMAIL)"
+    admin_email="$(env_get ADMIN_EMAIL)"
+    if [ -n "$user_email" ] && [ "$(lower_ascii "$test_email")" = "$(lower_ascii "$user_email")" ]; then
+        printf '%s' "TEST_USER_EMAIL in $ENVF equals USER_EMAIL ($test_email). Set TEST_USER_EMAIL to a distinct address (for example test-user-1@nidhi.invalid)."
+        return 0
+    fi
+    if [ -n "$admin_email" ] && [ "$(lower_ascii "$test_email")" = "$(lower_ascii "$admin_email")" ]; then
+        printf '%s' "TEST_USER_EMAIL in $ENVF equals ADMIN_EMAIL ($test_email). Set TEST_USER_EMAIL to a distinct address (for example test-user-1@nidhi.invalid)."
+        return 0
+    fi
+    if [ "${#test_pw}" -lt 8 ]; then
+        printf '%s' "TEST_USER_PASSWORD in $ENVF has fewer than 8 characters. Set TEST_USER_PASSWORD to at least 8 characters."
+        return 0
+    fi
+    if [ "$target" = "private" ] && [ "$test_pw" = "passpass" ]; then
+        printf '%s' "TEST_USER_PASSWORD in $ENVF cannot be 'passpass' on private. Set TEST_USER_PASSWORD to a real password (at least 8 characters)."
+        return 0
+    fi
+}
+
+# seed_test_account <port>: seeds test-user-1 after /healthz when both TEST keys are set.
+# Never fails a deploy and never stops the app. Never prints the password.
+seed_test_account() {
+    local port="$1" email pw script seed_out="" seed_rc=0
+    email="$(env_get TEST_USER_EMAIL)"
+    pw="$(env_get TEST_USER_PASSWORD)"
+    if [ -z "$email" ] || [ -z "$pw" ]; then
+        say "  test account: skipped (not configured)"
+        return 0
+    fi
+    script="$APP/scripts/smoke-seed.py"
+    if [ ! -f "$script" ]; then
+        say "  test account: skipped (no scripts/smoke-seed.py in the deployed ref)"
+        return 0
+    fi
+    if ! grep -q -- '--if-empty' "$script"; then
+        say "  test account: skipped, the deployed ref has no --if-empty"
+        return 0
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+        warn "test account seeding failed (python3 not found)"
+        say "  test account: skipped (python3 not found)"
+        return 0
+    fi
+    set +e
+    seed_out="$(NS_SEED_USER_EMAIL="$email" NS_SEED_USER_PASSWORD="$pw" python3 "$script" --base "http://127.0.0.1:${port}" --if-empty 2>&1)"
+    seed_rc=$?
+    set -e
+    if [ -n "$seed_out" ]; then
+        printf '%s\n' "$seed_out" | sed 's/^/  /'
+    fi
+    if [ "$seed_rc" -ne 0 ]; then
+        warn "test account seeding failed (exit $seed_rc)"
+        say "  test account: skipped (seeding failed, exit $seed_rc)"
+        return 0
+    fi
+    case "$seed_out" in
+        *"already seeded: nothing written"*)
+            say "  test account: already seeded $email" ;;
+        *)
+            say "  test account: seeded $email" ;;
+    esac
 }
 
 listener_pid() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true; }
@@ -623,15 +736,27 @@ cmd_deploy() {
     fi
 
     step "5/9" "Environment file"
+    local test_env_err=""
     if [ "$dry" -eq 1 ]; then
         if [ -f "$ENVF" ]; then
             say "  $ENVF exists"
+            if [ "$target" = "staging" ] && ! env_has_active_key TEST_USER_EMAIL && ! env_has_active_key TEST_USER_PASSWORD; then
+                say "  would append TEST_USER_EMAIL and TEST_USER_PASSWORD to $ENVF (staging)"
+            fi
             if env_has_placeholders; then
                 if [ "$target" = "private" ]; then say "  private would REFUSE: placeholders (.invalid / change-me) remain in it"; else say "  staging would warn about placeholder credentials"; fi
             fi
+            test_env_err="$(validate_test_env_msg "$target")"
+            if [ -n "$test_env_err" ]; then
+                say "  would REFUSE: $test_env_err"
+            fi
         else
-            say "  would create $ENVF from .env.example (mode 600; PORT=$port, BIND=127.0.0.1, PB_DATA_DIR=$DATA)"
-            [ "$target" = "private" ] && say "  private would then REFUSE until you edit the placeholder credentials"
+            if [ "$target" = "staging" ]; then
+                say "  would create $ENVF from .env.example (mode 600; PORT=$port, BIND=127.0.0.1, PB_DATA_DIR=$DATA) and append TEST_USER_EMAIL and TEST_USER_PASSWORD"
+            else
+                say "  would create $ENVF from .env.example (mode 600; PORT=$port, BIND=127.0.0.1, PB_DATA_DIR=$DATA)"
+                say "  private would then REFUSE until you edit the placeholder credentials"
+            fi
         fi
     else
         if [ ! -f "$ENVF" ]; then
@@ -645,8 +770,16 @@ cmd_deploy() {
                     { print }
                 ' "$APP/.env.example" > "$ENVF"
             )
+            if [ "$target" = "staging" ]; then
+                append_staging_test_keys
+            fi
             chmod 600 "$ENVF"
             say "  created $ENVF (mode 600) from .env.example"
+        else
+            if [ "$target" = "staging" ] && ! env_has_active_key TEST_USER_EMAIL && ! env_has_active_key TEST_USER_PASSWORD; then
+                append_staging_test_keys
+                say "  appended TEST_USER_EMAIL and TEST_USER_PASSWORD to $ENVF (staging)"
+            fi
         fi
         chmod 600 "$ENVF"
         if [ "$target" = "staging" ] && [ "$port" != "$STAGING_PORT" ]; then warn "env/.env sets PORT=$port (staging default is $STAGING_PORT)"; fi
@@ -656,6 +789,10 @@ cmd_deploy() {
                 die "$ENVF still has placeholder values (.invalid or change-me). Edit it by hand (admin and user email and password), then run 'just deploy private ${RESOLVED_DESC}' again. The running app was not touched."
             fi
             warn "placeholder credentials in $ENVF (fine for staging, never for private)"
+        fi
+        test_env_err="$(validate_test_env_msg "$target")"
+        if [ -n "$test_env_err" ]; then
+            die "$test_env_err The running app was not touched."
         fi
     fi
 
@@ -700,12 +837,17 @@ cmd_deploy() {
         if [ "$dry" -eq 1 ]; then
             say "  would: render $PLIST and run launchctl bootstrap $(gui_domain) <plist>"
             say "  would: poll http://127.0.0.1:$port/healthz for up to 30 s"
+            if [ -n "$(env_get TEST_USER_EMAIL)" ] && [ -n "$(env_get TEST_USER_PASSWORD)" ]; then
+                say "  would seed $(env_get TEST_USER_EMAIL) after the health check"
+            else
+                say "  no test account configured"
+            fi
         else
             write_plist
             if command -v plutil >/dev/null 2>&1; then plutil -lint "$PLIST" >/dev/null || die "the rendered plist is invalid: $PLIST"; fi
             say "  plist: $PLIST"
             if launchd_skipped; then
-                say "  (test mode: launchd skipped, no start and no health check)"
+                say "  (test mode: launchd skipped, no start, no health check, and no seeding)"
             else
                 lctl bootstrap "$(gui_domain)" "$PLIST" || die "launchctl bootstrap failed. Check: launchctl print $(gui_domain)/$LABEL"
                 if ! health_poll "$port" 30; then
@@ -714,6 +856,7 @@ cmd_deploy() {
                     print_next_steps "$target" "$port"
                     die "the app did not become healthy"
                 fi
+                seed_test_account "$port"
                 if [ ! -e "$HOME/Library/LaunchAgents/$LABEL.plist" ]; then
                     warn "$HOME/Library/LaunchAgents/$LABEL.plist does not exist: the agent will NOT start at your next login. Symlink it by hand (see below)."
                 fi
@@ -722,27 +865,74 @@ cmd_deploy() {
         print_next_steps "$target" "$port"
     else
         if [ "$dry" -eq 1 ]; then
-            say "  would: exec $RUN/start.sh in the foreground (Ctrl+C stops it)"
+            say "  would: start $RUN/start.sh in the background, poll http://127.0.0.1:$port/healthz for up to 30 s"
+            local dry_email=""
+            if [ ! -f "$ENVF" ] || ( ! env_has_active_key TEST_USER_EMAIL && ! env_has_active_key TEST_USER_PASSWORD ); then
+                dry_email="test-user-1@nidhi.invalid"
+            elif [ -n "$(env_get TEST_USER_EMAIL)" ] && [ -n "$(env_get TEST_USER_PASSWORD)" ]; then
+                dry_email="$(env_get TEST_USER_EMAIL)"
+            fi
+            if [ -n "$dry_email" ]; then
+                say "  would seed $dry_email after the health check"
+            else
+                say "  no test account configured"
+            fi
+            say "  would: wait for the app (Ctrl+C stops it)"
             print_next_steps "$target" "$port"
         else
             print_next_steps "$target" "$port"
-            if [ "${NIDHI_SEERMAI_TEST_NO_EXEC:-}" = "1" ] && [ "$TEST_MODE" -eq 1 ]; then
-                "$RUN/start.sh" >"$RUN/test-app.log" 2>&1 &
-                local bg=$!
-                if health_poll "$port" 30; then
-                    kill -TERM "$bg" 2>/dev/null || true
-                    wait "$bg" 2>/dev/null || true
-                    say "  (test mode: stopped the app again)"
-                    exit 0
-                fi
-                kill -TERM "$bg" 2>/dev/null || true
-                tail -n 15 "$RUN/test-app.log" >&2 || true
-                die "test mode: /healthz did not answer"
-            fi
             say ""
-            say "Starting in the foreground on http://127.0.0.1:$port/ (Ctrl+C stops it)"
+            say "Starting in the background on http://127.0.0.1:$port/ (Ctrl+C stops it)"
+            local bg="" test_no_exec=0
+            if [ "${NIDHI_SEERMAI_TEST_NO_EXEC:-}" = "1" ] && [ "$TEST_MODE" -eq 1 ]; then
+                test_no_exec=1
+            fi
+            staging_cleanup_bg() {
+                local rc=0
+                trap - INT TERM EXIT
+                if [ -n "$bg" ] && kill -0 "$bg" 2>/dev/null; then
+                    kill -TERM "$bg" 2>/dev/null || true
+                    set +e
+                    wait "$bg" 2>/dev/null
+                    rc=$?
+                    set -e
+                fi
+                rm -f "$RUN/nidhi-seermai.new" "$RUN/start.sh.new"
+                exit "$rc"
+            }
+            trap 'staging_cleanup_bg' INT TERM
+            if [ "$test_no_exec" -eq 1 ]; then
+                "$RUN/start.sh" >"$RUN/test-app.log" 2>&1 &
+            else
+                "$RUN/start.sh" &
+            fi
+            bg=$!
+            if ! health_poll "$port" 30; then
+                kill -TERM "$bg" 2>/dev/null || true
+                wait "$bg" 2>/dev/null || true
+                trap - INT TERM EXIT
+                if [ "$test_no_exec" -eq 1 ] && [ -f "$RUN/test-app.log" ]; then
+                    tail -n 15 "$RUN/test-app.log" >&2 || true
+                fi
+                die "the app did not become healthy"
+            fi
+            seed_test_account "$port"
+            if [ "$test_no_exec" -eq 1 ]; then
+                kill -TERM "$bg" 2>/dev/null || true
+                wait "$bg" 2>/dev/null || true
+                trap - INT TERM EXIT
+                rm -f "$RUN/nidhi-seermai.new" "$RUN/start.sh.new"
+                say "  (test mode: stopped the app again)"
+                exit 0
+            fi
             trap - EXIT
-            exec "$RUN/start.sh"
+            local app_rc=0
+            set +e
+            wait "$bg"
+            app_rc=$?
+            set -e
+            trap - INT TERM
+            exit "$app_rc"
         fi
     fi
 }
@@ -773,9 +963,12 @@ Rollback (by hand; migrations only move forward):
   If the new version did not migrate (the copy equals the live data), a plain
   'just deploy private <previous tag>' is enough.
 EOF
+        if [ -z "$(env_get TEST_USER_EMAIL)" ] && [ -z "$(env_get TEST_USER_PASSWORD)" ]; then
+            say "Test account: not configured (optional). To enable it, add TEST_USER_EMAIL and TEST_USER_PASSWORD to $ENVF (see docs/process/test-accounts.md)."
+        fi
     else
         cat <<EOF
-Staging runs in the foreground on http://127.0.0.1:${port}/ (logs go to this terminal).
+Staging runs on http://127.0.0.1:${port}/ (logs go to this terminal).
 Stop: Ctrl+C, or 'just deploy-stop' from another terminal.
 EOF
     fi
@@ -1262,12 +1455,94 @@ EOF
     if [ "$dry" -eq 1 ]; then say "DRY RUN done: nothing was changed."; else say "rename-home done."; fi
 }
 
+# ---------------------------------------------------------------- test-reseed (NS-087)
+
+cmd_test_reseed() {
+    local target="" dry=0 a
+    for a in "$@"; do
+        case "$a" in
+            --dry-run) dry=1 ;;
+            --*) die "unknown flag '$a' (only --dry-run exists)" ;;
+            "") ;;
+            *) if [ -z "$target" ]; then target="$a"; else die "too many arguments"; fi ;;
+        esac
+    done
+    case "$target" in staging|private) ;; *) die "usage: just test-reseed <staging|private> [--dry-run]" ;; esac
+
+    guard_target "$target"
+    say "this machine: $(host_name), $(hw_model); role '$ROLE' via $ROLE_HOW"
+    say "prod home:    $PH"
+
+    local port
+    port="$(effective_port "$target")"
+    if [ "$dry" -eq 1 ]; then
+        say "DRY RUN: nothing is changed and no network call is made (no backup is taken)"
+        say "would check: $ENVF has TEST_USER_EMAIL, TEST_USER_PASSWORD, ADMIN_EMAIL and ADMIN_PASSWORD"
+        say "would check: http://127.0.0.1:${port}/healthz answers 200 and the listener is our binary ($RUN/nidhi-seermai)"
+        say "would check: $APP/scripts/test-reseed.py exists"
+        say "would run: test-reseed.py --base http://127.0.0.1:${port} --plan"
+        say "would require typed confirmation: '$target'"
+        say "would run: test-reseed.py --base http://127.0.0.1:${port} --yes-wipe"
+        return 0
+    fi
+
+    command -v python3 >/dev/null 2>&1 || die "python3 is not installed"
+    command -v curl >/dev/null 2>&1 || die "curl is not installed"
+    command -v lsof >/dev/null 2>&1 || die "lsof is not installed"
+    [ -f "$ENVF" ] || die "$ENVF does not exist; run 'just deploy $target' first"
+
+    local test_email test_pw admin_email admin_pw
+    test_email="$(env_get TEST_USER_EMAIL)"
+    test_pw="$(env_get TEST_USER_PASSWORD)"
+    admin_email="$(env_get ADMIN_EMAIL)"
+    admin_pw="$(env_get ADMIN_PASSWORD)"
+    if [ -z "$test_email" ] || [ -z "$test_pw" ]; then
+        die "TEST_USER_EMAIL and TEST_USER_PASSWORD must both be set in $ENVF"
+    fi
+    if [ -z "$admin_email" ] || [ -z "$admin_pw" ]; then
+        die "ADMIN_EMAIL and ADMIN_PASSWORD must both be set in $ENVF"
+    fi
+
+    curl -fsS -m 3 "http://127.0.0.1:${port}/healthz" >/dev/null 2>&1 || die "app is not answering /healthz on http://127.0.0.1:${port}/healthz; start it first"
+    [ -n "$(ours_pid "$port")" ] || die "listener on port $port is not our binary ($RUN/nidhi-seermai)"
+    [ -f "$APP/scripts/test-reseed.py" ] || die "the deployed ref predates NS-087; run just deploy $target first"
+
+    NS_RESEED_ADMIN_EMAIL="$admin_email" \
+    NS_RESEED_ADMIN_PASSWORD="$admin_pw" \
+    NS_SEED_USER_EMAIL="$test_email" \
+    NS_SEED_USER_PASSWORD="$test_pw" \
+    python3 "$APP/scripts/test-reseed.py" --base "http://127.0.0.1:${port}" --plan
+
+    local reply=""
+    if [ "$TEST_MODE" -eq 1 ] && [ "${NIDHI_SEERMAI_TEST_CONFIRM_REPLY+set}" = "set" ]; then
+        reply="$NIDHI_SEERMAI_TEST_CONFIRM_REPLY"
+    else
+        [ -t 0 ] || die "test-reseed requires an interactive terminal for typed confirmation (stdin is not a terminal). Nothing was changed."
+        printf "Type '%s' to wipe and re-seed ONLY the Test account (no backup is taken): " "$target"
+        if ! IFS= read -r reply; then
+            say "Aborted. Nothing was changed."
+            exit 1
+        fi
+    fi
+    if [ "$reply" != "$target" ]; then
+        say "Aborted. Nothing was changed."
+        exit 1
+    fi
+
+    NS_RESEED_ADMIN_EMAIL="$admin_email" \
+    NS_RESEED_ADMIN_PASSWORD="$admin_pw" \
+    NS_SEED_USER_EMAIL="$test_email" \
+    NS_SEED_USER_PASSWORD="$test_pw" \
+    python3 "$APP/scripts/test-reseed.py" --base "http://127.0.0.1:${port}" --yes-wipe
+}
+
 # ---------------------------------------------------------------- main
 
 cmd="${1:-}"
 [ $# -gt 0 ] && shift
 case "$cmd" in
     deploy) cmd_deploy "$@" ;;
+    test-reseed) cmd_test_reseed "$@" ;;
     check) cmd_check ;;
     status) cmd_status ;;
     stop) cmd_stop ;;
@@ -1275,5 +1550,5 @@ case "$cmd" in
     backup) cmd_backup ;;
     rename-home) cmd_rename_home "$@" ;;
     offsite-install) cmd_offsite_install "$@" ;;
-    *) die "usage: deploy.sh deploy <staging|private> [ref] [--dry-run] | rename-home [--dry-run] | offsite-install [--dry-run] | check | status | stop | logs | backup" ;;
+    *) die "usage: deploy.sh deploy <staging|private> [ref] [--dry-run] | test-reseed <staging|private> [--dry-run] | rename-home [--dry-run] | offsite-install [--dry-run] | check | status | stop | logs | backup" ;;
 esac

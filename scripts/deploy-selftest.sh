@@ -185,12 +185,16 @@ out="$(PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" D "$H" "$M
 expect "staging deploy exits 0" "$rc" "$out"
 case "$out" in *"healthz: ok"*) r=0 ;; *) r=1 ;; esac
 expect "staging deploy reached /healthz" "$r"
+case "$out" in *"test account: seeded"*) r=0 ;; *) r=1 ;; esac
+expect "staging first deploy output shows 'test account: seeded'" "$r" "$out"
 R="$H/nidhi-seermai"
 for d in app data env run; do [ -d "$R/$d" ]; expect "layout: $d/ exists" "$?"; done
 for d in launchd backups/nidhi-seermai logs; do [ -d "$H/_shared/$d" ]; expect "layout: _shared/$d exists" "$?"; done
 [ "$(stat -f %Lp "$R/env/.env" 2>/dev/null || stat -c %a "$R/env/.env")" = "600" ]; expect "env/.env is mode 600" "$?"
 grep -q "^BIND=127.0.0.1" "$R/env/.env"; expect "env/.env has BIND=127.0.0.1" "$?"
 grep -q "^PB_DATA_DIR=$R/data$" "$R/env/.env"; expect "env/.env points PB_DATA_DIR at data/" "$?"
+grep -qx "TEST_USER_EMAIL=test-user-1@nidhi.invalid" "$R/env/.env" && grep -qx "TEST_USER_PASSWORD=passpass" "$R/env/.env"
+expect "staging first deploy wrote TEST_USER_EMAIL and TEST_USER_PASSWORD=passpass to env/.env" "$?" "$(cat "$R/env/.env")"
 grep -q "^target=staging" "$R/run/DEPLOYED" && grep -q "^sha=${HEAD_SHA:0:7}" "$R/run/DEPLOYED"; expect "run/DEPLOYED records target and sha" "$?"
 [ -x "$R/run/nidhi-seermai" ] && [ -x "$R/run/start.sh" ]; expect "run/nidhi-seermai and run/start.sh exist" "$?"
 [ ! -e "$T/leak-data" ]; expect "the caller's PB_DATA_DIR was not used (no leak-data folder)" "$?"
@@ -202,18 +206,60 @@ pid=$!; BGPIDS="$BGPIDS $pid"
 up=1
 for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1 && { up=0; break; }; sleep 1; done
 expect "start.sh brings the real app up" "$up" "$(tail -n 5 "$T/start.log")"
+rest_counts="$(python3 -c '
+import json, sys, urllib.request
+base = sys.argv[1]
+def count_entries(email, pw):
+    req = urllib.request.Request(
+        f"{base}/api/collections/users/auth-with-password",
+        data=json.dumps({"identity": email, "password": pw}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req) as r:
+        auth = json.loads(r.read())
+    tok = auth["token"]
+    acc = auth["record"]["account"]
+    req2 = urllib.request.Request(
+        f"{base}/api/collections/ledger_entries/records?filter=account%3D%27{acc}%27&perPage=1",
+        headers={"Authorization": f"Bearer {tok}"},
+    )
+    with urllib.request.urlopen(req2) as r2:
+        return json.loads(r2.read())["totalItems"]
+print(count_entries("user@example.invalid", "change-me-user-pass"), count_entries("test-user-1@nidhi.invalid", "passpass"))
+' "http://127.0.0.1:${TEST_STAGING_PORT}" 2>&1)"
+rc=$?
+read -r main_n1 test_n1 <<EOF
+${rest_counts:- -1 -1}
+EOF
+expect "REST check: main user has 0 entries and test-user-1 has entries ($rest_counts)" "$([ "$rc" -eq 0 ] && [ "$main_n1" = "0" ] && [ "$test_n1" -gt 0 ] 2>/dev/null && echo 0 || echo 1)" "$rest_counts"
 kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
 [ ! -e "$T/leak-data" ]; expect "the real app did not use the caller's PB_DATA_DIR" "$?"
 
-echo "--- second staging deploy makes a backup"
+echo "--- second staging deploy makes a backup and skips already-seeded test account"
 before_count="$(find "$R/data" -type f | wc -l | tr -d ' ')"
 out="$(D "$H" "$MAC" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
 expect "second deploy exits 0" "$rc" "$out"
+case "$out" in *"already seeded"*) r=0 ;; *) r=1 ;; esac
+expect "second staging deploy prints 'already seeded'" "$r" "$out"
 nb="$(find "$H/_shared/backups/nidhi-seermai" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | wc -l | tr -d ' ')"
 [ "$nb" = "1" ]; expect "one backup folder was made" "$?" "found $nb"
 bdir="$(find "$H/_shared/backups/nidhi-seermai" -mindepth 1 -maxdepth 1 -name 'pb_data-*' | head -n 1)"
 [ "$(find "$bdir" -type f | wc -l | tr -d ' ')" = "$before_count" ]; expect "backup file count matches data ($before_count)" "$?"
 [ -x "$R/run/nidhi-seermai.prev" ]; expect "previous binary kept as nidhi-seermai.prev" "$?"
+"$R/run/start.sh" >"$T/start-c2.log" 2>&1 &
+pid=$!; BGPIDS="$BGPIDS $pid"
+for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1 && break; sleep 1; done
+test_n2="$(python3 -c '
+import json, sys, urllib.request
+base = sys.argv[1]
+req = urllib.request.Request(f"{base}/api/collections/users/auth-with-password", data=json.dumps({"identity": "test-user-1@nidhi.invalid", "password": "passpass"}).encode(), headers={"Content-Type": "application/json"})
+auth = json.loads(urllib.request.urlopen(req).read())
+tok, acc = auth["token"], auth["record"]["account"]
+req2 = urllib.request.Request(f"{base}/api/collections/ledger_entries/records?filter=account%3D%27{acc}%27&perPage=1", headers={"Authorization": f"Bearer {tok}"})
+print(json.loads(urllib.request.urlopen(req2).read())["totalItems"])
+' "http://127.0.0.1:${TEST_STAGING_PORT}" 2>/dev/null || echo -1)"
+[ "$test_n2" = "$test_n1" ]; expect "second staging deploy leaves test-user-1 entry count unchanged ($test_n2 == $test_n1)" "$?"
+kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
 D "$H" "$MAC" backup >/dev/null 2>&1; rc=$?
 expect "manual backup works while the app is stopped" "$rc"
 out="$(D "$H" "$MAC" status 2>&1)"
@@ -260,8 +306,10 @@ DUMP="$R/run/env-dump.txt"
 grep -qx "PB_DATA_DIR=$R/data" "$DUMP" && grep -qx "BIND=127.0.0.1" "$DUMP"; expect "the app sees PB_DATA_DIR and BIND=127.0.0.1 from the wrapper" "$?" "$(cat "$DUMP" 2>/dev/null)"
 if grep -q "leakpw-selftest-123\|leak-data\|GOFLAGS\|ADMIN_PASSWORD_LEAK" "$DUMP"; then r=1; else r=0; fi
 expect "the app does NOT see the caller's PB_DATA_DIR, USER_PASSWORD, GOFLAGS or other variables" "$r" "$(cat "$DUMP" 2>/dev/null)"
-extra="$(sed 's/=.*//' "$DUMP" | grep -v '^$' | grep -v -x -E 'HOME|PATH|PORT|BIND|PB_DATA_DIR|AUTH_MODE|APP_TZ|AI_MODE|ADMIN_EMAIL|ADMIN_PASSWORD|USER_EMAIL|USER_PASSWORD' || true)"
+extra="$(sed 's/=.*//' "$DUMP" | grep -v '^$' | grep -v -x -E 'HOME|PATH|PORT|BIND|PB_DATA_DIR|AUTH_MODE|APP_TZ|AI_MODE|ADMIN_EMAIL|ADMIN_PASSWORD|USER_EMAIL|USER_PASSWORD|TEST_USER_EMAIL|TEST_USER_PASSWORD' || true)"
 [ -z "$extra" ]; expect "the app environment holds only HOME, PATH and the allowed keys" "$?" "$extra"
+grep -qx "TEST_USER_EMAIL=test-user-1@nidhi.invalid" "$DUMP" && grep -qx "TEST_USER_PASSWORD=passpass" "$DUMP"
+expect "start.sh passes TEST_USER_EMAIL and TEST_USER_PASSWORD to the app" "$?" "$(cat "$DUMP" 2>/dev/null)"
 out="$(D "$H" "$MAC" backup 2>&1)"; rc=$?
 expect "staging backup is refused while the app runs" "$([ "$rc" -ne 0 ] && [[ "$out" == *"stopped"* ]] && echo 0 || echo 1)" "$out"
 out="$(D "$H" "$MAC" status 2>&1)"
@@ -356,6 +404,8 @@ sed -i.bak -e 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=selftest-admin@selftest.test/' \
 rm -f "$HP/nidhi-seermai/env/.env.bak"
 out="$(D "$HP" "$IMAC" deploy private v1.1.0 2>&1)"; rc=$?
 expect "private deploy of v1.1.0 completes once credentials are real" "$rc" "$out"
+[[ "$out" == *"no seeding"* ]] && [[ "$out" == *"docs/process/test-accounts.md"* ]]
+expect "private without TEST keys skips seeding and prints the test-accounts.md hint" "$?" "$out"
 P="$HP/_shared/launchd/local.nidhi-seermai.plist"
 [ -f "$P" ] && plutil -lint "$P" >/dev/null 2>&1; expect "plist rendered and passes plutil -lint" "$?"
 if grep -qi "password\|EnvironmentVariables" "$P"; then r=1; else r=0; fi
@@ -769,6 +819,256 @@ out="$(D "$OP" "$MAC" status 2>&1)"; rc=$?
 
 [ ! -s "$SHIMLOG" ]; expect "no launchctl or tailscale was ever run by the rename-home or offsite tests" "$?" "$(cat "$SHIMLOG")"
 PATH="$RN_OLDPATH"
+
+echo "--- NS-087: existing env/.env append, bad-env refusals, seeding failure, test-reseed, SIGTERM"
+# Case 3: existing env/.env without TEST keys gets block appended exactly once across two deploys.
+HE="$T/hs-exist"; mkdir -p "$HE/nidhi-seermai/env" "$HE/nidhi-seermai/data"
+chmod 700 "$HE/nidhi-seermai/env"
+cat > "$HE/nidhi-seermai/env/.env" <<EOF
+PORT=$TEST_STAGING_PORT
+BIND=127.0.0.1
+PB_DATA_DIR=$HE/nidhi-seermai/data
+AUTH_MODE=single
+APP_TZ=Asia/Kolkata
+AI_MODE=rules
+ADMIN_EMAIL=admin@example.invalid
+ADMIN_PASSWORD=change-me-admin-pass
+USER_EMAIL=user@example.invalid
+USER_PASSWORD=change-me-user-pass
+# TEST_USER_EMAIL=commented@nidhi.invalid
+EOF
+chmod 600 "$HE/nidhi-seermai/env/.env"
+out="$(D "$HE" "$MAC" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
+expect "existing env/.env without TEST keys: first staging deploy exits 0" "$rc" "$out"
+[[ "$out" == *"appended TEST_USER_EMAIL and TEST_USER_PASSWORD"* ]] && [[ "$out" == *"test account: seeded"* ]]
+expect "existing env/.env: first deploy prints append notice and seeds" "$?" "$out"
+c_em="$(grep -c '^TEST_USER_EMAIL=' "$HE/nidhi-seermai/env/.env" || true)"
+c_pw="$(grep -c '^TEST_USER_PASSWORD=' "$HE/nidhi-seermai/env/.env" || true)"
+[ "$c_em" = "1" ] && [ "$c_pw" = "1" ] && [ "$(stat -f %Lp "$HE/nidhi-seermai/env/.env" 2>/dev/null || stat -c %a "$HE/nidhi-seermai/env/.env")" = "600" ]
+expect "existing env/.env: block appended once and mode 600 preserved" "$?"
+out="$(D "$HE" "$MAC" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
+expect "existing env/.env: second staging deploy exits 0" "$rc" "$out"
+c_em2="$(grep -c '^TEST_USER_EMAIL=' "$HE/nidhi-seermai/env/.env" || true)"
+c_pw2="$(grep -c '^TEST_USER_PASSWORD=' "$HE/nidhi-seermai/env/.env" || true)"
+[ "$c_em2" = "1" ] && [ "$c_pw2" = "1" ] && [[ "$out" == *"already seeded"* ]]
+expect "existing env/.env: second deploy is idempotent (still 1 block, already seeded)" "$?" "$out"
+
+# Case 6: private bad-env refusals leave running app and data/ untouched.
+HPT="$T/hp-test"; mkdir -p "$HPT/nidhi-seermai/env" "$HPT/nidhi-seermai/data"
+chmod 700 "$HPT/nidhi-seermai/env"
+write_priv_env() {
+    cat > "$HPT/nidhi-seermai/env/.env" <<EOF
+PORT=$TEST_PRIVATE_PORT
+BIND=127.0.0.1
+PB_DATA_DIR=$HPT/nidhi-seermai/data
+AUTH_MODE=single
+APP_TZ=Asia/Kolkata
+AI_MODE=rules
+ADMIN_EMAIL=priv-admin@selftest.test
+ADMIN_PASSWORD=priv-admin-secret
+USER_EMAIL=priv-user@selftest.test
+USER_PASSWORD=priv-user-secret
+$1
+EOF
+    chmod 600 "$HPT/nidhi-seermai/env/.env"
+}
+write_priv_env "TEST_USER_EMAIL=test-user-1@nidhi.invalid
+TEST_USER_PASSWORD=priv-test-secret"
+out="$(D "$HPT" "$IMAC" deploy private main 2>&1)"; rc=$?
+expect "private with .invalid TEST_USER_EMAIL and good password passes placeholder check" "$rc" "$out"
+# Start the app on TEST_PRIVATE_PORT so we can prove refusals leave it running and data/ untouched.
+"$HPT/nidhi-seermai/run/start.sh" >"$T/priv-run.log" 2>&1 &
+ppid=$!; BGPIDS="$BGPIDS $ppid"
+for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:${TEST_PRIVATE_PORT}/healthz" >/dev/null 2>&1 && break; sleep 1; done
+priv_data_snap="$(dsnap "$HPT/nidhi-seermai/data")"
+priv_refusal_case() {
+    local label="$1" extra_env="$2" want="$3"
+    write_priv_env "$extra_env"
+    out="$(D "$HPT" "$IMAC" deploy private main 2>&1)"; rc=$?
+    [ "$rc" -ne 0 ] && [[ "$out" == *"$want"* ]]
+    expect "private refusal ($label)" "$?" "rc=$rc $out"
+    kill -0 "$ppid" 2>/dev/null && curl -fsS -m 2 "http://127.0.0.1:${TEST_PRIVATE_PORT}/healthz" >/dev/null 2>&1
+    expect "private refusal ($label): running app untouched" "$?"
+    [ "$(dsnap "$HPT/nidhi-seermai/data")" = "$priv_data_snap" ]
+    expect "private refusal ($label): data/ unchanged" "$?"
+}
+priv_refusal_case "passpass" "TEST_USER_EMAIL=test-user-1@nidhi.invalid
+TEST_USER_PASSWORD=passpass" "passpass"
+priv_refusal_case "change-me" "TEST_USER_EMAIL=test-user-1@nidhi.invalid
+TEST_USER_PASSWORD=change-me-test-pass" "placeholder"
+priv_refusal_case "equals USER_EMAIL" "TEST_USER_EMAIL=PRIV-USER@SELFTEST.TEST
+TEST_USER_PASSWORD=priv-test-secret" "USER_EMAIL"
+priv_refusal_case "only one key" "TEST_USER_EMAIL=test-user-1@nidhi.invalid" "TEST_USER_PASSWORD"
+kill -TERM "$ppid" 2>/dev/null; wait "$ppid" 2>/dev/null
+
+# Case 7: staging bad-env refusals leave running app and data/ untouched.
+HST="$T/hs-badenv"; mkdir -p "$HST"
+D "$HST" "$MAC" deploy staging "$HEAD_SHA" >/dev/null 2>&1
+"$HST/nidhi-seermai/run/start.sh" >"$T/stg-badenv.log" 2>&1 &
+spid=$!; BGPIDS="$BGPIDS $spid"
+for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1 && break; sleep 1; done
+stg_data_snap="$(dsnap "$HST/nidhi-seermai/data")"
+write_stg_env() {
+    cat > "$HST/nidhi-seermai/env/.env" <<EOF
+PORT=$TEST_STAGING_PORT
+BIND=127.0.0.1
+PB_DATA_DIR=$HST/nidhi-seermai/data
+AUTH_MODE=single
+APP_TZ=Asia/Kolkata
+AI_MODE=rules
+ADMIN_EMAIL=admin@example.invalid
+ADMIN_PASSWORD=change-me-admin-pass
+USER_EMAIL=user@example.invalid
+USER_PASSWORD=change-me-user-pass
+$1
+EOF
+    chmod 600 "$HST/nidhi-seermai/env/.env"
+}
+stg_refusal_case() {
+    local label="$1" extra_env="$2" want="$3"
+    write_stg_env "$extra_env"
+    out="$(D "$HST" "$MAC" deploy staging "$HEAD_SHA" 2>&1)"; rc=$?
+    [ "$rc" -ne 0 ] && [[ "$out" == *"$want"* ]]
+    expect "staging refusal ($label)" "$?" "rc=$rc $out"
+    kill -0 "$spid" 2>/dev/null && curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1
+    expect "staging refusal ($label): running app untouched" "$?"
+    [ "$(dsnap "$HST/nidhi-seermai/data")" = "$stg_data_snap" ]
+    expect "staging refusal ($label): data/ unchanged" "$?"
+}
+stg_refusal_case "only one key" "TEST_USER_EMAIL=test-user-1@nidhi.invalid" "TEST_USER_PASSWORD"
+stg_refusal_case "equals USER_EMAIL" "TEST_USER_EMAIL=USER@EXAMPLE.INVALID
+TEST_USER_PASSWORD=passpass" "USER_EMAIL"
+stg_refusal_case "short password" "TEST_USER_EMAIL=test-user-1@nidhi.invalid
+TEST_USER_PASSWORD=short7" "8 characters"
+kill -TERM "$spid" 2>/dev/null; wait "$spid" 2>/dev/null
+
+# Case 8: seeding failure is a warning and deploy still ends healthy.
+(
+    cd "$T/work" && git checkout -q -f --detach "$HEAD_SHA" &&
+    cat > scripts/smoke-seed.py <<'PYEOF'
+# --if-empty
+import sys
+print("simulated seed failure")
+sys.exit(1)
+PYEOF
+    git -c user.name=selftest -c user.email=selftest@example.invalid commit -q -am "selftest failing seed" &&
+    git tag seed-fail-tag &&
+    git push -q origin refs/tags/seed-fail-tag
+) >/dev/null 2>&1
+cp "$REPO/scripts/deploy.sh" "$DEPLOY"
+HSF="$T/hs-seedfail"; mkdir -p "$HSF"
+out="$(D "$HSF" "$MAC" deploy staging seed-fail-tag 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && [[ "$out" == *"healthz: ok"* ]] && [[ "$out" == *"WARN: test account seeding failed"* ]]
+expect "seeding failure warns and deploy still finishes healthy (exit 0)" "$?" "rc=$rc $out"
+
+# Case 9: test-reseed end-to-end, refusals, and main-account safety.
+HR="$T/hs-reseed"; mkdir -p "$HR"
+D "$HR" "$MAC" deploy staging "$HEAD_SHA" >/dev/null 2>&1
+out="$(D "$HR" "$IMAC" test-reseed staging 2>&1)"; rc=$?
+expect "test-reseed: wrong role refused (exit 2)" "$([ "$rc" -eq 2 ] && [[ "$out" == *"REFUSED"* ]] && echo 0 || echo 1)" "rc=$rc $out"
+out="$(D "$HR" "$MAC" test-reseed staging --dry-run 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && [[ "$out" == *"DRY RUN"* ]] && [[ "$out" == *"would run: test-reseed.py"* ]]
+expect "test-reseed --dry-run succeeds with no running app (no network call)" "$?" "$out"
+
+"$HR/nidhi-seermai/run/start.sh" >"$T/reseed-app.log" 2>&1 &
+rpid=$!; BGPIDS="$BGPIDS $rpid"
+for _ in $(seq 1 30); do curl -fsS -m 2 "http://127.0.0.1:${TEST_STAGING_PORT}/healthz" >/dev/null 2>&1 && break; sleep 1; done
+
+# Add one entry to the main account and record Test account entry IDs before reseed.
+main_entry_id="$(python3 -c '
+import json, sys, urllib.request
+base = sys.argv[1]
+def auth(email, pw):
+    req = urllib.request.Request(f"{base}/api/collections/users/auth-with-password", data=json.dumps({"identity": email, "password": pw}).encode(), headers={"Content-Type": "application/json"})
+    return json.loads(urllib.request.urlopen(req).read())
+ma = auth("user@example.invalid", "change-me-user-pass")
+mtok, macc = ma["token"], ma["record"]["account"]
+cats = json.loads(urllib.request.urlopen(urllib.request.Request(f"{base}/api/collections/categories/records?filter=account%3D%27{macc}%27&perPage=1", headers={"Authorization": f"Bearer {mtok}"})).read())["items"]
+rec = json.loads(urllib.request.urlopen(urllib.request.Request(f"{base}/api/collections/ledger_entries/records", data=json.dumps({
+    "account": macc, "direction": "out", "amount_minor": 12300, "currency": "INR",
+    "category": cats[0]["id"], "occurred_on": "2026-12-10 00:00:00.000Z", "note": "main-keep-me",
+    "source": "manual", "created_by": ma["record"]["id"]
+}).encode(), headers={"Content-Type": "application/json", "Authorization": f"Bearer {mtok}"})).read())
+print(rec["id"])
+' "http://127.0.0.1:${TEST_STAGING_PORT}")"
+[ -n "$main_entry_id" ]; expect "setup: added one entry to main account ($main_entry_id)" "$?"
+
+test_ids_before="$(python3 -c '
+import json, sys, urllib.request
+base = sys.argv[1]
+a = json.loads(urllib.request.urlopen(urllib.request.Request(f"{base}/api/collections/users/auth-with-password", data=json.dumps({"identity": "test-user-1@nidhi.invalid", "password": "passpass"}).encode(), headers={"Content-Type": "application/json"})).read())
+tok, acc = a["token"], a["record"]["account"]
+r = json.loads(urllib.request.urlopen(urllib.request.Request(f"{base}/api/collections/ledger_entries/records?filter=account%3D%27{acc}%27&perPage=10", headers={"Authorization": f"Bearer {tok}"})).read())
+print(r["totalItems"], ",".join(sorted(x["id"] for x in r["items"][:5])))
+' "http://127.0.0.1:${TEST_STAGING_PORT}")"
+
+out="$(D "$HR" "$MAC" test-reseed staging </dev/null 2>&1)"; rc=$?
+[ "$rc" -ne 0 ] && [[ "$out" == *"terminal"* ]]
+expect "test-reseed without terminal or hook refuses" "$?" "rc=$rc $out"
+
+out="$(NIDHI_SEERMAI_TEST_CONFIRM_REPLY="wrong" D "$HR" "$MAC" test-reseed staging 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] && [[ "$out" == *"Aborted. Nothing was changed."* ]]
+expect "test-reseed with wrong confirmation word aborts (exit 1)" "$?" "rc=$rc $out"
+
+# Main user credentials to test-reseed.py must exit 3 and delete nothing.
+out="$(NS_RESEED_ADMIN_EMAIL=admin@example.invalid NS_RESEED_ADMIN_PASSWORD=change-me-admin-pass \
+    NS_SEED_USER_EMAIL=user@example.invalid NS_SEED_USER_PASSWORD=change-me-user-pass \
+    python3 "$REPO/scripts/test-reseed.py" --base "http://127.0.0.1:${TEST_STAGING_PORT}" --yes-wipe 2>&1)"; rc=$?
+[ "$rc" -eq 3 ]; expect "test-reseed.py with main user credentials exits 3" "$?" "rc=$rc $out"
+
+# Non-loopback --base must exit 1.
+out="$(python3 "$REPO/scripts/test-reseed.py" --base "http://example.invalid:8190" --plan 2>&1)"; rc=$?
+[ "$rc" -eq 1 ]; expect "test-reseed.py with non-loopback --base exits 1" "$?" "rc=$rc $out"
+
+# Correct confirmation word wipes and re-seeds ONLY Test account.
+out="$(NIDHI_SEERMAI_TEST_CONFIRM_REPLY="staging" D "$HR" "$MAC" test-reseed staging 2>&1)"; rc=$?
+expect "test-reseed with typed 'staging' exits 0" "$rc" "$out"
+
+after_check="$(python3 -c '
+import json, sys, urllib.request
+base, main_id = sys.argv[1], sys.argv[2]
+def auth(email, pw):
+    req = urllib.request.Request(f"{base}/api/collections/users/auth-with-password", data=json.dumps({"identity": email, "password": pw}).encode(), headers={"Content-Type": "application/json"})
+    return json.loads(urllib.request.urlopen(req).read())
+ma = auth("user@example.invalid", "change-me-user-pass")
+mtok, macc = ma["token"], ma["record"]["account"]
+mr = json.loads(urllib.request.urlopen(urllib.request.Request(f"{base}/api/collections/ledger_entries/records?filter=account%3D%27{macc}%27&perPage=10", headers={"Authorization": f"Bearer {mtok}"})).read())
+ta = auth("test-user-1@nidhi.invalid", "passpass")
+ttok, tacc = ta["token"], ta["record"]["account"]
+tr = json.loads(urllib.request.urlopen(urllib.request.Request(f"{base}/api/collections/ledger_entries/records?filter=account%3D%27{tacc}%27&perPage=10", headers={"Authorization": f"Bearer {ttok}"})).read())
+main_ok = (mr["totalItems"] == 1 and mr["items"][0]["id"] == main_id)
+print(int(main_ok), tr["totalItems"], ",".join(sorted(x["id"] for x in tr["items"][:5])))
+' "http://127.0.0.1:${TEST_STAGING_PORT}" "$main_entry_id" 2>&1)"
+read -r main_ok test_after_total test_ids_after <<EOF
+${after_check:-0 0 none}
+EOF
+read -r test_before_total test_ids_before_list <<EOF
+${test_ids_before:-0 none}
+EOF
+[ "$main_ok" = "1" ]; expect "test-reseed kept the main account entry intact (count=1, same id)" "$?" "$after_check"
+[ "$test_after_total" = "$test_before_total" ] && [ "$test_ids_after" != "$test_ids_before_list" ]
+expect "test-reseed replaced Test account entries with fresh IDs ($test_after_total entries)" "$?" "$test_ids_before -> $after_check"
+kill -TERM "$rpid" 2>/dev/null; wait "$rpid" 2>/dev/null
+
+# Case 10: SIGTERM to staging deploy process stops the app and leaves nothing listening.
+H10="$T/hs-sigterm"; mkdir -p "$H10"
+env NIDHI_SEERMAI_PROD_HOME="$H10" NIDHI_SEERMAI_FAKE_HW_MODEL="$MAC" NIDHI_SEERMAI_FAKE_HOSTNAME=selftest-host \
+    NIDHI_SEERMAI_TEST_STAGING_PORT="$TEST_STAGING_PORT" \
+    bash "$DEPLOY" deploy staging "$HEAD_SHA" >"$T/sigterm-deploy.log" 2>&1 &
+dpid=$!; BGPIDS="$BGPIDS $dpid"
+sig_ready=1
+for _ in $(seq 1 60); do
+    if grep -q "test account:" "$T/sigterm-deploy.log" 2>/dev/null; then
+        sig_ready=0; break
+    fi
+    sleep 0.5
+done
+expect "staging deploy without TEST_NO_EXEC started and seeded" "$sig_ready" "$(tail -n 20 "$T/sigterm-deploy.log")"
+kill -TERM "$dpid" 2>/dev/null || true
+wait "$dpid" 2>/dev/null || true
+sleep 0.5
+[ -z "$(lsof -nP -iTCP:"$TEST_STAGING_PORT" -sTCP:LISTEN -t 2>/dev/null || true)" ]
+expect "SIGTERM to staging deploy stops the app and leaves nothing listening" "$?" "$(cat "$T/sigterm-deploy.log")"
 
 echo
 echo "selftest: $PASS passed, $FAIL failed"
