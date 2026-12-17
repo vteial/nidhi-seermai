@@ -89,9 +89,10 @@ There is no amount filter today. The date range already uses `from` and `to`.
 | AM-1 | Two optional fields, **Min amount** and **Max amount**, both inclusive. One field gives "greater than or equal" or "less than or equal"; both give a range. Query parameters `min` and `max`. |
 | AM-2 | The owner types rupees, as in the Add form. The server converts to paise with the money package and compares `amount_minor` as integers. No floats anywhere. The query stays scoped by `account`. |
 | AM-3 | A Min greater than Max, or a value that is not a valid amount, shows a validation message beside the field and does not run the query as an empty result. |
-| AM-4 | The filter appears as a chip in the applied-filter line and sticky header (NS-073), is saved with a saved filter, is carried by the Export CSV link, and is passed on by the Summary drill-down links (SR-6). |
+| AM-4 | The filter appears as a chip in the applied-filter line and sticky header (NS-073), is carried by the Export CSV link, and is passed on by the Summary drill-down links (SR-6). |
 | AM-5 | Load more keeps the filter (the cursor already carries the other filters). |
 | AM-6 | Tamil batch T40 (labels, chip text, the two validation messages). The owner approves each string before the build. |
+| AM-7 | **Saved filters carry the amount (NS-088, a separate PR after NS-083).** A saved filter stores the optional Min and Max (integer paise) and applies them; the saved-filters list shows them with the T40 chip wording. This needs two optional number fields on `saved_filters` (a migration) and a new backup format (7) that adds the two columns to `saved_filters.csv`. Until NS-088 merges, saving a filter while an amount filter is active leaves the amount out, so NS-088 merges before the release tag and `main` is not deployed in between. No new string is expected; if one is needed it goes in a Tamil batch the owner approves first. |
 
 ### 3.8 Ledger filter draft (NS-084)
 
@@ -135,7 +136,7 @@ Summary shows one month through a stepper and a trend chart of the last 12 month
 
 ## 5. Data model
 
-No migration is planned. The only possible schema change is a new `type` value for the Test account (TA-2). The backup format stays at 6 unless the Executor finds that the new account type changes it, in which case the PR says so and the owner decides. A backup taken on a machine with a Test account contains the Test account's data (see Risks).
+One migration is planned, in NS-088 only: two optional number fields (`min_amount_minor`, `max_amount_minor`) on `saved_filters`, with backup format 7 (AM-7). The only other schema change was a new `type` value for the Test account (TA-2, merged as NS-077). The backup format stays at 6 unless the Executor finds that the new account type changes it, in which case the PR says so and the owner decides. A backup taken on a machine with a Test account contains the Test account's data (see Risks).
 
 ## 6. Other requirements
 
@@ -162,6 +163,7 @@ No migration is planned. The only possible schema change is a new `type` value f
 | T40 | Tamil batch for the amount filter and the `date.heading` string with the year | S0 |
 | NS-083 | Amount filter (AM-1 to AM-6) | NS-082, T40 |
 | NS-084 | Ledger filter draft (LD-1 to LD-5) | NS-083 |
+| NS-088 | Saved filters carry the Min and Max amount: migration, backup format 7, saved-filters list and apply (AM-7) | NS-083 |
 | NS-075 | By tag table overflow (SR-8) | S0 |
 | T41 | Tamil batch for the Summary range | S0 |
 | NS-085 | Summary date range, presets, range-aware cards, drill-down links (SR-1 to SR-4, SR-6) | NS-075, NS-083, T41 |
@@ -171,7 +173,7 @@ No migration is planned. The only possible schema change is a new `type` value f
 Merge order and parallel work:
 
 - NS-077 merges before NS-078, and NS-078 before NS-087 (NS-087 uses the `--if-empty` flag and the history seed from NS-078). The split is spec decision 56: `deploy.sh` is the one script agents cannot run against private, so its change gets its own review. NS-079, NS-080, NS-081, NS-076 and NS-075 touch different files and may build in parallel with them.
-- NS-082, NS-083 and NS-084 all edit the Ledger filter form and `ExportURL`, so they merge **one at a time, in that order**.
+- NS-082, NS-083 and NS-084 all edit the Ledger filter form and `ExportURL`, so they merge **one at a time, in that order**. NS-088 edits the saved-filter code and the backup, and merges after NS-083 (before or after NS-084, but one at a time with it).
 - NS-075, NS-085 and NS-086 all edit the Summary template, so they merge one at a time, in that order.
 - While the release tag is pending, nothing merges to `main`.
 
