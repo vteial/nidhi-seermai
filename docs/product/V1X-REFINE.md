@@ -21,7 +21,7 @@ All of it ships in one release, `v1.10.0`, with no v1.9.1 patch (owner choice, 2
 
 ## 3. Functional requirements
 
-### 3.1 Test accounts (NS-077, NS-078)
+### 3.1 Test accounts (NS-077, NS-078, NS-087)
 
 The app has one account today. `internal/seed/seed.go` creates the "Personal" account and one app user from `USER_EMAIL` and `USER_PASSWORD`, only while no user exists. A second login in that account would share the owner's data, so the test user gets **its own account**. Every query is already scoped by `account`, and the NS-067 test covers a second account.
 
@@ -150,7 +150,8 @@ No migration is planned. The only possible schema change is a new `type` value f
 |---|---|---|
 | S0 | This document, spec decisions 54 and 55, `docs/process/test-accounts.md`, backlog and build-plan rows; the owner approves | owner |
 | NS-077 | Test account at startup (TA-1 to TA-3), tests | S0 |
-| NS-078 | `just try`, `.env.smoke`, `deploy.sh`, `just test-reseed`, seed (TA-4 to TA-10), smoke rows, `deploy-selftest.sh` cases | NS-077 |
+| NS-078 | The try side: `.env.smoke`, `just try` starts both accounts and seeds `test-user-1`, `just try-seed` defaults to it, `smoke-seed.py` gains `--if-empty` and a financial-year history (TA-4, TA-5, TA-8), smoke rows and the try docs (TA-10, try part) | NS-077 |
+| NS-087 | The deploy side: `deploy.sh` passes `TEST_USER_*` and seeds `test-user-1` after the health check on staging and private (TA-6, TA-7), `just test-reseed` (TA-9), `deploy-selftest.sh` cases, deploy docs (TA-10, deploy part) | NS-078 |
 | NS-079 | Duplicate on Recent (DR-1 to DR-3) | S0 |
 | NS-080 | Year on the Ledger day headings (YR-1 to YR-4) | T40 |
 | NS-081 | Year on the next due date (YD-1, YD-2) | S0 |
@@ -168,7 +169,7 @@ No migration is planned. The only possible schema change is a new `type` value f
 
 Merge order and parallel work:
 
-- NS-077 merges before NS-078. NS-079, NS-080, NS-081, NS-076 and NS-075 touch different files and may build in parallel with them.
+- NS-077 merges before NS-078, and NS-078 before NS-087 (NS-087 uses the `--if-empty` flag and the history seed from NS-078). The split is spec decision 56: `deploy.sh` is the one script agents cannot run against private, so its change gets its own review. NS-079, NS-080, NS-081, NS-076 and NS-075 touch different files and may build in parallel with them.
 - NS-082, NS-083 and NS-084 all edit the Ledger filter form and `ExportURL`, so they merge **one at a time, in that order**.
 - NS-075, NS-085 and NS-086 all edit the Summary template, so they merge one at a time, in that order.
 - While the release tag is pending, nothing merges to `main`.

@@ -223,13 +223,14 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 
 ## v1.10.0 — Refine and test accounts
 
-Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merges before NS-078. NS-082, NS-083 and NS-084 all edit the Ledger filter form and `ExportURL`, so they merge one at a time in that order. NS-075, NS-085 and NS-086 all edit the Summary template, so they merge one at a time in that order. NS-079, NS-080, NS-081 and NS-076 touch other files and may build in parallel. The Tamil batches T39 to T41 are approved by the owner before the PRs that use them are built.
+Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merges before NS-078, and NS-078 before NS-087. NS-082, NS-083 and NS-084 all edit the Ledger filter form and `ExportURL`, so they merge one at a time in that order. NS-075, NS-085 and NS-086 all edit the Summary template, so they merge one at a time in that order. NS-079, NS-080, NS-081 and NS-076 touch other files and may build in parallel. The Tamil batches T39 to T41 are approved by the owner before the PRs that use them are built.
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
 | [ ] | S0 | Requirements, spec decisions 54 and 55, `docs/process/test-accounts.md`, backlog rows; the owner approves | owner |
 | [x] | NS-077 | Test account at startup (`TEST_USER_*`, its own account, TA-1 to TA-3) | S0 |
-| [ ] | NS-078 | `just try`, `.env.smoke`, `deploy.sh`, `just test-reseed`, seed over a financial year, smoke rows (TA-4 to TA-10) | NS-077 |
+| [ ] | NS-078 | The try side: `.env.smoke`, `just try` seeds `test-user-1`, `just try-seed` default, `smoke-seed.py` `--if-empty` and financial-year history, smoke rows (TA-4, TA-5, TA-8, TA-10 try part) | NS-077 |
+| [ ] | NS-087 | The deploy side: `deploy.sh` seeds `test-user-1` on staging and private, `just test-reseed`, `deploy-selftest.sh` cases, deploy docs (TA-6, TA-7, TA-9, TA-10 deploy part) | NS-078 |
 | [ ] | NS-079 | Duplicate on the Add page's Recent list (DR-1 to DR-3) | S0 |
 | [ ] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
 | [ ] | NS-081 | Year on the Bills next due date (YD-1, YD-2) | S0 |
