@@ -34,7 +34,7 @@ func TestSummaryTrendChart(t *testing.T) {
 				`Add an expense`,
 			},
 			NotExpectedContent: []string{
-				`Last 12 months`,
+				`>Last 12 months</h2>`,
 				`summary-trend`,
 				`Total spent by month`,
 				`<svg class="summary-trend-svg"`,

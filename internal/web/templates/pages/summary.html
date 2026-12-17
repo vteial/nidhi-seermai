@@ -2,6 +2,54 @@
 <section class="page">
   {{ template "page-header-actions" . }}
 
+  <article class="summary-range-bar">
+    <div class="summary-presets" role="group" aria-label="{{ T "ledger.picks_aria" }}">
+      {{ range .Summary.Presets }}
+      <a href="{{ .Href }}" class="quick-pick"{{ if .Current }} aria-current="true"{{ end }}>{{ .Label }}</a>
+      {{ end }}
+      <details class="summary-custom"{{ if .Summary.CustomOpen }} open{{ end }}>
+        <summary class="quick-pick"{{ if .Summary.CustomCurrent }} aria-current="true"{{ end }}>{{ T "summary.period_custom" }}</summary>
+        <form method="get" action="/summary" class="summary-range-form">
+          <input type="hidden" name="f" value="1">
+          <div class="range-fields">
+            <div class="range-inputs">
+              <div class="filter-field">
+                <label for="summary-from">{{ T "ledger.filter_from" }}</label>
+                <input
+                  id="summary-from"
+                  name="from"
+                  type="date"
+                  value="{{ .Summary.Range.From }}"
+                  required{{ if .Summary.Range.ErrorKey }}
+                  aria-describedby="summary-range-error"{{ end }}{{ if .Summary.Range.InvalidFrom }}
+                  aria-invalid="true"
+                  class="needs-attention"{{ end }}>
+              </div>
+              <div class="filter-field">
+                <label for="summary-to">{{ T "ledger.filter_to" }}</label>
+                <input
+                  id="summary-to"
+                  name="to"
+                  type="date"
+                  value="{{ .Summary.Range.To }}"
+                  required{{ if .Summary.Range.ErrorKey }}
+                  aria-describedby="summary-range-error"{{ end }}{{ if .Summary.Range.InvalidTo }}
+                  aria-invalid="true"
+                  class="needs-attention"{{ end }}>
+              </div>
+            </div>
+            <div class="range-buttons">
+              <button type="submit">{{ T "summary.range_apply" }}</button>
+            </div>
+            {{ if .Summary.Range.ErrorKey }}
+            <small id="summary-range-error" class="field-error range-error" role="alert">{{ T .Summary.Range.ErrorKey }}</small>
+            {{ end }}
+          </div>
+        </form>
+      </details>
+    </div>
+  </article>
+
   <article class="summary-total">
     <span>{{ T "summary.total_spent" }}</span>
     <span class="amount summary-total-amount">{{ .Summary.TotalFormatted }}</span>
@@ -17,7 +65,7 @@
   <ul class="summary-categories">
     {{ range .Summary.Categories }}
     <li>
-      <a class="summary-category-row" href="/ledger?month={{ $.Summary.Month }}&amp;category={{ .CategoryID }}">
+      <a class="summary-category-row" href="{{ .LedgerHref }}">
         <span class="summary-category-name">{{ .CategoryName }}</span>
         <span class="amount">{{ .AmountFormatted }}</span>
         <progress class="summary-progress" value="{{ .Percent }}" max="100" aria-hidden="true"></progress>
@@ -36,7 +84,11 @@
   </article>
   {{ else }}
   <article class="summary-empty">
+    {{ if .Summary.IsSingleMonth }}
     <p class="muted">{{ T "summary.empty" "month" .Summary.MonthLabel }}</p>
+    {{ else }}
+    <p class="muted">{{ T "summary.empty_range" }}</p>
+    {{ end }}
     <p><a href="/add" role="button" class="secondary outline">{{ T "summary.empty_cta" }}</a></p>
   </article>
   {{ end }}
@@ -45,7 +97,7 @@
   <article class="summary-by-project">
   <h2>{{ T "summary.by_project" }}</h2>
   <table class="summary-tags">
-    <caption class="visually-hidden">{{ T "summary.by_project_caption" "month" .Summary.MonthLabel }}</caption>
+    <caption class="visually-hidden">{{ T "summary.by_project_caption" "month" .Summary.PeriodCaption }}</caption>
     <thead>
       <tr>
         <th scope="col">{{ T "summary.by_project_col_project" }}</th>
@@ -56,7 +108,7 @@
     <tbody>
       {{ range .Summary.Projects }}
       <tr>
-        <th scope="row"><a href="/projects/{{ .ProjectID }}" aria-label="{{ T "summary.by_project_link_aria" "name" .Name }}">{{ .Name }}</a></th>
+        <th scope="row"><a href="{{ .LedgerHref }}"{{ if $.Summary.IsSingleMonth }} aria-label="{{ T "summary.by_project_link_aria" "name" .Name }}"{{ end }}>{{ .Name }}</a></th>
         <td class="num">{{ .Count }}</td>
         <td class="num amount">{{ .AmountFormatted }}</td>
       </tr>
@@ -70,8 +122,13 @@
       {{ end }}
     </tbody>
   </table>
+  {{ if .Summary.IsSingleMonth }}
   <p class="muted">{{ T "summary.by_project_note" }}</p>
   <p class="muted">{{ T "summary.by_project_total" "amount" .Summary.TotalFormatted }}</p>
+  {{ else }}
+  <p class="muted">{{ T "summary.by_project_note_range" }}</p>
+  <p class="muted">{{ T "summary.by_project_total_range" "amount" .Summary.TotalFormatted }}</p>
+  {{ end }}
   </article>
   {{ end }}
 
@@ -79,7 +136,7 @@
   <h2>{{ T "summary.by_tag" }}</h2>
   {{ if .Summary.Tags }}
   <table class="summary-tags">
-    <caption class="visually-hidden">{{ T "summary.by_tag_caption" "month" .Summary.MonthLabel }}</caption>
+    <caption class="visually-hidden">{{ T "summary.by_tag_caption" "month" .Summary.PeriodCaption }}</caption>
     <thead>
       <tr>
         <th scope="col">{{ T "summary.by_tag_col_tag" }}</th>
@@ -97,15 +154,24 @@
       {{ end }}
     </tbody>
   </table>
+  {{ if .Summary.IsSingleMonth }}
   <p class="muted">{{ T "summary.by_tag_note" }}</p>
   {{ else }}
+  <p class="muted">{{ T "summary.by_tag_note_range" }}</p>
+  {{ end }}
+  {{ else }}
+  {{ if .Summary.IsSingleMonth }}
   <p class="muted">{{ T "summary.by_tag_empty" "month" .Summary.MonthLabel }}</p>
+  {{ else }}
+  <p class="muted">{{ T "summary.by_tag_empty_range" }}</p>
+  {{ end }}
   {{ end }}
   </article>
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "summary.heading" }}{{ end }}
 {{ define "page-actions" }}
+  {{ if .Summary.IsSingleMonth }}
   <div class="month-stepper" role="group" aria-label="{{ T "summary.month_label" }}">
     <span class="muted">{{ T "summary.month_label" }}</span>
     <div class="month-stepper-controls">
@@ -138,4 +204,10 @@
       {{ end }}
     </div>
   </div>
+  {{ else }}
+  <div class="summary-period">
+    <span class="muted">{{ T "ledger.saved_period_label" }}</span>
+    <strong class="summary-period-value">{{ .Summary.PeriodLabel }}</strong>
+  </div>
+  {{ end }}
 {{ end }}

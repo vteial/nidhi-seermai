@@ -595,5 +595,15 @@
   "form.draft_restored": "சேமிக்கப்படாத உங்கள் பதிவு மீட்டெடுக்கப்பட்டது.",
   "form.draft_clear": "படிவத்தை அழி",
   "form.draft_cleared_status": "படிவம் அழிக்கப்பட்டது.",
-  "form.draft_undo": "செயல்தவிர்"
+  "form.draft_undo": "செயல்தவிர்",
+  "summary.period_last_12": "கடந்த 12 மாதங்கள்",
+  "summary.period_this_fy": "இந்த நிதியாண்டு",
+  "summary.period_last_fy": "கடந்த நிதியாண்டு",
+  "summary.period_custom": "தனிப்பயன்",
+  "summary.range_apply": "காட்டு",
+  "summary.empty_range": "இந்தக் காலத்தில் செலவுகள் இல்லை.",
+  "summary.by_tag_empty_range": "இந்தக் காலத்தில் குறிச்சொற்கள் உள்ள செலவுகள் இல்லை.",
+  "summary.by_tag_note_range": "ஒரு செலவு அதன் ஒவ்வொரு குறிச்சொல்லின் கீழும் கணக்கிடப்படும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை இந்தக் காலத்தின் மொத்தத்துக்குச் சமமாக இருக்காது.",
+  "summary.by_project_note_range": "ஒரு செலவு அதிகபட்சம் ஒரு திட்டத்தில் மட்டுமே இருக்கும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை இந்தக் காலத்தின் மொத்தத்துக்குச் சமம்.",
+  "summary.by_project_total_range": "காலத்தின் மொத்தம்: {amount}"
 }

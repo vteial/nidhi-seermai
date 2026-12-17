@@ -1462,6 +1462,84 @@ html:has(.ledger-sticky) {
   text-align: center;
 }
 
+.summary-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.65rem;
+}
+
+.summary-range-bar {
+  min-width: 0;
+}
+
+.summary-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.summary-custom {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.summary-custom[open] {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+details.summary-custom > summary.quick-pick,
+details.summary-custom[open] > summary.quick-pick:not([role]):not(:focus) {
+  display: inline-block;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+  line-height: 1.4;
+  color: var(--pico-color);
+}
+
+details.summary-custom > summary.quick-pick::-webkit-details-marker {
+  display: none;
+}
+
+details.summary-custom > summary.quick-pick::after {
+  display: none;
+}
+
+details.summary-custom > summary.quick-pick:hover {
+  border-color: var(--pico-primary);
+}
+
+details.summary-custom > summary.quick-pick[aria-current="true"],
+details.summary-custom[open] > summary.quick-pick[aria-current="true"],
+details.summary-custom[open] > summary.quick-pick[aria-current="true"]:not([role]):not(:focus),
+details.summary-custom > summary.quick-pick[aria-current="true"]:focus,
+details.summary-custom > summary.quick-pick[aria-current="true"]:focus-visible {
+  color: var(--pico-primary-inverse);
+  background: var(--pico-primary-background);
+  border-color: var(--pico-primary-background);
+}
+
+.summary-range-form {
+  margin-top: 0.75rem;
+}
+
+.summary-range-bar .filter-field {
+  min-width: 0;
+}
+
+.summary-range-bar label {
+  margin-bottom: 0.25rem;
+}
+
+.summary-range-bar input,
+.summary-range-bar button {
+  margin-bottom: 0;
+}
+
 .summary-total {
   display: flex;
   justify-content: space-between;
