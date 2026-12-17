@@ -62,7 +62,7 @@ See where the money goes against a plan, without leaving the pages the owner alr
 
 Owner request 2026-12-15, from back-filling expenses since 1 January 2026: repeated expenses such as a variable electricity bill should not be typed again.
 
-- **DU-1 (MUST)** Each active Ledger row has a **Duplicate** action (a link, labelled with the row's name for screen readers, like the other row buttons). It opens the Add form pre-filled from that entry: amount, note, category, payment method, tags and project. The date is today. The receipt is never copied.
+- **DU-1 (MUST)** Each active Ledger row has a **Duplicate** action (a link, labelled with the row's name for screen readers, like the other row buttons). It opens the Add form pre-filled from that entry: amount, note, category, payment method, tags and project. The date is today. The receipt is never copied. **Since v1.10.0 (spec decision 54, NS-079; DR-1 to DR-3 in `V1X-REFINE.md`) the same link also shows on the Add page's Recent list; the Dashboard Recent list still has none.**
 - **DU-2 (MUST)** Save writes a normal new entry through the existing create path. Nothing is written by opening the form, and the source entry is unchanged. There is no link between the two entries.
 - **DU-3 (MUST)** The source is read through the account scope: another account's id, a missing id and a trashed entry show the blank Add form, with no data from the source and no error page. An archived category or a closed project is not pre-selected (the select stays empty, as for Mark paid with a closed project, BP-3).
 - **DU-4 (SHOULD)** The amount field is selected on load so the owner types over it. A one-line hint on the form says the entry was copied from an earlier one.

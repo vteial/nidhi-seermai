@@ -227,22 +227,22 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
-| [ ] | S0 | Requirements, spec decisions 54 and 55, `docs/process/test-accounts.md`, backlog rows; the owner approves | owner |
+| [x] | S0 | Requirements, spec decisions 54 and 55, `docs/process/test-accounts.md`, backlog rows; the owner approves | owner |
 | [x] | NS-077 | Test account at startup (`TEST_USER_*`, its own account, TA-1 to TA-3) | S0 |
 | [x] | NS-078 | The try side: `.env.smoke`, `just try` seeds `test-user-1`, `just try-seed` default, `smoke-seed.py` `--if-empty` and financial-year history, smoke rows (TA-4, TA-5, TA-8, TA-10 try part) | NS-077 |
 | [x] | NS-087 | The deploy side: `deploy.sh` seeds `test-user-1` on staging and private, `just test-reseed`, `deploy-selftest.sh` cases, deploy docs (TA-6, TA-7, TA-9, TA-10 deploy part) | NS-078 |
 | [x] | NS-079 | Duplicate on the Add page's Recent list (DR-1 to DR-3) | S0 |
 | [x] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
 | [x] | NS-081 | Year on the Bills next due date (YD-1, YD-2) | S0 |
-| [ ] | T39 | Tamil batch for the tag delete text | S0 |
+| [x] | T39 | Tamil batch for the tag delete text | S0 |
 | [x] | NS-076 | Tag delete text | T39 |
 | [x] | NS-082 | Export CSV in the Ledger result header (EX-1 to EX-3) | S0 |
-| [ ] | T40 | Tamil batch for the amount filter and the `date.heading` string with the year | S0 |
+| [x] | T40 | Tamil batch for the amount filter and the `date.heading` string with the year | S0 |
 | [x] | NS-083 | Amount filter, Min and Max (AM-1 to AM-6) | NS-082, T40 |
 | [ ] | NS-084 | Ledger filter draft, only on plain `/ledger` (LD-1 to LD-5) | NS-083 |
 | [ ] | NS-088 | Saved filters carry the Min and Max amount: migration, backup format 7 (AM-7) | NS-083 |
 | [x] | NS-075 | By tag table overflow at 390 px (SR-8) | S0 |
-| [ ] | T41 | Tamil batch for the Summary range | S0 |
+| [x] | T41 | Tamil batch for the Summary range | S0 |
 | [x] | NS-085 | Summary date range, presets, range-aware cards, drill-down (SR-1 to SR-4, SR-6) | NS-075, NS-083, T41 |
 | [ ] | NS-086 | Budgets scaled by the months in the range, range-aware chart (SR-5, SR-7) | NS-085 |
 | [ ] | P10 | `v1.10.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
