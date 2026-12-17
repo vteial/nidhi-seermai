@@ -291,7 +291,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `weekday.short.4` | Thu | வியா | Thursday (வியாழன்). | approved 2026-12-05 |
 | `weekday.short.5` | Fri | வெள் | Friday (வெள்ளி). | approved 2026-12-05 |
 | `weekday.short.6` | Sat | சனி | Saturday (சனி). | approved 2026-12-05 |
-| `date.heading` | {weekday} {day} {month} | {weekday} {day} {month} | Same order as English: weekday, day, month (digits stay Western). | approved 2026-12-05 |
+| `date.heading` | {weekday} {day} {month} {year} | {weekday} {day} {month} {year} | Same order as English: weekday, day, month (digits stay Western). The year was added in v1.10.0 by T40 (NS-080). | approved 2026-12-05 |
 | `date.short` | {day} {month} | {day} {month} | Same order as English. | approved 2026-12-05 |
 | `date.month_year` | {month} {year} | {month} {year} | Same order as English. | approved 2026-12-05 |
 | `summary.month_label` | Month | மாதம் | G28. | approved 2026-12-05 |
@@ -1139,7 +1139,7 @@ Changed rows (Key, new English, new Tamil):
 | `ledger.amount_chip_max` | Amount at most {amount} | தொகை அதிகபட்சம் {amount} | AM-4. Chip when only Max is set. Alternative: தொகை {amount} வரை (up to). | owner-approved, build pending |
 | `ledger.amount_chip_range` | Amount {min} to {max} | தொகை {min} முதல் {max} வரை | AM-4. Chip when both are set; pattern of `ledger.period_range_both`. | owner-approved, build pending |
 | `error.amount_filter.min_over_max` | Min amount cannot be more than Max amount. | குறைந்தபட்சத் தொகை அதிகபட்சத் தொகையை விட அதிகமாக இருக்கக்கூடாது. | AM-3. Shown beside the Min field. Pattern of `error.amount.negative` (இருக்கக்கூடாது). | owner-approved, build pending |
-| `date.heading` (changed) | {weekday} {day} {month} {year} | {weekday} {day} {month} {year} | YR-1, YR-2. Ledger day heading, for example "Sat 10 Jan 2026". Adds `{year}`; the order of the other three parts is unchanged and the year follows the month as in `date.month_year`. Previous text: `{weekday} {day} {month}` in both languages. | owner-approved, build pending |
+| `date.heading` (changed) | {weekday} {day} {month} {year} | {weekday} {day} {month} {year} | YR-1, YR-2. Ledger day heading, for example "Sat 10 Jan 2026". Adds `{year}`; the order of the other three parts is unchanged and the year follows the month as in `date.month_year`. Previous text: `{weekday} {day} {month}` in both languages. | approved 2026-12-17 |
 
 ## Coverage
 

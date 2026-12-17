@@ -232,7 +232,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 | [x] | NS-078 | The try side: `.env.smoke`, `just try` seeds `test-user-1`, `just try-seed` default, `smoke-seed.py` `--if-empty` and financial-year history, smoke rows (TA-4, TA-5, TA-8, TA-10 try part) | NS-077 |
 | [x] | NS-087 | The deploy side: `deploy.sh` seeds `test-user-1` on staging and private, `just test-reseed`, `deploy-selftest.sh` cases, deploy docs (TA-6, TA-7, TA-9, TA-10 deploy part) | NS-078 |
 | [x] | NS-079 | Duplicate on the Add page's Recent list (DR-1 to DR-3) | S0 |
-| [ ] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
+| [x] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
 | [x] | NS-081 | Year on the Bills next due date (YD-1, YD-2) | S0 |
 | [ ] | T39 | Tamil batch for the tag delete text | S0 |
 | [x] | NS-076 | Tag delete text | T39 |

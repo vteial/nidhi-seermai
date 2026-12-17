@@ -104,7 +104,7 @@
   "weekday.short.4": "Thu",
   "weekday.short.5": "Fri",
   "weekday.short.6": "Sat",
-  "date.heading": "{weekday} {day} {month}",
+  "date.heading": "{weekday} {day} {month} {year}",
   "date.short": "{day} {month}",
   "date.month_year": "{month} {year}",
   "error.amount.empty": "Enter an amount.",
