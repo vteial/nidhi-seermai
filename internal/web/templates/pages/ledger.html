@@ -1,6 +1,5 @@
 {{ define "content" -}}
 <section class="page">
-  {{ template "page-header-actions" . }}
 
   <article class="ledger-bar">
     <form
@@ -82,8 +81,3 @@
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "ledger.heading" }}{{ end }}
-{{ define "page-actions" }}
-  <div class="ledger-actions">
-    <a href="{{ .Ledger.ExportURL }}" role="button" class="btn-compact">{{ template "icon-export" }}{{ T "ledger.export_csv" }}</a>
-  </div>
-{{ end }}

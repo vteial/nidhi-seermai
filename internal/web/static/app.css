@@ -1269,14 +1269,20 @@ html:has(.ledger-sticky) {
   margin-inline-start: auto;
   font-size: 0.9rem;
 }
-.ledger-actions {
+/* Export CSV and Sort share one group at the end of the result line (NS-082). */
+.result-tools {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
 }
-.ledger-actions a[role="button"] {
+.result-tools .sort-control {
+  margin-inline-start: 0;
+}
+.result-tools a[role="button"] {
   margin: 0;
+  white-space: nowrap;
 }
 .ledger-total {
   font-weight: 600;
@@ -1372,7 +1378,7 @@ html:has(.ledger-sticky) {
   .sort-control {
     margin-inline-start: 0;
   }
-  /* One line that scrolls sideways: result line, then chips, then the sort link pinned at the end. */
+  /* One line that scrolls sideways: result line, then chips, then Export and Sort pinned at the end. */
   .ledger-sticky {
     --ledger-sticky-h: 3.25rem;
     display: flex;
@@ -1401,8 +1407,20 @@ html:has(.ledger-sticky) {
     flex-wrap: nowrap;
     margin-bottom: 0;
   }
-  .ledger-sticky .sort-control {
+  /* Icon only: the labelled button took 62 to 100% of the line at 320 to 390 px. The aria-label keeps the name. */
+  .ledger-sticky .export-label {
+    display: none;
+  }
+  .ledger-sticky .export-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 1.875rem;
+  }
+  .ledger-sticky .result-tools {
     order: 3;
+    gap: 0.5rem;
     position: sticky;
     inset-inline-end: 0;
     padding-inline-start: 0.5rem;

@@ -20,7 +20,9 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 
+	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/ui"
 	"github.com/vteial/nidhi-seermai/internal/web"
 )
 
@@ -246,11 +248,11 @@ func TestDataPageAndNav(t *testing.T) {
 		},
 		notWant: []string{"Confirm import"},
 	})
-	// The Ledger reaches Import / Export through the sidebar only (OOR-039): its header holds just Export CSV.
+	// The Ledger reaches Import / Export through the sidebar only (OOR-039); its Export CSV link sits in the result header (NS-082).
 	run(t, app, "sidebar link on the ledger", call{
 		method: http.MethodGet, tok: tok, status: http.StatusOK, url: "/ledger",
-		want:    []string{`<a href="/data" title="Import / Export">`, `class="ledger-actions"`},
-		notWant: []string{`<a href="/data">Import / Export</a>`},
+		want:    []string{`<a href="/data" title="Import / Export">`, `class="result-tools"`},
+		notWant: []string{`<a href="/data">Import / Export</a>`, `class="ledger-actions"`, `class="page-actions"`},
 	})
 }
 
@@ -457,24 +459,106 @@ func TestLedgerExportLinkCarriesFilter(t *testing.T) {
 	acc := user.GetString("account")
 	food := getSeededCategoryID(t, app, acc, "Food & Dining")
 	addEntry(t, app, acc, user.Id, ledger.Input{Amount: "250", CategoryID: food, OccurredOn: "2026-12-04", Note: "dosai"})
-
 	wantLink := `href="/export.csv?category=` + food + `&amp;from=2026-12-01&amp;q=dos&amp;to=2026-12-31"`
 	q := url.Values{"month": {"2026-12"}, "category": {food}, "q": {"dos"}}.Encode()
-
-	run(t, app, "full page", call{
-		method: http.MethodGet, url: "/ledger?" + q, tok: tok, status: http.StatusOK,
-		want: []string{wantLink, "Export CSV"},
-	})
 	// With no filter the link carries the whole current month as From and To.
 	first := time.Now().In(ist(t))
 	first = time.Date(first.Year(), first.Month(), 1, 0, 0, 0, 0, time.UTC)
 	curFrom, curTo := first.Format("2006-01-02"), first.AddDate(0, 1, -1).Format("2006-01-02")
-	run(t, app, "default filter", call{
-		method: http.MethodGet, url: "/ledger", tok: tok, status: http.StatusOK,
-		want: []string{`href="/export.csv?from=` + curFrom + `&amp;to=` + curTo + `"`},
-	})
+	defaultLink := `href="/export.csv?from=` + curFrom + `&amp;to=` + curTo + `"`
+	// A month with no entries: the link stays and exports a header-only file.
+	emptyLink := `href="/export.csv?from=2020-01-01&amp;to=2020-01-31"`
+	bundle, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []string{"en", "ta"} {
+		label := bundle.Translator(lang).T("ledger.export_csv")
+		cookie := ui.SessionCookieName + "=" + tok + "; lang=" + lang
+		for name, c := range map[string]struct{ url, link string }{
+			"filtered":     {"/ledger?" + q, wantLink},
+			"default":      {"/ledger", defaultLink},
+			"zero results": {"/ledger?month=2020-01", emptyLink},
+		} {
+			runLang(t, app, lang+" "+name, langCall{
+				method: http.MethodGet, url: c.url, cookie: cookie, status: http.StatusOK,
+				check: func(t testing.TB, _ *http.Response, body string) {
+					mustContain(t, body, c.link, label)
+					assertExportInResultHeader(t, body, c.link)
+				},
+			})
+		}
+	}
 }
 
+// assertExportInResultHeader checks EX-1: exactly one Export link on the Ledger page, inside
+// #ledger-results and .result-header, after the filter form, and not in a page header.
+func assertExportInResultHeader(t testing.TB, body, wantLink string) {
+	t.Helper()
+	if got := strings.Count(body, `href="/export.csv`); got != 1 {
+		t.Errorf("href=\"/export.csv occurs %d times on /ledger, want exactly 1", got)
+	}
+	link := strings.Index(body, wantLink)
+	results := strings.Index(body, `id="ledger-results"`)
+	header := strings.Index(body, `class="result-header"`)
+	form := strings.Index(body, `id="ledger-filter-form"`)
+	if link < 0 || results < 0 || header < 0 || form < 0 {
+		t.Fatalf("missing marker: link=%d results=%d header=%d form=%d", link, results, header, form)
+	}
+	if !(form < results && results < header && header < link) {
+		t.Errorf("export link not inside the result header: form=%d results=%d header=%d link=%d", form, results, header, link)
+	}
+	if strings.Contains(body, `class="page-header"`) || strings.Contains(body, `class="page-actions"`) || strings.Contains(body, `class="ledger-actions"`) {
+		t.Errorf("/ledger still renders a page header or ledger-actions block")
+	}
+	// The sticky block still holds the result line and the sort link, with Export beside them.
+	sticky := strings.Index(body, `class="ledger-sticky"`)
+	sort := strings.Index(body, `class="sort-control"`)
+	if sticky < 0 || sort < 0 || !(sticky < link && link < sort) {
+		t.Errorf("sticky block order wrong: sticky=%d link=%d sort=%d", sticky, link, sort)
+	}
+}
+
+// Load more returns only the rows; it must not carry an Export link or the result header.
+func TestLedgerLoadMoreFragmentHasNoExportLink(t *testing.T) {
+	app, user, tok := newSeededApp(t)
+	acc := user.GetString("account")
+	food := getSeededCategoryID(t, app, acc, "Food & Dining")
+	for i := 0; i < 30; i++ {
+		addEntry(t, app, acc, user.Id, ledger.Input{Amount: "10", CategoryID: food, OccurredOn: "2026-12-04", Note: fmt.Sprintf("bulk-%02d", i)})
+	}
+	bundle, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loadMoreRe := regexp.MustCompile(`hx-get="([^"]+)"`)
+	for _, lang := range []string{"en", "ta"} {
+		cookie := ui.SessionCookieName + "=" + tok + "; lang=" + lang
+		label := bundle.Translator(lang).T("ledger.export_csv")
+		var more string
+		runLang(t, app, lang+" page 1", langCall{
+			method: http.MethodGet, url: "/ledger?month=2026-12", cookie: cookie, status: http.StatusOK,
+			check: func(t testing.TB, _ *http.Response, body string) {
+				idx := strings.Index(body, `id="load-more-wrap"`)
+				if idx < 0 {
+					t.Fatal("missing load-more-wrap")
+				}
+				m := loadMoreRe.FindStringSubmatch(body[idx:])
+				if len(m) < 2 {
+					t.Fatal("missing hx-get in load-more-wrap")
+				}
+				more = strings.ReplaceAll(m[1], "&amp;", "&")
+			},
+		})
+		runLang(t, app, lang+" load more", langCall{
+			method: http.MethodGet, url: more, cookie: cookie, headers: map[string]string{"HX-Request": "true"}, status: http.StatusOK,
+			check: func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, `class="expense-row"`)
+				mustNotContain(t, body, `/export.csv`, `result-header`, `result-tools`, label)
+			},
+		})
+	}
+}
 func cookieFor(tok string) string { return "nidhi_seermai_session=" + tok }
 
 func TestNewTemplatesAreStaticAndKeysExist(t *testing.T) {

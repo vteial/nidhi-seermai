@@ -33,6 +33,8 @@ type ledgerResultsView struct {
 	SortText  string
 	SortAria  string
 	SortArrow string
+	// ExportURL is the /export.csv link carrying the filter on screen (EX-1, EX-2).
+	ExportURL string
 }
 
 type ledgerRangeView struct {
@@ -67,10 +69,8 @@ type ledgerPageView struct {
 	SelectedProject  string
 	Query            string
 	MoreCount        int
-	// ExportURL is the /export.csv link carrying the filter on screen.
-	ExportURL    string
-	Results      ledgerResultsView
-	SavedFilters savedFiltersView
+	Results          ledgerResultsView
+	SavedFilters     savedFiltersView
 }
 
 // ledgerLinkParams is the set of /ledger query parameters a link can carry.
@@ -522,6 +522,7 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 	results := ledgerRowsView(tr, m.Res, m.Active, m.LastDate)
 	results.HeaderParts = ledgerHeaderParts(tr, m.Active, cats, tags, projects)
 	ledgerSortControl(tr, &results, m.Active)
+	results.ExportURL = exportURL("", m.Active.From, m.Active.To, m.Active.CategoryID, m.Active.TagID, m.Active.ProjectID, m.Active.Query)
 
 	var saved savedFiltersView
 	if m.Saved != nil {
@@ -570,7 +571,6 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 			SelectedProject:  m.Form.ProjectID,
 			Query:            m.Form.Query,
 			MoreCount:        moreCount,
-			ExportURL:        exportURL("", m.Active.From, m.Active.To, m.Active.CategoryID, m.Active.TagID, m.Active.ProjectID, m.Active.Query),
 			Results:          results,
 			SavedFilters:     saved,
 		},

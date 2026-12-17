@@ -68,7 +68,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047); 315 to 322 (page header and cards, NS-048) |
 | `v1.8.0` | 342 to 348 (Projects page under Organise, NS-053); 349 to 356 (Project field on Add/Edit, rows, Ledger Project filter and saved filters, NS-054); 357 to 361 (A bill's default project, NS-056); 362 to 364 (By tag card on Summary, NS-057); 365 to 370 (Project detail page, NS-055); 371 to 372 (Bill detail status badge on the Back link line, NS-058); 373 to 375 (CSV export project column, backup format 5 and seed, NS-059); 376 to 380 (CSV import project column and the Settings Projects count, NS-060) |
 | `v1.9.0` | 381 to 383 (Category budget data layer and backup format 6, NS-061; no UI); 384 to 391 (Category budget on the Categories page, NS-062); 392 to 399 (By project card on Summary, NS-064); 400 to 407 (Tags on the Mark paid form, NS-069); 408 to 416 (Quick-add `~project` token, NS-066); 417 to 425 (Default tags on a bill, NS-070); 426 to 434 (Duplicate an entry, NS-068); 435 to 443 (Budget lines on Summary and the Dashboard, NS-063); 444 to 452 (Same row and date with the year everywhere, NS-072); 453 to 462 (Open projects card on the Dashboard, NS-065); 463 to 474 (Sticky Ledger filter and result header, NS-073); 475 to 490 (Keep unsaved form values between pages, NS-071) |
-| `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087); 506 to 508 (Duplicate on Recent, NS-079); 509 to 511 (year on bill due dates, NS-081); 512 to 514 (tag delete text, NS-076); 515 to 516 (By tag overflow, NS-075) |
+| `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087); 506 to 508 (Duplicate on Recent, NS-079); 509 to 511 (year on bill due dates, NS-081); 512 to 514 (tag delete text, NS-076); 515 to 516 (By tag overflow, NS-075); 517 to 519 (Export CSV in the result header, NS-082) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -950,3 +950,13 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded) and a
 |---|---|---|---|
 | 515 | Open `/summary` at 390 px in English with several long tag names | The page does not scroll sideways; tag names wrap inside the card, and counts and amounts stay readable | SR-8 |
 | 516 | Switch to Tamil and check `/summary` at 390 px in light and dark, then resize to 1024 px and 1280 px | No sideways scroll in light or dark; column headings and lakh-sized amounts are readable without clipping; desktop width looks unchanged | SR-8, FR-UI9 |
+
+### Export CSV in the Ledger result header (NS-082)
+
+Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded). On a phone the Export CSV button shows only its icon; its accessible name is still "Export CSV".
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 517 | Open `/ledger` | Export CSV is in the result line area (beside Sort), not above the filter form; it exports the filter on screen | EX-1, EX-2 |
+| 518 | Change the filter (month, category, search) and export again; then pick a month with no entries and export | The file matches the filter on screen; the empty month gives a header-only file | EX-2 |
+| 519 | At 390 px in English and Tamil, in light and dark, open `/ledger` with a filter chip active and scroll the list | The sticky header is still one line, Export CSV and Sort stay reachable, the page does not scroll sideways, and the header stays pinned while the list scrolls | EX-3, SH-1 to SH-4 |
