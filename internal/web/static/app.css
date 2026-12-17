@@ -1491,27 +1491,33 @@ html:has(.ledger-sticky) {
   min-width: 0;
 }
 
-.summary-custom > summary.quick-pick {
+details.summary-custom > summary.quick-pick,
+details.summary-custom[open] > summary.quick-pick:not([role]):not(:focus) {
   display: inline-block;
   margin: 0;
   cursor: pointer;
   list-style: none;
+  line-height: 1.4;
   color: var(--pico-color);
 }
 
-.summary-custom > summary.quick-pick::-webkit-details-marker {
+details.summary-custom > summary.quick-pick::-webkit-details-marker {
   display: none;
 }
 
-.summary-custom > summary.quick-pick::after {
+details.summary-custom > summary.quick-pick::after {
   display: none;
 }
 
-.summary-custom > summary.quick-pick:hover {
+details.summary-custom > summary.quick-pick:hover {
   border-color: var(--pico-primary);
 }
 
-.summary-custom > summary.quick-pick[aria-current="true"] {
+details.summary-custom > summary.quick-pick[aria-current="true"],
+details.summary-custom[open] > summary.quick-pick[aria-current="true"],
+details.summary-custom[open] > summary.quick-pick[aria-current="true"]:not([role]):not(:focus),
+details.summary-custom > summary.quick-pick[aria-current="true"]:focus,
+details.summary-custom > summary.quick-pick[aria-current="true"]:focus-visible {
   color: var(--pico-primary-inverse);
   background: var(--pico-primary-background);
   border-color: var(--pico-primary-background);

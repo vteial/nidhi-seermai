@@ -261,6 +261,71 @@ func TestSummaryMonthCompatibilityPrecedenceAndSingleMonthDetection(t *testing.T
 	})
 }
 
+// Review fix 2: Custom ranges ending on a month end (or starting on day 1 without ending on month end,
+// or spanning multiple months) must render the period view, never single-month.
+func TestSummaryNonMonthCustomBoundaryRanges(t *testing.T) {
+	e := ledgerAt(t, "2026-12-10 10:00")
+	food, err := e.svc.CreateCategoryWithBudget(t.Context(), e.acc, "Budgeted", "1000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mk := func(amount, date string) {
+		t.Helper()
+		if _, err := e.svc.Create(t.Context(), e.acc, e.user, ledger.Input{
+			Amount: amount, CategoryID: food.ID, OccurredOn: date,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mk("300", "2026-11-15")
+	mk("100", "2026-12-01")
+	mk("200", "2026-12-05")
+	mk("400", "2026-12-31")
+
+	cases := []struct {
+		name      string
+		from      string
+		to        string
+		wantTotal string
+	}{
+		{"ends on month end but starts day 2", "2026-12-02", "2026-12-31", "₹600"},
+		{"starts day 1 but ends day 30", "2026-12-01", "2026-12-30", "₹300"},
+		{"multi-month Nov 1 to Dec 31", "2026-11-01", "2026-12-31", "₹1,000"},
+	}
+
+	for _, lang := range []string{"en", "ta"} {
+		tr := e.tr(lang)
+		for _, tc := range cases {
+			t.Run(lang+"/"+tc.name, func(t *testing.T) {
+				wantPeriod := tr.T("ledger.period_range_both",
+					"from", formatDateLongTest(tr, tc.from),
+					"to", formatDateLongTest(tr, tc.to))
+				path := fmt.Sprintf("/summary?from=%s&to=%s", tc.from, tc.to)
+				e.call(lang, http.MethodGet, path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+					mustContain(t, body,
+						`class="summary-period"`,
+						esc(tr.T("ledger.saved_period_label")),
+						esc(wantPeriod),
+						`summary-total-amount">`+tc.wantTotal+`<`,
+						esc(tr.T("summary.by_project_total_range", "amount", tc.wantTotal)),
+						esc(tr.T("summary.by_project_note_range")),
+					)
+					mustNotContain(t, body,
+						`class="month-stepper"`,
+						`id="summary-trend-heading"`,
+						`class="summary-budget"`,
+						esc(tr.T("summary.by_project_total", "amount", tc.wantTotal)),
+					)
+					open, cur, _ := summaryCustomState(t, body)
+					if !open || !cur {
+						t.Errorf("%s %s: Custom must be open and current, got open=%v cur=%v", lang, tc.name, open, cur)
+					}
+				})
+			})
+		}
+	}
+}
+
 // D3 & D8: Invalid ranges return 422, show Ledger's error.range.* messages in EN & TA,
 // open Custom with submitted inputs, and render default This month result below.
 func TestSummaryInvalidRangesShowErrorAndDefaultThisMonth(t *testing.T) {
