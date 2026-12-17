@@ -195,7 +195,7 @@ func billCycleKey(c bills.Cycle) string {
 }
 
 func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []ledger.Category, settled bool) billRowView {
-	dateShort := formatDateShort(tr, b.DueDateString())
+	dateLong := formatDateLong(tr, b.DueDateString())
 	var badgeKind, badgeKey, dueText, skipConfirm string
 	var canSkip bool
 	if !b.Active {
@@ -206,28 +206,28 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 			badgeKind = "paused"
 			badgeKey = "bills.status_paused"
 		}
-		dueText = tr.T("bills.due_on", "date", dateShort)
+		dueText = tr.T("bills.due_on", "date", dateLong)
 	} else {
 		switch bills.Status(b.DueDate, today) {
 		case bills.StatusOverdue:
 			badgeKind = "overdue"
 			badgeKey = "bills.status_overdue"
-			dueText = tr.T("bills.overdue_since", "date", dateShort)
+			dueText = tr.T("bills.overdue_since", "date", dateLong)
 		case bills.StatusDueSoon:
 			badgeKind = "due-soon"
 			badgeKey = "bills.status_due_soon"
-			dueText = tr.T("bills.due_on", "date", dateShort)
+			dueText = tr.T("bills.due_on", "date", dateLong)
 		default:
 			badgeKind = "upcoming"
 			badgeKey = "bills.status_upcoming"
-			dueText = tr.T("bills.due_on", "date", dateShort)
+			dueText = tr.T("bills.due_on", "date", dateLong)
 		}
 		if b.Cycle != bills.CycleOnce {
 			if nextDue, ok := bills.NextDue(b.DueDate, b.Cycle, b.AnchorDay); ok {
 				canSkip = true
 				skipConfirm = tr.T("bills.skip_confirm",
 					"name", b.Name,
-					"date", formatDateShort(tr, nextDue.Format(bills.DateLayout)),
+					"date", formatDateLong(tr, nextDue.Format(bills.DateLayout)),
 				)
 			}
 		}
@@ -1105,14 +1105,14 @@ func (h *Handler) handleBillPayPost(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 	savedAmt := money.Format(entry.AmountMinor, money.List)
-	nextShort := formatDateShort(tr, advanced.DueDateString())
+	nextLong := formatDateLong(tr, advanced.DueDateString())
 	switch {
 	case advanced.Cycle == bills.CycleOnce:
 		view.Status = tr.T("bills.paid_once_status", "name", advanced.Name, "amount", savedAmt)
 	case bills.Status(advanced.DueDate, today) == bills.StatusOverdue:
-		view.Status = tr.T("bills.paid_still_overdue_status", "name", advanced.Name, "amount", savedAmt, "date", nextShort)
+		view.Status = tr.T("bills.paid_still_overdue_status", "name", advanced.Name, "amount", savedAmt, "date", nextLong)
 	default:
-		view.Status = tr.T("bills.paid_status", "name", advanced.Name, "amount", savedAmt, "date", nextShort)
+		view.Status = tr.T("bills.paid_status", "name", advanced.Name, "amount", savedAmt, "date", nextLong)
 	}
 	if row := findBillRow(view.Sections, id); row != nil {
 		if advanced.Active {
@@ -1183,7 +1183,7 @@ func (h *Handler) handleBillSkip(e *core.RequestEvent) error {
 		if !isHTMX(e.Request) {
 			return e.Redirect(http.StatusSeeOther, "/bills/"+id)
 		}
-		status := tr.T("bills.skipped_status", "name", advanced.Name, "date", formatDateShort(tr, advanced.DueDateString()))
+		status := tr.T("bills.skipped_status", "name", advanced.Name, "date", formatDateLong(tr, advanced.DueDateString()))
 		return h.renderBillDetailStatus(e, sess.AccountID, id, http.StatusOK, status, false)
 	}
 
@@ -1198,6 +1198,6 @@ func (h *Handler) handleBillSkip(e *core.RequestEvent) error {
 	if row := findBillRow(view.Sections, id); row != nil {
 		row.Focus = billFocusPay
 	}
-	view.Status = tr.T("bills.skipped_status", "name", advanced.Name, "date", formatDateShort(tr, advanced.DueDateString()))
+	view.Status = tr.T("bills.skipped_status", "name", advanced.Name, "date", formatDateLong(tr, advanced.DueDateString()))
 	return h.renderBills(e, http.StatusOK, view, false)
 }

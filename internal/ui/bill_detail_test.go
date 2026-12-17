@@ -138,7 +138,7 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 			esc(tr.T("form.amount")), `₹1,049`,
 			esc(tr.T("bills.cycle_label")), esc(tr.T("bills.cycle.monthly")),
 			esc(tr.T("form.category")), esc("Bills & Utilities"),
-			esc(tr.T("bills.due_date_label")), esc(tr.T("bills.due_on", "date", "15 Dec")),
+			esc(tr.T("bills.due_date_label")), esc(tr.T("bills.due_on", "date", "15 Dec 2026")),
 			esc(tr.T("form.payment_method")), esc(tr.T("payment.upi")),
 			esc(tr.T("form.note")), `Unlimited plan`,
 			esc(tr.T("bills.summary_count")), `>0<`,
@@ -188,7 +188,7 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 		mustContain(t, body,
 			esc(tr.T("bills.summary_count")), `>2<`,
 			esc(tr.T("bills.summary_total")), `₹2,249.50`,
-			esc(tr.T("bills.summary_last")), `10 Dec`,
+			esc(tr.T("bills.summary_last")), `<span class="bill-summary-value">10 Dec 2026</span>`,
 			`₹1,200.50`, `Jan advance`,
 			`₹1,049`, `Dec cycle`,
 		)
@@ -226,13 +226,13 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 	// 4. Trash the newer expense -> vanishes, count/total drop, Last paid moves to 8 Dec; restore -> returns.
 	b.call("en", http.MethodDelete, "/expenses/"+newerPay.ID, nil, true, http.StatusOK, nil)
 	b.call("en", http.MethodGet, "/bills/"+recurring.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `>1<`, `₹1,500`, `8 Dec`, `Dec revised`)
+		mustContain(t, body, `>1<`, `₹1,500`, `<span class="bill-summary-value">8 Dec 2026</span>`, `Dec revised`)
 		mustNotContain(t, body, `Jan advance`, `₹2,700.50`)
 	})
 
 	b.call("en", http.MethodPost, "/expenses/"+newerPay.ID+"/restore", url.Values{}, true, http.StatusOK, nil)
 	b.call("en", http.MethodGet, "/bills/"+recurring.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `>2<`, `₹2,700.50`, `10 Dec`, `Jan advance`, `Dec revised`)
+		mustContain(t, body, `>2<`, `₹2,700.50`, `<span class="bill-summary-value">10 Dec 2026</span>`, `Jan advance`, `Dec revised`)
 	})
 
 	// 5. One-time bill: active shows Mark paid and NO Skip; paid once shows Settled and history with no Mark paid / Skip.
@@ -254,7 +254,7 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 		"due":         {"2026-12-12"},
 	}, true, http.StatusOK, nil)
 	b.call("en", http.MethodGet, "/bills/"+onceActive.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `bill-badge-settled`, esc(tr.T("bills.status_settled")), `>1<`, `₹1,500`, `10 Dec`, `Passport office`, `/bills/`+onceActive.ID+`/payments/`)
+		mustContain(t, body, `bill-badge-settled`, esc(tr.T("bills.status_settled")), `>1<`, `₹1,500`, `<span class="bill-summary-value">10 Dec 2026</span>`, `Passport office`, `/bills/`+onceActive.ID+`/payments/`)
 		mustNotContain(t, body, `/bills/`+onceActive.ID+`/pay"`, `/skip`, esc(tr.T("bills.mark_paid")), esc(tr.T("bills.skip")))
 	})
 
@@ -294,7 +294,7 @@ func TestBillDetailSkipAndStale(t *testing.T) {
 	}
 
 	// Confirm prompt on detail page matches Bills row SkipConfirm.
-	wantConfirm := tr.T("bills.skip_confirm", "name", rec.Name, "date", "15 Jan")
+	wantConfirm := tr.T("bills.skip_confirm", "name", rec.Name, "date", "15 Jan 2027")
 	b.call("en", http.MethodGet, "/bills/"+rec.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body, `hx-confirm="`+esc(wantConfirm)+`"`, `name="return" value="detail"`, `name="due" value="2026-12-15"`)
 	})
@@ -306,8 +306,8 @@ func TestBillDetailSkipAndStale(t *testing.T) {
 	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body,
 			`id="bill-detail-body"`,
-			esc(tr.T("bills.skipped_status", "name", rec.Name, "date", "15 Jan")),
-			esc(tr.T("bills.due_on", "date", "15 Jan")),
+			esc(tr.T("bills.skipped_status", "name", rec.Name, "date", "15 Jan 2027")),
+			esc(tr.T("bills.due_on", "date", "15 Jan 2027")),
 			`name="due" value="2027-01-15"`,
 			`>0<`,
 			esc(tr.T("bills.history_empty")),
@@ -377,7 +377,7 @@ func TestBillDetailPagingAndBadCursor(t *testing.T) {
 
 	var loadMoreURL string
 	b.call("en", http.MethodGet, "/bills/"+rec.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `>15<`, money.Format(150000, money.List), `15 Dec`, `id="load-more-wrap"`, `milk-15`, `milk-04`)
+		mustContain(t, body, `>15<`, money.Format(150000, money.List), `<span class="bill-summary-value">15 Dec 2026</span>`, `id="load-more-wrap"`, `milk-15`, `milk-04`)
 		mustNotContain(t, body, `milk-03`, `milk-01`)
 		if n := strings.Count(body, `<article class="expense-row">`); n != ledger.BillHistoryPageSize {
 			t.Errorf("page 1 row count = %d, want %d", n, ledger.BillHistoryPageSize)
@@ -576,7 +576,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			name:        "Monthly Rent",
 			cycle:       bills.CycleMonthly,
 			startDue:    "2026-12-15",
-			startShort:  "15 Dec",
+			startShort:  "15 Dec 2026",
 			advancedDue: "2027-01-15",
 			payDate:     "2026-12-10",
 			payShort:    "10 Dec 2026",
@@ -587,7 +587,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			name:        "Quarterly Water",
 			cycle:       bills.CycleQuarterly,
 			startDue:    "2026-11-30",
-			startShort:  "30 Nov",
+			startShort:  "30 Nov 2026",
 			advancedDue: "2027-02-28",
 			payDate:     "2026-12-05",
 			payShort:    "5 Dec 2026",
@@ -598,7 +598,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			name:        "Yearly Insurance",
 			cycle:       bills.CycleYearly,
 			startDue:    "2026-12-20",
-			startShort:  "20 Dec",
+			startShort:  "20 Dec 2026",
 			advancedDue: "2027-12-20",
 			payDate:     "2026-12-09",
 			payShort:    "9 Dec 2026",
@@ -609,7 +609,7 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 			name:        "Once Passport",
 			cycle:       bills.CycleOnce,
 			startDue:    "2026-12-12",
-			startShort:  "12 Dec",
+			startShort:  "12 Dec 2026",
 			advancedDue: "2026-12-12",
 			payDate:     "2026-12-10",
 			payShort:    "10 Dec 2026",
@@ -722,18 +722,18 @@ func TestBillPaymentUndoAllCyclesAndTwoPayments(t *testing.T) {
 	b.call("en", http.MethodGet, "/bills/"+anchor31.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body,
 			`/bills/`+anchor31.ID+`/payments/`+febPay.ID+`/undo`,
-			`>2<`, `₹1,698`, `28 Feb`,
+			`>2<`, `₹1,698`, `<span class="bill-summary-value">28 Feb 2026</span>`,
 		)
 		mustNotContain(t, body, `/bills/`+anchor31.ID+`/payments/`+janPay.ID+`/undo`)
 	})
 
-	// Undo Feb payment -> due goes back to 2026-02-28, Jan payment becomes undoable, summary drops to 1 / ₹799 / 31 Jan.
+	// Undo Feb payment -> due goes back to 2026-02-28, Jan payment becomes undoable, summary drops to 1 / ₹799 / 31 Jan 2026.
 	b.call("en", http.MethodPost, "/bills/"+anchor31.ID+"/payments/"+febPay.ID+"/undo", url.Values{
 		"due": {"2026-03-31"},
 	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body,
-			esc(tr.T("bills.undo_payment_status", "name", "Phone 31", "date", "28 Feb")),
-			`>1<`, `₹799`, `31 Jan`,
+			esc(tr.T("bills.undo_payment_status", "name", "Phone 31", "date", "28 Feb 2026")),
+			`>1<`, `₹799`, `<span class="bill-summary-value">31 Jan 2026</span>`,
 			`/bills/`+anchor31.ID+`/payments/`+janPay.ID+`/undo`,
 			`name="due" value="2026-02-28"`,
 		)
@@ -956,7 +956,7 @@ func TestBillPaymentUndoRestoreTrashAndTamil(t *testing.T) {
 	payEntry := hist.Entries[0]
 
 	// Tamil detail page renders button, aria-label, and confirmation in Tamil with zero missing keys.
-	wantConfirmTa := ta.T("bills.undo_payment_confirm", "amount", "₹18,000", "date", "10 டிச 2026", "due", "15 டிச")
+	wantConfirmTa := ta.T("bills.undo_payment_confirm", "amount", "₹18,000", "date", "10 டிச 2026", "due", "15 டிச 2026")
 	wantAriaTa := ta.T("bills.undo_payment_aria", "amount", "₹18,000", "date", "10 டிச 2026")
 	b.call("ta", http.MethodGet, "/bills/"+bill.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		assertLocalized(t, enKeys(t), body, false)
@@ -968,7 +968,7 @@ func TestBillPaymentUndoRestoreTrashAndTamil(t *testing.T) {
 	})
 
 	// Tamil Undo succeeds and shows Tamil status.
-	wantStatusTa := ta.T("bills.undo_payment_status", "name", "Home Rent", "date", "15 டிச")
+	wantStatusTa := ta.T("bills.undo_payment_status", "name", "Home Rent", "date", "15 டிச 2026")
 	b.call("ta", http.MethodPost, "/bills/"+bill.ID+"/payments/"+payEntry.ID+"/undo", url.Values{
 		"due": {"2027-01-15"},
 	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
