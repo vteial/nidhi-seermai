@@ -63,7 +63,7 @@ func (h *Handler) loadBillDetail(e *core.RequestEvent, accountID, billID, cursor
 
 	lastPaidShort := ""
 	if hist.Count > 0 && hist.LastOccurredOn != "" {
-		lastPaidShort = formatDateShort(tr, hist.LastOccurredOn)
+		lastPaidShort = formatDateLong(tr, hist.LastOccurredOn)
 	}
 
 	rows := toRowViews(tr, hist.Entries, true)
@@ -80,7 +80,7 @@ func (h *Handler) loadBillDetail(e *core.RequestEvent, accountID, billID, cursor
 			"bills.undo_payment_confirm",
 			"amount", rows[i].AmountFormatted,
 			"date", rows[i].DateLong,
-			"due", formatDateShort(tr, entry.PaidDue),
+			"due", formatDateLong(tr, entry.PaidDue),
 		)
 		break
 	}
@@ -218,6 +218,6 @@ func (h *Handler) handleBillPaymentUndo(e *core.RequestEvent) error {
 		return e.Redirect(http.StatusSeeOther, "/bills/"+billID)
 	}
 
-	status := tr.T("bills.undo_payment_status", "name", rewound.Name, "date", formatDateShort(tr, rewound.DueDateString()))
+	status := tr.T("bills.undo_payment_status", "name", rewound.Name, "date", formatDateLong(tr, rewound.DueDateString()))
 	return h.renderBillDetailStatus(e, sess.AccountID, billID, http.StatusOK, status, false)
 }

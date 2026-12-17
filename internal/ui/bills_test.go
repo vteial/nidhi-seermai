@@ -322,26 +322,27 @@ func TestBillsSectionsOrderBadgesAndCashFlow(t *testing.T) {
 			// Verify badges and due texts on each row.
 			rOverdue := billRowHTML(t, body, overdue.ID)
 			mustContain(t, rOverdue, "bill-badge-overdue", esc(tr.T("bills.status_overdue")),
-				esc(tr.T("bills.overdue_since", "date", tr.T("date.short", "day", "9", "month", tr.T("month.short.12")))),
+				esc(tr.T("bills.overdue_since", "date", formatDateLongTest(tr, "2026-12-09"))),
 				esc(tr.T("bills.cycle.monthly")), "₹12,000")
 
 			rDue0 := billRowHTML(t, body, dueToday.ID)
 			mustContain(t, rDue0, "bill-badge-due-soon", esc(tr.T("bills.status_due_soon")),
-				esc(tr.T("bills.due_on", "date", tr.T("date.short", "day", "10", "month", tr.T("month.short.12")))),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2026-12-10"))),
 				esc(tr.T("bills.cycle.quarterly")), esc(tr.T("payment.upi")))
 
 			rDue6 := billRowHTML(t, body, dueBoundary6.ID)
 			mustContain(t, rDue6, "bill-badge-due-soon", esc(tr.T("bills.status_due_soon")),
-				esc(tr.T("bills.due_on", "date", tr.T("date.short", "day", "16", "month", tr.T("month.short.12")))),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2026-12-16"))),
 				esc(tr.T("bills.cycle.yearly")))
 
 			rUp7 := billRowHTML(t, body, upcoming7.ID)
 			mustContain(t, rUp7, "bill-badge-upcoming", esc(tr.T("bills.status_upcoming")),
-				esc(tr.T("bills.due_on", "date", tr.T("date.short", "day", "17", "month", tr.T("month.short.12")))),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2026-12-17"))),
 				esc(tr.T("bills.cycle.once")), "non-recurring")
 
 			rPaused := billRowHTML(t, body, paused.ID)
 			mustContain(t, rPaused, "bill-badge-paused", esc(tr.T("bills.status_paused")),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2026-12-11"))),
 				esc(tr.T("bills.resume")))
 			mustNotContain(t, rPaused, "/pause")
 
@@ -1180,7 +1181,7 @@ func TestBillPayValidAndEditedAmount(t *testing.T) {
 		"note":           {"home broadband"},
 		"due":            {"2026-12-12"},
 	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, esc(en.T("bills.paid_status", "name", b1.Name, "amount", "₹999.50", "date", formatDateShort(en, "2027-01-12"))))
+		mustContain(t, body, esc(en.T("bills.paid_status", "name", b1.Name, "amount", "₹999.50", "date", formatDateLongTest(en, "2027-01-12"))))
 	})
 
 	// Pay b2 with an edited amount, category, date, payment method, and note; bill's own default amount stays 120000.
@@ -1192,7 +1193,7 @@ func TestBillPayValidAndEditedAmount(t *testing.T) {
 		"note":           {"adjusted meter reading"},
 		"due":            {"2026-12-15"},
 	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, esc(en.T("bills.paid_status", "name", b2.Name, "amount", "₹1,450.75", "date", formatDateShort(en, "2027-01-15"))))
+		mustContain(t, body, esc(en.T("bills.paid_status", "name", b2.Name, "amount", "₹1,450.75", "date", formatDateLongTest(en, "2027-01-15"))))
 	})
 
 	rows := accountLedgerRows(t, b.app, b.acc)
@@ -1439,7 +1440,7 @@ func TestBillPayDateAdvancementAndSettled(t *testing.T) {
 		}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 			mustContain(t, body,
 				`data-bill-section="overdue"`,
-				esc(en.T("bills.paid_still_overdue_status", "name", late.Name, "amount", "₹5,000", "date", formatDateShort(en, "2026-10-05"))))
+				esc(en.T("bills.paid_still_overdue_status", "name", late.Name, "amount", "₹5,000", "date", formatDateLongTest(en, "2026-10-05"))))
 			lateRow := billRowHTML(t, body, late.ID)
 			mustContain(t, lateRow, esc(en.T("bills.status_overdue")), "/bills/"+late.ID+"/pay")
 		})
@@ -1740,7 +1741,7 @@ func TestBillSkipFlow(t *testing.T) {
 	// Recurring bill row shows Skip with confirm naming next due date; one-time bill omits Skip.
 	b.call("en", http.MethodGet, "/bills", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		recRow := billRowHTML(t, body, rec.ID)
-		wantConfirm := en.T("bills.skip_confirm", "name", rec.Name, "date", formatDateShort(en, "2027-01-12"))
+		wantConfirm := en.T("bills.skip_confirm", "name", rec.Name, "date", formatDateLongTest(en, "2027-01-12"))
 		mustContain(t, recRow, `action="/bills/`+rec.ID+`/skip"`, `hx-confirm="`+esc(wantConfirm)+`"`)
 
 		onceRow := billRowHTML(t, body, once.ID)
@@ -1750,7 +1751,7 @@ func TestBillSkipFlow(t *testing.T) {
 
 	// Skipping recurring bill advances due date without adding any ledger entry.
 	b.call("en", http.MethodPost, "/bills/"+rec.ID+"/skip", url.Values{"due": {"2026-12-12"}}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, esc(en.T("bills.skipped_status", "name", rec.Name, "date", formatDateShort(en, "2027-01-12"))))
+		mustContain(t, body, esc(en.T("bills.skipped_status", "name", rec.Name, "date", formatDateLongTest(en, "2027-01-12"))))
 	})
 	gotRec, _ := b.svc.Get(t.Context(), b.acc, rec.ID)
 	if gotRec.DueDateString() != "2027-01-12" || !gotRec.Active {
@@ -1779,5 +1780,207 @@ func TestBillSkipFlow(t *testing.T) {
 
 	if rows := accountLedgerRows(t, b.app, b.acc); len(rows) != 0 {
 		t.Errorf("Skip created %d ledger entries, want 0: %+v", len(rows), rows)
+	}
+}
+
+// TestBillDueDatesShowYearEnglishAndTamil checks NS-081 (YD-1, YD-2): every
+// bill due, next-due, and last-paid date renders with its 4-digit year in
+// English and Tamil across /bills, /bills/{id}, Dashboard Due, confirmations,
+// and status banners, including bills due in a different year than today.
+func TestBillDueDatesShowYearEnglishAndTamil(t *testing.T) {
+	ist, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 28, 9, 0, 0, 0, ist) // today = 2026-12-28
+	b := newBillEnv(t, now)
+
+	overdue := b.createBill(bills.Input{
+		Name:    "Year Overdue",
+		Amount:  "1200",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-09",
+	})
+	dueSoonNextYear := b.createBill(bills.Input{
+		Name:    "Year Jan Soon",
+		Amount:  "850",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2027-01-02",
+	})
+	upcomingNextYear := b.createBill(bills.Input{
+		Name:    "Year Jan Later",
+		Amount:  "600",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2027-01-15",
+	})
+	pausedNextYear := b.createBill(bills.Input{
+		Name:    "Year Feb Paused",
+		Amount:  "300",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2027-02-01",
+	})
+	if _, err := b.svc.SetActive(t.Context(), b.acc, pausedNextYear.ID, false); err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify /bills and Dashboard Due in both English and Tamil, including cross-year 2027 dates.
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		b.call(lang, http.MethodGet, "/bills", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			if lang == "ta" {
+				assertLocalized(t, enKeys(t), body, true)
+			}
+			mustContain(t, billRowHTML(t, body, overdue.ID),
+				esc(tr.T("bills.overdue_since", "date", formatDateLongTest(tr, "2026-12-09"))))
+			mustContain(t, billRowHTML(t, body, dueSoonNextYear.ID),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2027-01-02"))),
+				`hx-confirm="`+esc(tr.T("bills.skip_confirm", "name", dueSoonNextYear.Name, "date", formatDateLongTest(tr, "2027-02-02")))+`"`)
+			mustContain(t, billRowHTML(t, body, upcomingNextYear.ID),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2027-01-15"))))
+			mustContain(t, billRowHTML(t, body, pausedNextYear.ID),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2027-02-01"))))
+		})
+
+		b.call(lang, http.MethodGet, "/", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			if lang == "ta" {
+				assertLocalized(t, enKeys(t), body, true)
+			}
+			_, cards := dashCards(body)
+			due := cards["dashboard-due-heading"]
+			mustContain(t, due,
+				esc(tr.T("bills.overdue_since", "date", formatDateLongTest(tr, "2026-12-09"))),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2027-01-02"))),
+			)
+		})
+	}
+
+	// Skip from /bills (Tamil) and /bills/{id} (English & Tamil): confirm, status, and due line show the year.
+	skipFromList := b.createBill(bills.Input{
+		Name:    "Year Skip List",
+		Amount:  "400",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-20",
+	})
+	ta := b.tr("ta")
+	b.call("ta", http.MethodPost, "/bills/"+skipFromList.ID+"/skip", url.Values{"due": {"2026-12-20"}}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertLocalized(t, enKeys(t), body, false)
+		mustContain(t, body, esc(ta.T("bills.skipped_status", "name", skipFromList.Name, "date", formatDateLongTest(ta, "2027-01-20"))))
+	})
+
+	skipOnDetail := b.createBill(bills.Input{
+		Name:    "Year Skip Detail",
+		Amount:  "450",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-30",
+	})
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		curDue := "2026-12-30"
+		nextDue := "2027-01-30"
+		if lang == "ta" {
+			curDue = "2027-01-30"
+			nextDue = "2027-02-28"
+		}
+		b.call(lang, http.MethodGet, "/bills/"+skipOnDetail.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			if lang == "ta" {
+				assertLocalized(t, enKeys(t), body, false)
+			}
+			mustContain(t, body,
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, curDue))),
+				`hx-confirm="`+esc(tr.T("bills.skip_confirm", "name", skipOnDetail.Name, "date", formatDateLongTest(tr, nextDue)))+`"`,
+			)
+		})
+		b.call(lang, http.MethodPost, "/bills/"+skipOnDetail.ID+"/skip", url.Values{
+			"due":    {curDue},
+			"return": {"detail"},
+		}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			if lang == "ta" {
+				assertLocalized(t, enKeys(t), body, false)
+			}
+			mustContain(t, body,
+				esc(tr.T("bills.skipped_status", "name", skipOnDetail.Name, "date", formatDateLongTest(tr, nextDue))),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, nextDue))),
+			)
+		})
+	}
+
+	// Mark paid status (regular next-year + still-overdue) in English and Tamil.
+	stillOverdueEn := b.createBill(bills.Input{
+		Name:    "Year Late En",
+		Amount:  "500",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-10-05",
+	})
+	stillOverdueTa := b.createBill(bills.Input{
+		Name:    "Year Late Ta",
+		Amount:  "500",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-10-06",
+	})
+	payRegularTa := b.createBill(bills.Input{
+		Name:    "Year Pay Ta",
+		Amount:  "750",
+		Cycle:   bills.CycleMonthly,
+		DueDate: "2026-12-28",
+	})
+	en := b.tr("en")
+	b.call("en", http.MethodPost, "/bills/"+stillOverdueEn.ID+"/pay", url.Values{
+		"amount": {"500"}, "category_id": {b.catID}, "occurred_on": {"2026-12-28"}, "due": {"2026-10-05"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		mustContain(t, body, esc(en.T("bills.paid_still_overdue_status", "name", stillOverdueEn.Name, "amount", "₹500", "date", formatDateLongTest(en, "2026-11-05"))))
+	})
+	b.call("ta", http.MethodPost, "/bills/"+stillOverdueTa.ID+"/pay", url.Values{
+		"amount": {"500"}, "category_id": {b.catID}, "occurred_on": {"2026-12-28"}, "due": {"2026-10-06"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertLocalized(t, enKeys(t), body, false)
+		mustContain(t, body, esc(ta.T("bills.paid_still_overdue_status", "name", stillOverdueTa.Name, "amount", "₹500", "date", formatDateLongTest(ta, "2026-11-06"))))
+	})
+	b.call("ta", http.MethodPost, "/bills/"+payRegularTa.ID+"/pay", url.Values{
+		"amount": {"750"}, "category_id": {b.catID}, "occurred_on": {"2026-12-28"}, "due": {"2026-12-28"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertLocalized(t, enKeys(t), body, false)
+		mustContain(t, body, esc(ta.T("bills.paid_status", "name", payRegularTa.Name, "amount", "₹750", "date", formatDateLongTest(ta, "2027-01-28"))))
+	})
+
+	// /bills/{id}: due line, last paid, undo-payment confirm (both dates), and undo-payment status in English and Tamil.
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		ub := b.createBill(bills.Input{
+			Name:    "Year Undo " + lang,
+			Amount:  "900",
+			Cycle:   bills.CycleMonthly,
+			DueDate: "2026-12-30",
+		})
+		b.call(lang, http.MethodPost, "/bills/"+ub.ID+"/pay", url.Values{
+			"amount": {"900"}, "category_id": {b.catID}, "occurred_on": {"2026-12-27"}, "due": {"2026-12-30"},
+		}, true, http.StatusOK, nil)
+		hist, err := b.lsvc.ListByBill(t.Context(), b.acc, ub.ID, "", 0)
+		if err != nil || len(hist.Entries) != 1 {
+			t.Fatalf("ListByBill = %+v, err=%v", hist, err)
+		}
+		payLong := formatDateLongTest(tr, "2026-12-27")
+		dueLong := formatDateLongTest(tr, "2026-12-30")
+		nextLong := formatDateLongTest(tr, "2027-01-30")
+		b.call(lang, http.MethodGet, "/bills/"+ub.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			if lang == "ta" {
+				assertLocalized(t, enKeys(t), body, false)
+			}
+			mustContain(t, body,
+				esc(tr.T("bills.due_on", "date", nextLong)),
+				`<span class="bill-summary-value">`+esc(payLong)+`</span>`,
+				`hx-confirm="`+esc(tr.T("bills.undo_payment_confirm", "amount", "₹900", "date", payLong, "due", dueLong))+`"`,
+			)
+		})
+		b.call(lang, http.MethodPost, "/bills/"+ub.ID+"/payments/"+hist.Entries[0].ID+"/undo", url.Values{
+			"due": {"2027-01-30"},
+		}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			if lang == "ta" {
+				assertLocalized(t, enKeys(t), body, false)
+			}
+			mustContain(t, body,
+				esc(tr.T("bills.undo_payment_status", "name", ub.Name, "date", dueLong)),
+				esc(tr.T("bills.due_on", "date", dueLong)),
+			)
+		})
 	}
 }

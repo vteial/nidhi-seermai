@@ -50,7 +50,7 @@ func TestBillPayTagsSavedOnEntry(t *testing.T) {
 	bill := newPayTagsBill(b, "Phone")
 	// Padding and a repeat in different capitals are cleaned by the existing rules.
 	b.call("en", http.MethodPost, "/bills/"+bill.ID+"/pay", payTagsForm(b.catID, "  Travel ,work, TRAVEL "), true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, esc(en.T("bills.paid_status", "name", bill.Name, "amount", "₹499", "date", formatDateShort(en, "2027-01-12"))))
+		mustContain(t, body, esc(en.T("bills.paid_status", "name", bill.Name, "amount", "₹499", "date", formatDateLongTest(en, "2027-01-12"))))
 	})
 	got := entryTagNames(t, b)
 	if len(got) != 1 || len(got[0]) != 2 || got[0][0] != "Travel" || got[0][1] != "work" {

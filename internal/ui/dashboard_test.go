@@ -166,8 +166,9 @@ func TestDashboardDueSoonCard(t *testing.T) {
 				"bill-badge-overdue", esc(tr.T("bills.status_overdue")),
 				"bill-badge-due-soon", esc(tr.T("bills.status_due_soon")),
 				"₹12,000", "₹100.50",
-				esc(tr.T("bills.overdue_since", "date", tr.T("date.short", "day", "9", "month", tr.T("month.short.12")))),
-				esc(tr.T("bills.due_on", "date", tr.T("date.short", "day", "16", "month", tr.T("month.short.12")))),
+				esc(tr.T("bills.overdue_since", "date", formatDateLongTest(tr, "2026-12-09"))),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2026-12-10"))),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, "2026-12-16"))),
 				esc(tr.T("dashboard.view_all_bills")), `href="/bills"`,
 			)
 			for _, bl := range []bills.Bill{overdue, today, edge6} {
