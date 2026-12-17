@@ -286,7 +286,7 @@ func (h *Handler) renderAddPage(e *core.RequestEvent, status int, svc *ledger.Se
 		HideFab:     true,
 		ExpenseForm: form,
 		QuickAdd:    qa,
-		Recent:      toRowViews(tr, recent, true),
+		Recent:      toRecentRowViews(tr, recent),
 	})
 }
 

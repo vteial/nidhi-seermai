@@ -89,7 +89,7 @@ type expenseRowView struct {
 	Tags            []string
 	TagsNames       string
 	ShowDate        bool
-	ShowDuplicate   bool // Ledger rows only (DU-1)
+	ShowDuplicate   bool // Ledger and Add Recent rows (DR-1)
 	HasReceipt      bool
 	CanUndoPayment  bool
 	UndoConfirm     string
@@ -166,7 +166,7 @@ func (h *Handler) handleAddGet(e *core.RequestEvent) error {
 		HideFab:     true,
 		ExpenseForm: form,
 		QuickAdd:    qa,
-		Recent:      toRowViews(tr, recentEntries, true),
+		Recent:      toRecentRowViews(tr, recentEntries),
 	})
 }
 
@@ -214,16 +214,17 @@ func (h *Handler) duplicateForm(ctx context.Context, svc *ledger.Service, src le
 	return form
 }
 
-// onLedgerPage reports whether an htmx request was issued from the Ledger
-// page, which is where rows carry the Duplicate action.
-func onLedgerPage(r *http.Request) bool {
+// rowShowsDuplicate reports whether an htmx request was issued from a page whose
+// expense rows carry the Duplicate action (/ledger or /add).
+func rowShowsDuplicate(r *http.Request) bool {
 	u, err := url.Parse(strings.TrimSpace(r.Header.Get("HX-Current-URL")))
-	return err == nil && u.Path == "/ledger"
+	return err == nil && (u.Path == "/ledger" || u.Path == "/add")
 }
 
-// ledgerRow marks a row re-rendered for the Ledger page so it keeps Duplicate.
-func ledgerRow(rv expenseRowView, r *http.Request) expenseRowView {
-	rv.ShowDuplicate = onLedgerPage(r)
+// rowWithDuplicate marks a row re-rendered for a page with Duplicate (/ledger
+// or /add) so htmx swaps keep the link.
+func rowWithDuplicate(rv expenseRowView, r *http.Request) expenseRowView {
+	rv.ShowDuplicate = rowShowsDuplicate(r)
 	return rv
 }
 
@@ -320,7 +321,7 @@ func (h *Handler) handleExpenseCreate(e *core.RequestEvent) error {
 	return h.renderer.renderPartial(e, http.StatusOK, "expense_create_response", expenseCreateResponseView{
 		Form:     h.emptyForm(svc, cats, projects, tags, h.defaultFormFocus()),
 		Saved:    toRowView(tr, entry, true),
-		Recent:   toRowViews(tr, recentEntries, true),
+		Recent:   toRecentRowViews(tr, recentEntries),
 		QuickAdd: qa,
 	})
 }
@@ -346,7 +347,7 @@ func (h *Handler) handleExpenseRowGet(e *core.RequestEvent) error {
 	}
 
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
-	return h.renderer.renderPartial(e, http.StatusOK, "expense_row", ledgerRow(toRowView(tr, entry, false), e.Request))
+	return h.renderer.renderPartial(e, http.StatusOK, "expense_row", rowWithDuplicate(toRowView(tr, entry, false), e.Request))
 }
 
 func (h *Handler) handleExpenseEditGet(e *core.RequestEvent) error {
@@ -514,7 +515,7 @@ func (h *Handler) handleExpenseUpdate(e *core.RequestEvent) error {
 		}
 		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 		return h.renderer.renderPartial(e, http.StatusOK, "expense_row_with_total", expenseMutationResponseView{
-			Row:            ledgerRow(toRowView(tr, entry, onAdd), e.Request),
+			Row:            rowWithDuplicate(toRowView(tr, entry, onAdd), e.Request),
 			IncludeTotal:   includeTotal,
 			TotalFormatted: totalFormatted,
 			Count:          count,
@@ -557,7 +558,7 @@ func (h *Handler) handleExpenseDelete(e *core.RequestEvent) error {
 		}
 		return h.renderer.renderPartial(e, http.StatusOK, "add_undone_response", addUndoneResponseView{
 			Deleted: toRowView(tr, deleted, true),
-			Recent:  toRowViews(tr, recentEntries, true),
+			Recent:  toRecentRowViews(tr, recentEntries),
 		})
 	}
 
@@ -602,7 +603,7 @@ func (h *Handler) handleExpenseRestore(e *core.RequestEvent) error {
 		}
 		tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
 		return h.renderer.renderPartial(e, http.StatusOK, "expense_row_with_total", expenseMutationResponseView{
-			Row:            ledgerRow(toRowView(tr, restored, onAdd), e.Request),
+			Row:            rowWithDuplicate(toRowView(tr, restored, onAdd), e.Request),
 			IncludeTotal:   includeTotal,
 			TotalFormatted: totalFormatted,
 			Count:          count,
@@ -979,6 +980,14 @@ func toRowViews(tr *i18n.Translator, entries []ledger.Entry, showDate bool) []ex
 	views := make([]expenseRowView, len(entries))
 	for i, e := range entries {
 		views[i] = toRowView(tr, e, showDate)
+	}
+	return views
+}
+
+func toRecentRowViews(tr *i18n.Translator, entries []ledger.Entry) []expenseRowView {
+	views := toRowViews(tr, entries, true)
+	for i := range views {
+		views[i].ShowDuplicate = true
 	}
 	return views
 }
