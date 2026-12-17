@@ -68,7 +68,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.7.0` | 295 to 314 (app shell, account panel and floating Add, NS-047); 315 to 322 (page header and cards, NS-048) |
 | `v1.8.0` | 342 to 348 (Projects page under Organise, NS-053); 349 to 356 (Project field on Add/Edit, rows, Ledger Project filter and saved filters, NS-054); 357 to 361 (A bill's default project, NS-056); 362 to 364 (By tag card on Summary, NS-057); 365 to 370 (Project detail page, NS-055); 371 to 372 (Bill detail status badge on the Back link line, NS-058); 373 to 375 (CSV export project column, backup format 5 and seed, NS-059); 376 to 380 (CSV import project column and the Settings Projects count, NS-060) |
 | `v1.9.0` | 381 to 383 (Category budget data layer and backup format 6, NS-061; no UI); 384 to 391 (Category budget on the Categories page, NS-062); 392 to 399 (By project card on Summary, NS-064); 400 to 407 (Tags on the Mark paid form, NS-069); 408 to 416 (Quick-add `~project` token, NS-066); 417 to 425 (Default tags on a bill, NS-070); 426 to 434 (Duplicate an entry, NS-068); 435 to 443 (Budget lines on Summary and the Dashboard, NS-063); 444 to 452 (Same row and date with the year everywhere, NS-072); 453 to 462 (Open projects card on the Dashboard, NS-065); 463 to 474 (Sticky Ledger filter and result header, NS-073); 475 to 490 (Keep unsaved form values between pages, NS-071) |
-| `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078) |
+| `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -896,3 +896,18 @@ Run `just try <ref> [port]` on a fresh ref/worktree. It starts both accounts (`t
 | 495 | Stop the server, run `just try <ref> [port]` a second time on the same ref/worktree | Output prints `already seeded: nothing written (--if-empty)` and exits the seeder cleanly; the entry count in `test-user-1` is unchanged | TA-5 |
 | 496 | Press Ctrl+C in the `just try` terminal, then run `lsof -ti tcp:<port>` | The server stops cleanly and `lsof -ti tcp:<port>` prints nothing | TA-5 |
 | 497 | While `just try <ref> <port>` is running, run `just try-seed <port> --force` in a second shell | `just try-seed` targets `test-user-1@nidhi.invalid` by default and seeds again because `--force` was passed | TA-5 |
+
+### Test accounts on staging and private (NS-087)
+
+Run by the owner on the MacBook (`staging`) and iMac (`private`). Agents never run `just deploy private` or `just test-reseed private`.
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 498 | MacBook: run `just deploy staging` for the first time (or after clearing `env/.env` / `data/`) and read the output | `env/.env` gets `TEST_USER_EMAIL=test-user-1@nidhi.invalid` and `TEST_USER_PASSWORD=passpass`, `/healthz` answers 200, and the output prints `test account: seeded test-user-1@nidhi.invalid` | TA-6 |
+| 499 | Sign in to staging (`http://127.0.0.1:8190/`) as `test-user-1@nidhi.invalid` / `passpass`, then open `/ledger`, `/summary` and `/bills` | Ledger, Summary and Bills all show the seeded test data | TA-6, TA-8 |
+| 500 | Sign out of staging and sign in as the main user (`USER_EMAIL` from `env/.env`) | Empty or only the owner's own entries; none of the seeded test entries appear | TA-3, TA-6 |
+| 501 | Stop staging (`Ctrl+C` or `just deploy-stop`) and run `just deploy staging` a second time | Output prints `test account: already seeded test-user-1@nidhi.invalid` and test entry counts do not double | TA-7 |
+| 502 | While staging is running, add a test entry to the main user (`USER_EMAIL`), then run `just test-reseed staging`: first type a wrong word, then run again and type `staging` | The wrong word prints `Aborted. Nothing was changed.` and exits 1; typing `staging` wipes and re-seeds only `test-user-1@nidhi.invalid` (without taking a backup) and leaves the main user's entries untouched | TA-9 |
+| 503 | iMac: run `just deploy private` without `TEST_USER_*` in `env/.env` | No test account is created or seeded, and step 9 prints the one-line hint pointing to `docs/process/test-accounts.md` | TA-6 |
+| 504 | iMac: add `TEST_USER_EMAIL=test-user-1@nidhi.invalid` and `TEST_USER_PASSWORD=passpass` to `env/.env` and run `just deploy private`; then replace `passpass` with a real password (at least 8 characters) and run `just deploy private` again | With `passpass` the deploy refuses before stopping the app; with a real password the deploy succeeds, seeds `test-user-1@nidhi.invalid`, and signing in as `test-user-1@nidhi.invalid` works | TA-6, decision 55 |
+| 505 | iMac: after the next scheduled backup, sign in as the main user (`USER_EMAIL` from `env/.env`), download the Settings backup zip, and inspect its CSVs | The Settings backup zip contains only the main user's own entries and categories, with nothing from `test-user-1@nidhi.invalid` | §9 Risks |
