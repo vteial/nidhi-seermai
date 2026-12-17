@@ -74,7 +74,7 @@
 46. Batch T34 (10 rows: the CSV import project column, NS-060, and the Settings backup project count; 9 new rows and 1 changed row, `data.import.hint_columns`) approved as written by the owner on 2026-12-14. The register now has 555 rows. The rows read "owner-approved, build pending" until NS-060 adds the keys.
 47. Batches T35 (19 rows: category budget), T36 (15 new rows and 1 changed row, `quickadd.hint`: By project, Open projects, the `~project` token) and T37 (6 rows: Duplicate and a bill's default tags) and the term G88 (நகலெடு, Duplicate) approved as written by the owner on 2026-12-15, for v1.9.0 (spec decisions 50 and 51). The register now has 595 rows. The rows read "owner-approved, build pending" until each build PR adds the keys.
 48. Batch T38 (4 rows: form drafts, NS-071) approved as written by the owner on 2026-12-16, for v1.9.0 (spec decision 52). The register now has 599 rows. The rows read "owner-approved, build pending" until NS-071 adds the keys.
-49. Batches T39 (2 rows: the tag delete confirmation when a tag is also a bill default, NS-076) and T40 (6 new rows and 1 changed row, `date.heading`: the amount filter and the year in the Ledger day heading, NS-080 and NS-083) **proposed on 2026-12-17** for v1.10.0 (spec decision 54). Not approved yet. No new glossary term.
+49. Batches T39 (2 rows: the tag delete confirmation when a tag is also a bill default, NS-076) and T40 (6 new rows and 1 changed row, `date.heading`: the amount filter and the year in the Ledger day heading, NS-080 and NS-083) **approved as written by the owner on 2026-12-17** for v1.10.0 (spec decision 54). The register now has 607 rows. The rows read "owner-approved, build pending" until NS-076, NS-080 and NS-083 add the keys. No new glossary term.
 
 ## Open questions for the owner
 
@@ -1120,26 +1120,26 @@ Changed rows (Key, new English, new Tamil):
 
 ### T39 — Tag delete confirmation with bills (decision 54, v1.10.0, NS-076)
 
-2 rows, **proposed 2026-12-17**. None of these keys is in `en.json` yet. Since v1.9.0 deleting a tag also removes it from every bill's default tags, but the confirmation names expenses only, and it appears only when the tag has expenses (`tags.html` guards `hx-confirm` with the expense count). NS-076 keeps `tags.delete_confirm` exactly as it is (a tag on expenses only) and chooses between three texts: expenses only, bills only, both. A tag with neither is deleted with no confirmation, as today. பில் (bill) is the approved term in `nav.bills` and `bills.delete_confirm`; இயல்புநிலை as in T37. No new term.
+2 rows, **approved as written by the owner on 2026-12-17**. Each row reads "owner-approved, build pending" until its build PR adds the key; that PR then changes only the status to `approved 2026-12-17`. The Tamil text is not edited. None of these keys is in `en.json` yet. Since v1.9.0 deleting a tag also removes it from every bill's default tags, but the confirmation names expenses only, and it appears only when the tag has expenses (`tags.html` guards `hx-confirm` with the expense count). NS-076 keeps `tags.delete_confirm` exactly as it is (a tag on expenses only) and chooses between three texts: expenses only, bills only, both. A tag with neither is deleted with no confirmation, as today. பில் (bill) is the approved term in `nav.bills` and `bills.delete_confirm`; இயல்புநிலை as in T37. No new term.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `tags.delete_confirm_bills` | Delete {name}? It will be removed from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்து நீக்கப்படும். | NS-076. Shown when the tag is on no expense but is a default tag of {b} bills. Same shape as `tags.delete_confirm`. | proposed 2026-12-17 |
-| `tags.delete_confirm_both` | Delete {name}? It will be removed from {n} expense(s) and from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {n} செலவுகளிலிருந்தும், {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்தும் நீக்கப்படும். | NS-076. Shown when the tag is on {n} expenses and on {b} bills. | proposed 2026-12-17 |
+| `tags.delete_confirm_bills` | Delete {name}? It will be removed from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்து நீக்கப்படும். | NS-076. Shown when the tag is on no expense but is a default tag of {b} bills. Same shape as `tags.delete_confirm`. | owner-approved, build pending |
+| `tags.delete_confirm_both` | Delete {name}? It will be removed from {n} expense(s) and from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {n} செலவுகளிலிருந்தும், {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்தும் நீக்கப்படும். | NS-076. Shown when the tag is on {n} expenses and on {b} bills. | owner-approved, build pending |
 
 ### T40 — Amount filter and the year in the Ledger day heading (decision 54, v1.10.0, NS-080 and NS-083)
 
-7 rows (6 new and 1 changed), **proposed 2026-12-17**. None of the new keys is in `en.json` yet. No new term. The amount filter reuses the approved amount errors (`error.amount.empty`, `.zero`, `.negative`, `.invalid_char` and the rest) for a value that is not an amount; only the "Min is more than Max" message is new. Both fields use the word தொகை (G16, Amount). அதிகபட்சம் (at most) is the word `error.amount.too_large` and `error.range.too_wide` already use. Chips and the result line show the amount through the same money formatting as the list, so `{amount}`, `{min}` and `{max}` arrive already formatted with ₹.
+7 rows (6 new and 1 changed), **approved as written by the owner on 2026-12-17**. None of the new keys is in `en.json` yet. No new term. The amount filter reuses the approved amount errors (`error.amount.empty`, `.zero`, `.negative`, `.invalid_char` and the rest) for a value that is not an amount; only the "Min is more than Max" message is new. Both fields use the word தொகை (G16, Amount). அதிகபட்சம் (at most) is the word `error.amount.too_large` and `error.range.too_wide` already use. Chips and the result line show the amount through the same money formatting as the list, so `{amount}`, `{min}` and `{max}` arrive already formatted with ₹.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `ledger.filter_amount_min` | Min amount | குறைந்தபட்சத் தொகை | AM-1. Label of the first amount field in the Ledger filter. Alternatives: குறைந்த தொகை, தொகை (குறைந்தது). | proposed 2026-12-17 |
-| `ledger.filter_amount_max` | Max amount | அதிகபட்சத் தொகை | AM-1. Label of the second amount field. | proposed 2026-12-17 |
-| `ledger.amount_chip_min` | Amount at least {amount} | தொகை குறைந்தது {amount} | AM-4. Removable chip when only Min is set. Remove label reuses `ledger.chip_remove_aria`. | proposed 2026-12-17 |
-| `ledger.amount_chip_max` | Amount at most {amount} | தொகை அதிகபட்சம் {amount} | AM-4. Chip when only Max is set. Alternative: தொகை {amount} வரை (up to). | proposed 2026-12-17 |
-| `ledger.amount_chip_range` | Amount {min} to {max} | தொகை {min} முதல் {max} வரை | AM-4. Chip when both are set; pattern of `ledger.period_range_both`. | proposed 2026-12-17 |
-| `error.amount_filter.min_over_max` | Min amount cannot be more than Max amount. | குறைந்தபட்சத் தொகை அதிகபட்சத் தொகையை விட அதிகமாக இருக்கக்கூடாது. | AM-3. Shown beside the Min field. Pattern of `error.amount.negative` (இருக்கக்கூடாது). | proposed 2026-12-17 |
-| `date.heading` (changed) | {weekday} {day} {month} {year} | {weekday} {day} {month} {year} | YR-1, YR-2. Ledger day heading, for example "Sat 10 Jan 2026". Adds `{year}`; the order of the other three parts is unchanged and the year follows the month as in `date.month_year`. Previous text: `{weekday} {day} {month}` in both languages. | proposed 2026-12-17 |
+| `ledger.filter_amount_min` | Min amount | குறைந்தபட்சத் தொகை | AM-1. Label of the first amount field in the Ledger filter. Alternatives: குறைந்த தொகை, தொகை (குறைந்தது). | owner-approved, build pending |
+| `ledger.filter_amount_max` | Max amount | அதிகபட்சத் தொகை | AM-1. Label of the second amount field. | owner-approved, build pending |
+| `ledger.amount_chip_min` | Amount at least {amount} | தொகை குறைந்தது {amount} | AM-4. Removable chip when only Min is set. Remove label reuses `ledger.chip_remove_aria`. | owner-approved, build pending |
+| `ledger.amount_chip_max` | Amount at most {amount} | தொகை அதிகபட்சம் {amount} | AM-4. Chip when only Max is set. Alternative: தொகை {amount} வரை (up to). | owner-approved, build pending |
+| `ledger.amount_chip_range` | Amount {min} to {max} | தொகை {min} முதல் {max} வரை | AM-4. Chip when both are set; pattern of `ledger.period_range_both`. | owner-approved, build pending |
+| `error.amount_filter.min_over_max` | Min amount cannot be more than Max amount. | குறைந்தபட்சத் தொகை அதிகபட்சத் தொகையை விட அதிகமாக இருக்கக்கூடாது. | AM-3. Shown beside the Min field. Pattern of `error.amount.negative` (இருக்கக்கூடாது). | owner-approved, build pending |
+| `date.heading` (changed) | {weekday} {day} {month} {year} | {weekday} {day} {month} {year} | YR-1, YR-2. Ledger day heading, for example "Sat 10 Jan 2026". Adds `{year}`; the order of the other three parts is unchanged and the year follows the month as in `date.month_year`. Previous text: `{weekday} {day} {month}` in both languages. | owner-approved, build pending |
 
 ## Coverage
 
@@ -1183,6 +1183,6 @@ Changed rows (Key, new English, new Tamil):
 | T36 | 15 new (1 changed row) | 16 | 16 |
 | T37 | 6 | 6 | 6 |
 | T38 | 4 | 4 | 4 |
-| T39 | 2 | 2 | 0 |
-| T40 | 6 new (1 changed row) | 7 | 0 |
-| **Total** | **607** | **607** | **599** |
+| T39 | 2 | 2 | 2 |
+| T40 | 6 new (1 changed row) | 7 | 7 |
+| **Total** | **607** | **607** | **607** |
