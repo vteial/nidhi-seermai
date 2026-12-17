@@ -75,6 +75,7 @@
 47. Batches T35 (19 rows: category budget), T36 (15 new rows and 1 changed row, `quickadd.hint`: By project, Open projects, the `~project` token) and T37 (6 rows: Duplicate and a bill's default tags) and the term G88 (நகலெடு, Duplicate) approved as written by the owner on 2026-12-15, for v1.9.0 (spec decisions 50 and 51). The register now has 595 rows. The rows read "owner-approved, build pending" until each build PR adds the keys.
 48. Batch T38 (4 rows: form drafts, NS-071) approved as written by the owner on 2026-12-16, for v1.9.0 (spec decision 52). The register now has 599 rows. The rows read "owner-approved, build pending" until NS-071 adds the keys.
 49. Batches T39 (2 rows: the tag delete confirmation when a tag is also a bill default, NS-076) and T40 (6 new rows and 1 changed row, `date.heading`: the amount filter and the year in the Ledger day heading, NS-080 and NS-083) **approved as written by the owner on 2026-12-17** for v1.10.0 (spec decision 54). The register now has 607 rows. The rows read "owner-approved, build pending" until NS-076, NS-080 and NS-083 add the keys. No new glossary term.
+50. Batch T41 (23 rows: the Summary date range, scaled budgets and the range chart, NS-085 and NS-086) **proposed on 2026-12-17** for v1.10.0 (spec decision 54). Not approved yet. It proposes one new glossary term, G89 (financial year), written in the T41 section and not yet in the glossary table, because the register test accepts only approved terms there.
 
 ## Open questions for the owner
 
@@ -1141,6 +1142,38 @@ Changed rows (Key, new English, new Tamil):
 | `error.amount_filter.min_over_max` | Min amount cannot be more than Max amount. | குறைந்தபட்சத் தொகை அதிகபட்சத் தொகையை விட அதிகமாக இருக்கக்கூடாது. | AM-3. Shown beside the Min field. Pattern of `error.amount.negative` (இருக்கக்கூடாது). | owner-approved, build pending |
 | `date.heading` (changed) | {weekday} {day} {month} {year} | {weekday} {day} {month} {year} | YR-1, YR-2. Ledger day heading, for example "Sat 10 Jan 2026". Adds `{year}`; the order of the other three parts is unchanged and the year follows the month as in `date.month_year`. Previous text: `{weekday} {day} {month}` in both languages. | approved 2026-12-17 |
 
+### T41 — Summary date range, scaled budgets and the range chart (decision 54, v1.10.0, NS-085 and NS-086)
+
+23 rows, **proposed 2026-12-17**. None of these keys is in `en.json` yet. The Summary range reuses these approved strings and adds no row for them: From and To (`ledger.filter_from`, `ledger.filter_to`), This month and Last month (`ledger.period_this_month`, `ledger.period_last_month`), Last 3 months (`ledger.pick_3_months`), the quick-range group name (`ledger.picks_aria`), Period (`ledger.saved_period_label`), `{from} to {to}` (`ledger.period_range_both`), every range error (`error.range.from_required`, `to_required`, `from_invalid`, `to_invalid`, `order`, `too_wide`), the budget words (`summary.budget_left`, `summary.budget_over`) and the table captions that take a period (`summary.by_tag_caption`, `summary.by_project_caption`, which receive the period text in `{month}`). Rows for the one-calendar-month view are unchanged: the one-month wording stays and the new rows below are used only for other periods (and for budgets over 2 or more months).
+
+**Proposed term G89** (not yet in the glossary table; it joins it when the owner approves it): Financial year (April to March) = **நிதியாண்டு**. Alternatives: நிதி ஆண்டு (two words), வரவு செலவு ஆண்டு. நிதியாண்டு is the single word used in Tamil government and press writing for "2025-26 நிதியாண்டு", and it keeps the label short on a phone. ஆண்டு (year) is already approved in `ledger.period_this_year`.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `summary.period_last_12` | Last 12 months | கடந்த 12 மாதங்கள் | SR-1. Preset chip. Same Tamil as the approved `summary.trend_heading`. | proposed 2026-12-17 |
+| `summary.period_this_fy` | This financial year | இந்த நிதியாண்டு | SR-1. Preset chip, 1 April to 31 March. Uses the proposed term G89. Pattern of `ledger.period_this_year` (இந்த ஆண்டு). | proposed 2026-12-17 |
+| `summary.period_last_fy` | Last financial year | கடந்த நிதியாண்டு | SR-1. Preset chip. Pattern of `ledger.period_last_month` (கடந்த மாதம்). | proposed 2026-12-17 |
+| `summary.period_custom` | Custom | தனிப்பயன் | SR-1. Preset chip that shows the From and To fields. Alternative: தனிப்பயன் வரம்பு (custom range, with G84). | proposed 2026-12-17 |
+| `summary.range_apply` | Show | காட்டு | SR-1. Button beside the From and To fields. From, To and the other presets reuse approved strings. | proposed 2026-12-17 |
+| `summary.empty_range` | No expenses in this period. | இந்தக் காலத்தில் செலவுகள் இல்லை. | SR-2. Empty state for a range that is not one calendar month. The one-month text `summary.empty` stays. காலம் as in `ledger.saved_period_label`. | proposed 2026-12-17 |
+| `summary.by_tag_empty_range` | No tagged expenses in this period. | இந்தக் காலத்தில் குறிச்சொற்கள் உள்ள செலவுகள் இல்லை. | SR-2. Pattern of `summary.by_tag_empty`. | proposed 2026-12-17 |
+| `summary.by_tag_note_range` | An expense counts under each of its tags, so these rows do not add up to the period's total. | ஒரு செலவு அதன் ஒவ்வொரு குறிச்சொல்லின் கீழும் கணக்கிடப்படும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை இந்தக் காலத்தின் மொத்தத்துக்குச் சமமாக இருக்காது. | SR-2. Same as `summary.by_tag_note` with the period in place of the month. | proposed 2026-12-17 |
+| `summary.by_project_note_range` | Each expense is in at most one project, so these rows add up to the period's total. | ஒரு செலவு அதிகபட்சம் ஒரு திட்டத்தில் மட்டுமே இருக்கும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை இந்தக் காலத்தின் மொத்தத்துக்குச் சமம். | SR-2. Same as `summary.by_project_note` with the period in place of the month. | proposed 2026-12-17 |
+| `summary.by_project_total_range` | Period total: {amount} | காலத்தின் மொத்தம்: {amount} | SR-2. Pattern of `summary.by_project_total` (மாத மொத்தம்). | proposed 2026-12-17 |
+| `summary.budget_text_months` | {spent} of {budget} (budget for {n} months) | {budget}-இல் {spent} ({n} மாதங்களுக்கான பட்ஜெட்) | SR-5. Budget line when the period touches 2 or more months; the one-month text `summary.budget_text` stays. `summary.budget_left` and `summary.budget_over` are reused. | proposed 2026-12-17 |
+| `summary.budget_aria_months` | {category}: {spent} of {budget}, budget for {n} months | {category}: {budget}-இல் {spent}, {n} மாதங்களுக்கான பட்ஜெட் | SR-5. Accessible name of the budget bar for 2 or more months; pattern of `summary.budget_aria`. | proposed 2026-12-17 |
+| `summary.budget_range_note` | Budgets are monthly. For a longer period each budget is multiplied by the number of months the period touches, and a partly covered month counts as a whole month. | பட்ஜெட்டுகள் மாதாந்திரமானவை. நீண்ட காலத்துக்கு, அந்தக் காலம் தொடும் மாதங்களின் எண்ணிக்கையால் ஒவ்வொரு பட்ஜெட்டும் பெருக்கப்படும்; ஓரளவு மட்டும் உள்ளடங்கிய மாதமும் முழு மாதமாகக் கணக்கிடப்படும். | SR-5. One line under the By category budget lines when the period touches 2 or more months. | proposed 2026-12-17 |
+| `summary.trend_heading_month` | By month | மாத வாரியாக | SR-7. Chart heading when bars are months. Same form as the approved caption `summary.trend_table_caption` (மாத வாரியாக). | proposed 2026-12-17 |
+| `summary.trend_heading_week` | By week | வார வாரியாக | SR-7. Chart heading when bars are weeks (Monday to Sunday, PROPOSED). | proposed 2026-12-17 |
+| `summary.trend_heading_day` | By day | நாள் வாரியாக | SR-7. Chart heading when bars are days. | proposed 2026-12-17 |
+| `summary.chart_aria_month` | Bar chart of the total spent in each month, {from} to {to} | {from} முதல் {to} வரை ஒவ்வொரு மாதத்தின் மொத்தச் செலவு காட்டும் பட்டை வரைபடம் | SR-7. Accessible name of the chart; `{from}` and `{to}` are long dates, as in `ledger.period_range_both`. Pattern of `summary.chart_trend_aria`. | proposed 2026-12-17 |
+| `summary.chart_aria_week` | Bar chart of the total spent in each week, {from} to {to} | {from} முதல் {to} வரை ஒவ்வொரு வாரத்தின் மொத்தச் செலவு காட்டும் பட்டை வரைபடம் | SR-7. Same, bars are weeks. | proposed 2026-12-17 |
+| `summary.chart_aria_day` | Bar chart of the total spent on each day, {from} to {to} | {from} முதல் {to} வரை ஒவ்வொரு நாளின் மொத்தச் செலவு காட்டும் பட்டை வரைபடம் | SR-7. Same, bars are days. | proposed 2026-12-17 |
+| `summary.trend_table_caption_week` | Total spent by week | வார வாரியாக மொத்தச் செலவு | SR-7. Caption of the visually hidden chart table; month version `summary.trend_table_caption` stays. | proposed 2026-12-17 |
+| `summary.trend_table_caption_day` | Total spent by day | நாள் வாரியாக மொத்தச் செலவு | SR-7. Same, days. | proposed 2026-12-17 |
+| `summary.col_week` | Week | வாரம் | SR-7. First column heading of the hidden chart table for weeks; for months `summary.month_label` is reused. | proposed 2026-12-17 |
+| `summary.col_day` | Day | நாள் | SR-7. First column heading of the hidden chart table for days. | proposed 2026-12-17 |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -1185,4 +1218,5 @@ Changed rows (Key, new English, new Tamil):
 | T38 | 4 | 4 | 4 |
 | T39 | 2 | 2 | 2 |
 | T40 | 6 new (1 changed row) | 7 | 7 |
-| **Total** | **607** | **607** | **607** |
+| T41 | 23 | 23 | 0 |
+| **Total** | **630** | **630** | **607** |
