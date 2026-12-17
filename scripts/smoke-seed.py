@@ -53,6 +53,8 @@ Options:
                     if any category of the account already has a budget unless --force.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
