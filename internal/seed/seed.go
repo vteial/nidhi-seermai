@@ -1,6 +1,8 @@
 package seed
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 
@@ -12,6 +14,8 @@ import (
 const (
 	PersonalAccountName = "Personal"
 	PersonalAccountType = "personal"
+	TestAccountName     = "Test"
+	TestAccountType     = "test"
 	OtherCategoryName   = "Other"
 )
 
@@ -54,43 +58,47 @@ func Run(app core.App, cfg config.Config, logger *slog.Logger) error {
 			return err
 		}
 
+		if err := ensureTestAccount(txApp, cfg, logger); err != nil {
+			return err
+		}
+
 		return nil
 	})
 }
 
 func ensurePersonalAccount(app core.App, logger *slog.Logger) (*core.Record, error) {
-	count, err := app.CountRecords("accounts")
-	if err != nil {
-		return nil, fmt.Errorf("count accounts: %w", err)
-	}
-
-	if count == 0 {
-		col, err := app.FindCollectionByNameOrId("accounts")
-		if err != nil {
-			return nil, fmt.Errorf("find accounts collection: %w", err)
-		}
-
-		rec := core.NewRecord(col)
-		rec.Set("name", PersonalAccountName)
-		rec.Set("type", PersonalAccountType)
-		if err := app.Save(rec); err != nil {
-			return nil, fmt.Errorf("seed personal account: %w", err)
-		}
-
-		logger.Info("seeded personal account", "account_id", rec.Id, "name", PersonalAccountName)
-		return rec, nil
-	}
-
 	rec, err := app.FindFirstRecordByFilter("accounts", "type = {:type}", dbx.Params{"type": PersonalAccountType})
 	if err == nil {
 		return rec, nil
 	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("find personal account: %w", err)
+	}
 
 	all, err := app.FindAllRecords("accounts")
-	if err != nil || len(all) == 0 {
+	if err != nil {
 		return nil, fmt.Errorf("load existing account: %w", err)
 	}
-	return all[0], nil
+	for _, a := range all {
+		if a.GetString("type") != TestAccountType {
+			return a, nil
+		}
+	}
+
+	col, err := app.FindCollectionByNameOrId("accounts")
+	if err != nil {
+		return nil, fmt.Errorf("find accounts collection: %w", err)
+	}
+
+	rec = core.NewRecord(col)
+	rec.Set("name", PersonalAccountName)
+	rec.Set("type", PersonalAccountType)
+	if err := app.Save(rec); err != nil {
+		return nil, fmt.Errorf("seed personal account: %w", err)
+	}
+
+	logger.Info("seeded personal account", "account_id", rec.Id, "name", PersonalAccountName)
+	return rec, nil
 }
 
 func ensureSuperuser(app core.App, cfg config.Config, logger *slog.Logger) error {
@@ -126,7 +134,7 @@ func ensureSuperuser(app core.App, cfg config.Config, logger *slog.Logger) error
 }
 
 func ensureAppUser(app core.App, cfg config.Config, accountID string, logger *slog.Logger) error {
-	count, err := app.CountRecords("users")
+	count, err := app.CountRecords("users", dbx.HashExp{"account": accountID})
 	if err != nil {
 		return fmt.Errorf("count users: %w", err)
 	}
@@ -182,5 +190,73 @@ func ensureDefaultCategories(app core.App, accountID string, logger *slog.Logger
 	}
 
 	logger.Info("seeded default categories", "account_id", accountID, "count", len(DefaultCategories))
+	return nil
+}
+
+func ensureTestAccount(app core.App, cfg config.Config, logger *slog.Logger) error {
+	if cfg.TestUserEmail == "" && cfg.TestUserPassword == "" {
+		return nil
+	}
+	if cfg.TestUserEmail == "" || cfg.TestUserPassword == "" {
+		logger.Warn("TEST_USER_EMAIL and TEST_USER_PASSWORD must both be set; skipping test account seed")
+		return nil
+	}
+
+	testAccount, err := app.FindFirstRecordByFilter("accounts", "type = {:type}", dbx.Params{"type": TestAccountType})
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("find test account: %w", err)
+		}
+		col, err := app.FindCollectionByNameOrId("accounts")
+		if err != nil {
+			return fmt.Errorf("find accounts collection: %w", err)
+		}
+		testAccount = core.NewRecord(col)
+		testAccount.Set("name", TestAccountName)
+		testAccount.Set("type", TestAccountType)
+		if err := app.Save(testAccount); err != nil {
+			return fmt.Errorf("seed test account: %w", err)
+		}
+		logger.Info("seeded test account", "account_id", testAccount.Id, "name", TestAccountName)
+	}
+
+	if err := ensureDefaultCategories(app, testAccount.Id, logger); err != nil {
+		return err
+	}
+
+	count, err := app.CountRecords("users", dbx.HashExp{"account": testAccount.Id})
+	if err != nil {
+		return fmt.Errorf("count test users: %w", err)
+	}
+	if count > 0 {
+		return nil
+	}
+
+	existing, err := app.FindAuthRecordByEmail("users", cfg.TestUserEmail)
+	if err == nil && existing != nil {
+		logger.Warn("test user email already exists in another account; skipping test user seed",
+			"email", cfg.TestUserEmail,
+			"existing_account_id", existing.GetString("account"),
+		)
+		return nil
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("lookup test user email: %w", err)
+	}
+
+	col, err := app.FindCollectionByNameOrId("users")
+	if err != nil {
+		return fmt.Errorf("find users collection: %w", err)
+	}
+	rec := core.NewRecord(col)
+	rec.SetEmail(cfg.TestUserEmail)
+	rec.SetPassword(cfg.TestUserPassword)
+	rec.SetVerified(true)
+	rec.Set("account", testAccount.Id)
+	if err := app.Save(rec); err != nil {
+		return fmt.Errorf("seed test user: %w", err)
+	}
+
+	logger.Info("seeded test user", "email", cfg.TestUserEmail, "account_id", testAccount.Id)
 	return nil
 }

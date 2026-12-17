@@ -228,7 +228,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 | Done | Id | Item | Depends on |
 |---|---|---|---|
 | [ ] | S0 | Requirements, spec decisions 54 and 55, `docs/process/test-accounts.md`, backlog rows; the owner approves | owner |
-| [ ] | NS-077 | Test account at startup (`TEST_USER_*`, its own account, TA-1 to TA-3) | S0 |
+| [x] | NS-077 | Test account at startup (`TEST_USER_*`, its own account, TA-1 to TA-3) | S0 |
 | [ ] | NS-078 | `just try`, `.env.smoke`, `deploy.sh`, `just test-reseed`, seed over a financial year, smoke rows (TA-4 to TA-10) | NS-077 |
 | [ ] | NS-079 | Duplicate on the Add page's Recent list (DR-1 to DR-3) | S0 |
 | [ ] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
