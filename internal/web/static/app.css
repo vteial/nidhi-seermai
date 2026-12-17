@@ -482,6 +482,7 @@ html {
 .page > *,
 .bills-body > * {
   margin: 0;
+  min-width: 0;
 }
 .page > [role="status"]:empty {
   position: absolute;
@@ -2390,6 +2391,10 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
 }
 
 /* Summary 12-month trend chart (OOR-031 / F4). */
+.summary-trend {
+  position: relative;
+  overflow: hidden;
+}
 .summary-trend-card {
   max-width: 100%;
   overflow: hidden;
@@ -2640,8 +2645,40 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
     padding-top: 0.35rem;
   }
 }
+/* By project and By tag tables on Summary (NS-057, NS-064, NS-075): wrap long names inside the card. */
+.summary-tags {
+  width: 100%;
+}
+.summary-tags tbody th,
+.summary-tags thead th:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .summary-tags .num {
   text-align: end;
+}
+.summary-tags td.num {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .summary-tags {
+    font-size: 0.875rem;
+  }
+  .summary-tags th,
+  .summary-tags td {
+    padding: 0.45rem 0.25rem;
+  }
+  .summary-tags th:first-child,
+  .summary-tags td:first-child {
+    padding-inline-start: 0;
+  }
+  .summary-tags th:last-child,
+  .summary-tags td:last-child {
+    padding-inline-end: 0;
+  }
+  .summary-tags .num {
+    width: 1%;
+  }
 }
 
 /* Project detail page (NS-055, V1X-PROJECTS.md PJ-15). */
