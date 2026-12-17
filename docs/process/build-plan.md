@@ -231,12 +231,12 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 | [ ] | NS-077 | Test account at startup (`TEST_USER_*`, its own account, TA-1 to TA-3) | S0 |
 | [ ] | NS-078 | `just try`, `.env.smoke`, `deploy.sh`, `just test-reseed`, seed over a financial year, smoke rows (TA-4 to TA-10) | NS-077 |
 | [ ] | NS-079 | Duplicate on the Add page's Recent list (DR-1 to DR-3) | S0 |
-| [ ] | NS-080 | Year on the Ledger date, after the Operator reproduces it (YR-1, YR-2) | S0 |
+| [ ] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
 | [ ] | NS-081 | Year on the Bills next due date (YD-1, YD-2) | S0 |
 | [ ] | T39 | Tamil batch for the tag delete text | S0 |
 | [ ] | NS-076 | Tag delete text | T39 |
 | [ ] | NS-082 | Export CSV in the Ledger result header (EX-1 to EX-3) | S0 |
-| [ ] | T40 | Tamil batch for the amount filter | S0 |
+| [ ] | T40 | Tamil batch for the amount filter and the `date.heading` string with the year | S0 |
 | [ ] | NS-083 | Amount filter, Min and Max (AM-1 to AM-6) | NS-082, T40 |
 | [ ] | NS-084 | Ledger filter draft, only on plain `/ledger` (LD-1 to LD-5) | NS-083 |
 | [ ] | NS-075 | By tag table overflow at 390 px (SR-8) | S0 |

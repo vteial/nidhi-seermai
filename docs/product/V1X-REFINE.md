@@ -48,14 +48,18 @@ Today Duplicate shows on Ledger rows only (`ShowDuplicate` is set by `onLedgerPa
 | DR-2 | The Dashboard's Recent list is left as it is unless the owner asks (**PROPOSED**). |
 | DR-3 | No new string, no migration. |
 
-### 3.3 Year on the Ledger date (NS-080)
+### 3.3 Year on the Ledger day headings (NS-080)
 
-Spec decision 53 (RC-1 to RC-4) already says every list that shows an expense with its own date shows the year. The owner reports the Ledger list does not.
+Spec decision 53 (RC-1 to RC-4) made every row that shows its own date carry the year. The owner reported (screenshot, 2026-12-17) that the Ledger list shows "Sat 10 Jan" with no year, and asked what happens with a range from 2025 to 2026.
+
+**Cause (confirmed in code).** The Ledger groups rows under a day heading built by `formatDateHeading` (`internal/ui/expenses.go`) from the `date.heading` string, `{weekday} {day} {month}`, in `en.json` and `ta.json`. The rows have no date of their own, so decision 53 never reached the headings. Over a range that crosses a year boundary the list shows the same heading twice (for example "Sat 10 Jan" for 2025 and for 2026) with nothing to tell them apart.
 
 | Id | Requirement |
 |---|---|
-| YR-1 | The Operator reproduces the report first and records the page, the date text and the cause in the PR brief. |
-| YR-2 | After the fix, every Ledger row shows its date with the year through `formatDateLong`, in English and Tamil, in the list, in Load more rows and in the Trash. |
+| YR-1 | The day heading **always** shows the year, for example "Sat 10 Jan 2026" (owner choice, 2026-12-17), in every view: any range, This month, Load more rows. The format never depends on the filter. |
+| YR-2 | The year comes from the entry's own date (`occurred_on`), not from the filter, and in Tamil the year follows the same position the Tamil date strings already use. `date.heading` gains a `{year}` parameter in `en.json` and `ta.json`; the Tamil wording is part of batch T40. |
+| YR-3 | A test builds a list over 2025 and 2026 and checks that each heading carries its own year, in English and Tamil. |
+| YR-4 | At 390 px the heading stays on one line or wraps without overflowing the page, in English and in Tamil. The owner checks it by eye. |
 
 ### 3.4 Year on the next due date in Bills (NS-081)
 
@@ -122,7 +126,7 @@ Summary shows one month through a stepper and a trend chart of the last 12 month
 | Page | Change | Release |
 |---|---|---|
 | `/add` | Duplicate on Recent | v1.10.0 |
-| `/ledger` | year on the date, Export CSV in the result header, Min and Max amount, filter draft | v1.10.0 |
+| `/ledger` | year on the day headings, Export CSV in the result header, Min and Max amount, filter draft | v1.10.0 |
 | `/bills`, `/bills/<id>` | next due date with the year | v1.10.0 |
 | `/tags` | delete text | v1.10.0 |
 | `/summary` | date range and presets, scaled budgets, range-aware chart, By tag overflow fix | v1.10.0 |
@@ -148,12 +152,12 @@ No migration is planned. The only possible schema change is a new `type` value f
 | NS-077 | Test account at startup (TA-1 to TA-3), tests | S0 |
 | NS-078 | `just try`, `.env.smoke`, `deploy.sh`, `just test-reseed`, seed (TA-4 to TA-10), smoke rows, `deploy-selftest.sh` cases | NS-077 |
 | NS-079 | Duplicate on Recent (DR-1 to DR-3) | S0 |
-| NS-080 | Year on the Ledger date (YR-1, YR-2) | S0, the Operator's reproduction |
+| NS-080 | Year on the Ledger day headings (YR-1 to YR-4) | T40 |
 | NS-081 | Year on the next due date (YD-1, YD-2) | S0 |
 | T39 | Tamil batch for the tag delete text | S0 |
 | NS-076 | Tag delete text | T39 |
 | NS-082 | Export CSV in the result header (EX-1 to EX-3) | S0 |
-| T40 | Tamil batch for the amount filter | S0 |
+| T40 | Tamil batch for the amount filter and the `date.heading` string with the year | S0 |
 | NS-083 | Amount filter (AM-1 to AM-6) | NS-082, T40 |
 | NS-084 | Ledger filter draft (LD-1 to LD-5) | NS-083 |
 | NS-075 | By tag table overflow (SR-8) | S0 |
@@ -179,6 +183,7 @@ Merge order and parallel work:
 - **A weak password on a real machine.** `passpass` is allowed on `just try` and staging only (decision 55). On private the password is in `env/.env`.
 - **Stale seed data.** The seed dates are relative to the day it ran and do not refresh on a redeploy (TA-7). The owner uses `just test-reseed` when the data feels old.
 - **Summary range changes a page the owner uses daily.** The default stays This month, `month=` links keep working, and the page is built in two PRs (NS-085, NS-086), each reviewed on its own.
+- **Heading width.** The year makes the Ledger day heading longer, most of all in Tamil on a phone (YR-4).
 - **Account type change.** A new `type` value is the only possible schema change. The Executor must show that no lookup of the personal account sees the Test account (TA-3).
 
 ## 10. Decisions (owner, 2026-12-17)
