@@ -28,10 +28,12 @@ type Tag struct {
 	Name string
 }
 
-// TagCount holds a Tag and the number of non-deleted entries that use it.
+// TagCount holds a Tag and the counts of non-deleted entries and non-deleted
+// recurring bills that use it.
 type TagCount struct {
 	Tag
-	Count int
+	Count     int
+	BillCount int
 }
 
 // TagRenamed is the result of RenameTag.
@@ -350,19 +352,23 @@ func attachEntryTags(app core.App, accountID string, rows []entryRow, entries []
 	return nil
 }
 
-// ListTags returns every tag of accountID with its count of non-deleted
-// ledger entries, sorted alphabetically ignoring capitals.
+// ListTags returns every tag of accountID with its counts of non-deleted
+// ledger entries and non-deleted recurring bills, sorted alphabetically
+// ignoring capitals.
 func (s *Service) ListTags(ctx context.Context, accountID string) ([]TagCount, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	var rows []struct {
-		ID    string `db:"id"`
-		Name  string `db:"name"`
-		Count int    `db:"entry_count"`
+		ID        string `db:"id"`
+		Name      string `db:"name"`
+		Count     int    `db:"entry_count"`
+		BillCount int    `db:"bill_count"`
 	}
 	if err := s.app.DB().NewQuery(`
-		SELECT t.id, t.name, COALESCE(c.cnt, 0) AS entry_count
+		SELECT t.id, t.name,
+		       COALESCE(c.cnt, 0) AS entry_count,
+		       COALESCE(b.cnt, 0) AS bill_count
 		FROM tags t
 		LEFT JOIN (
 			SELECT je.value AS tag_id, COUNT(DISTINCT le.id) AS cnt
@@ -371,6 +377,13 @@ func (s *Service) ListTags(ctx context.Context, accountID string) ([]TagCount, e
 			  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
 			GROUP BY je.value
 		) c ON c.tag_id = t.id
+		LEFT JOIN (
+			SELECT je.value AS tag_id, COUNT(DISTINCT rb.id) AS cnt
+			FROM recurring_bills rb, json_each(rb.tags) je
+			WHERE rb.account = {:account}
+			  AND (rb.deleted_at = '' OR rb.deleted_at IS NULL)
+			GROUP BY je.value
+		) b ON b.tag_id = t.id
 		WHERE t.account = {:account}
 	`).Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
@@ -378,8 +391,9 @@ func (s *Service) ListTags(ctx context.Context, accountID string) ([]TagCount, e
 	out := make([]TagCount, len(rows))
 	for i, r := range rows {
 		out[i] = TagCount{
-			Tag:   Tag{ID: r.ID, Name: r.Name},
-			Count: r.Count,
+			Tag:       Tag{ID: r.ID, Name: r.Name},
+			Count:     r.Count,
+			BillCount: r.BillCount,
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -392,8 +406,9 @@ func (s *Service) ListTags(ctx context.Context, accountID string) ([]TagCount, e
 	return out, nil
 }
 
-// GetTag returns a single tag belonging to accountID along with the count of
-// non-deleted entries that use it. Returns ErrNotFound for unknown or foreign IDs.
+// GetTag returns a single tag belonging to accountID along with the counts of
+// non-deleted entries and non-deleted recurring bills that use it. Returns
+// ErrNotFound for unknown or foreign IDs.
 func (s *Service) GetTag(ctx context.Context, accountID, id string) (TagCount, error) {
 	if err := ctx.Err(); err != nil {
 		return TagCount{}, err
@@ -402,20 +417,29 @@ func (s *Service) GetTag(ctx context.Context, accountID, id string) (TagCount, e
 	if err != nil {
 		return TagCount{}, err
 	}
-	var count int
+	var counts struct {
+		Count     int `db:"entry_count"`
+		BillCount int `db:"bill_count"`
+	}
 	if err := s.app.DB().NewQuery(`
-		SELECT COUNT(*)
-		FROM ledger_entries le
-		WHERE le.account = {:account}
-		  AND (le.deleted_at = '' OR le.deleted_at IS NULL)
-		  AND EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag})
+		SELECT
+			(SELECT COUNT(*)
+			 FROM ledger_entries le
+			 WHERE le.account = {:account}
+			   AND (le.deleted_at = '' OR le.deleted_at IS NULL)
+			   AND EXISTS (SELECT 1 FROM json_each(le.tags) WHERE value = {:tag})) AS entry_count,
+			(SELECT COUNT(*)
+			 FROM recurring_bills rb
+			 WHERE rb.account = {:account}
+			   AND (rb.deleted_at = '' OR rb.deleted_at IS NULL)
+			   AND EXISTS (SELECT 1 FROM json_each(rb.tags) WHERE value = {:tag})) AS bill_count
 	`).Bind(dbx.Params{
 		"account": accountID,
 		"tag":     rec.Id,
-	}).Row(&count); err != nil {
-		return TagCount{}, fmt.Errorf("count tag entries: %w", err)
+	}).One(&counts); err != nil {
+		return TagCount{}, fmt.Errorf("count tag usages: %w", err)
 	}
-	return TagCount{Tag: recordToTag(rec), Count: count}, nil
+	return TagCount{Tag: recordToTag(rec), Count: counts.Count, BillCount: counts.BillCount}, nil
 }
 
 // CreateTag adds a tag named name to accountID.

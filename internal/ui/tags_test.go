@@ -9,8 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
+	"github.com/vteial/nidhi-seermai/internal/bills"
 	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
 	"github.com/vteial/nidhi-seermai/internal/ui"
@@ -818,4 +821,188 @@ func TestTagChipsOnAllFourListsAndTrashKeepsTags(t *testing.T) {
 	if out := e.logs.String(); strings.Contains(out, "missing i18n key") || strings.Contains(out, "odd number") || strings.Contains(out, `"level":"WARN"`) || strings.Contains(out, `"level":"ERROR"`) {
 		t.Errorf("warnings or errors logged:\n%s", out)
 	}
+}
+
+func TestTagsPageDeleteConfirmationForExpensesAndBills(t *testing.T) {
+	for _, lang := range []string{"en", "ta"} {
+		t.Run(lang, func(t *testing.T) {
+			e := newTagEnv(t)
+			tr := e.tr(lang)
+			food := e.foodID()
+			now := time.Date(2026, time.December, 10, 10, 0, 0, 0, ist(t))
+			bsvc := bills.New(e.app, ist(t), func() time.Time { return now })
+
+			expOnly := e.createTag("ExpensesOnly")
+			billsOnly := e.createTag("BillsOnly")
+			both := e.createTag("Both")
+			noneTag := e.createTag("None")
+			extra := e.createTag("Extra")
+
+			addEntry := func(note string, tagNames ...string) ledger.Entry {
+				en, err := e.svc.Create(t.Context(), e.acc, e.user, ledger.Input{
+					Amount: "100", CategoryID: food, OccurredOn: "2026-12-05", Note: note, Tags: tagNames,
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return en
+			}
+			addEntry("e1", expOnly.Name, both.Name)
+			addEntry("e2", expOnly.Name, both.Name)
+			addEntry("e3", both.Name)
+			trashed := addEntry("trashed", expOnly.Name)
+			if _, err := e.svc.SoftDelete(t.Context(), e.acc, trashed.ID); err != nil {
+				t.Fatal(err)
+			}
+
+			addBill := func(name string, active, deleted bool, tagIDs ...string) {
+				b, err := bsvc.Create(t.Context(), e.acc, bills.Input{
+					Name: name, Amount: "500", CategoryID: food, Cycle: bills.CycleMonthly, DueDate: "2026-12-20", TagIDs: tagIDs,
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !active {
+					if _, err := bsvc.SetActive(t.Context(), e.acc, b.ID, false); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if deleted {
+					if _, err := bsvc.SoftDelete(t.Context(), e.acc, b.ID); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			addBill("b1", true, false, billsOnly.ID, both.ID)
+			addBill("b2-paused", false, false, billsOnly.ID, both.ID)
+			addBill("b3-deleted", true, true, billsOnly.ID)
+
+			assertConfirmations := func(t testing.TB, body string) {
+				t.Helper()
+				expRow := tagRowHTML(t, body, expOnly.ID)
+				mustContain(t, expRow,
+					`<td class="tag-count">2</td>`,
+					`hx-confirm="`+esc(tr.T("tags.delete_confirm", "name", expOnly.Name, "n", 2))+`"`,
+				)
+
+				billRow := tagRowHTML(t, body, billsOnly.ID)
+				mustContain(t, billRow,
+					`<td class="tag-count">0</td>`,
+					`hx-confirm="`+esc(tr.T("tags.delete_confirm_bills", "name", billsOnly.Name, "b", 2))+`"`,
+				)
+
+				bothRow := tagRowHTML(t, body, both.ID)
+				mustContain(t, bothRow,
+					`<td class="tag-count">3</td>`,
+					`hx-confirm="`+esc(tr.T("tags.delete_confirm_both", "name", both.Name, "n", 3, "b", 2))+`"`,
+				)
+
+				noneRow := tagRowHTML(t, body, noneTag.ID)
+				mustContain(t, noneRow, `<td class="tag-count">0</td>`)
+				if strings.Contains(noneRow, "hx-confirm") {
+					t.Errorf("tag with 0 expenses and 0 bills must not have hx-confirm:\n%s", noneRow)
+				}
+			}
+
+			e.call(lang, http.MethodGet, "/tags", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				assertConfirmations(t, body)
+				if lang == "ta" {
+					assertLocalized(t, enKeys(t), body, true)
+				}
+			})
+
+			// HTMX rename rebuilds rows via tagRows and keeps the three-way confirmations.
+			e.call(lang, http.MethodPost, "/tags/"+extra.ID, url.Values{"name": {"ExtraRenamed"}}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				assertConfirmations(t, body)
+				if lang == "ta" {
+					assertLocalized(t, enKeys(t), body, false)
+				}
+			})
+
+			// HTMX delete rebuilds rows via tagRows and keeps the three-way confirmations.
+			e.call(lang, http.MethodPost, "/tags/"+extra.ID+"/delete", url.Values{}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				assertConfirmations(t, body)
+				mustNotContain(t, body, `<tr id="tag-row-`+extra.ID+`"`)
+				if lang == "ta" {
+					assertLocalized(t, enKeys(t), body, false)
+				}
+			})
+
+			if out := e.logs.String(); strings.Contains(out, "missing i18n key") || strings.Contains(out, "odd number") || strings.Contains(out, `"level":"WARN"`) || strings.Contains(out, `"level":"ERROR"`) {
+				t.Errorf("warnings or errors logged:\n%s", out)
+			}
+		})
+	}
+}
+
+func TestTagsPageBillCountAccountIsolation(t *testing.T) {
+	e := newSecEnv(t)
+	b, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := b.Translator("en")
+
+	// Account B creates a tag with the same name as A's expense-only tag (secTag2)
+	// and attaches it to a bill of B, plus a bill record carrying A's tag2A ID.
+	tagB2, err := e.led.CreateTag(t.Context(), e.accB, secTag2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.bil.Create(t.Context(), e.accB, bills.Input{
+		Name: "ZZSEC-B-SameNameBill", Amount: "100", CategoryID: e.catB, Cycle: bills.CycleMonthly, DueDate: "2026-12-20",
+		TagIDs: []string{tagB2.ID},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	billsCol, err := e.app.FindCollectionByNameOrId("recurring_bills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreignRefBill := core.NewRecord(billsCol)
+	foreignRefBill.Set("account", e.accB)
+	foreignRefBill.Set("name", "ZZSEC-B-ForeignRef")
+	foreignRefBill.Set("amount_minor", 100)
+	foreignRefBill.Set("category", e.catB)
+	foreignRefBill.Set("cycle", "monthly")
+	foreignRefBill.Set("due_date", "2026-12-20 00:00:00.000Z")
+	foreignRefBill.Set("anchor_day", 20)
+	foreignRefBill.Set("active", true)
+	foreignRefBill.Set("tags", []string{e.tag2A})
+	if err := e.app.Save(foreignRefBill); err != nil {
+		t.Fatal(err)
+	}
+
+	// Account A's /tags: secTag1 has 2 entries (entryA + payEntryA) and 1 bill (billA);
+	// secTag2 has 1 entry and 0 bills (unaffected by Account B's bills).
+	resA := e.do("A", http.MethodGet, "/tags", nil, nil)
+	if resA.status != http.StatusOK {
+		t.Fatalf("GET /tags as A = %d", resA.status)
+	}
+	row1A := tagRowHTML(t, resA.body, e.tag1A)
+	mustContain(t, row1A,
+		`<td class="tag-count">2</td>`,
+		`hx-confirm="`+esc(tr.T("tags.delete_confirm_both", "name", secTag1, "n", 2, "b", 1))+`"`,
+	)
+	row2A := tagRowHTML(t, resA.body, e.tag2A)
+	mustContain(t, row2A,
+		`<td class="tag-count">1</td>`,
+		`hx-confirm="`+esc(tr.T("tags.delete_confirm", "name", secTag2, "n", 1))+`"`,
+	)
+
+	// Account B's /tags: tagB has 1 entry + 1 bill; tagB2 has 0 entries + 1 bill.
+	resB := e.do("B", http.MethodGet, "/tags", nil, nil)
+	if resB.status != http.StatusOK {
+		t.Fatalf("GET /tags as B = %d", resB.status)
+	}
+	rowB := tagRowHTML(t, resB.body, e.tagB)
+	mustContain(t, rowB,
+		`<td class="tag-count">1</td>`,
+		`hx-confirm="`+esc(tr.T("tags.delete_confirm_both", "name", secBPrefix+"tag", "n", 1, "b", 1))+`"`,
+	)
+	rowB2 := tagRowHTML(t, resB.body, tagB2.ID)
+	mustContain(t, rowB2,
+		`<td class="tag-count">0</td>`,
+		`hx-confirm="`+esc(tr.T("tags.delete_confirm_bills", "name", secTag2, "b", 1))+`"`,
+	)
 }

@@ -16,9 +16,10 @@ import (
 const tagFocusRename = "rename"
 
 type tagRowView struct {
-	ID    string
-	Name  string
-	Count int
+	ID        string
+	Name      string
+	Count     int
+	BillCount int
 
 	// Renaming shows the inline rename form instead of the action buttons.
 	Renaming    bool
@@ -108,9 +109,10 @@ func (h *Handler) tagRows(e *core.RequestEvent, accountID string) ([]tagRowView,
 	rows := make([]tagRowView, len(tags))
 	for i, t := range tags {
 		rows[i] = tagRowView{
-			ID:    t.ID,
-			Name:  t.Name,
-			Count: t.Count,
+			ID:        t.ID,
+			Name:      t.Name,
+			Count:     t.Count,
+			BillCount: t.BillCount,
 		}
 	}
 	return rows, nil
