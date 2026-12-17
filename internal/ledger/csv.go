@@ -167,6 +167,9 @@ type ExportFilter struct {
 	TagID      string
 	ProjectID  string
 	Query      string
+	// MinMinor and MaxMinor are optional inclusive amount bounds in paise (nil = no bound).
+	MinMinor *int64
+	MaxMinor *int64
 }
 
 // --- writer -----------------------------------------------------------------
@@ -397,7 +400,7 @@ func (s *Service) ExportCSV(ctx context.Context, accountID string, filter Export
 			month = m
 		}
 	}
-	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.ProjectID, filter.Query)
+	baseWhere, params, err := buildLedgerWhere(accountID, month, from, to, filter.CategoryID, filter.TagID, filter.ProjectID, filter.Query, filter.MinMinor, filter.MaxMinor)
 	if err != nil {
 		return 0, err
 	}

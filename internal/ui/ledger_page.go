@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -45,6 +46,65 @@ type ledgerRangeView struct {
 	InvalidTo   bool
 }
 
+// ledgerAmountView is what the Min and Max amount inputs show: the text as
+// typed, and the message key beside each field when the text is not valid (AM-3).
+type ledgerAmountView struct {
+	Min       string
+	Max       string
+	MinErrKey string
+	MaxErrKey string
+}
+
+func (v ledgerAmountView) hasError() bool { return v.MinErrKey != "" || v.MaxErrKey != "" }
+
+// amountViewFromFilter shows the bounds of a valid filter in canonical rupee text.
+func amountViewFromFilter(f ledger.ListFilter) ledgerAmountView {
+	var v ledgerAmountView
+	if f.MinMinor != nil {
+		v.Min = money.FormValue(*f.MinMinor)
+	}
+	if f.MaxMinor != nil {
+		v.Max = money.FormValue(*f.MaxMinor)
+	}
+	return v
+}
+
+// parseAmountBounds reads the typed Min and Max (AM-1 to AM-3). Blank means no
+// bound. A bound that is not an amount is dropped and reported beside its field.
+// When Min is more than Max, both bounds are dropped and the message goes beside
+// Min. The returned pointers are the bounds that may be applied to the query.
+func parseAmountBounds(minRaw, maxRaw string) (minMinor, maxMinor *int64, view ledgerAmountView) {
+	view.Min = strings.TrimSpace(minRaw)
+	view.Max = strings.TrimSpace(maxRaw)
+	if view.Min != "" {
+		if n, err := money.Parse(view.Min); err != nil {
+			view.MinErrKey = amountParseErrorKey(err)
+		} else {
+			minMinor = &n
+		}
+	}
+	if view.Max != "" {
+		if n, err := money.Parse(view.Max); err != nil {
+			view.MaxErrKey = amountParseErrorKey(err)
+		} else {
+			maxMinor = &n
+		}
+	}
+	if minMinor != nil && maxMinor != nil && *minMinor > *maxMinor {
+		view.MinErrKey = "error.amount_filter.min_over_max"
+		minMinor, maxMinor = nil, nil
+	}
+	return minMinor, maxMinor, view
+}
+
+func amountParseErrorKey(err error) string {
+	var pe *money.ParseError
+	if errors.As(err, &pe) {
+		return moneyReasonKey(pe.Reason)
+	}
+	return "error.amount.invalid_char"
+}
+
 type ledgerPickView struct {
 	Label   string
 	Href    string
@@ -69,6 +129,7 @@ type ledgerPageView struct {
 	SelectedProject  string
 	Query            string
 	MoreCount        int
+	Amount           ledgerAmountView
 	Results          ledgerResultsView
 	SavedFilters     savedFiltersView
 }
@@ -77,10 +138,15 @@ type ledgerPageView struct {
 // Sort is written only when it is "asc" (desc is the default).
 type ledgerLinkParams struct {
 	From, To, Sort, Category, Tag, Project, Q string
+	// Min and Max are canonical rupee text (money.FormValue), empty when unset.
+	Min, Max string
 }
 
 func linkParamsFromFilter(f ledger.ListFilter) ledgerLinkParams {
+	av := amountViewFromFilter(f)
 	return ledgerLinkParams{
+		Min:      av.Min,
+		Max:      av.Max,
 		From:     f.From,
 		To:       f.To,
 		Sort:     ledger.NormalizeSort(f.Sort),
@@ -113,6 +179,12 @@ func (p ledgerLinkParams) values() url.Values {
 	}
 	if p.Q != "" {
 		v.Set("q", p.Q)
+	}
+	if p.Min != "" {
+		v.Set("min", p.Min)
+	}
+	if p.Max != "" {
+		v.Set("max", p.Max)
 	}
 	return v
 }
@@ -233,10 +305,26 @@ func ledgerHeaderParts(tr *i18n.Translator, active ledger.ListFilter, cats []led
 	if label, ok := projectFilterLabel(tr, projects, active.ProjectID); ok {
 		parts = append(parts, label)
 	}
+	if label, ok := amountChipLabel(tr, active); ok {
+		parts = append(parts, label)
+	}
 	if q := strings.TrimSpace(active.Query); q != "" {
 		parts = append(parts, tr.T("ledger.search_chip", "q", q))
 	}
 	return parts
+}
+
+// amountChipLabel is the text of the amount chip and of the result line (AM-4).
+func amountChipLabel(tr *i18n.Translator, f ledger.ListFilter) (string, bool) {
+	switch {
+	case f.MinMinor != nil && f.MaxMinor != nil:
+		return tr.T("ledger.amount_chip_range", "min", money.Format(*f.MinMinor, money.List), "max", money.Format(*f.MaxMinor, money.List)), true
+	case f.MinMinor != nil:
+		return tr.T("ledger.amount_chip_min", "amount", money.Format(*f.MinMinor, money.List)), true
+	case f.MaxMinor != nil:
+		return tr.T("ledger.amount_chip_max", "amount", money.Format(*f.MaxMinor, money.List)), true
+	}
+	return "", false
 }
 
 // ledgerChips lists one removable chip per active extra filter (LF-6, PJ-11). The
@@ -257,6 +345,11 @@ func ledgerChips(tr *i18n.Translator, active ledger.ListFilter, cats []ledger.Ca
 	if label, ok := projectFilterLabel(tr, projects, active.ProjectID); ok {
 		lp := base
 		lp.Project = ""
+		chips = append(chips, ledgerChipView{Label: label, RemoveLabel: tr.T("ledger.chip_remove_aria", "name", label), Href: lp.URL()})
+	}
+	if label, ok := amountChipLabel(tr, active); ok {
+		lp := base
+		lp.Min, lp.Max = "", ""
 		chips = append(chips, ledgerChipView{Label: label, RemoveLabel: tr.T("ledger.chip_remove_aria", "name", label), Href: lp.URL()})
 	}
 	if q := strings.TrimSpace(active.Query); q != "" {
@@ -325,13 +418,14 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 	cursor := q.Get("cursor")
 	lastDate := q.Get("last_date")
 	marker := q.Get("f") == "1"
+	_, _, amount := parseAmountBounds(q.Get("min"), q.Get("max"))
 
 	if key, bad := ledgerRequiredError(marker, form.From, form.To); bad {
 		rv := ledgerRangeView{From: form.From, To: form.To, ErrorKey: key, InvalidFrom: form.From == "", InvalidTo: form.To == ""}
-		return h.renderLedgerWithRangeError(e, ctx, svc, sess.AccountID, form, rv)
+		return h.renderLedgerWithRangeError(e, ctx, svc, sess.AccountID, form, rv, amount)
 	}
 	if rangeErr := ledger.ValidateDateRange(form.From, form.To); rangeErr != nil {
-		return h.renderLedgerWithRangeError(e, ctx, svc, sess.AccountID, form, ledgerRangeViewFromError(form.From, form.To, rangeErr))
+		return h.renderLedgerWithRangeError(e, ctx, svc, sess.AccountID, form, ledgerRangeViewFromError(form.From, form.To, rangeErr), amount)
 	}
 
 	active := resolveLedgerRange(svc, form)
@@ -368,8 +462,15 @@ func (h *Handler) handleLedgerGet(e *core.RequestEvent) error {
 	if isHTMX(e.Request) && cursor != "" {
 		return h.renderer.renderPartial(e, http.StatusOK, "ledger_page_rows", ledgerRowsView(tr, res, active, lastDate))
 	}
+	// A bad amount is reported beside its field. The list is the one without
+	// the invalid bound(s), so it is never an empty result (AM-3).
+	status := http.StatusOK
+	if amount.hasError() {
+		status = http.StatusUnprocessableEntity
+	}
 	return h.renderLedgerPage(e, ledgerPageModel{
-		Status:         http.StatusOK,
+		Status:         status,
+		Amount:         amount,
 		Account:        sess.AccountID,
 		Form:           active,
 		Range:          ledgerRangeView{From: active.From, To: active.To},
@@ -397,9 +498,9 @@ func resolveLedgerRange(svc *ledger.Service, f ledger.ListFilter) ledger.ListFil
 // renderLedgerWithRangeError answers 422 with the range error and keeps the
 // previous results: the filter of the page the request came from, or the
 // default month when there is none.
-func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, submitted ledger.ListFilter, rangeView ledgerRangeView) error {
+func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, submitted ledger.ListFilter, rangeView ledgerRangeView, amount ledgerAmountView) error {
 	fallback := previousLedgerFilter(e.Request)
-	usePrev := (fallback.Month != "" || fallback.From != "" || fallback.To != "" || fallback.CategoryID != "" || fallback.TagID != "" || fallback.ProjectID != "" || fallback.Query != "") &&
+	usePrev := (fallback.Month != "" || fallback.From != "" || fallback.To != "" || fallback.CategoryID != "" || fallback.TagID != "" || fallback.ProjectID != "" || fallback.Query != "" || fallback.MinMinor != nil || fallback.MaxMinor != nil) &&
 		ledger.ValidateDateRange(fallback.From, fallback.To) == nil
 	if !usePrev {
 		fallback = submitted
@@ -462,6 +563,7 @@ func (h *Handler) renderLedgerWithRangeError(e *core.RequestEvent, ctx context.C
 	}
 	return h.renderLedgerPage(e, ledgerPageModel{
 		Status:         http.StatusUnprocessableEntity,
+		Amount:         amount,
 		Account:        accountID,
 		Form:           form,
 		Range:          rangeView,
@@ -482,6 +584,9 @@ type ledgerPageModel struct {
 	Form ledger.ListFilter
 	// Range is what the From and To inputs show, with any error.
 	Range ledgerRangeView
+	// Amount is what the Min and Max inputs show, with any error. The zero value
+	// means "show the bounds of Form".
+	Amount ledgerAmountView
 	// Active is the resolved filter the results were computed for.
 	Active         ledger.ListFilter
 	Res            ledger.ListResult
@@ -522,7 +627,7 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 	results := ledgerRowsView(tr, m.Res, m.Active, m.LastDate)
 	results.HeaderParts = ledgerHeaderParts(tr, m.Active, cats, tags, projects)
 	ledgerSortControl(tr, &results, m.Active)
-	results.ExportURL = exportURL("", m.Active.From, m.Active.To, m.Active.CategoryID, m.Active.TagID, m.Active.ProjectID, m.Active.Query)
+	results.ExportURL = exportURL("", m.Active.From, m.Active.To, m.Active.CategoryID, m.Active.TagID, m.Active.ProjectID, m.Active.Query, m.Active.MinMinor, m.Active.MaxMinor)
 
 	var saved savedFiltersView
 	if m.Saved != nil {
@@ -554,6 +659,13 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 	if strings.TrimSpace(m.Form.Query) != "" {
 		moreCount++
 	}
+	amountView := m.Amount
+	if amountView == (ledgerAmountView{}) {
+		amountView = amountViewFromFilter(m.Form)
+	}
+	if amountView.Min != "" || amountView.Max != "" {
+		moreCount++ // Min and Max count as one filter
+	}
 
 	return h.renderer.render(e, m.Status, "ledger", pageData{
 		TitleKey:  "ledger.title",
@@ -571,6 +683,7 @@ func (h *Handler) renderLedgerPage(e *core.RequestEvent, m ledgerPageModel) erro
 			SelectedProject:  m.Form.ProjectID,
 			Query:            m.Form.Query,
 			MoreCount:        moreCount,
+			Amount:           amountView,
 			Results:          results,
 			SavedFilters:     saved,
 		},

@@ -238,7 +238,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 | [x] | NS-076 | Tag delete text | T39 |
 | [x] | NS-082 | Export CSV in the Ledger result header (EX-1 to EX-3) | S0 |
 | [ ] | T40 | Tamil batch for the amount filter and the `date.heading` string with the year | S0 |
-| [ ] | NS-083 | Amount filter, Min and Max (AM-1 to AM-6) | NS-082, T40 |
+| [x] | NS-083 | Amount filter, Min and Max (AM-1 to AM-6) | NS-082, T40 |
 | [ ] | NS-084 | Ledger filter draft, only on plain `/ledger` (LD-1 to LD-5) | NS-083 |
 | [x] | NS-075 | By tag table overflow at 390 px (SR-8) | S0 |
 | [ ] | T41 | Tamil batch for the Summary range | S0 |
