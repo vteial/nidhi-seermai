@@ -235,7 +235,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 | [ ] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
 | [x] | NS-081 | Year on the Bills next due date (YD-1, YD-2) | S0 |
 | [ ] | T39 | Tamil batch for the tag delete text | S0 |
-| [ ] | NS-076 | Tag delete text | T39 |
+| [x] | NS-076 | Tag delete text | T39 |
 | [ ] | NS-082 | Export CSV in the Ledger result header (EX-1 to EX-3) | S0 |
 | [ ] | T40 | Tamil batch for the amount filter and the `date.heading` string with the year | S0 |
 | [ ] | NS-083 | Amount filter, Min and Max (AM-1 to AM-6) | NS-082, T40 |

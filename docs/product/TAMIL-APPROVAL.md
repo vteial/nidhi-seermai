@@ -1124,8 +1124,8 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `tags.delete_confirm_bills` | Delete {name}? It will be removed from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்து நீக்கப்படும். | NS-076. Shown when the tag is on no expense but is a default tag of {b} bills. Same shape as `tags.delete_confirm`. | owner-approved, build pending |
-| `tags.delete_confirm_both` | Delete {name}? It will be removed from {n} expense(s) and from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {n} செலவுகளிலிருந்தும், {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்தும் நீக்கப்படும். | NS-076. Shown when the tag is on {n} expenses and on {b} bills. | owner-approved, build pending |
+| `tags.delete_confirm_bills` | Delete {name}? It will be removed from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்து நீக்கப்படும். | NS-076. Shown when the tag is on no expense but is a default tag of {b} bills. Same shape as `tags.delete_confirm`. | approved 2026-12-17 |
+| `tags.delete_confirm_both` | Delete {name}? It will be removed from {n} expense(s) and from the default tags of {b} bill(s). | {name} குறிச்சொல்லை நீக்கவா? இது {n} செலவுகளிலிருந்தும், {b} பில்களின் இயல்புநிலைக் குறிச்சொற்களிலிருந்தும் நீக்கப்படும். | NS-076. Shown when the tag is on {n} expenses and on {b} bills. | approved 2026-12-17 |
 
 ### T40 — Amount filter and the year in the Ledger day heading (decision 54, v1.10.0, NS-080 and NS-083)
 

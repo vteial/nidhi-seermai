@@ -108,7 +108,7 @@
       method="post"
       action="/tags/{{ .ID }}/delete"
       hx-post="/tags/{{ .ID }}/delete"
-      {{ if gt .Count 0 }}hx-confirm="{{ T "tags.delete_confirm" "name" .Name "n" .Count }}"{{ end }}
+      {{ if and (gt .Count 0) (gt .BillCount 0) }}hx-confirm="{{ T "tags.delete_confirm_both" "name" .Name "n" .Count "b" .BillCount }}"{{ else if gt .Count 0 }}hx-confirm="{{ T "tags.delete_confirm" "name" .Name "n" .Count }}"{{ else if gt .BillCount 0 }}hx-confirm="{{ T "tags.delete_confirm_bills" "name" .Name "b" .BillCount }}"{{ end }}
       hx-target="#tags-list"
       hx-swap="outerHTML">
       <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "tags.delete_aria" "name" .Name }}">{{ template "icon-delete" }}{{ T "tags.delete" }}</button>

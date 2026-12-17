@@ -425,6 +425,8 @@
   "tags.delete": "Delete",
   "tags.rename_label": "New name for {name}",
   "tags.delete_confirm": "Delete {name}? It will be removed from {n} expense(s).",
+  "tags.delete_confirm_bills": "Delete {name}? It will be removed from the default tags of {b} bill(s).",
+  "tags.delete_confirm_both": "Delete {name}? It will be removed from {n} expense(s) and from the default tags of {b} bill(s).",
   "tags.added_status": "Added tag: {name}.",
   "tags.renamed_status": "Renamed {old} to {new}.",
   "tags.deleted_status": "Deleted tag: {name}.",
