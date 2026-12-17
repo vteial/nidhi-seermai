@@ -59,5 +59,5 @@ The command runs only on the matching machine (the same machine guard as `deploy
 
 ## Risks to know
 
-- On private the test account shares the database with the real ledger, so its invented entries appear in every backup, including the offsite copy and the Settings zip.
+- On private the test account shares the database with the real ledger, so its invented entries appear in every whole-database copy: the verified copy each deploy takes, PocketBase's scheduled backups and the offsite iCloud copy. The Settings backup zip is scoped to the signed-in account, so the owner's own zip never contains test data, and a zip taken as the test user contains only test data.
 - `passpass` is acceptable only for `just try` and staging. On private the password comes from `env/.env`.
