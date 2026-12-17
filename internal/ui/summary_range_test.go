@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -309,11 +310,11 @@ func TestSummaryNonMonthCustomBoundaryRanges(t *testing.T) {
 						`summary-total-amount">`+tc.wantTotal+`<`,
 						esc(tr.T("summary.by_project_total_range", "amount", tc.wantTotal)),
 						esc(tr.T("summary.by_project_note_range")),
+						`id="summary-trend-heading"`,
+						`class="summary-budget"`,
 					)
 					mustNotContain(t, body,
 						`class="month-stepper"`,
-						`id="summary-trend-heading"`,
-						`class="summary-budget"`,
 						esc(tr.T("summary.by_project_total", "amount", tc.wantTotal)),
 					)
 					open, cur, _ := summaryCustomState(t, body)
@@ -464,7 +465,7 @@ func TestSummaryPeriodViewDrillDownEmptyAndIsolation(t *testing.T) {
 	}
 
 	// 1. This FY (2026-04-01..2027-03-31): total = 600 + 400 + 250 = ₹1,250.
-	// Check period header, no chart, no budgets, period wording in EN and TA, no Account B leak.
+	// Check period header, month chart, scaled budget (12 months), period wording in EN and TA, no Account B leak.
 	for _, lang := range []string{"en", "ta"} {
 		tr := e.tr(lang)
 		wantPeriod := tr.T("ledger.period_range_both",
@@ -476,6 +477,10 @@ func TestSummaryPeriodViewDrillDownEmptyAndIsolation(t *testing.T) {
 				esc(tr.T("ledger.saved_period_label")),
 				esc(wantPeriod),
 				`₹1,250`,
+				`id="summary-trend-heading"`,
+				`class="summary-budget"`,
+				esc(tr.T("summary.trend_heading_month")),
+				esc(tr.T("summary.budget_range_note")),
 				esc(tr.T("summary.by_project_caption", "month", wantPeriod)),
 				esc(tr.T("summary.by_project_note_range")),
 				esc(tr.T("summary.by_project_total_range", "amount", "₹1,250")),
@@ -484,8 +489,6 @@ func TestSummaryPeriodViewDrillDownEmptyAndIsolation(t *testing.T) {
 			)
 			mustNotContain(t, body,
 				`class="month-stepper"`,
-				`id="summary-trend-heading"`,
-				`class="summary-budget"`,
 				`Secret Cat`, `Secret Project`, `SecretTag`, `88,888`,
 				esc(tr.T("summary.by_project_note")),
 				esc(tr.T("summary.by_tag_note")),
@@ -570,4 +573,369 @@ func TestSummaryPeriodViewDrillDownEmptyAndIsolation(t *testing.T) {
 			mustNotContain(t, body, `summary-by-project`, `summary-trend`, `summary-budget`, `88,888`)
 		})
 	}
+}
+
+func TestSummaryScaledBudgetsOnPeriods(t *testing.T) {
+	e := ledgerAt(t, "2026-12-15 10:00")
+	mkCat := func(name, budget string) ledger.Category {
+		t.Helper()
+		c, err := e.svc.CreateCategoryWithBudget(t.Context(), e.acc, name, budget)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	under := mkCat("Under", "500")
+	exact := mkCat("Exact", "300")
+	over := mkCat("Over", "200")
+	plain := mkCat("Plain", "")
+	arch := mkCat("Old", "250")
+
+	mkExp := func(catID, amount, date string) {
+		t.Helper()
+		if _, err := e.svc.Create(t.Context(), e.acc, e.user, ledger.Input{
+			Amount: amount, CategoryID: catID, OccurredOn: date,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Create archived category expense before archiving.
+	mkExp(arch.ID, "100", "2026-12-03")
+	if _, err := e.svc.ArchiveCategory(t.Context(), e.acc, arch.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Nov 15 .. Dec 15 touches 2 months -> scaled budgets: Under=1000, Exact=600, Over=400.
+	mkExp(under.ID, "150", "2026-11-20")
+	mkExp(under.ID, "250", "2026-12-05") // 400 <= 1000 -> 600 left
+	mkExp(exact.ID, "200", "2026-11-25")
+	mkExp(exact.ID, "400", "2026-12-10") // 600 == 600 -> 0 left
+	mkExp(over.ID, "350", "2026-11-28")
+	mkExp(over.ID, "200", "2026-12-12") // 550 > 400 -> 150 over
+	mkExp(plain.ID, "90", "2026-12-06")
+
+	// Period with only budget-less / archived spending: Sep 1 .. Oct 31 (2 months, no budget lines).
+	mkExp(plain.ID, "75", "2026-09-10")
+
+	// Second account must never leak.
+	otherAcc, _ := createSecondAccountUser(t, e.app)
+	otherUsr, err := e.app.FindAuthRecordByEmail("users", "second@example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherCat, err := e.svc.CreateCategoryWithBudget(t.Context(), otherAcc, "OtherBudget", "100")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Create(t.Context(), otherAcc, otherUsr.Id, ledger.Input{
+		Amount: "9999", CategoryID: otherCat.ID, OccurredOn: "2026-12-05",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	periodRowLI := func(t testing.TB, body, id string) string {
+		t.Helper()
+		i := strings.Index(body, "category="+id+"&amp;")
+		if i < 0 {
+			i = strings.Index(body, "category="+id+`"`)
+		}
+		if i < 0 {
+			return ""
+		}
+		start := strings.LastIndex(body[:i], "<li>")
+		end := strings.Index(body[i:], "</li>")
+		if start < 0 || end < 0 {
+			t.Fatalf("malformed <li> for %s", id)
+		}
+		return body[start : i+end]
+	}
+
+	t.Run("partial single month n=1 uses existing texts and no range note", func(t *testing.T) {
+		for _, lang := range []string{"en", "ta"} {
+			tr := e.tr(lang)
+			e.call(lang, http.MethodGet, "/summary?from=2026-12-02&to=2026-12-31", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				li := periodRowLI(t, body, under.ID)
+				wantText := esc(tr.T("summary.budget_text", "spent", money.Format(25000, money.List), "budget", money.Format(50000, money.List)))
+				wantAria := esc(tr.T("summary.budget_aria", "category", "Under", "spent", money.Format(25000, money.List), "budget", money.Format(50000, money.List)))
+				mustContain(t, li, wantText, wantAria)
+				mustNotContain(t, body, esc(tr.T("summary.budget_range_note")))
+			})
+		}
+	})
+
+	t.Run("two months n=2 scales budgets, handles under/exact/over, and shows note once", func(t *testing.T) {
+		for _, lang := range []string{"en", "ta"} {
+			tr := e.tr(lang)
+			e.call(lang, http.MethodGet, "/summary?from=2026-11-15&to=2026-12-15", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				checkRow := func(cat ledger.Category, spent, scaled int64, wantOver bool, status string) {
+					t.Helper()
+					li := periodRowLI(t, body, cat.ID)
+					if li == "" {
+						t.Fatalf("%s: missing row for %s", lang, cat.Name)
+					}
+					wantText := esc(tr.T("summary.budget_text_months",
+						"spent", money.Format(spent, money.List),
+						"budget", money.Format(scaled, money.List),
+						"n", "2",
+					))
+					wantAria := esc(tr.T("summary.budget_aria_months",
+						"category", cat.Name,
+						"spent", money.Format(spent, money.List),
+						"budget", money.Format(scaled, money.List),
+						"n", "2",
+					))
+					mustContain(t, li, wantText, esc(status))
+					if wantOver != strings.Contains(li, "summary-budget-over") || wantOver != strings.Contains(li, "budget-progress-over") {
+						t.Errorf("%s %s: over styling = %v, want %v", lang, cat.Name, !wantOver, wantOver)
+					}
+					m := budgetBarRE.FindStringSubmatch(li)
+					if m == nil {
+						t.Fatalf("%s %s: missing progress bar in %s", lang, cat.Name, li)
+					}
+					wantVal := spent
+					if wantVal > scaled {
+						wantVal = scaled
+					}
+					if m[1] != strconv.FormatInt(wantVal, 10) || m[2] != strconv.FormatInt(scaled, 10) || m[3] != wantAria {
+						t.Errorf("%s %s: bar = %v, want (%d, %d, %q)", lang, cat.Name, m[1:], wantVal, scaled, wantAria)
+					}
+				}
+
+				checkRow(under, 40000, 100000, false, tr.T("summary.budget_left", "amount", money.Format(60000, money.List)))
+				checkRow(exact, 60000, 60000, false, tr.T("summary.budget_left", "amount", money.Format(0, money.List)))
+				checkRow(over, 55000, 40000, true, tr.T("summary.budget_over", "amount", money.Format(15000, money.List)))
+
+				if li := periodRowLI(t, body, plain.ID); li == "" || strings.Contains(li, "summary-budget") {
+					t.Errorf("%s: plain category should have no budget block: %q", lang, li)
+				}
+				if li := periodRowLI(t, body, arch.ID); li == "" || strings.Contains(li, "summary-budget") {
+					t.Errorf("%s: archived category should have no budget block: %q", lang, li)
+				}
+				note := esc(tr.T("summary.budget_range_note"))
+				if cnt := strings.Count(body, note); cnt != 1 {
+					t.Errorf("%s: budget_range_note count = %d, want 1", lang, cnt)
+				}
+				mustNotContain(t, body, "OtherBudget", "9,999")
+			})
+		}
+	})
+
+	t.Run("multi-month with no budgeted category rows hides range note", func(t *testing.T) {
+		for _, lang := range []string{"en", "ta"} {
+			tr := e.tr(lang)
+			e.call(lang, http.MethodGet, "/summary?from=2026-09-01&to=2026-10-31", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				mustContain(t, body, `₹75`)
+				mustNotContain(t, body, `class="summary-budget"`, esc(tr.T("summary.budget_range_note")))
+			})
+		}
+	})
+}
+
+func TestSummaryGroupedRangeChartsAndDrillDown(t *testing.T) {
+	e := ledgerAt(t, "2026-12-20 10:00")
+	food := e.foodID()
+
+	mk := func(amount, date string) {
+		t.Helper()
+		if _, err := e.svc.Create(t.Context(), e.acc, e.user, ledger.Input{
+			Amount: amount, CategoryID: food, OccurredOn: date,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Seed across 2023..2026 so day, week, month (with clipped ends), and 37-month ranges all have data.
+	mk("125", "2023-02-20")
+	mk("300", "2026-04-20") // clipped start month in 2026-04-15..2026-12-15
+	mk("450", "2026-05-10") // full month May 2026
+	mk("210", "2026-10-02") // clipped start week 2026-10-01..2026-10-04
+	mk("180", "2026-10-04")
+	mk("500", "2026-11-18")
+	mk("340", "2026-12-03")
+	mk("160", "2026-12-12")
+
+	// Second account noise inside all ranges.
+	otherAcc, _ := createSecondAccountUser(t, e.app)
+	otherUsr, err := e.app.FindAuthRecordByEmail("users", "second@example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	catCol, _ := e.app.FindCollectionByNameOrId("categories")
+	otherCat := core.NewRecord(catCol)
+	otherCat.Set("account", otherAcc)
+	otherCat.Set("name", "B Cat")
+	if err := e.app.Save(otherCat); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Create(t.Context(), otherAcc, otherUsr.Id, ledger.Input{
+		Amount: "77777", CategoryID: otherCat.Id, OccurredOn: "2026-12-03",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	chartLinkRe := regexp.MustCompile(`<a class="summary-trend-link" href="([^"]+)" aria-label="([^"]+)">`)
+	tableRowRe := regexp.MustCompile(`<tr>\s*<td>([^<]+)</td>\s*<td>([^<]+)</td>\s*</tr>`)
+	svgLabelRe := regexp.MustCompile(`<text\s+class="[^"]*summary-trend-label[^"]*"`)
+
+	extractChart := func(t testing.TB, body string) string {
+		t.Helper()
+		start := strings.Index(body, `id="summary-trend-heading"`)
+		if start < 0 {
+			t.Fatalf("missing chart heading in body")
+		}
+		end := strings.Index(body[start:], `</article>`)
+		if end < 0 {
+			t.Fatalf("missing </article> for chart")
+		}
+		return body[start : start+end]
+	}
+
+	t.Run("day grain chart, hidden table, links, and ledger drill-down", func(t *testing.T) {
+		from, to := "2026-12-02", "2026-12-21" // 20 days -> day grain
+		for _, lang := range []string{"en", "ta"} {
+			tr := e.tr(lang)
+			wantAria := esc(tr.T("summary.chart_aria_day", "from", formatDateLongTest(tr, from), "to", formatDateLongTest(tr, to)))
+			e.call(lang, http.MethodGet, "/summary?from="+from+"&to="+to, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				chart := extractChart(t, body)
+				mustContain(t, chart,
+					`>`+esc(tr.T("summary.trend_heading_day"))+`</h2>`,
+					`aria-label="`+wantAria+`"`,
+					`<caption>`+esc(tr.T("summary.trend_table_caption_day"))+`</caption>`,
+					`<th scope="col">`+esc(tr.T("summary.col_day"))+`</th>`,
+					`<th scope="col">`+esc(tr.T("summary.total_spent"))+`</th>`,
+				)
+				mustNotContain(t, chart, `summary-trend-bar-selected`, `summary-trend-selected-mark`, `summary-trend-label-selected`, `77,777`)
+				links := chartLinkRe.FindAllStringSubmatch(chart, -1)
+				rows := tableRowRe.FindAllStringSubmatch(chart, -1)
+				if len(links) != 20 || len(rows) != 20 {
+					t.Fatalf("%s day: links=%d rows=%d, want 20", lang, len(links), len(rows))
+				}
+				if lbls := len(svgLabelRe.FindAllString(chart, -1)); lbls > 12 {
+					t.Errorf("%s day: visible DOM labels = %d, want <= 12", lang, lbls)
+				}
+				// Dec 3 (index 1) has ₹340.
+				href := html.UnescapeString(links[1][1])
+				if href != "/ledger?from=2026-12-03&to=2026-12-03" {
+					t.Errorf("%s day[1] href = %q", lang, href)
+				}
+				if lang == "en" {
+					e.call("en", http.MethodGet, href, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, lb string) {
+						tm := summaryLedgerTotalRe.FindStringSubmatch(lb)
+						if tm == nil || tm[1] != "Total this filter: "+html.UnescapeString(rows[1][2]) {
+							t.Errorf("day drill-down %s: got %v, want %q", href, tm, rows[1][2])
+						}
+					})
+				}
+			})
+		}
+	})
+
+	t.Run("week grain chart, Monday-Sunday clipping, and ledger drill-down", func(t *testing.T) {
+		from, to := "2026-10-01", "2026-12-31" // 92 days -> 14 weeks
+		for _, lang := range []string{"en", "ta"} {
+			tr := e.tr(lang)
+			wantAria := esc(tr.T("summary.chart_aria_week", "from", formatDateLongTest(tr, from), "to", formatDateLongTest(tr, to)))
+			e.call(lang, http.MethodGet, "/summary?from="+from+"&to="+to+"&range=last_3_months", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				chart := extractChart(t, body)
+				mustContain(t, chart,
+					`>`+esc(tr.T("summary.trend_heading_week"))+`</h2>`,
+					`aria-label="`+wantAria+`"`,
+					`<caption>`+esc(tr.T("summary.trend_table_caption_week"))+`</caption>`,
+					`<th scope="col">`+esc(tr.T("summary.col_week"))+`</th>`,
+				)
+				mustNotContain(t, chart, `summary-trend-bar-selected`, `summary-trend-selected-mark`, `77,777`)
+				links := chartLinkRe.FindAllStringSubmatch(chart, -1)
+				rows := tableRowRe.FindAllStringSubmatch(chart, -1)
+				if len(links) != 14 || len(rows) != 14 {
+					t.Fatalf("%s week: links=%d rows=%d, want 14", lang, len(links), len(rows))
+				}
+				// First bucket clipped Thu Oct 1 .. Sun Oct 4 -> ₹390 (210 + 180).
+				firstHref := html.UnescapeString(links[0][1])
+				if firstHref != "/ledger?from=2026-10-01&to=2026-10-04" {
+					t.Errorf("%s first week href = %q", lang, firstHref)
+				}
+				lastHref := html.UnescapeString(links[13][1])
+				if lastHref != "/ledger?from=2026-12-28&to=2026-12-31" {
+					t.Errorf("%s last week href = %q", lang, lastHref)
+				}
+				if lang == "en" {
+					e.call("en", http.MethodGet, firstHref, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, lb string) {
+						tm := summaryLedgerTotalRe.FindStringSubmatch(lb)
+						if tm == nil || tm[1] != "Total this filter: "+html.UnescapeString(rows[0][2]) {
+							t.Errorf("week drill-down %s: got %v, want %q", firstHref, tm, rows[0][2])
+						}
+					})
+				}
+			})
+		}
+	})
+
+	t.Run("month grain chart distinguishes full vs clipped month links and verifies drill-down", func(t *testing.T) {
+		from, to := "2026-04-15", "2026-12-15" // 245 days -> 9 month buckets
+		for _, lang := range []string{"en", "ta"} {
+			tr := e.tr(lang)
+			wantAria := esc(tr.T("summary.chart_aria_month", "from", formatDateLongTest(tr, from), "to", formatDateLongTest(tr, to)))
+			e.call(lang, http.MethodGet, "/summary?from="+from+"&to="+to, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				chart := extractChart(t, body)
+				mustContain(t, chart,
+					`>`+esc(tr.T("summary.trend_heading_month"))+`</h2>`,
+					`aria-label="`+wantAria+`"`,
+					`<caption>`+esc(tr.T("summary.trend_table_caption"))+`</caption>`,
+					`<th scope="col">`+esc(tr.T("summary.month_label"))+`</th>`,
+				)
+				links := chartLinkRe.FindAllStringSubmatch(chart, -1)
+				rows := tableRowRe.FindAllStringSubmatch(chart, -1)
+				if len(links) != 9 || len(rows) != 9 {
+					t.Fatalf("%s month: links=%d rows=%d, want 9", lang, len(links), len(rows))
+				}
+				// Clipped first month (Apr 15..30) -> /ledger?from=2026-04-15&to=2026-04-30.
+				if got := html.UnescapeString(links[0][1]); got != "/ledger?from=2026-04-15&to=2026-04-30" {
+					t.Errorf("%s clipped start month href = %q", lang, got)
+				}
+				// Full middle month (May 2026) -> /summary?month=2026-05.
+				if got := html.UnescapeString(links[1][1]); got != "/summary?month=2026-05" {
+					t.Errorf("%s full middle month href = %q", lang, got)
+				}
+				// Clipped last month (Dec 1..15) -> /ledger?from=2026-12-01&to=2026-12-15.
+				if got := html.UnescapeString(links[8][1]); got != "/ledger?from=2026-12-01&to=2026-12-15" {
+					t.Errorf("%s clipped end month href = %q", lang, got)
+				}
+				if lang == "en" {
+					clippedHref := html.UnescapeString(links[0][1])
+					e.call("en", http.MethodGet, clippedHref, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, lb string) {
+						tm := summaryLedgerTotalRe.FindStringSubmatch(lb)
+						if tm == nil || tm[1] != "Total this filter: "+html.UnescapeString(rows[0][2]) {
+							t.Errorf("clipped month drill-down %s: got %v, want %q", clippedHref, tm, rows[0][2])
+						}
+					})
+				}
+			})
+		}
+	})
+
+	t.Run("37-month cap range thins labels and keeps visible bars", func(t *testing.T) {
+		e.call("en", http.MethodGet, "/summary?from=2023-02-15&to=2026-02-14", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			chart := extractChart(t, body)
+			links := chartLinkRe.FindAllStringSubmatch(chart, -1)
+			if len(links) != 37 {
+				t.Fatalf("37-month links = %d, want 37", len(links))
+			}
+			if lbls := len(svgLabelRe.FindAllString(chart, -1)); lbls > 12 {
+				t.Errorf("37-month visible DOM labels = %d, want <= 12", lbls)
+			}
+			widthRe := regexp.MustCompile(`<rect[^>]*width="(\d+)"`)
+			for _, wm := range widthRe.FindAllStringSubmatch(chart, -1) {
+				w, _ := strconv.Atoi(wm[1])
+				if w < 6 {
+					t.Errorf("bar width = %d, want >= 6", w)
+				}
+			}
+		})
+	})
+
+	t.Run("zero period hides chart", func(t *testing.T) {
+		e.call("en", http.MethodGet, "/summary?from=2025-01-01&to=2025-06-30", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			mustNotContain(t, body, `id="summary-trend-heading"`, `class="summary-trend"`)
+		})
+	})
 }

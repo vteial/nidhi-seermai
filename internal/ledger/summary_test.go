@@ -662,3 +662,172 @@ func TestSummaryRangeProjectAndTagParityAndBounds(t *testing.T) {
 		t.Errorf("cancelled TagSummariesRange err = %v", err)
 	}
 }
+
+func TestPeriodGrainForRangeCutoffs(t *testing.T) {
+	cases := []struct {
+		name string
+		from string
+		to   string
+		want ledger.PeriodGrain
+	}{
+		{"1 day", "2026-12-01", "2026-12-01", ledger.GrainDay},
+		{"31 days cut-off", "2026-12-01", "2026-12-31", ledger.GrainDay},
+		{"32 days becomes week", "2026-11-30", "2026-12-31", ledger.GrainWeek},
+		{"186 days cut-off", "2026-06-29", "2026-12-31", ledger.GrainWeek},
+		{"187 days becomes month", "2026-06-28", "2026-12-31", ledger.GrainMonth},
+		{"3 years", "2023-01-15", "2026-01-14", ledger.GrainMonth},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ledger.PeriodGrainForRange(tc.from, tc.to)
+			if err != nil {
+				t.Fatalf("PeriodGrainForRange(%q, %q): %v", tc.from, tc.to, err)
+			}
+			if got != tc.want {
+				t.Errorf("PeriodGrainForRange(%q, %q) = %q, want %q", tc.from, tc.to, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPeriodTotalsGrainsClippingParityAndIsolation(t *testing.T) {
+	f := newFixture(t, nil)
+	ctx := context.Background()
+
+	mk := func(acc, usr, cat, amount, day string) {
+		t.Helper()
+		if _, err := f.svc.Create(ctx, acc, usr, ledger.Input{
+			Amount: amount, CategoryID: cat, OccurredOn: day,
+		}); err != nil {
+			t.Fatalf("Create(%s, %s): %v", amount, day, err)
+		}
+	}
+
+	// Account A entries across 2023..2026 (with gaps, year boundary, week boundaries, soft-delete, direction=in).
+	mk(f.accountA, f.userA, f.foodCatA, "100", "2023-01-20")
+	mk(f.accountA, f.userA, f.foodCatA, "250.50", "2024-02-29")
+	mk(f.accountA, f.userA, f.foodCatA, "300", "2026-12-03") // Thu
+	mk(f.accountA, f.userA, f.foodCatA, "120", "2026-12-06") // Sun (same week as Dec 3)
+	mk(f.accountA, f.userA, f.foodCatA, "80", "2026-12-07")  // Mon (next week)
+	mk(f.accountA, f.userA, f.foodCatA, "50", "2026-12-31")  // Thu (year boundary)
+	mk(f.accountA, f.userA, f.foodCatA, "90", "2027-01-01")  // Fri (same week as Dec 31!)
+
+	// Soft-deleted and direction=in rows must be excluded.
+	delEntry, err := f.svc.Create(ctx, f.accountA, f.userA, ledger.Input{
+		Amount: "777", CategoryID: f.foodCatA, OccurredOn: "2026-12-04",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.SoftDelete(ctx, f.accountA, delEntry.ID); err != nil {
+		t.Fatal(err)
+	}
+	col, _ := f.app.FindCollectionByNameOrId("ledger_entries")
+	inRec := core.NewRecord(col)
+	inRec.Set("account", f.accountA)
+	inRec.Set("direction", "in")
+	inRec.Set("amount_minor", 88800)
+	inRec.Set("currency", "INR")
+	inRec.Set("category", f.foodCatA)
+	inRec.Set("occurred_on", "2026-12-05 00:00:00.000Z")
+	inRec.Set("created_by", f.userA)
+	if err := f.app.Save(inRec); err != nil {
+		t.Fatal(err)
+	}
+
+	// Account B spending inside all windows must never appear.
+	mk(f.accountB, f.userB, f.catB, "9999", "2026-12-03")
+	mk(f.accountB, f.userB, f.catB, "9999", "2024-02-29")
+
+	checkParity := func(t *testing.T, from, to string, buckets []ledger.PeriodBucket) {
+		t.Helper()
+		sum, err := f.svc.SummaryRange(ctx, f.accountA, from, to)
+		if err != nil {
+			t.Fatalf("SummaryRange(%s, %s): %v", from, to, err)
+		}
+		var bTotal int64
+		var bCount int
+		for _, b := range buckets {
+			bTotal += b.TotalMinor
+			bCount += b.Count
+		}
+		if bTotal != sum.TotalMinor || bCount != sum.Count {
+			t.Errorf("bucket sum (%d, %d) != SummaryRange (%d, %d) for %s..%s", bTotal, bCount, sum.TotalMinor, sum.Count, from, to)
+		}
+	}
+
+	t.Run("day grain zero-filled across year boundary", func(t *testing.T) {
+		from, to := "2026-12-30", "2027-01-02"
+		buckets, err := f.svc.PeriodTotals(ctx, f.accountA, from, to, ledger.GrainDay)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(buckets) != 4 {
+			t.Fatalf("len = %d, want 4", len(buckets))
+		}
+		want := []ledger.PeriodBucket{
+			{From: "2026-12-30", To: "2026-12-30", TotalMinor: 0, Count: 0},
+			{From: "2026-12-31", To: "2026-12-31", TotalMinor: 5000, Count: 1},
+			{From: "2027-01-01", To: "2027-01-01", TotalMinor: 9000, Count: 1},
+			{From: "2027-01-02", To: "2027-01-02", TotalMinor: 0, Count: 0},
+		}
+		for i := range want {
+			if buckets[i] != want[i] {
+				t.Errorf("day[%d] = %+v, want %+v", i, buckets[i], want[i])
+			}
+		}
+		checkParity(t, from, to, buckets)
+	})
+
+	t.Run("week grain starts Monday and clips first and last buckets", func(t *testing.T) {
+		// 2026-12-02 is Wed; first week clips Wed..Sun (Dec 2..Dec 6).
+		// 2026-12-07..2026-12-13 is Mon..Sun.
+		// 2026-12-14..2026-12-20 is Mon..Sun (zero).
+		// 2026-12-21..2026-12-27 is Mon..Sun (zero).
+		// 2026-12-28..2027-01-02 clips Mon..Sat across year boundary!
+		from, to := "2026-12-02", "2027-01-02"
+		buckets, err := f.svc.PeriodTotals(ctx, f.accountA, from, to, ledger.GrainWeek)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []ledger.PeriodBucket{
+			{From: "2026-12-02", To: "2026-12-06", TotalMinor: 42000, Count: 2},
+			{From: "2026-12-07", To: "2026-12-13", TotalMinor: 8000, Count: 1},
+			{From: "2026-12-14", To: "2026-12-20", TotalMinor: 0, Count: 0},
+			{From: "2026-12-21", To: "2026-12-27", TotalMinor: 0, Count: 0},
+			{From: "2026-12-28", To: "2027-01-02", TotalMinor: 14000, Count: 2},
+		}
+		if len(buckets) != len(want) {
+			t.Fatalf("len = %d, want %d: %+v", len(buckets), len(want), buckets)
+		}
+		for i := range want {
+			if buckets[i] != want[i] {
+				t.Errorf("week[%d] = %+v, want %+v", i, buckets[i], want[i])
+			}
+		}
+		checkParity(t, from, to, buckets)
+	})
+
+	t.Run("month grain clips first and last buckets and handles 3-year 37-month range", func(t *testing.T) {
+		from, to := "2023-01-15", "2026-01-14"
+		buckets, err := f.svc.PeriodTotals(ctx, f.accountA, from, to, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(buckets) != 37 {
+			t.Fatalf("len = %d, want 37", len(buckets))
+		}
+		if buckets[0].From != "2023-01-15" || buckets[0].To != "2023-01-31" || buckets[0].TotalMinor != 10000 {
+			t.Errorf("first clipped month = %+v", buckets[0])
+		}
+		// Feb 2024 (index 13) is leap year and full month.
+		if buckets[13].From != "2024-02-01" || buckets[13].To != "2024-02-29" || buckets[13].TotalMinor != 25050 {
+			t.Errorf("leap feb month = %+v", buckets[13])
+		}
+		last := buckets[len(buckets)-1]
+		if last.From != "2026-01-01" || last.To != "2026-01-14" || last.TotalMinor != 0 {
+			t.Errorf("last clipped month = %+v", last)
+		}
+		checkParity(t, from, to, buckets)
+	})
+}

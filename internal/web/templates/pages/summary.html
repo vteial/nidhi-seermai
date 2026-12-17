@@ -80,6 +80,9 @@
     </li>
     {{ end }}
   </ul>
+  {{- if .Summary.ShowBudgetRangeNote }}
+  <p class="muted">{{ T "summary.budget_range_note" }}</p>
+  {{- end }}
   <p class="muted">{{ T "summary.category_hint" }}</p>
   </article>
   {{ else }}
