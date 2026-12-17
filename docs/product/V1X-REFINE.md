@@ -179,7 +179,7 @@ Merge order and parallel work:
 
 ## 9. Risks
 
-- **Test data on the private machine.** The Test account lives in the same PocketBase database as the owner's real ledger. Its entries are in every backup, including the offsite copy, and in the Settings backup zip. They are invented, but they are there. Mitigation: the key is optional on private and omitted until the owner wants it; the password comes from `env/.env`; `just test-reseed` only ever touches the Test account.
+- **Test data on the private machine.** The Test account lives in the same PocketBase database as the owner's real ledger. Its entries are in every whole-database copy: the verified copy each deploy takes, PocketBase's scheduled backups and the offsite iCloud copy. They are not in the Settings backup zip, which `internal/ledger/backup.go` scopes to the signed-in account (every query filters on `account`), so the owner's own zip never carries test data. They are invented, but they are there. Mitigation: the key is optional on private and omitted until the owner wants it; the password comes from `env/.env`; `just test-reseed` only ever touches the Test account.
 - **A weak password on a real machine.** `passpass` is allowed on `just try` and staging only (decision 55). On private the password is in `env/.env`.
 - **Stale seed data.** The seed dates are relative to the day it ran and do not refresh on a redeploy (TA-7). The owner uses `just test-reseed` when the data feels old.
 - **Summary range changes a page the owner uses daily.** The default stays This month, `month=` links keep working, and the page is built in two PRs (NS-085, NS-086), each reviewed on its own.
