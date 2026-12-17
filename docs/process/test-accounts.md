@@ -4,7 +4,7 @@
 
 > Path: `docs/process/test-accounts.md` · Last verified: 2026-12-17
 >
-> Status: **planned for v1.10.0** (spec decisions 54 and 55, `docs/product/V1X-REFINE.md` section 3.1, items NS-077, NS-078 and NS-087). The Test account at startup (NS-077) is built; the `just try` side (NS-078) and the deploy side with `just test-reseed` (NS-087) are not. Until it is, `just try` and `just try-seed` work as `docs/process/smoke-test.md` describes, with `user@example.invalid`.
+> Status: **planned for v1.10.0** (spec decisions 54, 55 and 56, `docs/product/V1X-REFINE.md` section 3.1, items NS-077, NS-078 and NS-087). The Test account at startup (NS-077) and the `just try` side (NS-078) are built; the deploy side with `just test-reseed` (NS-087) is not yet built.
 
 Every place the owner tries the app has two accounts: a **main** account that starts empty, and a **test** account that is filled with invented data. That makes it easy to check a new feature on empty data and on a busy ledger without touching the real ledger.
 

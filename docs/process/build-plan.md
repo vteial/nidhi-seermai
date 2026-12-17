@@ -229,7 +229,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 |---|---|---|---|
 | [ ] | S0 | Requirements, spec decisions 54 and 55, `docs/process/test-accounts.md`, backlog rows; the owner approves | owner |
 | [x] | NS-077 | Test account at startup (`TEST_USER_*`, its own account, TA-1 to TA-3) | S0 |
-| [ ] | NS-078 | The try side: `.env.smoke`, `just try` seeds `test-user-1`, `just try-seed` default, `smoke-seed.py` `--if-empty` and financial-year history, smoke rows (TA-4, TA-5, TA-8, TA-10 try part) | NS-077 |
+| [x] | NS-078 | The try side: `.env.smoke`, `just try` seeds `test-user-1`, `just try-seed` default, `smoke-seed.py` `--if-empty` and financial-year history, smoke rows (TA-4, TA-5, TA-8, TA-10 try part) | NS-077 |
 | [ ] | NS-087 | The deploy side: `deploy.sh` seeds `test-user-1` on staging and private, `just test-reseed`, `deploy-selftest.sh` cases, deploy docs (TA-6, TA-7, TA-9, TA-10 deploy part) | NS-078 |
 | [ ] | NS-079 | Duplicate on the Add page's Recent list (DR-1 to DR-3) | S0 |
 | [ ] | NS-080 | Year on the Ledger day headings, cause confirmed 2026-12-17 (YR-1 to YR-4) | T40 |
