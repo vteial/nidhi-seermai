@@ -104,7 +104,7 @@
   "weekday.short.4": "வியா",
   "weekday.short.5": "வெள்",
   "weekday.short.6": "சனி",
-  "date.heading": "{weekday} {day} {month}",
+  "date.heading": "{weekday} {day} {month} {year}",
   "date.short": "{day} {month}",
   "date.month_year": "{month} {year}",
   "error.amount.empty": "தொகையை உள்ளிடவும்.",

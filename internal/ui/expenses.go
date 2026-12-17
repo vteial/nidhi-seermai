@@ -1029,6 +1029,7 @@ func formatDateHeading(tr *i18n.Translator, dateStr string) string {
 		"weekday", tr.T(wdKey),
 		"day", strconv.Itoa(t.Day()),
 		"month", tr.T(monKey),
+		"year", strconv.Itoa(t.Year()),
 	)
 }
 
