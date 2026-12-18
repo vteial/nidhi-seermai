@@ -102,7 +102,7 @@ func TestDraftOtherFormsHaveNone(t *testing.T) {
 	src := d.entry(ledger.Input{Amount: "80", OccurredOn: "2026-12-03", Note: "tea"})
 	for _, path := range []string{
 		"/expenses/" + src.ID + "/edit", "/settings", "/categories", "/tags",
-		"/projects", "/data", "/ledger", "/summary", "/trash", "/",
+		"/projects", "/data", "/summary", "/trash", "/",
 	} {
 		d.get("en", path, nil, http.StatusOK, func(t testing.TB, body string) {
 			t.Helper()
@@ -274,4 +274,81 @@ func TestDraftDateDefaultMarkOnParseAndErrors(t *testing.T) {
 	d.do("en", http.MethodPost, "/bills/"+bill.ID+"/pay", url.Values{"amount": {""}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"}}, hx, http.StatusUnprocessableEntity, func(t testing.TB, body string) {
 		mustNotContain(t, dateInputTag(t, body, "occurred_on"), "data-draft-default")
 	})
+}
+
+func ledgerFilterFormSlice(t testing.TB, body string) string {
+	t.Helper()
+	start := strings.Index(body, `<form`)
+	for start >= 0 {
+		if strings.Contains(body[start:min(len(body), start+200)], `id="ledger-filter-form"`) {
+			end := strings.Index(body[start:], "</form>")
+			if end < 0 {
+				t.Fatalf("unterminated #ledger-filter-form")
+			}
+			return body[start : start+end+len("</form>")]
+		}
+		next := strings.Index(body[start+5:], `<form`)
+		if next < 0 {
+			break
+		}
+		start = start + 5 + next
+	}
+	t.Fatalf("#ledger-filter-form not found")
+	return ""
+}
+
+func TestDraftLedgerFilterFormMarksAndDefaults(t *testing.T) {
+	clocks := []struct {
+		name, now, wantFrom, wantTo string
+	}{
+		{"mid-month", "2026-12-10 10:00", "2026-12-01", "2026-12-31"},
+		{"31st December", "2026-12-31 23:30", "2026-12-01", "2026-12-31"},
+		{"31st January", "2026-01-31 12:00", "2026-01-01", "2026-01-31"},
+		{"leap February", "2024-02-29 10:00", "2024-02-01", "2024-02-29"},
+		{"non-leap February", "2025-02-15 10:00", "2025-02-01", "2025-02-28"},
+	}
+	for _, clk := range clocks {
+		t.Run(clk.name, func(t *testing.T) {
+			e := ledgerAt(t, clk.now)
+			for _, path := range []string{"/ledger", "/ledger?f=1&from=2024-01-01&to=2024-01-31"} {
+				e.call("en", http.MethodGet, path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+					mustDraftNames(t, body, "ledger-filter")
+					form := ledgerFilterFormSlice(t, body)
+					mustContain(t, form,
+						`data-draft="ledger-filter"`,
+						`data-draft-apply`,
+						`data-draft-no-esc`,
+						`data-default-from="`+clk.wantFrom+`"`,
+						`data-default-to="`+clk.wantTo+`"`,
+						`id="draft-restored-ledger-filter"`,
+						`id="draft-cleared-ledger-filter"`,
+						`name="min"`,
+						`name="max"`,
+					)
+					mustNotContain(t, form, "data-draft-clear-on-success")
+					barIdx := strings.Index(form, "data-draft-bar")
+					rangeIdx := strings.Index(form, `id="ledger-range-fields"`)
+					if barIdx < 0 || rangeIdx < 0 || barIdx > rangeIdx {
+						t.Errorf("draft bar (%d) must appear inside form before range fields (%d)", barIdx, rangeIdx)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestDraftLedgerStringsInEnglishAndTamil(t *testing.T) {
+	d := newDupEnv(t, "rules")
+	for _, lang := range []string{"en", "ta"} {
+		tr := d.tr(lang)
+		d.get(lang, "/ledger", nil, http.StatusOK, func(t testing.TB, body string) {
+			form := ledgerFilterFormSlice(t, body)
+			mustContain(t, form,
+				`role="status" data-draft-restored hidden>`+esc(tr.T("form.draft_restored")),
+				`data-draft-clear>`+esc(tr.T("form.draft_clear")),
+				`role="status" data-draft-cleared hidden>`+esc(tr.T("form.draft_cleared_status")),
+				`data-draft-undo>`+esc(tr.T("form.draft_undo")),
+			)
+		})
+	}
 }
