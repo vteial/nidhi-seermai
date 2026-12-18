@@ -69,7 +69,7 @@ func TestPagePatternHeaderAndCards(t *testing.T) {
 			{"trash", "/trash", 200, "trash.retention_note", true, 1, []string{`id="trash-rows"`, `id="trash-status"`}},
 			{"data", "/data", 200, "", false, 2, nil},
 			{"settings", "/settings", 200, "", false, 2, nil},
-			{"summary", "/summary?month=2026-12", 200, "", true, 2, nil},
+			{"summary", "/summary?month=2026-12", 200, "", false, 3, nil},
 			{"edit", "/expenses/" + entry.ID + "/edit", 200, "", false, 1, []string{`id="expense-row-` + entry.ID + `"`}},
 		} {
 			b.call(lang, http.MethodGet, c.path, nil, false, c.status, func(t testing.TB, _ *http.Response, body string) {
@@ -148,15 +148,16 @@ func TestPagePatternSpecifics(t *testing.T) {
 		mustContain(t, hdr, `<a href="/projects">`+esc(tr.T("projects.back"))+`</a>`, esc(tr.T("projects.edit")), esc(tr.T("projects.close")), esc(tr.T("projects.delete")))
 		mustContain(t, body, `<article class="project-detail-overview">`, `<article class="project-detail-entries">`)
 	})
-	// Summary: the month stepper sits in the header's action area; total and categories are cards.
+	// Summary (NS-098): no page header; the form card (with stepper and period dropdown) sits above Applied filter and the cards.
 	b.call("en", http.MethodGet, "/summary?month=2026-12", nil, false, 200, func(t testing.TB, _ *http.Response, body string) {
 		m := mainBody(body)
-		hdr := pageHeaderHTML(m)
-		mustContain(t, hdr, `<div class="page-actions">`, `class="month-stepper"`)
-		mustNotContain(t, hdr, "page-desc")
-		mustContain(t, m, `<article class="summary-total">`, `<article class="summary-empty">`)
-		if strings.Index(m, `class="month-stepper"`) > strings.Index(m, `<article class="summary-total">`) {
-			t.Error("month stepper must come before the cards")
+		mustNotContain(t, m, "page-header", "page-actions")
+		mustContain(t, m, `<article class="summary-form-card">`, `class="month-stepper"`, `class="summary-applied"`, `<article class="summary-total">`, `<article class="summary-empty">`)
+		formIdx := strings.Index(m, `<article class="summary-form-card">`)
+		appliedIdx := strings.Index(m, `class="summary-applied"`)
+		totalIdx := strings.Index(m, `<article class="summary-total">`)
+		if !(formIdx < appliedIdx && appliedIdx < totalIdx) {
+			t.Errorf("expected form card (%d) < applied filter (%d) < total (%d)", formIdx, appliedIdx, totalIdx)
 		}
 	})
 	// Data keeps its cards and has no page header.

@@ -16,9 +16,9 @@ import (
 )
 
 var (
-	summaryPresetRe  = regexp.MustCompile(`<a href="([^"]+)" class="quick-pick"( aria-current="true")?>([^<]*)</a>`)
-	summaryCustomRe  = regexp.MustCompile(`<details class="summary-custom"( open)?>\s*<summary class="quick-pick"( aria-current="true")?>([^<]*)</summary>`)
-	summaryPeriodRe  = regexp.MustCompile(`<div class="summary-period">\s*<span class="muted">([^<]*)</span>\s*<strong class="summary-period-value">([^<]*)</strong>`)
+	summarySelectRe  = regexp.MustCompile(`(?s)<select id="summary-period-select" class="summary-period-select" data-summary-period>(.*?)</select>`)
+	summaryOptionRe  = regexp.MustCompile(`<option value="([^"]*)"( selected)?>([^<]*)</option>`)
+	summaryAppliedRe = regexp.MustCompile(`<div class="summary-applied">\s*<h2 class="summary-applied-heading">([^<]*)</h2>\s*<p class="summary-applied-range muted">([^<]*)</p>\s*</div>`)
 	summaryDateValRe = func(id string) *regexp.Regexp {
 		return regexp.MustCompile(`id="` + id + `"\s+name="[a-z]+"\s+type="date"\s+value="([^"]*)"`)
 	}
@@ -27,20 +27,72 @@ var (
 
 func summaryPresetsOf(t testing.TB, body string) []pick {
 	t.Helper()
+	sm := summarySelectRe.FindStringSubmatch(body)
+	if sm == nil {
+		t.Fatalf("summary-period-select not found in:\n%s", body)
+	}
 	var out []pick
-	for _, m := range summaryPresetRe.FindAllStringSubmatch(body, -1) {
+	for _, m := range summaryOptionRe.FindAllStringSubmatch(sm[1], -1) {
 		out = append(out, pick{href: html.UnescapeString(m[1]), current: m[2] != "", label: html.UnescapeString(m[3])})
 	}
 	return out
 }
 
-func summaryCustomState(t testing.TB, body string) (open, current bool, label string) {
+func summaryCustomOption(t testing.TB, body string) (present, selected bool, label string) {
 	t.Helper()
-	m := summaryCustomRe.FindStringSubmatch(body)
-	if m == nil {
-		t.Fatalf("summary-custom <details> not found in:\n%s", body)
+	opts := summaryPresetsOf(t, body)
+	for _, o := range opts {
+		if o.href == "" {
+			return true, o.current, o.label
+		}
 	}
-	return m[1] != "", m[2] != "", html.UnescapeString(m[3])
+	return false, false, ""
+}
+
+func summaryAppliedOf(t testing.TB, body string) (heading, rangeLine string) {
+	t.Helper()
+	m := summaryAppliedRe.FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("summary-applied section not found in:\n%s", body)
+	}
+	return html.UnescapeString(m[1]), html.UnescapeString(m[2])
+}
+
+func assertSummaryFormOrder(t testing.TB, body string) {
+	t.Helper()
+	formIdx := strings.Index(body, `<article class="summary-form-card">`)
+	appliedIdx := strings.Index(body, `<div class="summary-applied">`)
+	totalIdx := strings.Index(body, `<article class="summary-total">`)
+	if formIdx < 0 || appliedIdx < 0 || totalIdx < 0 || !(formIdx < appliedIdx && appliedIdx < totalIdx) {
+		t.Errorf("DOM order must be form card (%d) < applied filter (%d) < total spent (%d)", formIdx, appliedIdx, totalIdx)
+	}
+}
+
+func assertStepperActive(t testing.TB, body, wantMonthLabel string) {
+	t.Helper()
+	if strings.Contains(body, `month-stepper-inactive`) {
+		t.Errorf("expected active stepper, got month-stepper-inactive")
+	}
+	mustContain(t, body,
+		`<div class="month-stepper" role="group"`,
+		`<strong class="stepper-current">`+esc(wantMonthLabel)+`</strong>`,
+	)
+}
+
+func assertStepperGreyed(t testing.TB, body string) {
+	t.Helper()
+	mustContain(t, body,
+		`<div class="month-stepper month-stepper-inactive" role="group"`,
+		`aria-disabled="true"`,
+		`<strong class="stepper-current">&ndash;</strong>`,
+	)
+	i := strings.Index(body, `class="month-stepper month-stepper-inactive"`)
+	if i >= 0 {
+		end := strings.Index(body[i:], `</div>`)
+		if end > 0 && strings.Contains(body[i:i+end], `<a `) {
+			t.Errorf("greyed stepper must contain no links: %s", body[i:i+end])
+		}
+	}
 }
 
 func summaryDateInputs(t testing.TB, body string) (from, to string) {
@@ -137,10 +189,21 @@ func TestSummaryPresetsFixedClocksAndLedgerParity(t *testing.T) {
 			for _, lang := range []string{"en", "ta"} {
 				tr := e.tr(lang)
 				e.call(lang, http.MethodGet, "/summary", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-					mustContain(t, body, `<div class="summary-presets" role="group" aria-label="`+esc(tr.T("ledger.picks_aria"))+`">`)
+					assertSummaryFormOrder(t, body)
+					mustContain(t, body,
+						`<label for="summary-period-select" class="visually-hidden">`+esc(tr.T("ledger.saved_period_label"))+`</label>`,
+						`<a href="/summary" role="button" class="secondary outline">`+esc(tr.T("ledger.reset"))+`</a>`,
+					)
+					mustNotContain(t, mainBody(body), `summary-presets`, `summary-custom`, `summary-range-bar`, `quick-pick`, `data-draft`, `page-header`)
+					heading, rangeLine := summaryAppliedOf(t, body)
+					wantDates := tr.T("ledger.period_range_both", "from", formatDateLongTest(tr, tc.want[0][0]), "to", formatDateLongTest(tr, tc.want[0][1]))
+					wantLine := tr.T(keys[0]) + " · " + wantDates
+					if heading != tr.T("summary.applied_heading") || rangeLine != wantLine {
+						t.Errorf("%s applied = (%q, %q), want (%q, %q)", lang, heading, rangeLine, tr.T("summary.applied_heading"), wantLine)
+					}
 					got := summaryPresetsOf(t, body)
 					if len(got) != 6 {
-						t.Fatalf("presets = %d, want 6", len(got))
+						t.Fatalf("dropdown options = %d, want 6", len(got))
 					}
 					for i, p := range got {
 						u, err := url.Parse(p.href)
@@ -154,15 +217,15 @@ func TestSummaryPresetsFixedClocksAndLedgerParity(t *testing.T) {
 							t.Errorf("preset %d label = %q, want %q", i, p.label, tr.T(keys[i]))
 						}
 						if p.current != (i == 0) {
-							t.Errorf("preset %d current = %v, want %v", i, p.current, i == 0)
+							t.Errorf("preset %d selected = %v, want %v", i, p.current, i == 0)
 						}
 					}
 					if tc.want[2][0] != ledgerLast3From || tc.want[2][1] != ledgerLast3To {
 						t.Errorf("Last 3 months = %s..%s, Ledger pick = %s..%s", tc.want[2][0], tc.want[2][1], ledgerLast3From, ledgerLast3To)
 					}
-					open, cur, cLabel := summaryCustomState(t, body)
-					if open || cur || cLabel != tr.T("summary.period_custom") {
-						t.Errorf("Custom state = (open=%v, cur=%v, label=%q)", open, cur, cLabel)
+					present, sel, _ := summaryCustomOption(t, body)
+					if present || sel {
+						t.Errorf("Custom option must be absent when This month matches: present=%v selected=%v", present, sel)
 					}
 				})
 			}
@@ -208,56 +271,65 @@ func TestSummaryMonthCompatibilityPrecedenceAndSingleMonthDetection(t *testing.T
 	mk("200", "2026-12-05")
 	mk("450", "2028-02-29") // leap-year Feb
 
-	// 1. ?month=2026-11 keeps working, renders single-month view, and marks Last month active.
+	// 1. ?month=2026-11 keeps working, renders single-month view, active stepper, and selects Last month.
 	e.call("en", http.MethodGet, "/summary?month=2026-11", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `class="month-stepper"`, `id="summary-trend-heading"`, `class="summary-budget"`, `₹300`, `Month total: ₹300`)
-		mustNotContain(t, body, `class="summary-period"`, `Period total:`)
+		assertStepperActive(t, body, "Nov 2026")
+		mustContain(t, body, `id="summary-trend-heading"`, `class="summary-budget"`, `₹300`, `Month total: ₹300`)
+		mustNotContain(t, body, `Period total:`)
 		got := summaryPresetsOf(t, body)
 		if !got[1].current {
-			t.Errorf("Last month not current for ?month=2026-11")
+			t.Errorf("Last month not selected for ?month=2026-11")
 		}
-		open, cur, _ := summaryCustomState(t, body)
-		if open || cur {
-			t.Errorf("Custom must stay closed for ?month=2026-11")
+		present, sel, _ := summaryCustomOption(t, body)
+		if present || sel {
+			t.Errorf("Custom option must be absent for ?month=2026-11")
 		}
 	})
 
 	// 2. from/to win over month.
 	e.call("en", http.MethodGet, "/summary?month=2026-11&from=2026-12-01&to=2026-12-31", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `summary-total-amount">₹200<`, `Month total: ₹200`, `<strong class="stepper-current">Dec 2026</strong>`)
+		assertStepperActive(t, body, "Dec 2026")
+		mustContain(t, body, `summary-total-amount">₹200<`, `Month total: ₹200`)
 		mustNotContain(t, body, `Month total: ₹300`, `<strong class="stepper-current">Nov 2026</strong>`)
 		got := summaryPresetsOf(t, body)
 		if !got[0].current {
-			t.Errorf("This month not current when from/to equal current month")
+			t.Errorf("This month not selected when from/to equal current month")
 		}
 	})
 
 	// 3. Custom dates equal to a single calendar month (leap Feb 2028) render single-month view
-	// (stepper, 12-month chart, budget line, one-month wording) and mark Custom open + active.
+	// (active stepper, 12-month chart, budget line, one-month wording) and include selected Custom option.
 	e.call("en", http.MethodGet, "/summary?from=2028-02-01&to=2028-02-29", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `class="month-stepper"`, `Feb 2028`, `id="summary-trend-heading"`, `class="summary-budget"`, `₹450`, `Month total: ₹450`)
-		mustNotContain(t, body, `class="summary-period"`, `Period total:`)
-		open, cur, _ := summaryCustomState(t, body)
-		if !open || !cur {
-			t.Errorf("Custom should be open and current for custom leap Feb: open=%v cur=%v", open, cur)
+		assertStepperActive(t, body, "Feb 2028")
+		mustContain(t, body, `id="summary-trend-heading"`, `class="summary-budget"`, `₹450`, `Month total: ₹450`)
+		mustNotContain(t, body, `Period total:`)
+		present, sel, cLabel := summaryCustomOption(t, body)
+		if !present || !sel || cLabel != "Custom" {
+			t.Errorf("Custom option should be present and selected for leap Feb: present=%v selected=%v label=%q", present, sel, cLabel)
+		}
+		_, rangeLine := summaryAppliedOf(t, body)
+		if strings.Contains(rangeLine, " · ") {
+			t.Errorf("custom applied filter should show dates alone, got %q", rangeLine)
 		}
 	})
 
-	// 4. Leap Feb missing Feb 29 (2028-02-01..2028-02-28) is NOT a full calendar month -> period view.
+	// 4. Leap Feb missing Feb 29 (2028-02-01..2028-02-28) is NOT a full calendar month -> greyed stepper + period view.
 	e.call("en", http.MethodGet, "/summary?from=2028-02-01&to=2028-02-28", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-		mustContain(t, body, `class="summary-period"`, `No expenses in this period.`)
-		mustNotContain(t, body, `class="month-stepper"`, `id="summary-trend-heading"`, `class="summary-budget"`)
+		assertStepperGreyed(t, body)
+		mustContain(t, body, `No expenses in this period.`)
+		mustNotContain(t, body, `id="summary-trend-heading"`, `class="summary-budget"`)
 	})
 
-	// 5. Custom dates matching a preset mark that preset active and keep Custom closed.
+	// 5. Custom dates matching a preset select that preset and omit Custom option, with greyed stepper.
 	e.call("en", http.MethodGet, "/summary?f=1&from=2026-10-01&to=2026-12-31", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		assertStepperGreyed(t, body)
 		got := summaryPresetsOf(t, body)
 		if !got[2].current {
-			t.Errorf("Last 3 months should be active when Custom matches its dates")
+			t.Errorf("Last 3 months should be selected when typed dates match it")
 		}
-		open, cur, _ := summaryCustomState(t, body)
-		if open || cur {
-			t.Errorf("Custom should be closed when dates match a preset: open=%v cur=%v", open, cur)
+		present, sel, _ := summaryCustomOption(t, body)
+		if present || sel {
+			t.Errorf("Custom option should be absent when dates match a preset: present=%v selected=%v", present, sel)
 		}
 	})
 }
@@ -289,6 +361,7 @@ func TestSummaryNonMonthCustomBoundaryRanges(t *testing.T) {
 		to        string
 		wantTotal string
 	}{
+		{"ten-day range", "2026-12-01", "2026-12-10", "₹300"},
 		{"ends on month end but starts day 2", "2026-12-02", "2026-12-31", "₹600"},
 		{"starts day 1 but ends day 30", "2026-12-01", "2026-12-30", "₹300"},
 		{"multi-month Nov 1 to Dec 31", "2026-11-01", "2026-12-31", "₹1,000"},
@@ -303,10 +376,13 @@ func TestSummaryNonMonthCustomBoundaryRanges(t *testing.T) {
 					"to", formatDateLongTest(tr, tc.to))
 				path := fmt.Sprintf("/summary?from=%s&to=%s", tc.from, tc.to)
 				e.call(lang, http.MethodGet, path, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+					assertSummaryFormOrder(t, body)
+					assertStepperGreyed(t, body)
+					heading, rangeLine := summaryAppliedOf(t, body)
+					if heading != tr.T("summary.applied_heading") || rangeLine != wantPeriod {
+						t.Errorf("%s %s: applied = (%q, %q), want (%q, %q)", lang, tc.name, heading, rangeLine, tr.T("summary.applied_heading"), wantPeriod)
+					}
 					mustContain(t, body,
-						`class="summary-period"`,
-						esc(tr.T("ledger.saved_period_label")),
-						esc(wantPeriod),
 						`summary-total-amount">`+tc.wantTotal+`<`,
 						esc(tr.T("summary.by_project_total_range", "amount", tc.wantTotal)),
 						esc(tr.T("summary.by_project_note_range")),
@@ -314,12 +390,11 @@ func TestSummaryNonMonthCustomBoundaryRanges(t *testing.T) {
 						`class="summary-budget"`,
 					)
 					mustNotContain(t, body,
-						`class="month-stepper"`,
 						esc(tr.T("summary.by_project_total", "amount", tc.wantTotal)),
 					)
-					open, cur, _ := summaryCustomState(t, body)
-					if !open || !cur {
-						t.Errorf("%s %s: Custom must be open and current, got open=%v cur=%v", lang, tc.name, open, cur)
+					present, sel, cLabel := summaryCustomOption(t, body)
+					if !present || !sel || cLabel != tr.T("summary.period_custom") {
+						t.Errorf("%s %s: Custom option must be present and selected, got present=%v selected=%v label=%q", lang, tc.name, present, sel, cLabel)
 					}
 				})
 			})
@@ -367,23 +442,32 @@ func TestSummaryInvalidRangesShowErrorAndDefaultThisMonth(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(lang+"/"+tc.name, func(t *testing.T) {
 				e.call(lang, http.MethodGet, tc.path, nil, false, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+					assertSummaryFormOrder(t, body)
+					assertStepperActive(t, body, tr.T("date.month_year", "month", tr.T("month.short.12"), "year", "2026"))
 					mustContain(t, body,
 						`<small id="summary-range-error" class="field-error range-error" role="alert">`+esc(tr.T(tc.errKey))+`</small>`,
 						`₹1,234`,
-						`class="month-stepper"`,
 					)
 					mustNotContain(t, body, `₹9,999`)
 					from, to := summaryDateInputs(t, body)
 					if from != tc.wantFrom || to != tc.wantTo {
 						t.Errorf("inputs = (%q, %q), want (%q, %q)", from, to, tc.wantFrom, tc.wantTo)
 					}
-					open, cur, _ := summaryCustomState(t, body)
-					if !open || cur {
-						t.Errorf("on error Custom must be open=true cur=false, got open=%v cur=%v", open, cur)
+					present, sel, _ := summaryCustomOption(t, body)
+					if present || sel {
+						t.Errorf("on error fallback to This month Custom option must be absent, got present=%v selected=%v", present, sel)
 					}
 					gotPresets := summaryPresetsOf(t, body)
 					if !gotPresets[0].current {
-						t.Errorf("This month must remain active when rendering fallback on error")
+						t.Errorf("This month must remain selected when rendering fallback on error")
+					}
+					// Applied filter must show the applied This month range, never the invalid submitted dates.
+					_, rangeLine := summaryAppliedOf(t, body)
+					wantApplied := tr.T("ledger.period_this_month") + " · " + tr.T("ledger.period_range_both",
+						"from", formatDateLongTest(tr, "2026-12-01"),
+						"to", formatDateLongTest(tr, "2026-12-31"))
+					if rangeLine != wantApplied {
+						t.Errorf("applied range on error = %q, want %q", rangeLine, wantApplied)
 					}
 					fromTag := body[strings.Index(body, `id="summary-from"`):]
 					fromTag = fromTag[:strings.Index(fromTag, `>`)]
@@ -472,10 +556,14 @@ func TestSummaryPeriodViewDrillDownEmptyAndIsolation(t *testing.T) {
 			"from", formatDateLongTest(tr, "2026-04-01"),
 			"to", formatDateLongTest(tr, "2027-03-31"))
 		e.call(lang, http.MethodGet, "/summary?from=2026-04-01&to=2027-03-31&range=this_fy", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			assertSummaryFormOrder(t, body)
+			assertStepperGreyed(t, body)
+			heading, rangeLine := summaryAppliedOf(t, body)
+			wantLine := tr.T("summary.period_this_fy") + " · " + wantPeriod
+			if heading != tr.T("summary.applied_heading") || rangeLine != wantLine {
+				t.Errorf("%s: applied = (%q, %q), want (%q, %q)", lang, heading, rangeLine, tr.T("summary.applied_heading"), wantLine)
+			}
 			mustContain(t, body,
-				`class="summary-period"`,
-				esc(tr.T("ledger.saved_period_label")),
-				esc(wantPeriod),
 				`₹1,250`,
 				`id="summary-trend-heading"`,
 				`class="summary-budget"`,
@@ -488,15 +576,10 @@ func TestSummaryPeriodViewDrillDownEmptyAndIsolation(t *testing.T) {
 				esc(tr.T("summary.by_tag_note_range")),
 			)
 			mustNotContain(t, body,
-				`class="month-stepper"`,
 				`Secret Cat`, `Secret Project`, `SecretTag`, `88,888`,
 				esc(tr.T("summary.by_project_note")),
 				esc(tr.T("summary.by_tag_note")),
 			)
-			m := summaryPeriodRe.FindStringSubmatch(body)
-			if m == nil || html.UnescapeString(m[2]) != wantPeriod {
-				t.Errorf("%s: period header match = %v, want %q", lang, m, wantPeriod)
-			}
 		})
 	}
 
@@ -567,7 +650,7 @@ func TestSummaryPeriodViewDrillDownEmptyAndIsolation(t *testing.T) {
 			mustContain(t, body,
 				esc(tr.T("summary.empty_range")),
 				esc(tr.T("summary.by_tag_empty_range")),
-				fmt.Sprintf(`aria-current="true">%s</a>`, esc(tr.T("summary.period_last_fy"))),
+				fmt.Sprintf(` selected>%s</option>`, esc(tr.T("summary.period_last_fy"))),
 				money.Format(0, money.List),
 			)
 			mustNotContain(t, body, `summary-by-project`, `summary-trend`, `summary-budget`, `88,888`)

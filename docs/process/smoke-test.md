@@ -987,12 +987,12 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded across
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 528 | Open `/summary` (default This month), then click **Last month** | Default Summary looks like v1.9.0 (month stepper, Last 12 months chart, category budget lines); Last month shows the previous month with the same single-month layout | SR-1, SR-7, SR-10 |
-| 529 | Click **This financial year**, **Last financial year**, **Last 12 months**, and **Last 3 months** in turn | Each shows the **Period** label with long dates (`{from} to {to}`), a total and category/project/tag rows with period wording; no chart and no budget lines yet | SR-1, SR-2, SR-10 |
-| 530 | Open **Custom**, enter From and To for a multi-month span and press **Show**; then enter From and To equal to the first and last day of one calendar month and press **Show** | Multi-month custom dates open Custom with the period view; dates equal to one calendar month bring the month stepper, chart and budget lines back | SR-1, SR-3, SR-10 |
-| 531 | In **Custom**, test From after To, a span over 3 years, and an empty From or To; repeat in Tamil | Each shows the Ledger's existing `error.range.*` message beside the fields (in Tamil too), highlights the invalid field(s), and keeps the default This month result below | SR-4 |
-| 532 | On a multi-month period (for example This financial year), click a category, a project and a tag row | The Ledger opens with the same `from` and `to` dates and the same total as the Summary row | SR-6 |
-| 533 | At 390 px in English and Tamil, light and dark, check the default view, This financial year, Last 12 months and Custom open | The preset chips wrap without clipping, the Custom form fits, and nothing scrolls sideways | SR-1, FR-UI8, FR-UI9, FR-UI10 |
+| 528 | Open `/summary` (default This month), then choose **Last month** from the **Period** dropdown | Default Summary has the form card (From, To, Filter, Reset, stepper, Period dropdown), the **Applied filter** heading with `This month · {from} to {to}`, Last 12 months chart and category budget lines; Last month applies at once with the same single-month layout | SR-1, SR-7, SR-10, SF-1, SF-4, SF-6 |
+| 529 | Choose **This financial year**, **Last financial year**, **Last 12 months**, and **Last 3 months** in turn from the **Period** dropdown | Each applies at once, updates From and To, shows the preset name and long dates under **Applied filter**, greys out the stepper with an en dash, and shows period wording on the cards | SR-1, SR-2, SR-10, SF-3, SF-4, SF-6 |
+| 530 | Type From and To for a multi-month span and press **Filter**; then type From and To equal to the first and last day of one calendar month and press **Filter** | Multi-month dates select **Custom** in the dropdown, grey out the stepper, and show the period view; dates equal to one calendar month keep **Custom** selected when they match no preset, activate the stepper, and bring back the single-month chart and budget lines | SR-1, SR-3, SR-10, SF-1, SF-3, SF-4, SF-6 |
+| 531 | With From and To always visible, test From after To, a span over 3 years, and an empty From or To via **Filter**; repeat in Tamil | Each shows the Ledger's existing `error.range.*` message beside the fields (in Tamil too), highlights the invalid field(s), and keeps the default This month result and **Applied filter** line below | SR-4, SF-1, SF-6 |
+| 532 | On a multi-month period (for example This financial year), click a category, a project and a tag row | The Ledger opens with the same `from` and `to` dates and the same total as the Summary row | SR-6, SF-7 |
+| 533 | At 390 px in English and Tamil, light and dark, check the default view, This financial year, Last 12 months and a typed custom range | From and To sit side by side, **Filter** and **Reset** are equal halves, the stepper and dropdown fit cleanly, every control is at least 44 px tall, and nothing scrolls sideways | SR-1, SF-2, SF-9, FR-UI8, FR-UI9, FR-UI10 |
 
 ### Ledger filter draft (NS-084)
 
@@ -1010,10 +1010,10 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which has 21 months of
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 537 | Open `/summary` and click **This financial year** | A category with a budget shows `of ₹X (budget for 12 months)` with the left or over text, and the note about scaling appears once under By category | SR-5 |
-| 538 | Open a 20-day custom range, then **Last 3 months**, then **This financial year** | 20-day custom range shows **By day**, Last 3 months shows **By week**, This financial year shows **By month**; the headings, bar counts and hover names are right | SR-7 |
-| 539 | Click a day bar, a week bar and a month bar | Each goes to `/summary?month=...` (full calendar month) or `/ledger?from=...&to=...` (day, week, or clipped month) for its own dates and the totals agree | SR-7 |
-| 540 | At 390 px in English and Tamil, light and dark, inspect the day, week, month charts and the default month view | No sideways scroll, chart labels do not overlap, the budget text is readable; the default month view looks exactly as before | SR-5, SR-7, SR-10, FR-UI8, FR-UI9, FR-UI10 |
+| 537 | Open `/summary` and choose **This financial year** from the **Period** dropdown | A category with a budget shows `of ₹X (budget for 12 months)` with the left or over text, and the note about scaling appears once under By category | SR-5, SF-4 |
+| 538 | Apply a 20-day custom range via **Filter**, then choose **Last 3 months**, then **This financial year** | 20-day custom range shows **By day**, Last 3 months shows **By week**, This financial year shows **By month**; the headings, bar counts and hover names are right | SR-7, SF-1, SF-4 |
+| 539 | Click a day bar, a week bar and a month bar | Each goes to `/summary?month=...` (full calendar month) or `/ledger?from=...&to=...` (day, week, or clipped month) for its own dates and the totals agree | SR-7, SF-7 |
+| 540 | At 390 px in English and Tamil, light and dark, inspect the day, week, month charts and the default month view | No sideways scroll, chart labels do not overlap, the budget text is readable; the default month view shows the updated form card and **Applied filter** section | SR-5, SR-7, SR-10, SF-6, FR-UI8, FR-UI9, FR-UI10 |
 
 ### Saved filters carry the Min and Max amount (NS-088)
 
@@ -1089,3 +1089,15 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 | 564 | On `/bills`, inspect a bill with default tags and a default project (for example Internet after `just try-seed`) | Row 3 shows the project name and each default tag as a chip under the details row; bills with neither omit row 3 | BR-1, BR-5 |
 | 565 | On `/bills`, use **Mark paid** (save a payment), **Skip this cycle** (cancel, then confirm), **Pause**, **Resume**, **History**, **Edit** and **Delete** (cancel, then confirm and Undo) | **Mark paid** opens the pay form inline and saves the entry while advancing the due date; **Skip** asks for confirmation and advances the due date without adding an entry; **Pause**, **Resume**, **History**, **Edit** and **Delete**/Undo work as before and update sections and cash-flow totals; Dashboard Due soon and the bill detail page are unchanged | BR-4, BR-8 |
 | 566 | At 390 px in Tamil (light and dark), view `/bills` across every state including a long note and default tags plus a project | Every card keeps the same five-row layout (a long note never moves buttons); row 5 wraps cleanly; every button is at least 44 px tall and easy to tap; no sideways scroll; cards are clearly shorter than before | RC-2, BR-3, BR-6, BR-7 |
+
+### Summary range form like the Ledger's (NS-098)
+
+Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded across the current and previous financial years).
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 567 | Open `/summary` at 1280 px and 768 px; check the form rows, enter valid dates and press **Filter**, then press **Reset** | Row 1 shows **From** and **To** always visible, beside **Filter** and **Reset** (no chips, no Custom disclosure, no Show button, no draft bar); **Filter** submits `/summary?f=1&from=..&to=..`; **Reset** returns to `/summary` (This month) | SF-1, SF-2, SF-5, SF-8 |
+| 568 | Choose each of the six presets from the **Period** dropdown in turn | Each preset applies at once without pressing **Filter**; **From** and **To** update to the preset's dates; the selected option matches the applied range; **Custom** appears only when the applied dates match no preset; with JavaScript disabled the dropdown is hidden while From, To, Filter, Reset and the stepper links still work | SF-4, SF-10 |
+| 569 | Use the month stepper `<` and `>` to walk back two months and forward again, then choose **This financial year** and check the form card height | On a single whole month the stepper is active (with no "Month" word in front; next disabled at current month, previous at earliest month with data). On a longer or partial range it stays visible, greyed (`aria-disabled="true"`, no links, en dash) and the form card keeps the same height | SF-2, SF-3, SF-9 |
+| 570 | Below the form card, read the divider, **Applied filter** heading and range line; type new dates into **From** and **To** without pressing **Filter** | **Applied filter** shows `{preset} · {from} to {to}` (long dates with year) for a preset or `{from} to {to}` alone for a custom range; typing dates without pressing **Filter** never changes this section; pressing **Filter** updates it | SF-6, SF-7 |
+| 571 | At 390 px in Tamil (light and dark), inspect `/summary` for This month, This financial year and a custom range | **From** and **To** sit side by side, **Filter** and **Reset** are equal halves, the stepper and dropdown sit cleanly on row 3 (dropdown full width below if needed), every control is at least 44 px tall, and nothing scrolls sideways | SF-1, SF-2, SF-9 |

@@ -1158,7 +1158,7 @@ Changed rows (Key, new English, new Tamil):
 | `summary.period_this_fy` | This financial year | இந்த நிதியாண்டு | SR-1. Preset chip, 1 April to 31 March. Uses the proposed term G89. Pattern of `ledger.period_this_year` (இந்த ஆண்டு). | approved 2026-12-17 |
 | `summary.period_last_fy` | Last financial year | கடந்த நிதியாண்டு | SR-1. Preset chip. Pattern of `ledger.period_last_month` (கடந்த மாதம்). | approved 2026-12-17 |
 | `summary.period_custom` | Custom | தனிப்பயன் | SR-1. Preset chip that shows the From and To fields. Alternative: தனிப்பயன் வரம்பு (custom range, with G84). | approved 2026-12-17 |
-| `summary.range_apply` | Show | காட்டு | SR-1. Button beside the From and To fields. From, To and the other presets reuse approved strings. | approved 2026-12-17 |
+| `summary.range_apply` | Show | காட்டு | SR-1. Button beside the From and To fields. From, To and the other presets reuse approved strings. | retired 2026-12-18 (NS-098) |
 | `summary.empty_range` | No expenses in this period. | இந்தக் காலத்தில் செலவுகள் இல்லை. | SR-2. Empty state for a range that is not one calendar month. The one-month text `summary.empty` stays. காலம் as in `ledger.saved_period_label`. | approved 2026-12-17 |
 | `summary.by_tag_empty_range` | No tagged expenses in this period. | இந்தக் காலத்தில் குறிச்சொற்கள் உள்ள செலவுகள் இல்லை. | SR-2. Pattern of `summary.by_tag_empty`. | approved 2026-12-17 |
 | `summary.by_tag_note_range` | An expense counts under each of its tags, so these rows do not add up to the period's total. | ஒரு செலவு அதன் ஒவ்வொரு குறிச்சொல்லின் கீழும் கணக்கிடப்படும், எனவே இந்த வரிசைகளின் கூட்டுத்தொகை இந்தக் காலத்தின் மொத்தத்துக்குச் சமமாக இருக்காது. | SR-2. Same as `summary.by_tag_note` with the period in place of the month. | approved 2026-12-17 |
@@ -1207,7 +1207,7 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `summary.applied_heading` | Applied filter | பயன்படுத்தப்பட்ட வடிகட்டி | SF-6. Heading of the results section, above the line that states the applied range. வடிகட்டி is the approved term in `ledger.filter_apply` (வடிகட்டு) and G83; பயன்படுத்து is the approved `ledger.saved_apply` (Apply). | owner-approved, build pending |
+| `summary.applied_heading` | Applied filter | பயன்படுத்தப்பட்ட வடிகட்டி | SF-6. Heading of the results section, above the line that states the applied range. வடிகட்டி is the approved term in `ledger.filter_apply` (வடிகட்டு) and G83; பயன்படுத்து is the approved `ledger.saved_apply` (Apply). | approved 2026-12-18 |
 
 ## Coverage
 
