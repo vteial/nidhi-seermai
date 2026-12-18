@@ -11,6 +11,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 const (
@@ -84,6 +85,8 @@ type SavedFilter struct {
 	TagID      string
 	ProjectID  string
 	Query      string
+	MinMinor   *int64
+	MaxMinor   *int64
 	Created    string
 }
 
@@ -97,6 +100,8 @@ type SavedFilterInput struct {
 	TagID      string
 	ProjectID  string
 	Query      string
+	MinMinor   *int64
+	MaxMinor   *int64
 }
 
 // ResolvePeriod resolves a named period (this_month, last_month, last_30,
@@ -169,6 +174,32 @@ func normalizeSavedFilterName(raw string) (string, error) {
 	return name, nil
 }
 
+func optionalMinor(v int64) *int64 {
+	if v <= 0 {
+		return nil
+	}
+	out := v
+	return &out
+}
+
+// normalizeSavedFilterAmounts drops bounds outside (0, money.MaxMinor] and
+// clears both when min exceeds max (AM-7, matching SF-6 no-error normalization).
+func normalizeSavedFilterAmounts(minIn, maxIn *int64) (*int64, *int64) {
+	var minOut, maxOut *int64
+	if minIn != nil && *minIn > 0 && *minIn <= money.MaxMinor {
+		v := *minIn
+		minOut = &v
+	}
+	if maxIn != nil && *maxIn > 0 && *maxIn <= money.MaxMinor {
+		v := *maxIn
+		maxOut = &v
+	}
+	if minOut != nil && maxOut != nil && *minOut > *maxOut {
+		return nil, nil
+	}
+	return minOut, maxOut
+}
+
 func recordToSavedFilter(rec *core.Record) SavedFilter {
 	return SavedFilter{
 		ID:         rec.Id,
@@ -181,6 +212,8 @@ func recordToSavedFilter(rec *core.Record) SavedFilter {
 		TagID:      rec.GetString("tag"),
 		ProjectID:  rec.GetString("project"),
 		Query:      rec.GetString("q"),
+		MinMinor:   optionalMinor(int64(rec.GetInt("min_amount_minor"))),
+		MaxMinor:   optionalMinor(int64(rec.GetInt("max_amount_minor"))),
 		Created:    rec.GetString("created"),
 	}
 }
@@ -218,10 +251,15 @@ func (s *Service) ListSavedFilters(ctx context.Context, accountID string) ([]Sav
 		TagID      string `db:"tag"`
 		ProjectID  string `db:"project"`
 		Query      string `db:"q"`
+		MinMinor   int64  `db:"min_amount_minor"`
+		MaxMinor   int64  `db:"max_amount_minor"`
 		Created    string `db:"created"`
 	}
 	if err := s.app.DB().NewQuery(`
-		SELECT id, account, name, period, from_date, to_date, category, tag, project, q, created
+		SELECT id, account, name, period, from_date, to_date, category, tag, project, q,
+		       COALESCE(min_amount_minor, 0) AS min_amount_minor,
+		       COALESCE(max_amount_minor, 0) AS max_amount_minor,
+		       created
 		FROM saved_filters
 		WHERE account = {:account}
 	`).Bind(dbx.Params{"account": accountID}).All(&rows); err != nil {
@@ -240,6 +278,8 @@ func (s *Service) ListSavedFilters(ctx context.Context, accountID string) ([]Sav
 			TagID:      r.TagID,
 			ProjectID:  r.ProjectID,
 			Query:      r.Query,
+			MinMinor:   optionalMinor(r.MinMinor),
+			MaxMinor:   optionalMinor(r.MaxMinor),
 			Created:    r.Created,
 		}
 	}
@@ -297,6 +337,7 @@ func (s *Service) CreateSavedFilter(ctx context.Context, accountID string, in Sa
 	tagID := strings.TrimSpace(in.TagID)
 	projID := strings.TrimSpace(in.ProjectID)
 	query := strings.TrimSpace(in.Query)
+	minMinor, maxMinor := normalizeSavedFilterAmounts(in.MinMinor, in.MaxMinor)
 
 	var out SavedFilter
 	err = s.app.RunInTransaction(func(tx core.App) error {
@@ -332,6 +373,12 @@ func (s *Service) CreateSavedFilter(ctx context.Context, accountID string, in Sa
 		rec.Set("tag", tagID)
 		rec.Set("project", projID)
 		rec.Set("q", query)
+		if minMinor != nil {
+			rec.Set("min_amount_minor", *minMinor)
+		}
+		if maxMinor != nil {
+			rec.Set("max_amount_minor", *maxMinor)
+		}
 		if err := tx.Save(rec); err != nil {
 			return fmt.Errorf("create saved filter: %w", err)
 		}

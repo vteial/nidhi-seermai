@@ -7,6 +7,8 @@
   <input type="hidden" name="tag" value="{{ .TagID }}">
   <input type="hidden" name="project" value="{{ .ProjectID }}">
   <input type="hidden" name="q" value="{{ .Query }}">
+  <input type="hidden" name="min" value="{{ .Min }}">
+  <input type="hidden" name="max" value="{{ .Max }}">
 </div>
 {{- end }}
 
@@ -68,6 +70,9 @@
       <div class="saved-filter-info">
         <span class="saved-filter-name">{{ .Name }}</span>
         <span class="saved-filter-period muted">{{ .PeriodLabel }}</span>
+        {{- if .AmountLabel }}
+        <span class="saved-filter-period saved-filter-amount muted">{{ .AmountLabel }}</span>
+        {{- end }}
       </div>
       <div class="saved-filter-actions">
         <a

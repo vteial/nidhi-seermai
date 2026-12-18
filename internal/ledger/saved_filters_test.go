@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 func savedFilterNames(list []ledger.SavedFilter) []string {
@@ -440,5 +441,90 @@ func TestSavedFilterProjectRoundTrip(t *testing.T) {
 	}
 	if byID[sfAll.ID].ProjectID != "" {
 		t.Errorf("ListSavedFilters[sfAll].ProjectID = %q, want empty", byID[sfAll.ID].ProjectID)
+	}
+}
+
+func TestSavedFilterAmountRoundTripAndNormalization(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, nil)
+	ptr := func(v int64) *int64 { return &v }
+	eqPtr := func(a, b *int64) bool {
+		if a == nil || b == nil {
+			return a == b
+		}
+		return *a == *b
+	}
+
+	// Account B has its own saved filter that must remain unaffected.
+	sfB, err := f.svc.CreateSavedFilter(ctx, f.accountB, ledger.SavedFilterInput{
+		Name:     "Account B Spend",
+		Period:   ledger.PeriodThisMonth,
+		MinMinor: ptr(99900),
+		MaxMinor: ptr(199900),
+	})
+	if err != nil {
+		t.Fatalf("accountB CreateSavedFilter: %v", err)
+	}
+
+	cases := []struct {
+		name             string
+		inMin, inMax     *int64
+		wantMin, wantMax *int64
+	}{
+		{"min only", ptr(50000), nil, ptr(50000), nil},
+		{"max only", nil, ptr(500000), nil, ptr(500000)},
+		{"both", ptr(50000), ptr(500000), ptr(50000), ptr(500000)},
+		{"equal bounds", ptr(100), ptr(100), ptr(100), ptr(100)},
+		{"max allowed", ptr(1), ptr(money.MaxMinor), ptr(1), ptr(money.MaxMinor)},
+		{"neither", nil, nil, nil, nil},
+		{"zero min", ptr(0), nil, nil, nil},
+		{"negative min", ptr(-500), nil, nil, nil},
+		{"too large max", nil, ptr(money.MaxMinor + 1), nil, nil},
+		{"invalid min keeps valid max", ptr(0), ptr(25000), nil, ptr(25000)},
+		{"invalid max keeps valid min", ptr(25000), ptr(money.MaxMinor + 1), ptr(25000), nil},
+		{"min above max clears both", ptr(500000), ptr(50000), nil, nil},
+	}
+
+	createdByID := map[string]struct{ min, max *int64 }{}
+	for _, tc := range cases {
+		sf, err := f.svc.CreateSavedFilter(ctx, f.accountA, ledger.SavedFilterInput{
+			Name:     tc.name,
+			Period:   ledger.PeriodThisMonth,
+			MinMinor: tc.inMin,
+			MaxMinor: tc.inMax,
+		})
+		if err != nil {
+			t.Fatalf("%s: CreateSavedFilter err = %v", tc.name, err)
+		}
+		if !eqPtr(sf.MinMinor, tc.wantMin) || !eqPtr(sf.MaxMinor, tc.wantMax) {
+			t.Errorf("%s: created = (%v, %v), want (%v, %v)", tc.name, sf.MinMinor, sf.MaxMinor, tc.wantMin, tc.wantMax)
+		}
+		got, err := f.svc.GetSavedFilter(ctx, f.accountA, sf.ID)
+		if err != nil || !eqPtr(got.MinMinor, tc.wantMin) || !eqPtr(got.MaxMinor, tc.wantMax) {
+			t.Errorf("%s: GetSavedFilter = (%v, %v, %v), want (%v, %v)", tc.name, got.MinMinor, got.MaxMinor, err, tc.wantMin, tc.wantMax)
+		}
+		createdByID[sf.ID] = struct{ min, max *int64 }{tc.wantMin, tc.wantMax}
+	}
+
+	list, err := f.svc.ListSavedFilters(ctx, f.accountA)
+	if err != nil {
+		t.Fatalf("ListSavedFilters: %v", err)
+	}
+	if len(list) != len(cases) {
+		t.Fatalf("ListSavedFilters count = %d, want %d", len(list), len(cases))
+	}
+	for _, sf := range list {
+		want, ok := createdByID[sf.ID]
+		if !ok {
+			t.Fatalf("unexpected filter in accountA list: %+v", sf)
+		}
+		if !eqPtr(sf.MinMinor, want.min) || !eqPtr(sf.MaxMinor, want.max) {
+			t.Errorf("ListSavedFilters[%s] = (%v, %v), want (%v, %v)", sf.Name, sf.MinMinor, sf.MaxMinor, want.min, want.max)
+		}
+	}
+
+	gotB, err := f.svc.GetSavedFilter(ctx, f.accountB, sfB.ID)
+	if err != nil || !eqPtr(gotB.MinMinor, ptr(99900)) || !eqPtr(gotB.MaxMinor, ptr(199900)) {
+		t.Errorf("accountB filter disturbed: (%+v, %v)", gotB, err)
 	}
 }

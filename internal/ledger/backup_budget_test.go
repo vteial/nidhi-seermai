@@ -26,8 +26,8 @@ func TestBackupCategoriesBudgetColumn(t *testing.T) {
 	}
 
 	res := runBackup(t, f, f.accountA)
-	if ledger.BackupFormatVersion != 6 || res.manifest.FormatVersion != 6 {
-		t.Errorf("format version = (%d, %d), want 6", ledger.BackupFormatVersion, res.manifest.FormatVersion)
+	if ledger.BackupFormatVersion != 7 || res.manifest.FormatVersion != 7 {
+		t.Errorf("format version = (%d, %d), want 7", ledger.BackupFormatVersion, res.manifest.FormatVersion)
 	}
 	rows := parseCSVFile(t, res.files["categories.csv"])
 	wantHeader := []string{"id", "name", "archived", "created", "monthly_budget_minor"}
@@ -83,8 +83,8 @@ func TestBackupCategoriesBudgetColumn(t *testing.T) {
 		t.Errorf("manifest categories = %d, rows = %d", res.manifest.Counts.Categories, len(rows)-1)
 	}
 	readme := string(res.files["README.txt"])
-	if !strings.Contains(readme, "Manifest format version: 6") || !strings.Contains(readme, "monthly_budget_minor") {
-		t.Errorf("README lacks format 6 and the budget column:\n%s", readme)
+	if !strings.Contains(readme, "Manifest format version: 7") || !strings.Contains(readme, "monthly_budget_minor") {
+		t.Errorf("README lacks format 7 and the budget column:\n%s", readme)
 	}
 }
 
