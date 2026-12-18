@@ -77,6 +77,7 @@
 49. Batches T39 (2 rows: the tag delete confirmation when a tag is also a bill default, NS-076) and T40 (6 new rows and 1 changed row, `date.heading`: the amount filter and the year in the Ledger day heading, NS-080 and NS-083) **approved as written by the owner on 2026-12-17** for v1.10.0 (spec decision 54). The register now has 607 rows. The rows read "owner-approved, build pending" until NS-076, NS-080 and NS-083 add the keys. No new glossary term.
 50. Batch T41 (23 rows: the Summary date range, scaled budgets and the range chart, NS-085 and NS-086) and the term G89 (நிதியாண்டு, financial year) **approved as written by the owner on 2026-12-17** for v1.10.0 (spec decisions 54 and 57). The register now has 630 rows. The rows read "owner-approved, build pending" until NS-085 and NS-086 add the keys.
 51. Batch T42 (5 rows: the Settings "Your name" card, NS-092) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 60). The register has 635 rows. The rows read "owner-approved, build pending" until NS-092 adds the keys.
+52. Batch T43 (4 new rows and 1 changed English row: Delete permanently on the Trash card, NS-094) **proposed on 2026-12-18** for v1.11.0 (spec decision 61). The register has 639 rows, 4 of them proposed and not yet approved.
 
 ## Open questions for the owner
 
@@ -1188,6 +1189,17 @@ Changed rows (Key, new English, new Tamil):
 | `settings.name.saved` | Name saved. | பெயர் சேமிக்கப்பட்டது. | CF-10. Status line after a save (`role="status"`). | owner-approved, build pending |
 | `error.user_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | CF-10. Same text as the approved `error.category_name.too_long`; {max} is 60. | owner-approved, build pending |
 
+### T43 — Delete permanently on the Trash card (decision 61, v1.11.0, NS-094)
+
+4 new rows and 1 changed English row, **proposed for the owner's approval**; NS-094 is not briefed until they are approved. Each new row reads "proposed, awaiting owner approval" and none of these keys is in `en.json` yet. The four-row card (NS-093) adds no string. The changed row is `trash.retention_note`: its English changes to "Items stay here until you delete them permanently." and its approved Tamil, நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும்., stays as it is, because it already says "until permanently deleted". Its register row is not edited now; NS-094 changes the English in `en.json` and in the register together, and the status stays approved. Approve the whole batch as written, or list the keys to change.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `trash.purge` | Delete permanently | நிரந்தரமாக நீக்கு | TP-1. Button text. நிரந்தரமாக நீக்கு is the wording already used in the approved `trash.retention_note`; நீக்கு is the approved `expense.delete`. | proposed, awaiting owner approval |
+| `trash.purge_aria` | Delete {amount} {category}, {date} permanently | {amount} {category}, {date} செலவை நிரந்தரமாக நீக்கு | TP-1. Accessible name of the button. Pattern of `trash.restore_aria` and `expense.delete_aria`. | proposed, awaiting owner approval |
+| `trash.purge_confirm` | Delete {amount} {category}, {date} permanently? It cannot be restored. | {amount} {category}, {date} செலவை நிரந்தரமாக நீக்கவா? இதை மீட்டெடுக்க முடியாது. | TP-2. Text of the in-app confirmation. Question form of `expense.delete_confirm` (இந்தச் செலவை நீக்கவா?); மீட்டெடு is the approved `trash.restore`. | proposed, awaiting owner approval |
+| `trash.purged_status` | Deleted permanently: {amount} {category}. | நிரந்தரமாக நீக்கப்பட்டது: {amount} {category}. | TP-5. Status line after the card is removed. Pattern of `trash.restored_status` and `expense.deleted_status`. | proposed, awaiting owner approval |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -1234,4 +1246,5 @@ Changed rows (Key, new English, new Tamil):
 | T40 | 6 new (1 changed row) | 7 | 7 |
 | T41 | 23 | 23 | 23 |
 | T42 | 5 | 5 | 5 |
-| **Total** | **635** | **635** | **635** |
+| T43 | 4 new (1 changed row) | 5 | 0 |
+| **Total** | **639** | **639** | **635** |

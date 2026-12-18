@@ -249,13 +249,16 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 to 58). NS-077 merge
 
 ## v1.11.0 — Account controls in the left column (planned)
 
-Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60). More items may join this release. NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merge one at a time, NS-091 first. T42 is approved, so NS-092 can be briefed once NS-091 merges.
+Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60) and `docs/product/V1X-TRASH.md` (decision 61). More items may join this release. NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merge one at a time, NS-091 first. T42 is approved, so NS-092 can be briefed once NS-091 merges.
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
 | [ ] | NS-091 | Settings, theme, Sign out and version stacked at the foot of the left column; avatar button and Account panel removed (CF-1 to CF-8) | S0 |
 | [x] | T42 | Tamil batch for the Settings "Your name" card (approved 2026-12-18, 5 rows) | S0 |
 | [ ] | NS-092 | "Your name" card on Settings (CF-9 to CF-11) | NS-091, T42 |
+| [ ] | NS-093 | The four-row Trash card, Restore at the right of the last row (TC-1 to TC-6) | S0, NS-091 |
+| [ ] | T43 | Tamil batch for Delete permanently (proposed, 4 new rows and 1 changed English row) | S0 |
+| [ ] | NS-094 | Delete permanently on each Trash card (TP-1 to TP-9) | NS-093, T43 |
 
 ## Sequencing
 
