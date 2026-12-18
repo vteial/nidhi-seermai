@@ -10,49 +10,49 @@
     return null;
   }
 
-  // Theme choice in the account panel.
+  // Theme choice in the column footer (row and icon-mode cycle button).
   var control = document.querySelector("[data-theme-control]");
-  if (control) {
+  var cycle = document.querySelector("[data-theme-cycle]");
+  if (control || cycle) {
     var themeKey = "nidhi-seermai.theme";
-    var choices = control.querySelectorAll("[data-theme-value]");
+    var order = ["auto", "light", "dark"];
+    var choices = control ? control.querySelectorAll("[data-theme-value]") : [];
+    var current = function () {
+      var v = root.getAttribute("data-theme");
+      return v === "light" || v === "dark" ? v : "auto";
+    };
     var mark = function (value) {
       choices.forEach(function (c) {
         c.setAttribute("aria-pressed", c.getAttribute("data-theme-value") === value ? "true" : "false");
       });
-    };
-    var saved = store(themeKey);
-    mark(saved === "light" || saved === "dark" ? saved : "auto");
-    choices.forEach(function (c) {
-      c.addEventListener("click", function () {
-        var value = c.getAttribute("data-theme-value");
-        if (value === "light" || value === "dark") root.setAttribute("data-theme", value);
-        else root.removeAttribute("data-theme");
-        mark(value);
-        try {
-          if (value === "auto") localStorage.removeItem(themeKey);
-          else localStorage.setItem(themeKey, value);
-        } catch (_) {
-          // Ignore storage errors.
+      if (cycle) {
+        var label = cycle.getAttribute("data-label-" + value);
+        if (label) {
+          cycle.setAttribute("aria-label", label);
+          cycle.title = label;
         }
+      }
+    };
+    var apply = function (value) {
+      if (value === "light" || value === "dark") root.setAttribute("data-theme", value);
+      else root.removeAttribute("data-theme");
+      mark(value);
+      try {
+        if (value === "auto") localStorage.removeItem(themeKey);
+        else localStorage.setItem(themeKey, value);
+      } catch (_) {
+        // Ignore storage errors.
+      }
+    };
+    mark(current());
+    choices.forEach(function (c) {
+      c.addEventListener("click", function () { apply(c.getAttribute("data-theme-value")); });
+    });
+    if (cycle) {
+      cycle.addEventListener("click", function () {
+        apply(order[(order.indexOf(current()) + 1) % order.length]);
       });
-    });
-  }
-
-  // Account panel (right-hand dialog opened from the avatar).
-  var panel = document.getElementById("account-panel");
-  var avatar = document.querySelector("[data-account-open]");
-  if (panel && avatar && typeof panel.showModal === "function") {
-    avatar.addEventListener("click", function () {
-      root.classList.add("modal-is-open");
-      panel.showModal();
-    });
-    panel.addEventListener("click", function (e) {
-      if (e.target === panel || e.target.closest("[data-account-close]")) panel.close();
-    });
-    panel.addEventListener("close", function () {
-      root.classList.remove("modal-is-open");
-      avatar.focus();
-    });
+    }
   }
 
   // Left column: full and icon modes, slide-in drawer under 768 px, remembered group folds.

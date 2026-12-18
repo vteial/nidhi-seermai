@@ -50,14 +50,14 @@ func TestShellOnEverySignedInPageAndAbsentOnSignIn(t *testing.T) {
 						`<header class="app-topbar">`,
 						`<main id="main" class="app-main`,
 						`id="nav-toggle"`, `aria-controls="app-sidebar"`, `aria-expanded="false"`,
-						`<dialog id="account-panel"`,
-						`aria-label="`+esc(tr.T("account.open"))+`"`,
-						`<h2 id="account-panel-title">`+esc(tr.T("account.title"))+`</h2>`,
 						`role="group" aria-label="`+esc(tr.T("nav.user"))+`"`,
+						`<div class="sidebar-account">`,
+						`<a href="/settings"`,
 						`<div id="receipt-dialog-host"></div>`, `<dialog id="confirm-dialog"`,
 						`<form method="post" action="/logout"`,
 						`<div class="sidebar-foot"`, `<span class="app-version">`+ui.AppVersion+`</span>`,
 						`data-theme-control`, `data-theme-value="auto"`, `data-theme-value="light"`, `data-theme-value="dark"`,
+						`data-theme-cycle`,
 					)
 					for _, key := range []string{
 						"nav.group.overview", "nav.group.money", "nav.group.insights", "nav.group.organise", "nav.group.data",
@@ -69,7 +69,7 @@ func TestShellOnEverySignedInPageAndAbsentOnSignIn(t *testing.T) {
 					mustNotContain(t, body, "app-header", "nav-logout", "theme-menu", `class="dropdown`, esc(i18nMore(lang)))
 					// NS-051: no page footer and no "Signed in as" line on shell pages.
 					mustNotContain(t, body, `<footer class="app-footer`, "Signed in as", esc(tr.T("footer.version", "version", ui.AppVersion)))
-					// The account panel and the confirm dialog stay outside #app-content.
+					// The receipt viewer host and the confirm dialog stay outside #app-content.
 					content := body[strings.Index(body, `<div id="app-content">`):]
 					content = content[:strings.Index(content, `</main>`)]
 					mustNotContain(t, content, `<dialog`, `id="receipt-dialog-host"`)
@@ -86,7 +86,7 @@ func TestShellOnEverySignedInPageAndAbsentOnSignIn(t *testing.T) {
 		runLang(t, app, lang+" /login", langCall{
 			method: http.MethodGet, url: "/login", status: http.StatusOK, cookie: "lang=" + lang,
 			check: func(t testing.TB, _ *http.Response, body string) {
-				mustNotContain(t, body, "app-sidebar", "app-topbar", "app-content", "account-panel", `class="fab"`, "skip-link", "app-header", `id="nav-toggle"`)
+				mustNotContain(t, body, "app-sidebar", "app-topbar", "app-content", "sidebar-account", "account-panel", `class="fab"`, "skip-link", "app-header", `id="nav-toggle"`, "data-theme-control", "data-theme-cycle")
 				mustContain(t, body, `<main class="app-main">`)
 				// The sign-in page keeps its footer line, without a signed-in email.
 				mustContain(t, body, `<footer class="app-footer muted">`, esc(tr.T("footer.version", "version", ui.AppVersion)))
@@ -146,8 +146,8 @@ func TestShellMarksCurrentLinkAndOpenGroup(t *testing.T) {
 					t.Errorf("aria-current count = %d, want 1", n)
 				}
 				if p.group == "" {
-					// Settings lives in the account panel, not in a group.
-					mustContain(t, body, `<a href="/settings" aria-current="page">`)
+					// Settings lives in the column footer, not in a collapsible nav group.
+					mustContain(t, body, `<a href="/settings" aria-current="page" title=`)
 					return
 				}
 				mustContain(t, body, `<a href="`+p.href+`" aria-current="page" title=`)
@@ -186,7 +186,7 @@ func TestShellUserBlockNameAndEmail(t *testing.T) {
 		check: func(t testing.TB, _ *http.Response, body string) {
 			b := block(body)
 			mustContain(t, b, `<span class="user-name">Agni Eialarasu</span>`, `<span class="user-email">`+user.Email()+`</span>`, `aria-hidden="true">AE</span>`)
-			mustContain(t, body, `data-account-open`, `>AE</button>`)
+			mustNotContain(t, body, "data-account-open")
 		},
 	})
 }
@@ -258,7 +258,9 @@ func TestShellTamilStrings(t *testing.T) {
 				`data-label-collapse="மெனுவைச் சுருக்கு"`, `data-label-expand="மெனுவை விரி"`,
 				`data-label-open="மெனுவைத் திற"`, `data-label-close="மெனுவை மூடு"`,
 				`>உள்ளடக்கத்திற்குச் செல்</a>`, `aria-label="உள்நுழைந்த பயனர்"`,
-				`<h2 id="account-panel-title">கணக்கு</h2>`, `aria-label="கணக்கு மெனு"`,
+				`title="`+bundleT(t, "ta", "nav.settings")+`"`,
+				`aria-label="`+bundleT(t, "ta", "settings.theme.legend")+`"`,
+				`title="`+bundleT(t, "ta", "nav.sign_out")+`"`,
 				`<h1 class="topbar-title" title="`+bundleT(t, "ta", "ledger.heading")+`">`+bundleT(t, "ta", "ledger.heading")+`</h1>`,
 			)
 		},
@@ -309,27 +311,42 @@ func TestShellOneH1InTopBar(t *testing.T) {
 	})
 }
 
-func TestShellNoScriptFallbackAndThemeIcons(t *testing.T) {
+func TestShellColumnFooterThemeControlsAndSignOut(t *testing.T) {
 	app, _, tok, _ := newLoggedApp(t)
+	bundle, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := bundle.Translator("en")
 	cookie := ui.SessionCookieName + "=" + tok + "; lang=en"
-	runLang(t, app, "noscript", langCall{
+	runLang(t, app, "column footer", langCall{
 		method: http.MethodGet, url: "/ledger", status: http.StatusOK, cookie: cookie,
 		check: func(t testing.TB, _ *http.Response, body string) {
-			ns := regexp.MustCompile(`(?s)<noscript>.*?</noscript>`).FindString(body)
-			if ns == "" {
-				t.Fatal("no <noscript> block in the column")
+			mustNotContain(t, body, "<noscript>")
+			foot := regexp.MustCompile(`(?s)<div class="sidebar-account">.*?<div class="sidebar-foot".*?</div>`).FindString(body)
+			if foot == "" {
+				t.Fatal("missing .sidebar-account / .sidebar-foot block")
 			}
-			mustContain(t, ns, `<a href="/settings">`, `>Settings</a>`, `<form method="post" action="/logout"`, "Sign out")
-			if !strings.Contains(body[:strings.Index(body, "<noscript>")], "</nav>") {
-				t.Error("noscript block must come after the nav")
+			mustContain(t, foot,
+				`<a href="/settings" title="Settings">`, `<span class="nav-label">Settings</span>`,
+				`<form method="post" action="/logout" class="account-signout">`,
+				`<button type="submit" title="Sign out">`, `<span class="nav-label">Sign out</span>`,
+			)
+			if !strings.Contains(body[:strings.Index(body, `<div class="sidebar-account">`)], "</nav>") {
+				t.Error("column footer block must come after </nav>")
 			}
-			// Theme buttons carry an icon before the label; Close is an icon button.
-			for _, c := range []struct{ value, label string }{{"auto", "Auto (follow system)"}, {"light", "Light"}, {"dark", "Dark"}} {
-				if !iconThenLabel(body, `<button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="`+c.value+`"`, `</button>`, c.label) {
-					t.Errorf("theme button %s: icon then label not found", c.value)
+			// Theme row buttons carry only an icon (no visible text label) and have title + aria-label.
+			for _, c := range []struct{ value, key string }{
+				{"auto", "settings.theme.auto"},
+				{"light", "settings.theme.light"},
+				{"dark", "settings.theme.dark"},
+			} {
+				label := esc(tr.T(c.key))
+				re := regexp.MustCompile(`(?s)<button type="button" class="theme-choice" data-theme-value="` + c.value + `" aria-pressed="false" title="` + regexp.QuoteMeta(label) + `" aria-label="` + regexp.QuoteMeta(label) + `"><svg class="icon"[^>]*>.*?</svg></button>`)
+				if !re.MatchString(foot) {
+					t.Errorf("theme button %s missing expected attributes or icon-only SVG", c.value)
 				}
 			}
-			mustContain(t, body, `data-account-close aria-label="Close" title="Close"><svg class="icon"`)
 		},
 	})
 }

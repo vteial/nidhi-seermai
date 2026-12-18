@@ -1,7 +1,8 @@
 {{/*
-App shell (NS-047, V1X-SHELL.md section 4): the left column, the top bar, the account panel and
-the floating Add button. layout.html renders these only when ShowNav is true. The column is
-progressive enhancement: without JS every group is open and the column stacks above the content.
+App shell (NS-047, NS-091, V1X-SHELL.md section 4, V1X-COLUMN-FOOTER.md): the left column
+with its pinned account footer, the top bar, and the floating Add button. layout.html renders
+these only when ShowNav is true. Without JS, every group is open, the column stacks above the
+content on phones, and Settings and Sign out stay usable.
 */}}
 
 {{ define "shell-sidebar" -}}
@@ -56,16 +57,18 @@ progressive enhancement: without JS every group is open and the column stacks ab
       </ul>
     </details>
   </nav>
-  <noscript>
-    <ul class="noscript-account">
-      <li><a href="/settings">{{ template "icon-settings" }}{{ T "nav.settings" }}</a></li>
-      <li>
-        <form method="post" action="/logout" class="account-signout">
-          <button type="submit" class="secondary outline">{{ template "icon-signout" }}{{ T "nav.sign_out" }}</button>
-        </form>
-      </li>
-    </ul>
-  </noscript>
+  <div class="sidebar-account">
+    <a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }} title="{{ T "nav.settings" }}">{{ template "icon-settings" }}<span class="nav-label">{{ T "nav.settings" }}</span></a>
+    <div data-theme-control role="group" aria-label="{{ T "settings.theme.legend" }}">
+      <button type="button" class="theme-choice" data-theme-value="auto" aria-pressed="false" title="{{ T "settings.theme.auto" }}" aria-label="{{ T "settings.theme.auto" }}">{{ template "icon-monitor" }}</button>
+      <button type="button" class="theme-choice" data-theme-value="light" aria-pressed="false" title="{{ T "settings.theme.light" }}" aria-label="{{ T "settings.theme.light" }}">{{ template "icon-sun" }}</button>
+      <button type="button" class="theme-choice" data-theme-value="dark" aria-pressed="false" title="{{ T "settings.theme.dark" }}" aria-label="{{ T "settings.theme.dark" }}">{{ template "icon-moon" }}</button>
+    </div>
+    <button type="button" data-theme-cycle aria-label="{{ T "settings.theme.legend" }}: {{ T "settings.theme.auto" }}" title="{{ T "settings.theme.legend" }}: {{ T "settings.theme.auto" }}" data-label-auto="{{ T "settings.theme.legend" }}: {{ T "settings.theme.auto" }}" data-label-light="{{ T "settings.theme.legend" }}: {{ T "settings.theme.light" }}" data-label-dark="{{ T "settings.theme.legend" }}: {{ T "settings.theme.dark" }}"><span class="theme-icon" data-theme-icon="auto">{{ template "icon-monitor" }}</span><span class="theme-icon" data-theme-icon="light">{{ template "icon-sun" }}</span><span class="theme-icon" data-theme-icon="dark">{{ template "icon-moon" }}</span></button>
+    <form method="post" action="/logout" class="account-signout">
+      <button type="submit" title="{{ T "nav.sign_out" }}">{{ template "icon-signout" }}<span class="nav-label">{{ T "nav.sign_out" }}</span></button>
+    </form>
+  </div>
   <div class="sidebar-foot" title="{{ .Version }}{{ if .CommitShort }} · {{ .Commit }}{{ end }}">
     <span class="app-version">{{ .Version }}</span>{{ if .CommitShort }} · <code class="app-commit" title="{{ .Commit }}">{{ .CommitShort }}</code>{{ end }}
   </div>
@@ -76,40 +79,7 @@ progressive enhancement: without JS every group is open and the column stacks ab
 <header class="app-topbar">
   <button type="button" id="nav-toggle" class="nav-toggle secondary outline" aria-controls="app-sidebar" aria-expanded="false" aria-label="{{ T "nav.open" }}" title="{{ T "nav.open" }}" data-label-open="{{ T "nav.open" }}" data-label-close="{{ T "nav.close" }}" data-label-collapse="{{ T "nav.collapse" }}" data-label-expand="{{ T "nav.expand" }}"><span class="toggle-menu">{{ template "icon-menu" }}</span><span class="toggle-panel">{{ template "icon-panel-left" }}</span></button>
   <h1 class="topbar-title" title="{{ template "heading" . }}">{{ template "heading" . }}</h1>
-  <button type="button" class="avatar avatar-button" data-account-open aria-haspopup="dialog" aria-controls="account-panel" aria-label="{{ T "account.open" }}" title="{{ T "account.open" }}">{{ .UserInitials }}</button>
 </header>
-{{- end }}
-
-{{ define "shell-account" -}}
-<dialog id="account-panel" class="account-panel" aria-labelledby="account-panel-title">
-  <article class="account-panel-card">
-    <header class="account-panel-header">
-      <h2 id="account-panel-title">{{ T "account.title" }}</h2>
-      <button type="button" class="secondary outline btn-compact nav-close account-close" data-account-close aria-label="{{ T "receipt.close" }}" title="{{ T "receipt.close" }}">{{ template "icon-x" }}</button>
-    </header>
-    <div class="user-block">
-      <span class="avatar" aria-hidden="true">{{ .UserInitials }}</span>
-      <span class="user-text">
-        <span class="user-name">{{ if .UserName }}{{ .UserName }}{{ else }}{{ .UserEmail }}{{ end }}</span>
-        {{- if .UserName }}
-        <span class="user-email">{{ .UserEmail }}</span>
-        {{- end }}
-      </span>
-    </div>
-    <ul class="account-links">
-      <li><a href="/settings"{{ if eq .ActiveNav "settings" }} aria-current="page"{{ end }}>{{ template "icon-settings" }}{{ T "nav.settings" }}</a></li>
-    </ul>
-    <div class="account-theme" data-theme-control role="group" aria-labelledby="account-theme-legend">
-      <p id="account-theme-legend">{{ template "icon-theme" }}{{ T "settings.theme.legend" }}</p>
-      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="auto" aria-pressed="false">{{ template "icon-monitor" }}{{ T "settings.theme.auto" }}</button>
-      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="light" aria-pressed="false">{{ template "icon-sun" }}{{ T "settings.theme.light" }}</button>
-      <button type="button" class="theme-choice secondary outline btn-compact" data-theme-value="dark" aria-pressed="false">{{ template "icon-moon" }}{{ T "settings.theme.dark" }}</button>
-    </div>
-    <form method="post" action="/logout" class="account-signout">
-      <button type="submit" class="secondary outline">{{ template "icon-signout" }}{{ T "nav.sign_out" }}</button>
-    </form>
-  </article>
-</dialog>
 {{- end }}
 
 {{ define "shell-fab" -}}
