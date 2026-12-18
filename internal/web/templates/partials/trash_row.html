@@ -1,27 +1,25 @@
 {{ define "trash_row" -}}
 <article id="trash-row-{{ .ID }}" class="expense-row">
-  <div class="expense-row-top">
+  <div class="trash-row-head">
     <span class="expense-category">{{ .CategoryName }}</span>
     <span class="amount">{{ .AmountFormatted }}</span>
   </div>
-  <div class="expense-row-bottom">
-    <span class="expense-meta muted">
-      {{- .DateLong -}}
-      {{- if .Note }} · {{ .Note }}{{ end -}}
-      {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end }} · {{ T "trash.deleted_on" "date" .DeletedDateShort -}}
-    </span>
-    <span class="expense-actions">
-      <form
-        method="post"
-        action="/expenses/{{ .ID }}/restore?from=trash"
-        hx-post="/expenses/{{ .ID }}/restore?from=trash"
-        hx-target="#trash-row-{{ .ID }}"
-        hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "trash.restore_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}">{{ template "icon-restore" }}{{ T "trash.restore" }}</button>
-      </form>
-    </span>
+  <div class="trash-row-meta muted">
+    {{- .DateLong -}}
+    {{- if .Note }} · {{ .Note }}{{ end -}}
+    {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end }} · {{ T "trash.deleted_on" "date" .DeletedDateShort -}}
   </div>
   {{- template "expense_labels" . }}
+  <div class="trash-row-actions">
+    <form
+      method="post"
+      action="/expenses/{{ .ID }}/restore?from=trash"
+      hx-post="/expenses/{{ .ID }}/restore?from=trash"
+      hx-target="#trash-row-{{ .ID }}"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "trash.restore_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}">{{ template "icon-restore" }}{{ T "trash.restore" }}</button>
+    </form>
+  </div>
 </article>
 {{- end }}
 

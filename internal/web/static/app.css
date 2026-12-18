@@ -2920,3 +2920,58 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   align-items: center;
   white-space: nowrap;
 }
+
+/* Four-row Trash card (NS-093): details and actions on separate rows; ready for a left button in NS-094. */
+.trash-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.trash-row-meta {
+  font-size: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trash-row-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.trash-row-actions form {
+  margin: 0;
+}
+
+.trash-row-actions form:last-child {
+  margin-inline-start: auto;
+}
+
+.trash-row-actions .btn-compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 480px) {
+  .trash-row-actions .btn-compact {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .trash-row-actions form {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .trash-row-actions .btn-compact {
+    width: 100%;
+    min-height: 44px;
+  }
+}
