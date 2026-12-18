@@ -247,6 +247,16 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 to 58). NS-077 merge
 | [x] | NS-086 | Budgets scaled by the months in the range, range-aware chart (SR-5, SR-7) | NS-085 |
 | [x] | P10 | `v1.10.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
+## v1.11.0 — Account controls in the left column (planned)
+
+Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60). More items may join this release. NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merge one at a time, NS-091 first. NS-092 is not briefed until T42 is approved.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [ ] | NS-091 | Settings, theme, Sign out and version stacked at the foot of the left column; avatar button and Account panel removed (CF-1 to CF-8) | S0 |
+| [ ] | T42 | Tamil batch for the Settings "Your name" card (proposed, 5 rows) | S0 |
+| [ ] | NS-092 | "Your name" card on Settings (CF-9 to CF-11) | NS-091, T42 |
+
 ## Sequencing
 
 ```

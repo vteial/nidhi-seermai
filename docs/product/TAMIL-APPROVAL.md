@@ -76,6 +76,7 @@
 48. Batch T38 (4 rows: form drafts, NS-071) approved as written by the owner on 2026-12-16, for v1.9.0 (spec decision 52). The register now has 599 rows. The rows read "owner-approved, build pending" until NS-071 adds the keys.
 49. Batches T39 (2 rows: the tag delete confirmation when a tag is also a bill default, NS-076) and T40 (6 new rows and 1 changed row, `date.heading`: the amount filter and the year in the Ledger day heading, NS-080 and NS-083) **approved as written by the owner on 2026-12-17** for v1.10.0 (spec decision 54). The register now has 607 rows. The rows read "owner-approved, build pending" until NS-076, NS-080 and NS-083 add the keys. No new glossary term.
 50. Batch T41 (23 rows: the Summary date range, scaled budgets and the range chart, NS-085 and NS-086) and the term G89 (நிதியாண்டு, financial year) **approved as written by the owner on 2026-12-17** for v1.10.0 (spec decisions 54 and 57). The register now has 630 rows. The rows read "owner-approved, build pending" until NS-085 and NS-086 add the keys.
+51. Batch T42 (5 rows: the Settings "Your name" card, NS-092) **proposed on 2026-12-18** for v1.11.0 (spec decision 60). The register has 635 rows, 5 of them proposed and not yet approved.
 
 ## Open questions for the owner
 
@@ -1175,6 +1176,18 @@ Changed rows (Key, new English, new Tamil):
 | `summary.col_week` | Week | வாரம் | SR-7. First column heading of the hidden chart table for weeks; for months `summary.month_label` is reused. | approved 2026-12-17 |
 | `summary.col_day` | Day | நாள் | SR-7. First column heading of the hidden chart table for days. | approved 2026-12-17 |
 
+### T42 — Your name on Settings (decision 60, v1.11.0, NS-092)
+
+5 rows, **proposed for the owner's approval**; NS-092 is not briefed until they are approved. Each row reads "proposed, awaiting owner approval" and none of these keys is in `en.json` yet. The theme icons, the Settings link and Sign out reuse approved strings (`settings.theme.auto`, `settings.theme.light`, `settings.theme.dark`, `settings.theme.legend`, `nav.settings`, `nav.sign_out`, `form.save`) and add no row. NS-091 retires `account.open` and `account.title` (the Account panel goes away) and removes their rows from this register in the same PR. Approve the whole batch as written, or list the keys to change.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `settings.name.heading` | Your name | உங்கள் பெயர் | CF-9. Heading of the new Settings card. Pattern of `settings.language.heading` (மொழி); பெயர் is the approved G69. | proposed, awaiting owner approval |
+| `settings.name.label` | Full name | முழுப் பெயர் | CF-9. Label of the text field. Pattern of `projects.name_label` (திட்டத்தின் பெயர்). | proposed, awaiting owner approval |
+| `settings.name.hint` | Shown above the menu. Leave it empty to show your email. | மெனுவுக்கு மேலே காட்டப்படும். காலியாக விட்டால் உங்கள் மின்னஞ்சல் காட்டப்படும். | CF-9, CF-10. Hint under the field. மெனு is the approved word in `nav.open`; மின்னஞ்சல் is the approved `login.email`. | proposed, awaiting owner approval |
+| `settings.name.saved` | Name saved. | பெயர் சேமிக்கப்பட்டது. | CF-10. Status line after a save (`role="status"`). | proposed, awaiting owner approval |
+| `error.user_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | CF-10. Same text as the approved `error.category_name.too_long`; {max} is 60. | proposed, awaiting owner approval |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -1220,4 +1233,5 @@ Changed rows (Key, new English, new Tamil):
 | T39 | 2 | 2 | 2 |
 | T40 | 6 new (1 changed row) | 7 | 7 |
 | T41 | 23 | 23 | 23 |
-| **Total** | **630** | **630** | **630** |
+| T42 | 5 | 5 | 0 |
+| **Total** | **635** | **635** | **630** |
