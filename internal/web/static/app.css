@@ -3034,3 +3034,30 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
     height: auto;
   }
 }
+
+/* Five-row Bills card adjustments (NS-097, BR-1..BR-6). */
+.bill-row-main-actions > :only-child {
+  margin-inline-start: 0;
+}
+
+.bill-row-secondary-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.bill-row-secondary-actions > :last-child {
+  margin-inline-start: 0;
+}
+
+@media (max-width: 479.98px) {
+  .bill-row-secondary-actions form,
+  .bill-row-secondary-actions > .btn-compact {
+    flex: 0 0 auto;
+  }
+
+  .bill-row-secondary-actions .btn-compact {
+    width: auto;
+    height: auto;
+    min-height: 44px;
+  }
+}

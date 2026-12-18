@@ -76,7 +76,8 @@ type billRowView struct {
 	CategoryName    string
 	PaymentKey      string
 	ProjectName     string
-	TagsNames       string // default tags joined by ", ", empty when none
+	Tags            []string // default tag names in the same order as TagsNames
+	TagsNames       string   // default tags joined by ", ", empty when none
 	CycleKey        string
 	DueDate         string
 	DueText         string
@@ -174,9 +175,8 @@ func billTagsToLedger(tags []bills.Tag) []ledger.Tag {
 	return out
 }
 
-func billTagsNames(tags []bills.Tag) string {
-	_, joined := tagNamesFromEntry(billTagsToLedger(tags))
-	return joined
+func billTagsNames(tags []bills.Tag) ([]string, string) {
+	return tagNamesFromEntry(billTagsToLedger(tags))
 }
 
 func billCycleKey(c bills.Cycle) string {
@@ -233,6 +233,8 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 		}
 	}
 
+	tags, tagsNames := billTagsNames(b.Tags)
+
 	return billRowView{
 		ID:              b.ID,
 		Name:            b.Name,
@@ -240,7 +242,8 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 		CategoryName:    b.CategoryName,
 		PaymentKey:      paymentMethodKey(b.PaymentMethod),
 		ProjectName:     b.ProjectName,
-		TagsNames:       billTagsNames(b.Tags),
+		Tags:            tags,
+		TagsNames:       tagsNames,
 		CycleKey:        billCycleKey(b.Cycle),
 		DueDate:         b.DueDateString(),
 		DueText:         dueText,

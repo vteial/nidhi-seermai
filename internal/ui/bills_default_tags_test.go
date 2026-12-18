@@ -128,9 +128,17 @@ func TestBillDefaultTagsAddEditAndDetail(t *testing.T) {
 			b.call(lang, http.MethodGet, "/bills/"+phone.ID, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 				mustNotContain(t, body, esc(prefix))
 			})
-			// No tags on the Bills list rows.
+			// On the Bills list, row 3 shows default tag chips when present and omits them when empty (NS-097, BR-1).
 			b.call(lang, http.MethodGet, "/bills", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-				mustNotContain(t, body, esc(tr.T("bills.tags_line", "names", "A-tag, b-tag")))
+				taggedRow := billRowHTML(t, body, tagged.ID)
+				mustContain(t, taggedRow,
+					`class="expense-labels"`,
+					`aria-label="`+esc(tr.T("expense.tags_aria", "names", "A-tag, b-tag"))+`"`,
+					`<li class="tag-chip">A-tag</li>`,
+					`<li class="tag-chip">b-tag</li>`,
+				)
+				phoneRow := billRowHTML(t, body, phone.ID)
+				mustNotContain(t, phoneRow, `class="expense-labels"`, `class="tag-chips"`)
 			})
 		})
 	}
