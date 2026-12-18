@@ -345,13 +345,66 @@
     if (isCheck(el)) return el.checked ? (el.type === "radio" ? el.value : true) : "";
     return el.value;
   }
+  // Mirrors internal/money.Parse: positive rupees with optional ₹ prefix,
+  // commas, decimal point (<=2 places, or <=5 with k/K), up to MaxMinor.
+  function parseAmountMinor(input) {
+    var s = String(input || "").trim();
+    if (!s || s.charAt(0) === "-") return null;
+    if (s.charAt(0) === "\u20b9") {
+      s = s.slice(1).trim();
+      if (!s || s.charAt(0) === "-") return null;
+    }
+    var shift = 2, last = s.charAt(s.length - 1);
+    if (last === "k" || last === "K") {
+      shift = 5;
+      s = s.slice(0, -1);
+      if (!s) return null;
+    }
+    var intDigits = "", fracDigits = "", seenDot = false;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch >= "0" && ch <= "9") {
+        if (seenDot) fracDigits += ch; else intDigits += ch;
+      } else if (ch === ",") {
+        var prev = s.charAt(i - 1), next = s.charAt(i + 1);
+        if (seenDot || i === 0 || i === s.length - 1 || prev === "," || prev === "." || next === ".") return null;
+      } else if (ch === ".") {
+        if (seenDot) return null;
+        seenDot = true;
+      } else {
+        return null;
+      }
+    }
+    if (!intDigits.length && !fracDigits.length) return null;
+    if (fracDigits.length > shift) return null;
+    intDigits = intDigits.replace(/^0+/, "");
+    var minor = 0, MAX_MINOR = 99999999999;
+    for (i = 0; i < intDigits.length; i++) {
+      var d = intDigits.charCodeAt(i) - 48;
+      if (minor > Math.floor((MAX_MINOR - d) / 10)) return null;
+      minor = minor * 10 + d;
+    }
+    for (i = 0; i < shift; i++) {
+      var fd = i < fracDigits.length ? fracDigits.charCodeAt(i) - 48 : 0;
+      if (minor > Math.floor((MAX_MINOR - fd) / 10)) return null;
+      minor = minor * 10 + fd;
+    }
+    return minor > 0 ? minor : null;
+  }
   function collectApply(form) {
     var f = {};
     fieldsOf(form).forEach(function (el) {
+      if (el.getAttribute("aria-invalid") === "true" && !differs(el)) return;
       var v = valueOf(el);
       if (v === "" || (el.type === "radio" && !el.checked)) return;
+      if ((el.name === "min" || el.name === "max") && parseAmountMinor(v) === null) return;
+      if ((el.name === "from" || el.name === "to") && !parseUTCDate(v)) return;
       f[el.name] = v;
     });
+    if (f.from && f.to && !validRange(f.from, f.to)) {
+      delete f.from;
+      delete f.to;
+    }
     var defFrom = form.getAttribute("data-default-from") || "";
     var defTo = form.getAttribute("data-default-to") || "";
     if (defFrom && defTo && f.from === defFrom && f.to === defTo) {
@@ -461,10 +514,19 @@
         if (![].some.call(el.options, function (o) { return o.value === v; })) return;
       } else if (el.name === "from" || el.name === "to") {
         if (!parseUTCDate(v)) return;
+      } else if (el.name === "min" || el.name === "max") {
+        if (parseAmountMinor(v) === null) return;
       }
       kept[el.name] = v;
       if (el.name !== "from" && el.name !== "to") hasExtra = true;
     });
+    if (kept.min && kept.max && parseAmountMinor(kept.min) > parseAmountMinor(kept.max)) {
+      delete kept.min;
+      delete kept.max;
+      hasExtra = fieldsOf(form).some(function (el) {
+        return el.name !== "from" && el.name !== "to" && (el.name in kept);
+      });
+    }
     var from = kept.from || "", to = kept.to || "";
     if (from && to && !validRange(from, to)) {
       from = "";
@@ -525,7 +587,7 @@
     var applied = sget(APPLIED);
     sdel(APPLIED);
     if (applied === name) showLine(form, "restored");
-    if (!form.querySelector("[aria-invalid]")) save(name);
+    save(name);
   }
   function init(rootEl) {
     if (!scope()) return;

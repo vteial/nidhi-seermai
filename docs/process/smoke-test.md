@@ -999,7 +999,7 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`). Plain `/ledger` resto
 
 | # | Step | Expect | Covers |
 |---|---|---|---|
-| 534 | Set a filter (category, Min amount, a search word), go to `/add` and come back through the sidebar Ledger link | The same filter is applied (`/ledger?f=1&...`), with the "restored" line, matching chips and matching total | LD-1, LD-3, LD-4 |
+| 534 | Set a filter (category, Min amount, a search word), go to `/add` and come back through the sidebar Ledger link; then type `abc` in **Min amount** (keeping the other filters), leave to `/add` and come back | First return applies the full filter (`/ledger?f=1&...`) with the "restored" line, matching chips and matching total; after typing `abc` in Min, leaving and returning opens `/ledger` with no error and the other filters still applied | LD-1, LD-3, LD-4 |
 | 535 | Click **Clear form**, then click **Undo**, then click **Reset**, and press `Esc` in the search box | **Clear form** returns to the default This month list with "Form cleared." and **Undo**; **Undo** brings the filter back; the **Reset** link clears it for good; `Esc` in the search box does nothing | LD-1, LD-4, LD-5 |
 | 536 | Open a bookmarked or shared `/ledger` link with a filter, then sign out and sign in again; check once in Tamil at 390 px | The bookmarked link always shows exactly what it says; after sign-out and sign-in nothing is restored; at 390 px in Tamil the restored bar and form wrap cleanly with no sideways scroll | LD-2, LD-4, FR-UI8, FR-UI9, FR-UI10 |
 
