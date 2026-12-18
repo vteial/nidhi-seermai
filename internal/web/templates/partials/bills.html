@@ -452,86 +452,93 @@
 </article>
 {{- else -}}
 <article id="bill-row-{{ .ID }}" class="bill-row">
-  <div class="bill-row-top">
+  <div class="card-row-head">
     <div class="bill-title">
       <span class="bill-name">{{ .Name }}</span>
       <span class="bill-badge bill-badge-{{ .BadgeKind }}">{{ T .BadgeKey }}</span>
     </div>
     <span class="amount">{{ .AmountFormatted }}</span>
   </div>
-  <div class="bill-row-bottom">
-    <span class="bill-meta muted">
-      {{- .CategoryName }} · {{ T .CycleKey }} · {{ .DueText -}}
-      {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end -}}
-      {{- if .Note }} · {{ .Note }}{{ end -}}
-    </span>
-    <span class="bill-actions">
-      {{- if .Active }}
-      <a
-        href="/bills/{{ .ID }}/pay"
-        role="button"
-        class="btn-compact"
-        aria-label="{{ T "bills.mark_paid_aria" "name" .Name }}"
-        hx-get="/bills/{{ .ID }}/pay"
-        hx-target="#bill-row-{{ .ID }}"
-        hx-swap="outerHTML"{{ if eq .Focus "pay" }}
-        autofocus{{ end }}>{{ T "bills.mark_paid" }}</a>
-      {{- if .CanSkip }}
-      <form
-        method="post"
-        action="/bills/{{ .ID }}/skip"
-        hx-post="/bills/{{ .ID }}/skip"
-        hx-confirm="{{ .SkipConfirm }}"
-        hx-target="#bills-body"
-        hx-swap="outerHTML">
-        <input type="hidden" name="due" value="{{ .DueDate }}">
-        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.skip_aria" "name" .Name }}">{{ T "bills.skip" }}</button>
-      </form>
-      {{- end }}
-      {{- end }}
-      <a
-        href="/bills/{{ .ID }}"
-        role="button"
-        class="secondary outline btn-compact"
-        aria-label="{{ T "bills.history_aria" "name" .Name }}">{{ T "bills.history_link" }}</a>
-      <a
-        href="/bills/{{ .ID }}/edit"
-        role="button"
-        class="secondary outline btn-compact"
-        aria-label="{{ T "bills.edit_aria" "name" .Name }}"
-        hx-get="/bills/{{ .ID }}/edit"
-        hx-target="#bill-row-{{ .ID }}"
-        hx-swap="outerHTML"{{ if eq .Focus "edit" }}
-        autofocus{{ end }}>{{ template "icon-edit" }}{{ T "bills.edit" }}</a>
-      {{- if .Active }}
-      <form
-        method="post"
-        action="/bills/{{ .ID }}/pause"
-        hx-post="/bills/{{ .ID }}/pause"
-        hx-target="#bills-body"
-        hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.pause_aria" "name" .Name }}">{{ T "bills.pause" }}</button>
-      </form>
-      {{- else if not .Settled }}
-      <form
-        method="post"
-        action="/bills/{{ .ID }}/resume"
-        hx-post="/bills/{{ .ID }}/resume"
-        hx-target="#bills-body"
-        hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.resume_aria" "name" .Name }}"{{ if eq .Focus "resume" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "bills.resume" }}</button>
-      </form>
-      {{- end }}
-      <form
-        method="post"
-        action="/bills/{{ .ID }}/delete"
-        hx-post="/bills/{{ .ID }}/delete"
-        hx-confirm="{{ T "bills.delete_confirm" "name" .Name }}"
-        hx-target="#bill-row-{{ .ID }}"
-        hx-swap="outerHTML">
-        <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.delete_aria" "name" .Name }}">{{ template "icon-delete" }}{{ T "bills.delete" }}</button>
-      </form>
-    </span>
+  <div class="card-row-meta muted">
+    {{- if .DueText }}{{ .DueText }}{{ end -}}
+    {{- if and .DueText .CategoryName }} · {{ end -}}
+    {{- if .CategoryName }}{{ .CategoryName }}{{ end -}}
+    {{- if and (or .DueText .CategoryName) .CycleKey }} · {{ end -}}
+    {{- if .CycleKey }}{{ T .CycleKey }}{{ end -}}
+    {{- if and (or .DueText .CategoryName .CycleKey) .PaymentKey }} · {{ end -}}
+    {{- if .PaymentKey }}{{ T .PaymentKey }}{{ end -}}
+    {{- if and (or .DueText .CategoryName .CycleKey .PaymentKey) .Note }} · {{ end -}}
+    {{- if .Note }}{{ .Note }}{{ end -}}
+  </div>
+  {{- template "expense_labels" . }}
+  <div class="card-row-actions bill-row-main-actions">
+    <form
+      method="post"
+      action="/bills/{{ .ID }}/delete"
+      hx-post="/bills/{{ .ID }}/delete"
+      hx-confirm="{{ T "bills.delete_confirm" "name" .Name }}"
+      hx-target="#bill-row-{{ .ID }}"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.delete_aria" "name" .Name }}">{{ template "icon-delete" }}{{ T "bills.delete" }}</button>
+    </form>
+    {{- if .Active }}
+    <a
+      href="/bills/{{ .ID }}/pay"
+      role="button"
+      class="btn-compact"
+      aria-label="{{ T "bills.mark_paid_aria" "name" .Name }}"
+      hx-get="/bills/{{ .ID }}/pay"
+      hx-target="#bill-row-{{ .ID }}"
+      hx-swap="outerHTML"{{ if eq .Focus "pay" }}
+      autofocus{{ end }}>{{ T "bills.mark_paid" }}</a>
+    {{- end }}
+  </div>
+  <div class="card-row-actions bill-row-secondary-actions">
+    {{- if and .Active .CanSkip }}
+    <form
+      method="post"
+      action="/bills/{{ .ID }}/skip"
+      hx-post="/bills/{{ .ID }}/skip"
+      hx-confirm="{{ .SkipConfirm }}"
+      hx-target="#bills-body"
+      hx-swap="outerHTML">
+      <input type="hidden" name="due" value="{{ .DueDate }}">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.skip_aria" "name" .Name }}">{{ T "bills.skip" }}</button>
+    </form>
+    {{- end }}
+    <a
+      href="/bills/{{ .ID }}"
+      role="button"
+      class="secondary outline btn-compact"
+      aria-label="{{ T "bills.history_aria" "name" .Name }}">{{ T "bills.history_link" }}</a>
+    <a
+      href="/bills/{{ .ID }}/edit"
+      role="button"
+      class="secondary outline btn-compact"
+      aria-label="{{ T "bills.edit_aria" "name" .Name }}"
+      hx-get="/bills/{{ .ID }}/edit"
+      hx-target="#bill-row-{{ .ID }}"
+      hx-swap="outerHTML"{{ if eq .Focus "edit" }}
+      autofocus{{ end }}>{{ template "icon-edit" }}{{ T "bills.edit" }}</a>
+    {{- if .Active }}
+    <form
+      method="post"
+      action="/bills/{{ .ID }}/pause"
+      hx-post="/bills/{{ .ID }}/pause"
+      hx-target="#bills-body"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.pause_aria" "name" .Name }}">{{ T "bills.pause" }}</button>
+    </form>
+    {{- else if not .Settled }}
+    <form
+      method="post"
+      action="/bills/{{ .ID }}/resume"
+      hx-post="/bills/{{ .ID }}/resume"
+      hx-target="#bills-body"
+      hx-swap="outerHTML">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "bills.resume_aria" "name" .Name }}"{{ if eq .Focus "resume" }} autofocus{{ end }}>{{ template "icon-restore" }}{{ T "bills.resume" }}</button>
+    </form>
+    {{- end }}
   </div>
 </article>
 {{- end }}
