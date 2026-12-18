@@ -112,7 +112,7 @@ Summary shows one month through a stepper and a trend chart of the last 12 month
 
 | Id | Requirement |
 |---|---|
-| SR-1 | A From and To control with presets: This month, Last month, Last 3 months, This financial year (April to March), Last financial year, Last 12 months, Custom. The default stays **This month** (**PROPOSED**), so the page opens as it does today. |
+| SR-1 | A From and To control with presets: This month, Last month, Last 3 months, This financial year (April to March), Last financial year, Last 12 months, Custom. The default stays **This month** (**PROPOSED**), so the page opens as it does today. **Amended by decision 63 (v1.11.0): From and To are always visible with Filter and Reset, the stepper and a period dropdown replace the chips and the Custom disclosure, and an "Applied filter" heading starts the results (`V1X-SUMMARY-FORM.md`).** |
 | SR-2 | Total, the category rows, By project and By tag all follow the range and still add up to the total. |
 | SR-3 | The range is in the URL (`from`, `to`, with a `range=<preset>` hint), so it can be bookmarked and shared. The old `month=` link keeps working and means that month's first to last day. |
 | SR-4 | A From after To, a missing or invalid date, or a range over **3 years** shows the Ledger's existing validation messages (`error.range.*`, including "A date range can be at most 3 years.") and keeps the previous result. The cap is the same as the Ledger's (owner decision 2026-12-17, decision 57); no new string. |

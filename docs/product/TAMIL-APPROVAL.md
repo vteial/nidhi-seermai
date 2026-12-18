@@ -78,6 +78,7 @@
 50. Batch T41 (23 rows: the Summary date range, scaled budgets and the range chart, NS-085 and NS-086) and the term G89 (நிதியாண்டு, financial year) **approved as written by the owner on 2026-12-17** for v1.10.0 (spec decisions 54 and 57). The register now has 630 rows. The rows read "owner-approved, build pending" until NS-085 and NS-086 add the keys.
 51. Batch T42 (5 rows: the Settings "Your name" card, NS-092) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 60). The register has 635 rows. The rows read "owner-approved, build pending" until NS-092 adds the keys.
 52. Batch T43 (4 new rows and 1 changed English row: Delete permanently on the Trash card, NS-094) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 61). The register has 639 rows. The new rows read "owner-approved, build pending" until NS-094 adds the keys.
+53. Batch T44 (1 row: the Summary "Applied filter" heading, NS-098) **proposed on 2026-12-18** for v1.11.0 (spec decision 63). The register has 640 rows, 1 of them proposed and not yet approved.
 
 ## Open questions for the owner
 
@@ -1200,6 +1201,14 @@ Changed rows (Key, new English, new Tamil):
 | `trash.purge_confirm` | Delete {amount} {category}, {date} permanently? It cannot be restored. | {amount} {category}, {date} செலவை நிரந்தரமாக நீக்கவா? இதை மீட்டெடுக்க முடியாது. | TP-2. Text of the in-app confirmation. Question form of `expense.delete_confirm` (இந்தச் செலவை நீக்கவா?); மீட்டெடு is the approved `trash.restore`. | approved 2026-12-18 |
 | `trash.purged_status` | Deleted permanently: {amount} {category}. | நிரந்தரமாக நீக்கப்பட்டது: {amount} {category}. | TP-5. Status line after the card is removed. Pattern of `trash.restored_status` and `expense.deleted_status`. | approved 2026-12-18 |
 
+### T44 — The Summary range form (decision 63, v1.11.0, NS-098)
+
+1 row, **proposed for the owner's approval**; NS-098 is not briefed until it is approved. The row reads "proposed, awaiting owner approval" and the key is not in `en.json` yet. The dropdown's accessible name reuses the approved `ledger.saved_period_label` (Period, காலம்); Filter, Reset, From, To, the presets and Custom are approved already. NS-098 also retires `summary.range_apply` ("Show"); its row becomes `retired` in that PR. Approve as written, or give the Tamil to change.
+
+| Key | English | Tamil | Note | Status |
+|-----|---------|-------|------|--------|
+| `summary.applied_heading` | Applied filter | பயன்படுத்தப்பட்ட வடிகட்டி | SF-6. Heading of the results section, above the line that states the applied range. வடிகட்டி is the approved term in `ledger.filter_apply` (வடிகட்டு) and G83; பயன்படுத்து is the approved `ledger.saved_apply` (Apply). | proposed, awaiting owner approval |
+
 ## Coverage
 
 | Batch | Rows | Drafted | Approved |
@@ -1247,4 +1256,5 @@ Changed rows (Key, new English, new Tamil):
 | T41 | 23 | 23 | 23 |
 | T42 | 5 | 5 | 5 |
 | T43 | 4 new (1 changed row) | 5 | 5 |
-| **Total** | **639** | **639** | **639** |
+| T44 | 1 | 1 | 0 |
+| **Total** | **640** | **640** | **639** |
