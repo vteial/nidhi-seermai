@@ -249,7 +249,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 to 58). NS-077 merge
 
 ## v1.11.0 — Account controls in the left column (planned)
 
-Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/product/V1X-TRASH.md` (decision 61) and `docs/product/V1X-ROW-CARDS.md` (decision 62). More items may join this release. NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merge one at a time, NS-091 first. T42 is approved, so NS-092 can be briefed once NS-091 merges.
+Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/product/V1X-TRASH.md` (decision 61) and `docs/product/V1X-ROW-CARDS.md` (decision 62) and `docs/product/V1X-SUMMARY-FORM.md` (decision 63). More items may join this release. NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merge one at a time, NS-091 first. T42 is approved, so NS-092 can be briefed once NS-091 merges.
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
@@ -261,6 +261,8 @@ Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/produc
 | [x] | NS-094 | Delete permanently on each Trash card (TP-1 to TP-9) | NS-093, T43 |
 | [ ] | NS-096 | The four-row Ledger and Recent card, shared card classes, Trash moved onto them (RC-1 to RC-3, LR-1 to LR-6) | S0, NS-094 |
 | [ ] | NS-097 | The five-row Bills card (BR-1 to BR-8) | NS-096 |
+| [ ] | T44 | Tamil batch for the Summary "Applied filter" heading (proposed, 1 row) | S0 |
+| [ ] | NS-098 | The Summary range form and the "Applied filter" section (SF-1 to SF-10) | S0, T44, NS-097 |
 
 ## Sequencing
 
