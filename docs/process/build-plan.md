@@ -223,7 +223,7 @@ Source of truth: `docs/product/V1X-INSIGHT.md` (decision 50). NS-061 merges alon
 
 ## v1.10.0 — Refine and test accounts
 
-Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merges before NS-078, and NS-078 before NS-087. NS-082, NS-083 and NS-084 all edit the Ledger filter form and `ExportURL`, so they merge one at a time in that order. NS-075, NS-085 and NS-086 all edit the Summary template, so they merge one at a time in that order. NS-079, NS-080, NS-081 and NS-076 touch other files and may build in parallel. The Tamil batches T39 to T41 are approved by the owner before the PRs that use them are built.
+Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 to 58). NS-077 merges before NS-078, and NS-078 before NS-087. NS-082, NS-083 and NS-084 all edit the Ledger filter form and `ExportURL`, so they merge one at a time in that order. NS-075, NS-085 and NS-086 all edit the Summary template, so they merge one at a time in that order. NS-079, NS-080, NS-081 and NS-076 touch other files and may build in parallel. The Tamil batches T39 to T41 are approved by the owner before the PRs that use them are built. All items are merged (NS-075 to NS-088, #197 and #199 to #216). The release PR (P10) prepares `v1.10.0`; the release is complete when the owner tags it.
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
@@ -245,7 +245,7 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 and 55). NS-077 merg
 | [x] | T41 | Tamil batch for the Summary range | S0 |
 | [x] | NS-085 | Summary date range, presets, range-aware cards, drill-down (SR-1 to SR-4, SR-6) | NS-075, NS-083, T41 |
 | [x] | NS-086 | Budgets scaled by the months in the range, range-aware chart (SR-5, SR-7) | NS-085 |
-| [ ] | P10 | `v1.10.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
+| [x] | P10 | `v1.10.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing
 
