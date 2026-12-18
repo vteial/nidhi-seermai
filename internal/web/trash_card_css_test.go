@@ -14,30 +14,30 @@ func TestTrashCardCSSRules(t *testing.T) {
 	}
 	css := string(raw)
 
-	// New Trash card rules: head, meta, actions, right-alignment at >= 480px.
+	// Shared four-row card rules: head, meta, actions, right-alignment at >= 480px.
 	for _, want := range []struct {
 		name string
 		re   *regexp.Regexp
 	}{
 		{
-			"trash-row-head",
-			regexp.MustCompile(`(?s)\.trash-row-head\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;[^}]*align-items:\s*baseline;`),
+			"card-row-head",
+			regexp.MustCompile(`(?s)\.card-row-head\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;[^}]*align-items:\s*baseline;`),
 		},
 		{
-			"trash-row-meta",
-			regexp.MustCompile(`(?s)\.trash-row-meta\s*\{[^}]*overflow-wrap:\s*anywhere;`),
+			"card-row-meta",
+			regexp.MustCompile(`(?s)\.card-row-meta\s*\{[^}]*overflow-wrap:\s*anywhere;`),
 		},
 		{
-			"trash-row-actions",
-			regexp.MustCompile(`(?s)\.trash-row-actions\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;[^}]*gap:\s*[^;]+;`),
+			"card-row-actions",
+			regexp.MustCompile(`(?s)\.card-row-actions\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;[^}]*gap:\s*[^;]+;`),
 		},
 		{
-			"trash-row-actions last-child right-align",
-			regexp.MustCompile(`(?s)\.trash-row-actions form:last-child\s*\{[^}]*margin-inline-start:\s*auto;`),
+			"card-row-actions last-child right-align",
+			regexp.MustCompile(`(?s)\.card-row-actions > :last-child\s*\{[^}]*margin-inline-start:\s*auto;`),
 		},
 		{
 			"phone 44px full-width rule",
-			regexp.MustCompile(`(?s)@media \(max-width:\s*479\.98px\)\s*\{[^}]*\.trash-row-actions form\s*\{[^}]*flex:\s*1 1 0;[^}]*\}[^}]*\.trash-row-actions \.btn-compact\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*44px;`),
+			regexp.MustCompile(`(?s)@media \(max-width:\s*479\.98px\)\s*\{.*?\.card-row-actions form,\s*\.card-row-actions > \.btn-compact,\s*\.card-row-actions-group\s*\{[^}]*flex:\s*1 1 0;[^}]*\}\s*\.card-row-actions \.btn-compact\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*44px;`),
 		},
 	} {
 		if !want.re.MatchString(css) {
@@ -45,7 +45,11 @@ func TestTrashCardCSSRules(t *testing.T) {
 		}
 	}
 
-	// Shared Ledger/Recent row selectors must remain unedited (TC-5).
+	if strings.Contains(css, ".trash-row-") {
+		t.Errorf("app.css must remove legacy .trash-row-* rules after moving Trash onto shared .card-row-* classes")
+	}
+
+	// Dashboard, Bill history and Project detail row selectors must remain unedited.
 	exactShared := []string{
 		`.expense-row-top,
 .expense-row-bottom {

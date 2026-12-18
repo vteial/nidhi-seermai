@@ -540,10 +540,10 @@ func TestDuplicateRowActionOnLedgerAndAddRecent(t *testing.T) {
 		amt := money.Format(e.AmountMinor, money.List)
 		aria := `aria-label="` + esc(tr.T("expense.duplicate_aria", "amount", amt, "category", "Food & Dining", "date", formatDateLongTest(tr, e.OccurredOn))) + `"`
 		mustContain(t, row, link(e.ID), aria, ">"+tr.T("expense.duplicate")+"</a>", `class="secondary outline btn-compact"`)
-		// Order: Edit, Duplicate, Delete.
-		iE, iD, iX := strings.Index(row, `href="/expenses/`+e.ID+`/edit"`), strings.Index(row, link(e.ID)), strings.Index(row, "hx-delete")
-		if !(iE >= 0 && iE < iD && iD < iX) {
-			t.Errorf("action order wrong for %s: edit=%d duplicate=%d delete=%d", e.ID, iE, iD, iX)
+		// Order: Delete, Edit, Duplicate.
+		iX, iE, iD := strings.Index(row, "hx-delete"), strings.Index(row, `href="/expenses/`+e.ID+`/edit"`), strings.Index(row, link(e.ID))
+		if !(iX >= 0 && iX < iE && iE < iD) {
+			t.Errorf("action order wrong for %s: delete=%d edit=%d duplicate=%d", e.ID, iX, iE, iD)
 		}
 	}
 	recentChunk := func(t testing.TB, body string) string {

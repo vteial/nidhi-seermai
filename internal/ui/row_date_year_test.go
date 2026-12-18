@@ -54,7 +54,7 @@ func twoDigits(n int) string {
 	return "1" + string(rune('0'+n-10))
 }
 
-var metaSpanRE = regexp.MustCompile(`(?s)<span class="expense-meta muted">(.*?)</span>`)
+var metaSpanRE = regexp.MustCompile(`(?s)<(?:span class="expense-meta muted"|div class="card-row-meta muted")>(.*?)</(?:span|div)>`)
 
 // TestRowDateWithYearOnEveryList asserts the long date in the visible meta line
 // and in the aria labels on Add Recent, the Dashboard Recent card, bill payment

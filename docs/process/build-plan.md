@@ -259,7 +259,7 @@ Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/produc
 | [x] | NS-093 | The four-row Trash card, Restore at the right of the last row (TC-1 to TC-6) | S0, NS-091 |
 | [x] | T43 | Tamil batch for Delete permanently (approved 2026-12-18, 4 new rows and 1 changed English row) | S0 |
 | [x] | NS-094 | Delete permanently on each Trash card (TP-1 to TP-9) | NS-093, T43 |
-| [ ] | NS-096 | The four-row Ledger and Recent card, shared card classes, Trash moved onto them (RC-1 to RC-3, LR-1 to LR-6) | S0, NS-094 |
+| [x] | NS-096 | The four-row Ledger and Recent card, shared card classes, Trash moved onto them (RC-1 to RC-3, LR-1 to LR-6) | S0, NS-094 |
 | [ ] | NS-097 | The five-row Bills card (BR-1 to BR-8) | NS-096 |
 | [ ] | T44 | Tamil batch for the Summary "Applied filter" heading (proposed, 1 row) | S0 |
 | [ ] | NS-098 | The Summary range form and the "Applied filter" section (SF-1 to SF-10) | S0, T44, NS-097 |

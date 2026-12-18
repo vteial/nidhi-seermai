@@ -2283,6 +2283,7 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   margin-bottom: 0;
 }
 
+.card-row-labels,
 .expense-labels {
   display: flex;
   flex-wrap: wrap;
@@ -2290,6 +2291,7 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   gap: 0.35rem 0.5rem;
   margin-top: 0.45rem;
 }
+.card-row-labels .tag-chips,
 .expense-labels .tag-chips {
   margin-top: 0;
 }
@@ -2319,6 +2321,25 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   background: var(--pico-card-sectioning-background-color);
   color: var(--pico-color);
   overflow-wrap: anywhere;
+}
+.receipt-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  border-radius: 999px;
+  border: 1px solid var(--pico-muted-border-color);
+  background: var(--pico-card-sectioning-background-color);
+  color: var(--pico-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.receipt-chip:hover,
+.receipt-chip:focus-visible {
+  border-color: var(--pico-primary);
+  color: var(--pico-primary-hover);
+  text-decoration: underline;
 }
 
 /* Saved filters on the Ledger page (OOR-029 / F2). */
@@ -2921,8 +2942,8 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   white-space: nowrap;
 }
 
-/* Four-row Trash card (NS-093): details and actions on separate rows; ready for a left button in NS-094. */
-.trash-row-head {
+/* Shared four-row card structure (NS-096, RC-1..RC-3): Trash, Ledger and Add Recent. */
+.card-row-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -2930,13 +2951,13 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   margin-bottom: 0.25rem;
 }
 
-.trash-row-meta {
+.card-row-meta {
   font-size: 0.9rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.trash-row-actions {
+.card-row-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2944,40 +2965,72 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   margin-top: 0.5rem;
 }
 
-.trash-row-actions form {
+.card-row-actions form {
   margin: 0;
 }
 
-.trash-row-actions form:last-child {
+.card-row-actions > :last-child {
   margin-inline-start: auto;
 }
 
-.trash-row-actions .btn-compact {
+.card-row-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card-row-actions .btn-compact {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 @media (min-width: 480px) {
-  .trash-row-actions .btn-compact {
+  .card-row-actions .btn-compact {
     white-space: nowrap;
   }
 }
 
 @media (max-width: 479.98px) {
-  .trash-row-actions form {
+  .card-row-actions {
+    align-items: stretch;
+  }
+
+  .card-row-actions form,
+  .card-row-actions > .btn-compact,
+  .card-row-actions-group {
     flex: 1 1 0;
     min-width: 0;
     display: flex;
   }
 
-  .trash-row-actions .btn-compact {
+  .card-row-actions .btn-compact {
     width: 100%;
     min-height: 44px;
     height: 100%;
   }
 
-  .trash-row-actions {
+  .card-row-actions-group {
     align-items: stretch;
+  }
+
+  .card-row-actions:has(.card-row-actions-group > :nth-child(2)) {
+    flex-wrap: wrap;
+  }
+
+  .card-row-actions:has(.card-row-actions-group > :nth-child(2)) > .card-row-actions-group {
+    order: -1;
+    flex: 1 1 100%;
+  }
+
+  .card-row-actions:has(.card-row-actions-group > :nth-child(2)) > .card-row-actions-group > .btn-compact {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+
+  .card-row-actions:has(.card-row-actions-group > :nth-child(2)) > .btn-compact {
+    flex: 1 1 100%;
+    height: auto;
   }
 }
