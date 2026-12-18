@@ -1045,3 +1045,13 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 | 548 | On Settings set the name, then Save | The status "Name saved." shows, and the left column shows the name with the email under it and matching initials, in English and Tamil | CF-9, CF-10, CF-11 |
 | 549 | Clear the field and Save | The status "Name saved." shows and the left column shows the email again with initials from the email | CF-10, CF-11 |
 | 550 | Post 61 characters to the name field | The error shows beside the field and nothing changes in the left column | CF-10 |
+
+### Four-row Trash card (NS-093)
+
+Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 551 | Open Trash with entries that have tags and without (1280 px and 768 px, light and dark) | Each card shows four rows in order: category and amount, details, project and tags (only when present), then actions with Restore at the right | TC-1, TC-3, TC-4, TC-5, TC-6 |
+| 552 | At 390 px, English and Tamil (light and dark), view a card with a long note | The details wrap cleanly inside row 2, the Restore button spans the full row width and is at least 44 px tall, and nothing scrolls sideways | TC-2, TC-6 |
+| 553 | Press Restore on cards down to the last one | Each restored card disappears with the status banner; restoring the last card shows "Trash is empty." | TC-3, TC-4 |
