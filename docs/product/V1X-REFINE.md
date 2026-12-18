@@ -92,7 +92,7 @@ There is no amount filter today. The date range already uses `from` and `to`.
 | AM-4 | The filter appears as a chip in the applied-filter line and sticky header (NS-073), is carried by the Export CSV link, and is passed on by the Summary drill-down links (SR-6). |
 | AM-5 | Load more keeps the filter (the cursor already carries the other filters). |
 | AM-6 | Tamil batch T40 (labels, chip text, the two validation messages). The owner approves each string before the build. |
-| AM-7 | **Saved filters carry the amount (NS-088, a separate PR after NS-083).** A saved filter stores the optional Min and Max (integer paise) and applies them; the saved-filters list shows them with the T40 chip wording. This needs two optional number fields on `saved_filters` (a migration) and a new backup format (7) that adds the two columns to `saved_filters.csv`. Until NS-088 merges, saving a filter while an amount filter is active leaves the amount out, so NS-088 merges before the release tag and `main` is not deployed in between. No new string is expected; if one is needed it goes in a Tamil batch the owner approves first. |
+| AM-7 | **Saved filters carry the amount (NS-088, a separate PR after NS-083).** A saved filter stores the optional Min and Max (integer paise) and applies them; the saved-filters list shows them with the T40 chip wording. This needs two optional number fields on `saved_filters` (a migration) and a new backup format (7) that adds the two columns to `saved_filters.csv`. **As built (NS-088, #216, v1.10.0, decision 59):** a saved amount is greater than 0 and at most `money.MaxMinor`, and a Min above the Max saves no amount at all; a bound that does not parse is dropped without an error, so a valid Max beside an invalid Min saves the Max only. Earlier saved filters have no amount and apply as before. `saved_filters.csv` still has no `project` column (NS-090, not scheduled). No new string was needed. |
 
 ### 3.8 Ledger filter draft (NS-084)
 
@@ -136,7 +136,7 @@ Summary shows one month through a stepper and a trend chart of the last 12 month
 
 ## 5. Data model
 
-One migration is planned, in NS-088 only: two optional number fields (`min_amount_minor`, `max_amount_minor`) on `saved_filters`, with backup format 7 (AM-7). The only other schema change was a new `type` value for the Test account (TA-2, merged as NS-077). The backup format stays at 6 unless the Executor finds that the new account type changes it, in which case the PR says so and the owner decides. A backup taken on a machine with a Test account contains the Test account's data (see Risks).
+The release has two migrations: a new `type` value for the Test account (TA-2, NS-077) and, in NS-088 only, two optional number fields (`min_amount_minor`, `max_amount_minor`) on `saved_filters`, with backup format 7 (AM-7). The Test account type did not change the backup format; format 7 comes from NS-088 alone. A backup taken on a machine with a Test account contains the Test account's data (see Risks).
 
 ## 6. Other requirements
 
