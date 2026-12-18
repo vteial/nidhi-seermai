@@ -38,7 +38,7 @@ NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merge one at a time
 
 ## 4. Tamil
 
-Batch **T42** (5 new rows, proposed in `TAMIL-APPROVAL.md`): `settings.name.heading`, `settings.name.label`, `settings.name.hint`, `settings.name.saved` and `error.user_name.too_long`. NS-092 is not briefed until the owner approves T42. NS-091 adds no string and retires two: its PR removes `account.open` and `account.title` from `en.json`, `ta.json` and the register in the same change (the register test fails if an approved row has no key).
+Batch **T42** (5 new rows, approved as written by the owner on 2026-12-18, in `TAMIL-APPROVAL.md`): `settings.name.heading`, `settings.name.label`, `settings.name.hint`, `settings.name.saved` and `error.user_name.too_long`. NS-092 is briefed after NS-091 merges. NS-091 adds no string and retires two: its PR removes `account.open` and `account.title` from `en.json` and `ta.json` and marks their register rows `retired` in the same change, as NS-051 did for `footer.signed_in_as` (the register test fails if an approved row has no key).
 
 ## 5. Out of scope
 
