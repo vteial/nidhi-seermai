@@ -1178,7 +1178,7 @@ Changed rows (Key, new English, new Tamil):
 
 ### T42 — Your name on Settings (decision 60, v1.11.0, NS-092)
 
-5 rows, **approved as written by the owner on 2026-12-18**. Each row reads "owner-approved, build pending" until its build PR (NS-092) adds the key; that PR then changes only the status to `approved 2026-12-18`. The Tamil text is not edited. None of these keys is in `en.json` yet. The theme icons, the Settings link and Sign out reuse approved strings (`settings.theme.auto`, `settings.theme.light`, `settings.theme.dark`, `settings.theme.legend`, `nav.settings`, `nav.sign_out`, `form.save`) and add no row. NS-091 retires `account.open` and `account.title` (the Account panel goes away) and removes their rows from this register in the same PR. Approve the whole batch as written, or list the keys to change.
+5 rows, **approved as written by the owner on 2026-12-18**. Each row reads "owner-approved, build pending" until its build PR (NS-092) adds the key; that PR then changes only the status to `approved 2026-12-18`. The Tamil text is not edited. None of these keys is in `en.json` yet. The theme icons, the Settings link and Sign out reuse approved strings (`settings.theme.auto`, `settings.theme.light`, `settings.theme.dark`, `settings.theme.legend`, `nav.settings`, `nav.sign_out`, `form.save`) and add no row. NS-091 retires `account.open` and `account.title` (the Account panel goes away) and marks their rows `retired` in this register in the same PR, as NS-051 did for `footer.signed_in_as` (the rows stay; the register test accepts a retired row without a key). Approve the whole batch as written, or list the keys to change.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
