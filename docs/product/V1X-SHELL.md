@@ -43,7 +43,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
   | Organise | Categories, Tags |
   | Data | Import / Export, Trash |
 
-  Settings and Sign out are not in the column; they are in the account panel (SH-9).
+  Settings and Sign out are not in the column; they are in the account panel (SH-9). **Amended by decision 60 (v1.11.0): Settings, the theme control and Sign out move to the foot of the column and the account panel is removed (`V1X-COLUMN-FOOTER.md`, CF-1 to CF-8).**
 - **SH-4 (MUST)** Accordion: every group heading is a native `<details open>` summary with a chevron, so any group folds. The group that holds the current page is always open on load. The fold state is remembered in `localStorage`. No JS is needed to fold.
 - **SH-5 (MUST)** The current page link has `aria-current="page"` and a visible highlight that passes 3:1 against the column in both themes.
 
@@ -58,7 +58,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 
 ### 4.3 Top bar and account panel
 
-- **SH-9 (MUST)** A slim top bar above the content: on the left the toggle (the hamburger on small screens), then the page title; on the right the avatar button. Adding stays one tap away through the floating Add button (SH-21), so the bar has no Add button. The avatar opens a right-hand panel (a `<dialog>`, like the receipt viewer) with: the user name and email; Settings; the theme choice (Auto, Light, Dark, the existing three-way control); Sign out. The header theme menu and the **More** menu are removed. (**PROPOSED:** a panel rather than a dropdown, because the old `dir="rtl"` dropdown clipped long Tamil labels.)
+- **SH-9 (MUST)** A slim top bar above the content: on the left the toggle (the hamburger on small screens), then the page title; on the right the avatar button (**removed in v1.11.0 by decision 60: the bar then has the toggle and the title only**). Adding stays one tap away through the floating Add button (SH-21), so the bar has no Add button. The avatar opens a right-hand panel (a `<dialog>`, like the receipt viewer) with: the user name and email; Settings; the theme choice (Auto, Light, Dark, the existing three-way control); Sign out. The header theme menu and the **More** menu are removed. (**PROPOSED:** a panel rather than a dropdown, because the old `dir="rtl"` dropdown clipped long Tamil labels.)
 - **SH-10 (MUST)** Page title (owner decision 2026-12-13): the top bar carries the page's `<h1>` (one line, ellipsis when long, full text in `title`); the page body has no title. Pages define the heading text once and the layout puts it in the top bar. Sign-in has no shell and keeps its `<h1>` in the card. The page header pattern is in section 5.
 
 ### 4.4 Quality
