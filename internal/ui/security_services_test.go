@@ -41,6 +41,8 @@ func TestCrossAccountServiceByID(t *testing.T) {
 		}},
 		{"SoftDelete", func() error { _, err := e.led.SoftDelete(ctx, b, e.entryA); return err }},
 		{"Restore", func() error { _, err := e.led.Restore(ctx, b, e.entryTrashA); return err }},
+		{"PurgeEntry", func() error { _, err := e.led.PurgeEntry(ctx, b, e.entryTrashA); return err }},
+		{"PurgeEntry (active)", func() error { _, err := e.led.PurgeEntry(ctx, b, e.entryA); return err }},
 		{"OpenReceipt", func() error {
 			rc, _, _, err := e.led.OpenReceipt(ctx, b, e.receiptEntryA)
 			if rc != nil {

@@ -1053,5 +1053,16 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 551 | Open Trash with entries that have tags and without (1280 px and 768 px, light and dark) | Each card shows four rows in order: category and amount, details, project and tags (only when present), then actions with Restore at the right | TC-1, TC-3, TC-4, TC-5, TC-6 |
-| 552 | At 390 px, English and Tamil (light and dark), view a card with a long note | The details wrap cleanly inside row 2, the Restore button spans the full row width and is at least 44 px tall, and nothing scrolls sideways | TC-2, TC-6 |
+| 552 | At 390 px, English and Tamil (light and dark), view a card with a long note | The details wrap cleanly inside row 2, the action buttons sit in row 4 as equal halves and are at least 44 px tall, and nothing scrolls sideways | TC-2, TC-6 |
 | 553 | Press Restore on cards down to the last one | Each restored card disappears with the status banner; restoring the last card shows "Trash is empty." | TC-3, TC-4 |
+
+### Delete permanently on the Trash card (NS-094)
+
+Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 554 | Open Trash | Each card shows **Delete permanently** at the left and **Restore** at the right; the retention note reads "Items stay here until you delete them permanently." | TP-1, TP-6 |
+| 555 | Press **Delete permanently** on a card and choose **Cancel**; press it again and confirm | Cancel leaves the card in Trash; confirming removes the card with the status line, and the entry is not in the Ledger, the Trash or a new backup zip | TP-2, TP-3, TP-4, TP-5, TP-7, TP-8, TP-9 |
+| 556 | Delete the last card permanently and confirm | The card goes with the status line and the page shows "Trash is empty." | TP-5 |
+| 557 | At 390 px in Tamil, view a Trash card | The two buttons are equal halves of the row, at least 44 px tall, and easy to tap with no sideways scroll | TP-1, TP-8 |

@@ -163,10 +163,12 @@
   "summary.by_project_total": "Month total: {amount}",
   "trash.title": "Trash — Nidhi Seermai",
   "trash.heading": "Trash",
-  "trash.retention_note": "Items are kept until purged.",
+  "trash.retention_note": "Items stay here until you delete them permanently.",
   "trash.deleted_on": "Deleted {date}",
   "trash.restore": "Restore",
   "trash.restored_status": "Restored: {amount} {category}.",
+  "trash.purge": "Delete permanently",
+  "trash.purged_status": "Deleted permanently: {amount} {category}.",
   "trash.load_more": "Load more",
   "trash.empty": "Trash is empty.",
   "quickadd.label": "Quick add",
@@ -621,5 +623,7 @@
   "summary.trend_table_caption_week": "Total spent by week",
   "summary.trend_table_caption_day": "Total spent by day",
   "summary.col_week": "Week",
-  "summary.col_day": "Day"
+  "summary.col_day": "Day",
+  "trash.purge_aria": "Delete {amount} {category}, {date} permanently",
+  "trash.purge_confirm": "Delete {amount} {category}, {date} permanently? It cannot be restored."
 }

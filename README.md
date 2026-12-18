@@ -61,7 +61,7 @@ V1 is released as `v1.0.0`; V1.x as `v1.1.0` (recurring bills and the Dashboard)
 
 ### Purging old trash entries
 
-Soft-deleted expenses stay in **More → Trash** until purged (`FR-S3`). To inspect and permanently remove trashed items older than a retention period (for example 30 days):
+Soft-deleted expenses stay in **More → Trash** until purged (`FR-S3`). You can also delete one trashed entry permanently from the Trash page. To inspect and permanently remove trashed items older than a retention period (for example 30 days):
 
 ```sh
 # Dry run (default — prints the matching count without deleting anything):

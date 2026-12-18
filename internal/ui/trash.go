@@ -34,7 +34,7 @@ type trashPageView struct {
 	LoadMoreURL string
 }
 
-type trashRestoredResponseView struct {
+type trashRowResponseView struct {
 	Row     expenseRowView
 	IsEmpty bool
 }
@@ -104,6 +104,31 @@ func (h *Handler) handleTrashGet(e *core.RequestEvent) error {
 }
 
 func (h *Handler) handleTrashRestore(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID string, restored ledger.Entry) error {
+	return h.renderTrashRowResponse(e, ctx, svc, accountID, "trash_restored_response", restored)
+}
+
+func (h *Handler) handleTrashPurge(e *core.RequestEvent) error {
+	sess, ok := SessionFromContext(e.Request.Context())
+	if !ok {
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
+
+	id := e.Request.PathValue("id")
+	svc := h.ledgerService(e.App)
+	ctx := e.Request.Context()
+
+	purged, err := svc.PurgeEntry(ctx, sess.AccountID, id)
+	if err != nil {
+		if errors.Is(err, ledger.ErrNotFound) {
+			return h.notFound(e)
+		}
+		return h.internalError(e, err)
+	}
+
+	return h.renderTrashRowResponse(e, ctx, svc, sess.AccountID, "trash_purged_response", purged)
+}
+
+func (h *Handler) renderTrashRowResponse(e *core.RequestEvent, ctx context.Context, svc *ledger.Service, accountID, partial string, entry ledger.Entry) error {
 	if !isHTMX(e.Request) {
 		return e.Redirect(http.StatusSeeOther, "/trash")
 	}
@@ -114,8 +139,8 @@ func (h *Handler) handleTrashRestore(e *core.RequestEvent, ctx context.Context, 
 	}
 
 	tr := h.bundle.Translator(i18n.LangFromRequest(e.Request))
-	return h.renderer.renderPartial(e, http.StatusOK, "trash_restored_response", trashRestoredResponseView{
-		Row:     toRowView(tr, restored, false),
+	return h.renderer.renderPartial(e, http.StatusOK, partial, trashRowResponseView{
+		Row:     toRowView(tr, entry, false),
 		IsEmpty: len(rem.Entries) == 0,
 	})
 }

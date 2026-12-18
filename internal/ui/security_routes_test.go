@@ -66,6 +66,7 @@ func (e *secEnv) secIDRoutes() []secRoute {
 		add(http.MethodDelete, "/expenses/"+id, nil, notFound, nil)
 		add(post, "/expenses/"+id+"/delete", nil, notFound, nil)
 		add(post, "/expenses/"+id+"/restore", nil, notFound, nil)
+		add(post, "/trash/"+id+"/purge", nil, notFound, nil)
 	}
 	add(get, "/expenses/"+e.receiptEntryA+"/receipt", nil, notFound, htmx)
 	add(get, "/expenses/"+e.payEntryA, nil, notFound, nil)

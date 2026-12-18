@@ -13,6 +13,15 @@
   <div class="trash-row-actions">
     <form
       method="post"
+      action="/trash/{{ .ID }}/purge"
+      hx-post="/trash/{{ .ID }}/purge"
+      hx-target="#trash-row-{{ .ID }}"
+      hx-swap="outerHTML"
+      hx-confirm="{{ T "trash.purge_confirm" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}">
+      <button type="submit" class="secondary outline btn-compact" aria-label="{{ T "trash.purge_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}">{{ template "icon-delete" }}{{ T "trash.purge" }}</button>
+    </form>
+    <form
+      method="post"
       action="/expenses/{{ .ID }}/restore?from=trash"
       hx-post="/expenses/{{ .ID }}/restore?from=trash"
       hx-target="#trash-row-{{ .ID }}"
@@ -43,6 +52,17 @@
 {{ define "trash_restored_response" -}}
 <div id="trash-status" class="status-banner" role="status" aria-live="polite" hx-swap-oob="outerHTML">
   <p>{{ T "trash.restored_status" "amount" .Row.AmountFormatted "category" .Row.CategoryName }}</p>
+</div>
+{{ if .IsEmpty }}
+<div id="trash-rows" hx-swap-oob="innerHTML">
+  <p class="muted">{{ T "trash.empty" }}</p>
+</div>
+{{ end }}
+{{- end }}
+
+{{ define "trash_purged_response" -}}
+<div id="trash-status" class="status-banner" role="status" aria-live="polite" hx-swap-oob="outerHTML">
+  <p>{{ T "trash.purged_status" "amount" .Row.AmountFormatted "category" .Row.CategoryName }}</p>
 </div>
 {{ if .IsEmpty }}
 <div id="trash-rows" hx-swap-oob="innerHTML">

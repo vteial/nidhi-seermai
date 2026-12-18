@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -9,6 +10,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/pocketbase/pocketbase/tools/filesystem"
+	"github.com/vteial/nidhi-seermai/internal/ledger"
 )
 
 // secScan reports A's text markers and ids found in body. Values the request
@@ -545,4 +549,61 @@ func TestCrossAccountSettingsName(t *testing.T) {
 		mustContain(t, bodyB, "ZZSEC-B-UserName")
 		mustNotContain(t, bodyB, "ZZSEC-A-UserName")
 	}
+}
+
+func TestCrossAccountTrashPurge(t *testing.T) {
+	e := newSecEnv(t)
+	ctx := context.Background()
+
+	// Create and soft-delete an entry in A with an attached receipt file.
+	trashedReceiptA, err := e.led.Create(ctx, e.accA, e.userA, ledger.Input{
+		Amount: "6543.21", CategoryID: e.catPlainA, OccurredOn: "2026-12-06",
+		Note: "ZZSEC-A-trashed-receipt",
+	})
+	e.must(err, "create trashed receipt entry A")
+	rec, err := e.app.FindRecordById("ledger_entries", trashedReceiptA.ID)
+	e.must(err, "find trashedReceiptA")
+	f, err := filesystem.NewFileFromBytes(append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, []byte(secReceipt)...), secReceiptName+"-trash.jpg")
+	e.must(err, "receipt file")
+	rec.Set("receipt", f)
+	secSave(t, e.app, rec)
+	_, err = e.led.SoftDelete(ctx, e.accA, trashedReceiptA.ID)
+	e.must(err, "soft-delete trashed receipt entry A")
+
+	rec, err = e.app.FindRecordById("ledger_entries", trashedReceiptA.ID)
+	e.must(err, "reload trashedReceiptA")
+	receiptKey := rec.BaseFilesPath() + "/" + rec.GetString("receipt")
+
+	before := e.snapshot()
+
+	// B cannot purge A's trashed entry (with receipt) -> 404, row and receipt remain.
+	for _, hdrs := range []map[string]string{nil, {"HX-Request": "true"}} {
+		r := e.do("B", http.MethodPost, "/trash/"+trashedReceiptA.ID+"/purge", nil, hdrs)
+		if r.status != http.StatusNotFound {
+			t.Errorf("B purge A's trashed receipt entry = %d, want 404", r.status)
+		}
+		e.secScan(t, r.body)
+	}
+	e.assertUnchanged(t, before)
+
+	fsys, err := e.app.NewFilesystem()
+	e.must(err, "NewFilesystem")
+	exists, err := fsys.Exists(receiptKey)
+	_ = fsys.Close()
+	if err != nil || !exists {
+		t.Errorf("A's trashed receipt %q missing after B's purge attempt (exists=%v, err=%v)", receiptKey, exists, err)
+	}
+
+	// B cannot purge B's own active (non-trashed) entry -> 404, nothing changes.
+	rOwn := e.do("B", http.MethodPost, "/trash/"+e.entryB+"/purge", nil, map[string]string{"HX-Request": "true"})
+	if rOwn.status != http.StatusNotFound {
+		t.Errorf("B purge own non-trashed entry = %d, want 404", rOwn.status)
+	}
+	e.assertUnchanged(t, before)
+
+	// REST API delete on trashed entry stays 403.
+	if d := e.rest(e.tokB, http.MethodDelete, restBase+"ledger_entries/records/"+trashedReceiptA.ID, nil); d.status != http.StatusForbidden {
+		t.Errorf("REST delete A's trashed entry = %d, want 403", d.status)
+	}
+	e.assertUnchanged(t, before)
 }

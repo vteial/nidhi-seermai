@@ -315,7 +315,7 @@ func TestTrashPageListPagingRestoreAndIsolation(t *testing.T) {
 		},
 		ExpectedStatus: http.StatusOK,
 		ExpectedContent: []string{
-			`Items are kept until purged.`,
+			`Items stay here until you delete them permanently.`,
 			`Trash is empty.`,
 			`href="/trash" aria-current="page"`,
 		},
