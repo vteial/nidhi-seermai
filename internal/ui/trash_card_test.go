@@ -77,23 +77,38 @@ func assertTrashCardStructure(t testing.TB, rowHTML, id string, expectLabels boo
 		}
 	}
 
-	// Actions block holds exactly one Restore form and no other control.
-	if got := strings.Count(actions, "<form"); got != 1 {
-		t.Errorf("trash-row-actions form count = %d, want 1\n%s", got, actions)
+	// Actions block holds exactly two forms: Purge first, Restore second, and no other control.
+	if got := strings.Count(actions, "<form"); got != 2 {
+		t.Errorf("trash-row-actions form count = %d, want 2\n%s", got, actions)
 	}
-	if got := strings.Count(actions, "<button"); got != 1 {
-		t.Errorf("trash-row-actions button count = %d, want 1\n%s", got, actions)
+	if got := strings.Count(actions, "<button"); got != 2 {
+		t.Errorf("trash-row-actions button count = %d, want 2\n%s", got, actions)
 	}
-	if strings.Contains(actions, "<a ") || strings.Contains(actions, "<a\n") || strings.Contains(actions, "<input") {
-		t.Errorf("trash-row-actions must contain no other controls:\n%s", actions)
+	if strings.Contains(actions, "<a ") || strings.Contains(actions, "<a\n") || strings.Contains(actions, "<input") || strings.Contains(rowHTML, "data-draft") {
+		t.Errorf("trash-row-actions must contain no other controls or data-draft:\n%s", rowHTML)
 	}
-	wantAction := "/expenses/" + id + "/restore?from=trash"
+	wantPurge := "/trash/" + id + "/purge"
+	wantRestore := "/expenses/" + id + "/restore?from=trash"
+	purgeIdx := strings.Index(actions, `action="`+wantPurge+`"`)
+	restoreIdx := strings.Index(actions, `action="`+wantRestore+`"`)
+	if !(purgeIdx >= 0 && restoreIdx > purgeIdx) {
+		t.Errorf("trash-row-actions must place purge form before restore form (purge=%d, restore=%d):\n%s", purgeIdx, restoreIdx, actions)
+	}
 	mustContain(t, actions,
-		`action="`+wantAction+`"`,
-		`hx-post="`+wantAction+`"`,
+		`action="`+wantPurge+`"`,
+		`hx-post="`+wantPurge+`"`,
+		`hx-confirm="`,
+		`action="`+wantRestore+`"`,
+		`hx-post="`+wantRestore+`"`,
 		`hx-target="#trash-row-`+id+`"`,
 		`hx-swap="outerHTML"`,
 	)
+	if got := strings.Count(actions, `hx-target="#trash-row-`+id+`"`); got != 2 {
+		t.Errorf("hx-target count = %d, want 2\n%s", got, actions)
+	}
+	if got := strings.Count(actions, `hx-swap="outerHTML"`); got != 2 {
+		t.Errorf("hx-swap count = %d, want 2\n%s", got, actions)
+	}
 }
 
 func TestTrashCardDOMOrderControlsAndLedgerTC5(t *testing.T) {
@@ -152,6 +167,13 @@ func TestTrashCardDOMOrderControlsAndLedgerTC5(t *testing.T) {
 					rLabels := extractTrashRowHTML(t, body, withLabels.ID)
 					assertTrashCardStructure(t, rLabels, withLabels.ID, true)
 					mustContain(t, rLabels, "trashed with labels", tr.T("payment.card"))
+					amtLabels := money.Format(withLabels.AmountMinor, money.List)
+					dateLabels := formatDateLongTest(tr, withLabels.OccurredOn)
+					mustContain(t, rLabels,
+						esc(tr.T("trash.purge")),
+						`hx-confirm="`+esc(tr.T("trash.purge_confirm", "amount", amtLabels, "category", withLabels.CategoryName, "date", dateLabels))+`"`,
+						`aria-label="`+esc(tr.T("trash.purge_aria", "amount", amtLabels, "category", withLabels.CategoryName, "date", dateLabels))+`"`,
+					)
 
 					rPlain := extractTrashRowHTML(t, body, plainTrash.ID)
 					assertTrashCardStructure(t, rPlain, plainTrash.ID, false)

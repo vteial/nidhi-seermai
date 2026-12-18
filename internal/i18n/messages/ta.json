@@ -167,6 +167,8 @@
   "trash.deleted_on": "நீக்கப்பட்டது {date}",
   "trash.restore": "மீட்டெடு",
   "trash.restored_status": "மீட்டெடுக்கப்பட்டது: {amount} {category}.",
+  "trash.purge": "நிரந்தரமாக நீக்கு",
+  "trash.purged_status": "நிரந்தரமாக நீக்கப்பட்டது: {amount} {category}.",
   "trash.load_more": "மேலும் காட்டு",
   "trash.empty": "குப்பைத்தொட்டி காலியாக உள்ளது.",
   "quickadd.label": "விரைவுச் சேர்ப்பு",
@@ -621,5 +623,7 @@
   "summary.trend_table_caption_week": "வார வாரியாக மொத்தச் செலவு",
   "summary.trend_table_caption_day": "நாள் வாரியாக மொத்தச் செலவு",
   "summary.col_week": "வாரம்",
-  "summary.col_day": "நாள்"
+  "summary.col_day": "நாள்",
+  "trash.purge_aria": "{amount} {category}, {date} செலவை நிரந்தரமாக நீக்கு",
+  "trash.purge_confirm": "{amount} {category}, {date} செலவை நிரந்தரமாக நீக்கவா? இதை மீட்டெடுக்க முடியாது."
 }

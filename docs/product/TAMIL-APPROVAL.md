@@ -308,7 +308,7 @@ Row format: key, English (current `en.json`), Tamil, note, status.
 | `summary.empty_cta` | Add an expense | செலவைச் சேர் | Button; same as the Add heading. | approved 2026-12-05 |
 | `trash.title` | Trash — Nidhi Seermai | குப்பைத்தொட்டி — நிதி சீர்மை | Browser tab title (G08). | approved 2026-12-11 |
 | `trash.heading` | Trash | குப்பைத்தொட்டி | G08. | approved 2026-12-05 |
-| `trash.retention_note` | Items are kept until purged. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | approved 2026-12-05 |
+| `trash.retention_note` | Items stay here until you delete them permanently. | நிரந்தரமாக நீக்கப்படும் வரை செலவுகள் இங்கே வைக்கப்படும். | "Purged" means permanently removed by the maintenance command. "Items" is rendered as செலவுகள் (expenses), not பதிவுகள், to avoid clashing with the Ledger word. | approved 2026-12-05 |
 | `trash.deleted_on` | Deleted {date} | நீக்கப்பட்டது {date} | Keep {date}. | approved 2026-12-05 |
 | `trash.restore` | Restore | மீட்டெடு | G09. | approved 2026-12-05 |
 | `trash.load_more` | Load more | மேலும் காட்டு | G30. | approved 2026-12-05 |
@@ -1195,10 +1195,10 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `trash.purge` | Delete permanently | நிரந்தரமாக நீக்கு | TP-1. Button text. நிரந்தரமாக நீக்கு is the wording already used in the approved `trash.retention_note`; நீக்கு is the approved `expense.delete`. | owner-approved, build pending |
-| `trash.purge_aria` | Delete {amount} {category}, {date} permanently | {amount} {category}, {date} செலவை நிரந்தரமாக நீக்கு | TP-1. Accessible name of the button. Pattern of `trash.restore_aria` and `expense.delete_aria`. | owner-approved, build pending |
-| `trash.purge_confirm` | Delete {amount} {category}, {date} permanently? It cannot be restored. | {amount} {category}, {date} செலவை நிரந்தரமாக நீக்கவா? இதை மீட்டெடுக்க முடியாது. | TP-2. Text of the in-app confirmation. Question form of `expense.delete_confirm` (இந்தச் செலவை நீக்கவா?); மீட்டெடு is the approved `trash.restore`. | owner-approved, build pending |
-| `trash.purged_status` | Deleted permanently: {amount} {category}. | நிரந்தரமாக நீக்கப்பட்டது: {amount} {category}. | TP-5. Status line after the card is removed. Pattern of `trash.restored_status` and `expense.deleted_status`. | owner-approved, build pending |
+| `trash.purge` | Delete permanently | நிரந்தரமாக நீக்கு | TP-1. Button text. நிரந்தரமாக நீக்கு is the wording already used in the approved `trash.retention_note`; நீக்கு is the approved `expense.delete`. | approved 2026-12-18 |
+| `trash.purge_aria` | Delete {amount} {category}, {date} permanently | {amount} {category}, {date} செலவை நிரந்தரமாக நீக்கு | TP-1. Accessible name of the button. Pattern of `trash.restore_aria` and `expense.delete_aria`. | approved 2026-12-18 |
+| `trash.purge_confirm` | Delete {amount} {category}, {date} permanently? It cannot be restored. | {amount} {category}, {date} செலவை நிரந்தரமாக நீக்கவா? இதை மீட்டெடுக்க முடியாது. | TP-2. Text of the in-app confirmation. Question form of `expense.delete_confirm` (இந்தச் செலவை நீக்கவா?); மீட்டெடு is the approved `trash.restore`. | approved 2026-12-18 |
+| `trash.purged_status` | Deleted permanently: {amount} {category}. | நிரந்தரமாக நீக்கப்பட்டது: {amount} {category}. | TP-5. Status line after the card is removed. Pattern of `trash.restored_status` and `expense.deleted_status`. | approved 2026-12-18 |
 
 ## Coverage
 

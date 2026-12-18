@@ -2968,10 +2968,16 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   .trash-row-actions form {
     flex: 1 1 0;
     min-width: 0;
+    display: flex;
   }
 
   .trash-row-actions .btn-compact {
     width: 100%;
     min-height: 44px;
+    height: 100%;
+  }
+
+  .trash-row-actions {
+    align-items: stretch;
   }
 }
