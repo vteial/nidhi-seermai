@@ -39,7 +39,7 @@ NS-098 edits `app.css`, the smoke plan and the build plan, as NS-096 and NS-097 
 
 ## 4. Tamil
 
-Batch **T44** in `TAMIL-APPROVAL.md`: one new row, `summary.applied_heading` (Applied filter). The dropdown name reuses the approved `ledger.saved_period_label`, and Filter, Reset, From, To, the presets and Custom are approved already. NS-098 is not briefed until the owner approves T44.
+Batch **T44** in `TAMIL-APPROVAL.md`: one new row, `summary.applied_heading` (Applied filter). The dropdown name reuses the approved `ledger.saved_period_label`, and Filter, Reset, From, To, the presets and Custom are approved already. The owner approved T44 as written on 2026-12-18; NS-098 is briefed after NS-097 merges.
 
 ## 5. Smoke rows (reserved)
 
