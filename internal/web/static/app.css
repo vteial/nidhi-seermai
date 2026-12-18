@@ -218,8 +218,8 @@ input:not([type=submit],[type=button],[type=reset],[type=checkbox],[type=radio],
   display: block;
   flex: none;
 }
-/* App shell (NS-047, V1X-SHELL.md section 4): sticky left column, top bar, account panel and
-   floating Add button. Colours are the existing Parchment and Pico variables only. */
+/* App shell (NS-047, NS-091, V1X-SHELL.md section 4, V1X-COLUMN-FOOTER.md): sticky left
+   column with pinned account footer, top bar, and floating Add button. Parchment/Pico tokens only. */
 html {
   scroll-padding-top: 4rem;
 }
@@ -323,9 +323,11 @@ html {
   padding: 0;
   list-style: none;
 }
-/* The head and user block stay on top, the links scroll, the footer stays at the bottom (NS-051). */
+/* The head and user block stay on top, the links scroll, the account controls and footer stay at the bottom. */
 .sidebar-head,
-.user-block {
+.user-block,
+.sidebar-account,
+.sidebar-foot {
   flex: none;
 }
 .app-sidebar nav {
@@ -335,8 +337,109 @@ html {
   overflow-x: hidden;
   scrollbar-width: thin;
 }
+.sidebar-account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+.sidebar-account > a,
+.account-signout button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  border-radius: var(--pico-border-radius);
+  background: transparent;
+  --pico-color: var(--pico-form-element-color);
+  color: var(--pico-form-element-color);
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.account-signout {
+  margin: 0;
+}
+/* Pico fuses and stretches [role="group"] children and draws a group focus shadow; keep separate icon buttons. */
+.sidebar-account [data-theme-control][role="group"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.sidebar-account [data-theme-control][role="group"] > .theme-choice,
+.sidebar-account [data-theme-cycle] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.45rem;
+  border: 1px solid var(--pico-form-element-border-color);
+  border-radius: var(--pico-border-radius);
+  background: var(--pico-card-background-color);
+  --pico-color: var(--pico-form-element-color);
+  color: var(--pico-form-element-color);
+  box-shadow: none;
+  transition: none;
+  cursor: pointer;
+}
+.sidebar-account [data-theme-control][role="group"] > .theme-choice:hover,
+.sidebar-account [data-theme-cycle]:hover {
+  background: var(--pico-dropdown-hover-background-color);
+  color: var(--pico-form-element-color);
+}
+.sidebar-account [data-theme-control][role="group"] > .theme-choice[aria-pressed="true"] {
+  background: var(--pico-primary-background);
+  border-color: var(--pico-primary-background);
+  --pico-color: var(--pico-primary-inverse);
+  color: var(--pico-primary-inverse);
+}
+.sidebar-account [data-theme-control][role="group"] > .theme-choice[aria-pressed="true"]:hover {
+  background: var(--pico-primary-background);
+  border-color: var(--pico-primary);
+  color: var(--pico-primary-inverse);
+}
+.sidebar-account [data-theme-cycle] {
+  display: none;
+  width: 100%;
+  padding-inline: 0;
+}
+.sidebar-account [data-theme-cycle] .theme-icon {
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+html:not([data-theme]) .sidebar-account [data-theme-cycle] [data-theme-icon="auto"],
+html[data-theme="light"] .sidebar-account [data-theme-cycle] [data-theme-icon="light"],
+html[data-theme="dark"] .sidebar-account [data-theme-cycle] [data-theme-icon="dark"] {
+  display: inline-flex;
+}
+.sidebar-account > a:focus-visible,
+.sidebar-account button:focus-visible {
+  outline: 2px solid var(--pico-primary-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.sidebar-account button:focus:not(:focus-visible) {
+  box-shadow: none;
+}
 .sidebar-foot {
-  flex: none;
   margin-top: 0.5rem;
   padding: 0.5rem 0.5rem 0.25rem;
   border-top: 1px solid var(--pico-muted-border-color);
@@ -366,12 +469,15 @@ html {
 .app-sidebar .icon {
   margin-inline-end: 0;
 }
-.app-sidebar nav li a:hover {
+.app-sidebar nav li a:hover,
+.sidebar-account > a:hover,
+.account-signout button:hover {
   background: var(--pico-dropdown-hover-background-color);
+  color: var(--pico-form-element-color);
 }
 /* Current page: a tint plus a 3 px bar in the accent colour (not colour alone: also bold). */
 .app-sidebar nav li a[aria-current="page"],
-.account-links a[aria-current="page"] {
+.sidebar-account > a[aria-current="page"] {
   background: color-mix(in srgb, var(--pico-primary) 14%, transparent);
   border-inline-start-color: var(--pico-primary);
   font-weight: 600;
@@ -408,8 +514,7 @@ html {
   transform: rotate(-90deg);
 }
 .nav-toggle,
-.nav-close,
-.avatar-button {
+.nav-close {
   display: none;
   align-items: center;
   justify-content: center;
@@ -424,18 +529,8 @@ html {
   width: 1.25em;
   height: 1.25em;
 }
-.js .nav-toggle,
-.avatar-button {
+.js .nav-toggle {
   display: inline-flex;
-}
-.avatar-button {
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 0;
-  cursor: pointer;
-}
-.avatar-button:hover {
-  background: var(--pico-primary-hover-background);
 }
 .toggle-panel {
   display: none;
@@ -643,13 +738,22 @@ html {
     gap: 0;
     padding-inline: 0;
   }
-  html[data-nav="icon"] .app-sidebar nav li a {
+  html[data-nav="icon"] .app-sidebar nav li a,
+  html[data-nav="icon"] .app-sidebar .sidebar-account > a,
+  html[data-nav="icon"] .app-sidebar .account-signout button {
     justify-content: center;
     padding-inline: 0;
   }
-  html[data-nav="icon"] .app-sidebar nav li a .icon {
+  html[data-nav="icon"] .app-sidebar nav li a .icon,
+  html[data-nav="icon"] .app-sidebar .sidebar-account .icon {
     width: 1.4em;
     height: 1.4em;
+  }
+  html[data-nav="icon"] .app-sidebar [data-theme-control] {
+    display: none;
+  }
+  html[data-nav="icon"] .app-sidebar [data-theme-cycle] {
+    display: inline-flex;
   }
   /* Group headings become a divider; the links stay visible because every group is open. */
   html[data-nav="icon"] .app-sidebar details.nav-group > summary {
@@ -697,13 +801,22 @@ html {
     gap: 0;
     padding-inline: 0;
   }
-  html:not([data-nav]) .app-sidebar nav li a {
+  html:not([data-nav]) .app-sidebar nav li a,
+  html:not([data-nav]) .app-sidebar .sidebar-account > a,
+  html:not([data-nav]) .app-sidebar .account-signout button {
     justify-content: center;
     padding-inline: 0;
   }
-  html:not([data-nav]) .app-sidebar nav li a .icon {
+  html:not([data-nav]) .app-sidebar nav li a .icon,
+  html:not([data-nav]) .app-sidebar .sidebar-account .icon {
     width: 1.4em;
     height: 1.4em;
+  }
+  html:not([data-nav]) .app-sidebar [data-theme-control] {
+    display: none;
+  }
+  html:not([data-nav]) .app-sidebar [data-theme-cycle] {
+    display: inline-flex;
   }
   /* Group headings become a divider; the links stay visible because every group is open. */
   html:not([data-nav]) .app-sidebar details.nav-group > summary {
@@ -712,6 +825,11 @@ html {
     border-top: 1px solid var(--pico-muted-border-color);
     pointer-events: none;
   }
+}
+/* No JS: theme switching requires JS (system theme applies); Settings and Sign out stay usable. */
+html:not(.js) .app-sidebar [data-theme-control],
+html:not(.js) .app-sidebar [data-theme-cycle] {
+  display: none;
 }
 /* Phone: the column is a drawer (with JS) or stacks above the content (without). */
 @media (max-width: 767.98px) {
@@ -808,155 +926,6 @@ body:has(input:focus) .fab,
 body:has(select:focus) .fab,
 body:has(textarea:focus) .fab {
   display: none;
-}
-/* Account panel: a right-hand dialog. */
-dialog.account-panel {
-  justify-content: flex-end;
-  align-items: stretch;
-}
-.account-panel-card {
-  width: min(22rem, 100vw);
-  max-width: 100vw;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  border-radius: 0;
-  overflow-y: auto;
-}
-.account-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.account-panel-header h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.account-panel-header button {
-  margin: 0;
-  width: auto;
-}
-.account-panel-header .account-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0;
-}
-.account-close .icon {
-  width: 1.25em;
-  height: 1.25em;
-  margin: 0;
-}
-.account-links {
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-.account-links li {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.account-links a {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-  border-inline-start: 3px solid transparent;
-  border-radius: var(--pico-border-radius);
-  text-decoration: none;
-}
-.account-links .icon,
-.account-theme .icon,
-.account-signout .icon {
-  margin-inline-end: 0.5rem;
-}
-.account-links a .icon {
-  margin: 0;
-}
-.account-theme {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-}
-.account-theme p {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-weight: 600;
-}
-/* Three equal columns in one row: icon above the label, the label wraps inside the button (NS-050). */
-.account-theme button {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  width: auto;
-  min-width: 0;
-  margin: 0;
-  padding: 0.5rem 0.2rem;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  white-space: normal;
-  text-align: center;
-  overflow-wrap: break-word;
-}
-/* Pico fuses and stretches the children of [role="group"] like a button bar (and draws a focus box
-   around the bar); these are separate buttons. */
-.account-theme[role="group"] {
-  box-shadow: none;
-  border-radius: 0;
-}
-.account-theme[role="group"] > button {
-  border-radius: var(--pico-border-radius);
-  margin: 0;
-}
-.account-theme button .icon {
-  margin-inline-end: 0;
-}
-/* The pressed check mark sits in the corner so it does not push the icon down. */
-.account-theme .theme-choice[aria-pressed="true"]::before {
-  position: absolute;
-  top: 0.2rem;
-  inset-inline-end: 0.35rem;
-  margin: 0;
-  line-height: 1;
-}
-/* No JS: the avatar cannot open the panel, so Settings and Sign out sit under the links. */
-html:not(.js) [data-account-open] {
-  display: none;
-}
-.noscript-account,
-.noscript-account li {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.noscript-account {
-  margin-top: 0.75rem;
-}
-.noscript-account a {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-  text-decoration: none;
-}
-.account-signout {
-  margin: 0;
-}
-.account-signout button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  margin: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar,
@@ -1349,14 +1318,6 @@ html:has(.ledger-sticky) {
 
 .load-more a[role="button"] {
   width: auto;
-}
-
-.theme-choice[aria-pressed="true"] {
-  font-weight: 700;
-}
-.theme-choice[aria-pressed="true"]::before {
-  content: "\2713";
-  margin-inline-start: 0.35em;
 }
 
 @media (max-width: 640px) {

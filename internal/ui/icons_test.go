@@ -73,10 +73,9 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						{`<a href="/projects"`, `</a>`, "nav.projects", "icon-projects"},
 						{`<a href="/data"`, `</a>`, "nav.data", "icon-data"},
 						{`<a href="/trash"`, `</a>`, "nav.trash", "icon-delete"},
-						// Account panel: Settings, the theme legend and Sign out.
+						// Column footer: Settings and Sign out.
 						{`<a href="/settings"`, `</a>`, "nav.settings", "icon-settings"},
-						{`<p id="account-theme-legend"`, `</p>`, "settings.theme.legend", "icon-theme"},
-						{`<button type="submit" class="secondary outline"`, `</button>`, "nav.sign_out", "icon-signout"},
+						{`<button type="submit"`, `</button>`, "nav.sign_out", "icon-signout"},
 					} {
 						if !iconThenLabel(body, c.open, c.closing, tr.T(c.key)) {
 							t.Errorf("shell item %s: icon then %q not found", c.open, tr.T(c.key))
@@ -135,7 +134,7 @@ func TestIconsBesideLabelsEnglishAndTamil(t *testing.T) {
 						t.Errorf("Download backup: icon then label not found")
 					}
 					if strings.Contains(body, `name="theme"`) || strings.Contains(body, "<fieldset data-theme-control") {
-						t.Errorf("Settings still has the theme control; it lives in the account panel")
+						t.Errorf("Settings still has the theme control; it lives in the column footer")
 					}
 					assertIconsDecorative(t, body)
 				},

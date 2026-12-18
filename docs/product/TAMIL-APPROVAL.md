@@ -899,8 +899,8 @@ Changed rows (Key, new English, new Tamil):
 | `nav.close` | Close menu | மெனுவை மூடு | Close button of the slide-in column. | approved 2026-12-13 |
 | `nav.skip` | Skip to content | உள்ளடக்கத்திற்குச் செல் | Skip link, read by screen readers. | approved 2026-12-13 |
 | `nav.user` | Signed-in user | உள்நுழைந்த பயனர் | Accessible label of the user block in the column. | approved 2026-12-13 |
-| `account.title` | Account | கணக்கு | Heading of the right-hand account panel. | approved 2026-12-13 |
-| `account.open` | Account menu | கணக்கு மெனு | Accessible name of the avatar button. | approved 2026-12-13 |
+| `account.title` | Account | கணக்கு | Heading of the right-hand account panel. | retired 2026-12-18 (NS-091) |
+| `account.open` | Account menu | கணக்கு மெனு | Accessible name of the avatar button. | retired 2026-12-18 (NS-091) |
 
 ### T31 — Ledger filters (decision 48, OOR-039)
 

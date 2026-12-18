@@ -31,7 +31,6 @@
     </div>
   </div>
   {{ if not .HideFab }}{{ template "shell-fab" . }}{{ end }}
-  {{ template "shell-account" . }}
   {{- else -}}
   <main class="app-main">
     {{ template "content" . }}
