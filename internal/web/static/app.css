@@ -1402,14 +1402,20 @@ html:has(.ledger-sticky) {
   gap: 0.5rem;
 }
 
-.stepper-btn {
+.month-stepper-controls .stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 2.25rem;
   min-width: 2.25rem;
+  padding: 0 0.6rem;
+  line-height: 1;
   text-align: center;
   font-weight: 600;
 }
 
 .stepper-disabled {
-  display: inline-block;
   border: var(--pico-border-width) solid var(--pico-muted-border-color);
   border-radius: var(--pico-border-radius);
   color: var(--pico-muted-color);
@@ -1421,84 +1427,109 @@ html:has(.ledger-sticky) {
 .stepper-current {
   min-width: 5.5rem;
   text-align: center;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
-.summary-period {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem 0.65rem;
+.month-stepper-inactive .stepper-current {
+  color: var(--pico-muted-color);
+  opacity: 0.45;
+  user-select: none;
 }
 
-.summary-range-bar {
+.summary-form-card {
   min-width: 0;
 }
 
-.summary-presets {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.summary-custom {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.summary-custom[open] {
-  flex: 1 0 100%;
+.summary-form-card .filter-field {
   min-width: 0;
 }
 
-details.summary-custom > summary.quick-pick,
-details.summary-custom[open] > summary.quick-pick:not([role]):not(:focus) {
-  display: inline-block;
-  margin: 0;
-  cursor: pointer;
-  list-style: none;
-  line-height: 1.4;
-  color: var(--pico-color);
-}
-
-details.summary-custom > summary.quick-pick::-webkit-details-marker {
-  display: none;
-}
-
-details.summary-custom > summary.quick-pick::after {
-  display: none;
-}
-
-details.summary-custom > summary.quick-pick:hover {
-  border-color: var(--pico-primary);
-}
-
-details.summary-custom > summary.quick-pick[aria-current="true"],
-details.summary-custom[open] > summary.quick-pick[aria-current="true"],
-details.summary-custom[open] > summary.quick-pick[aria-current="true"]:not([role]):not(:focus),
-details.summary-custom > summary.quick-pick[aria-current="true"]:focus,
-details.summary-custom > summary.quick-pick[aria-current="true"]:focus-visible {
-  color: var(--pico-primary-inverse);
-  background: var(--pico-primary-background);
-  border-color: var(--pico-primary-background);
-}
-
-.summary-range-form {
-  margin-top: 0.75rem;
-}
-
-.summary-range-bar .filter-field {
-  min-width: 0;
-}
-
-.summary-range-bar label {
+.summary-form-card label {
   margin-bottom: 0.25rem;
 }
 
-.summary-range-bar input,
-.summary-range-bar button {
+.summary-form-card select,
+.summary-form-card input,
+.summary-form-card button,
+.summary-form-card a[role="button"] {
   margin-bottom: 0;
+}
+
+.summary-form-row3 .month-stepper {
+  width: auto;
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+.summary-form-row3 .month-stepper > * {
+  flex: 0 0 auto;
+}
+
+.summary-form-row3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.summary-period-control {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.summary-form-card .summary-period-select {
+  width: auto;
+  max-width: 100%;
+  margin-bottom: 0;
+}
+
+/* No JS: the period dropdown applies on change, so hide it without JavaScript. */
+html:not(.js) .summary-period-control {
+  display: none;
+}
+
+.summary-applied {
+  padding-top: var(--page-gap);
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+
+.summary-applied-heading {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.summary-applied-range {
+  margin: 0;
+}
+
+@media (max-width: 479.98px) {
+  .summary-form-card input[type="date"],
+  .summary-form-card .range-buttons button,
+  .summary-form-card .range-buttons a[role="button"],
+  .summary-form-card .month-stepper-controls .stepper-btn,
+  .summary-form-card .summary-period-select {
+    min-height: 44px;
+  }
+  .summary-form-card .range-buttons button,
+  .summary-form-card .range-buttons a[role="button"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .summary-form-card .month-stepper-controls .stepper-btn {
+    min-width: 44px;
+    height: 44px;
+  }
+  .summary-period-control {
+    flex: 1 1 11rem;
+  }
+  .summary-form-card .summary-period-select {
+    width: 100%;
+  }
 }
 
 .summary-total {

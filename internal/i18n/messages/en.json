@@ -605,7 +605,7 @@
   "summary.period_this_fy": "This financial year",
   "summary.period_last_fy": "Last financial year",
   "summary.period_custom": "Custom",
-  "summary.range_apply": "Show",
+  "summary.applied_heading": "Applied filter",
   "summary.empty_range": "No expenses in this period.",
   "summary.by_tag_empty_range": "No tagged expenses in this period.",
   "summary.by_tag_note_range": "An expense counts under each of its tags, so these rows do not add up to the period's total.",

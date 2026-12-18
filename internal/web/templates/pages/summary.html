@@ -1,54 +1,76 @@
 {{ define "content" -}}
 <section class="page">
-  {{ template "page-header-actions" . }}
+  <article class="summary-form-card">
+    <form method="get" action="/summary" class="summary-range-form">
+      <input type="hidden" name="f" value="1">
+      {{ template "ledger_range_fields" (.Summary.Range.Fields "summary-range-fields" "summary-from" "summary-to" "summary-range-error" "/summary") }}
+    </form>
+    <div class="summary-form-row3">
+      {{ if .Summary.IsSingleMonth }}
+      <div class="month-stepper" role="group" aria-label="{{ T "summary.month_label" }}">
+        <div class="month-stepper-controls">
+          {{ if .Summary.HasPrev }}
+          <a
+            href="/summary?month={{ .Summary.PrevMonth }}"
+            role="button"
+            class="secondary outline btn-compact stepper-btn"
+            aria-label="{{ T "summary.prev_month" }}">&lt;</a>
+          {{ else }}
+          <span
+            class="btn-compact stepper-btn stepper-disabled"
+            aria-disabled="true"
+            aria-label="{{ T "summary.prev_month" }}">&lt;</span>
+          {{ end }}
 
-  <article class="summary-range-bar">
-    <div class="summary-presets" role="group" aria-label="{{ T "ledger.picks_aria" }}">
-      {{ range .Summary.Presets }}
-      <a href="{{ .Href }}" class="quick-pick"{{ if .Current }} aria-current="true"{{ end }}>{{ .Label }}</a>
+          <strong class="stepper-current">{{ .Summary.MonthLabel }}</strong>
+
+          {{ if .Summary.HasNext }}
+          <a
+            href="/summary?month={{ .Summary.NextMonth }}"
+            role="button"
+            class="secondary outline btn-compact stepper-btn"
+            aria-label="{{ T "summary.next_month" }}">&gt;</a>
+          {{ else }}
+          <span
+            class="btn-compact stepper-btn stepper-disabled"
+            aria-disabled="true"
+            aria-label="{{ T "summary.next_month" }}">&gt;</span>
+          {{ end }}
+        </div>
+      </div>
+      {{ else }}
+      <div class="month-stepper month-stepper-inactive" role="group" aria-label="{{ T "summary.month_label" }}" aria-disabled="true">
+        <div class="month-stepper-controls">
+          <span
+            class="btn-compact stepper-btn stepper-disabled"
+            aria-disabled="true"
+            aria-label="{{ T "summary.prev_month" }}">&lt;</span>
+          <strong class="stepper-current">&ndash;</strong>
+          <span
+            class="btn-compact stepper-btn stepper-disabled"
+            aria-disabled="true"
+            aria-label="{{ T "summary.next_month" }}">&gt;</span>
+        </div>
+      </div>
       {{ end }}
-      <details class="summary-custom"{{ if .Summary.CustomOpen }} open{{ end }}>
-        <summary class="quick-pick"{{ if .Summary.CustomCurrent }} aria-current="true"{{ end }}>{{ T "summary.period_custom" }}</summary>
-        <form method="get" action="/summary" class="summary-range-form">
-          <input type="hidden" name="f" value="1">
-          <div class="range-fields">
-            <div class="range-inputs">
-              <div class="filter-field">
-                <label for="summary-from">{{ T "ledger.filter_from" }}</label>
-                <input
-                  id="summary-from"
-                  name="from"
-                  type="date"
-                  value="{{ .Summary.Range.From }}"
-                  required{{ if .Summary.Range.ErrorKey }}
-                  aria-describedby="summary-range-error"{{ end }}{{ if .Summary.Range.InvalidFrom }}
-                  aria-invalid="true"
-                  class="needs-attention"{{ end }}>
-              </div>
-              <div class="filter-field">
-                <label for="summary-to">{{ T "ledger.filter_to" }}</label>
-                <input
-                  id="summary-to"
-                  name="to"
-                  type="date"
-                  value="{{ .Summary.Range.To }}"
-                  required{{ if .Summary.Range.ErrorKey }}
-                  aria-describedby="summary-range-error"{{ end }}{{ if .Summary.Range.InvalidTo }}
-                  aria-invalid="true"
-                  class="needs-attention"{{ end }}>
-              </div>
-            </div>
-            <div class="range-buttons">
-              <button type="submit">{{ T "summary.range_apply" }}</button>
-            </div>
-            {{ if .Summary.Range.ErrorKey }}
-            <small id="summary-range-error" class="field-error range-error" role="alert">{{ T .Summary.Range.ErrorKey }}</small>
-            {{ end }}
-          </div>
-        </form>
-      </details>
+      <div class="summary-period-control">
+        <label for="summary-period-select" class="visually-hidden">{{ T "ledger.saved_period_label" }}</label>
+        <select id="summary-period-select" class="summary-period-select" data-summary-period>
+          {{ range .Summary.Presets }}
+          <option value="{{ .Href }}"{{ if .Current }} selected{{ end }}>{{ .Label }}</option>
+          {{ end }}
+          {{ if .Summary.CustomSelected }}
+          <option value="" selected>{{ T "summary.period_custom" }}</option>
+          {{ end }}
+        </select>
+      </div>
     </div>
   </article>
+
+  <div class="summary-applied">
+    <h2 class="summary-applied-heading">{{ T "summary.applied_heading" }}</h2>
+    <p class="summary-applied-range muted">{{ if .Summary.AppliedPresetLabel }}{{ .Summary.AppliedPresetLabel }} · {{ end }}{{ .Summary.PeriodLabel }}</p>
+  </div>
 
   <article class="summary-total">
     <span>{{ T "summary.total_spent" }}</span>
@@ -173,44 +195,3 @@
 </section>
 {{- end }}
 {{ define "heading" }}{{ T "summary.heading" }}{{ end }}
-{{ define "page-actions" }}
-  {{ if .Summary.IsSingleMonth }}
-  <div class="month-stepper" role="group" aria-label="{{ T "summary.month_label" }}">
-    <span class="muted">{{ T "summary.month_label" }}</span>
-    <div class="month-stepper-controls">
-      {{ if .Summary.HasPrev }}
-      <a
-        href="/summary?month={{ .Summary.PrevMonth }}"
-        role="button"
-        class="secondary outline btn-compact stepper-btn"
-        aria-label="{{ T "summary.prev_month" }}">&lt;</a>
-      {{ else }}
-      <span
-        class="btn-compact stepper-btn stepper-disabled"
-        aria-disabled="true"
-        aria-label="{{ T "summary.prev_month" }}">&lt;</span>
-      {{ end }}
-
-      <strong class="stepper-current">{{ .Summary.MonthLabel }}</strong>
-
-      {{ if .Summary.HasNext }}
-      <a
-        href="/summary?month={{ .Summary.NextMonth }}"
-        role="button"
-        class="secondary outline btn-compact stepper-btn"
-        aria-label="{{ T "summary.next_month" }}">&gt;</a>
-      {{ else }}
-      <span
-        class="btn-compact stepper-btn stepper-disabled"
-        aria-disabled="true"
-        aria-label="{{ T "summary.next_month" }}">&gt;</span>
-      {{ end }}
-    </div>
-  </div>
-  {{ else }}
-  <div class="summary-period">
-    <span class="muted">{{ T "ledger.saved_period_label" }}</span>
-    <strong class="summary-period-value">{{ .Summary.PeriodLabel }}</strong>
-  </div>
-  {{ end }}
-{{ end }}

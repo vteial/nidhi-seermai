@@ -304,39 +304,39 @@
 {{- end }}
 
 {{ define "ledger_range_fields" -}}
-<div id="ledger-range-fields" class="range-fields">
+<div id="{{ .ContainerID }}" class="range-fields">
   <div class="range-inputs">
     <div class="filter-field">
-      <label for="filter-from">{{ T "ledger.filter_from" }}</label>
+      <label for="{{ .FromID }}">{{ T "ledger.filter_from" }}</label>
       <input
-        id="filter-from"
+        id="{{ .FromID }}"
         name="from"
         type="date"
         value="{{ .From }}"
         required{{ if .ErrorKey }}
-        aria-describedby="ledger-range-error"{{ end }}{{ if .InvalidFrom }}
+        aria-describedby="{{ .ErrorID }}"{{ end }}{{ if .InvalidFrom }}
         aria-invalid="true"
         class="needs-attention"{{ end }}>
     </div>
     <div class="filter-field">
-      <label for="filter-to">{{ T "ledger.filter_to" }}</label>
+      <label for="{{ .ToID }}">{{ T "ledger.filter_to" }}</label>
       <input
-        id="filter-to"
+        id="{{ .ToID }}"
         name="to"
         type="date"
         value="{{ .To }}"
         required{{ if .ErrorKey }}
-        aria-describedby="ledger-range-error"{{ end }}{{ if .InvalidTo }}
+        aria-describedby="{{ .ErrorID }}"{{ end }}{{ if .InvalidTo }}
         aria-invalid="true"
         class="needs-attention"{{ end }}>
     </div>
   </div>
   <div class="range-buttons">
     <button type="submit">{{ T "ledger.filter_apply" }}</button>
-    <a href="/ledger" role="button" class="secondary outline">{{ T "ledger.reset" }}</a>
+    <a href="{{ .ResetHref }}" role="button" class="secondary outline">{{ T "ledger.reset" }}</a>
   </div>
   {{ if .ErrorKey }}
-  <small id="ledger-range-error" class="field-error range-error" role="alert">{{ T .ErrorKey }}</small>
+  <small id="{{ .ErrorID }}" class="field-error range-error" role="alert">{{ T .ErrorKey }}</small>
   {{ end }}
 </div>
 {{- end }}

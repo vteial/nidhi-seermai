@@ -100,15 +100,44 @@ type summaryPresetView struct {
 	Current bool
 }
 
+// rangeFieldsView is the parameterised view for the shared ledger_range_fields partial.
+type rangeFieldsView struct {
+	ContainerID string
+	FromID      string
+	ToID        string
+	ErrorID     string
+	ResetHref   string
+	From        string
+	To          string
+	ErrorKey    string
+	InvalidFrom bool
+	InvalidTo   bool
+}
+
+func (v ledgerRangeView) Fields(containerID, fromID, toID, errorID, resetHref string) rangeFieldsView {
+	return rangeFieldsView{
+		ContainerID: containerID,
+		FromID:      fromID,
+		ToID:        toID,
+		ErrorID:     errorID,
+		ResetHref:   resetHref,
+		From:        v.From,
+		To:          v.To,
+		ErrorKey:    v.ErrorKey,
+		InvalidFrom: v.InvalidFrom,
+		InvalidTo:   v.InvalidTo,
+	}
+}
+
 type summaryPageView struct {
 	IsSingleMonth       bool
 	From                string
 	To                  string
 	PeriodLabel         string
 	PeriodCaption       string
+	AppliedPresetLabel  string
 	Presets             []summaryPresetView
-	CustomOpen          bool
-	CustomCurrent       bool
+	CustomSelected      bool
 	Range               ledgerRangeView
 	Month               string
 	MonthLabel          string
@@ -191,7 +220,7 @@ func summaryPresetDefs(now time.Time) []summaryPresetDef {
 	}
 }
 
-func buildSummaryPresets(tr *i18n.Translator, defs []summaryPresetDef, activeFrom, activeTo, rangeHint string) (presets []summaryPresetView, matched bool) {
+func buildSummaryPresets(tr *i18n.Translator, defs []summaryPresetDef, activeFrom, activeTo, rangeHint string) (presets []summaryPresetView, matchedLabel string) {
 	activeKey := ""
 	if rangeHint != "" {
 		for _, d := range defs {
@@ -211,18 +240,23 @@ func buildSummaryPresets(tr *i18n.Translator, defs []summaryPresetDef, activeFro
 	}
 	presets = make([]summaryPresetView, 0, len(defs))
 	for _, d := range defs {
+		label := tr.T(d.labelKey)
 		q := url.Values{}
 		q.Set("from", d.from)
 		q.Set("to", d.to)
 		q.Set("range", d.key)
+		current := d.key == activeKey
+		if current {
+			matchedLabel = label
+		}
 		presets = append(presets, summaryPresetView{
 			Key:     d.key,
-			Label:   tr.T(d.labelKey),
+			Label:   label,
 			Href:    "/summary?" + q.Encode(),
-			Current: d.key == activeKey,
+			Current: current,
 		})
 	}
-	return presets, activeKey != ""
+	return presets, matchedLabel
 }
 
 func singleCalendarMonth(from, to string) (string, bool) {
@@ -312,12 +346,10 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 	var activeFrom, activeTo string
 	var selectedMonth string
 	isSingleMonth := false
-	usedExplicitRange := false
 
 	if !hasRangeError && hasExplicitRange {
 		activeFrom = rawFrom
 		activeTo = rawTo
-		usedExplicitRange = true
 		if m, ok := singleCalendarMonth(activeFrom, activeTo); ok {
 			selectedMonth = m
 			isSingleMonth = true
@@ -342,9 +374,8 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 	}
 
 	presetDefs := summaryPresetDefs(svc.Clock())
-	presets, matchedPreset := buildSummaryPresets(tr, presetDefs, activeFrom, activeTo, rangeHint)
-	customCurrent := usedExplicitRange && !matchedPreset
-	customOpen := hasRangeError || customCurrent
+	presets, matchedPresetLabel := buildSummaryPresets(tr, presetDefs, activeFrom, activeTo, rangeHint)
+	customSelected := matchedPresetLabel == ""
 
 	var totalMinor int64
 	var totalCount int
@@ -507,9 +538,9 @@ func (h *Handler) handleSummaryGet(e *core.RequestEvent) error {
 			To:                  activeTo,
 			PeriodLabel:         periodLabel,
 			PeriodCaption:       periodCaption,
+			AppliedPresetLabel:  matchedPresetLabel,
 			Presets:             presets,
-			CustomOpen:          customOpen,
-			CustomCurrent:       customCurrent,
+			CustomSelected:      customSelected,
 			Range:               rangeView,
 			Month:               selectedMonth,
 			MonthLabel:          monthLabel,

@@ -17,7 +17,7 @@
 
       {{ template "draft_bar" "ledger-filter" }}
 
-      {{ template "ledger_range_fields" .Ledger.Range }}
+      {{ template "ledger_range_fields" (.Ledger.Range.Fields "ledger-range-fields" "filter-from" "filter-to" "ledger-range-error" "/ledger") }}
 
       <div class="quick-picks" role="group" aria-label="{{ T "ledger.picks_aria" }}">
         {{ range .Ledger.Picks }}

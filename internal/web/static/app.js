@@ -780,3 +780,15 @@
   settlePending();
   init(document);
 })();
+// Summary period dropdown (NS-098, SF-4): choosing a preset applies it at once.
+// The Custom option has an empty value and is ignored.
+(function () {
+  var sel = document.querySelector("[data-summary-period]");
+  if (!sel) return;
+  sel.addEventListener("change", function () {
+    var href = sel.value;
+    if (href && href.indexOf("/summary?") === 0) {
+      window.location.assign(href);
+    }
+  });
+})();

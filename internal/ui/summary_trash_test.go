@@ -82,8 +82,8 @@ func TestSummaryPageMonthsLinksStepperAndEmpty(t *testing.T) {
 				`₹0`,
 				`href="/add"`,
 				`Add an expense`,
-				`<span` + "\n" + `        class="btn-compact stepper-btn stepper-disabled"` + "\n" + `        aria-disabled="true"` + "\n" + `        aria-label="Previous month">&lt;</span>`,
-				`<span` + "\n" + `        class="btn-compact stepper-btn stepper-disabled"` + "\n" + `        aria-disabled="true"` + "\n" + `        aria-label="Next month">&gt;</span>`,
+				`<span` + "\n" + `            class="btn-compact stepper-btn stepper-disabled"` + "\n" + `            aria-disabled="true"` + "\n" + `            aria-label="Previous month">&lt;</span>`,
+				`<span` + "\n" + `            class="btn-compact stepper-btn stepper-disabled"` + "\n" + `            aria-disabled="true"` + "\n" + `            aria-label="Next month">&gt;</span>`,
 			},
 			NotExpectedContent: []string{
 				`/summary?month=`,
