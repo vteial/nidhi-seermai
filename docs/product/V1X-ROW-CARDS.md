@@ -1,6 +1,6 @@
 [↑ Back to Docs Index](../README.md)
 
-# Nidhi Seermai — The same card for the Ledger, Recent and Bills (v1.11.0, in planning)
+# Nidhi Seermai — The same card for the Ledger, Recent and Bills (released in v1.11.0)
 
 **Status:** requirements for `v1.11.0`, with `V1X-COLUMN-FOOTER.md` and `V1X-TRASH.md`. Owner request 2026-12-18: after the four-row Trash card (NS-093, NS-094), the Ledger and Bills rows should follow the same pattern. The Operator measured both pages first (below) and the owner approved the recommended design, including the five-row Bills card. Recorded as spec decision 62 in `V1-REQUIREMENTS.md`.
 

@@ -1,6 +1,6 @@
 [↑ Back to Docs Index](../README.md)
 
-# Nidhi Seermai — The Trash card and Delete permanently (v1.11.0, in planning)
+# Nidhi Seermai — The Trash card and Delete permanently (released in v1.11.0)
 
 **Status:** requirements for `v1.11.0`, with the account controls in `V1X-COLUMN-FOOTER.md`. Owner request 2026-12-18 (a screenshot of the Trash page and a four-row card), answered one question at a time: build the new card first and the Delete permanently button after it; the button is labelled **Delete permanently**, not "Purge"; there is **no Empty trash** button; and the note at the top of the page is reworded. Recorded as spec decision 61 in `V1-REQUIREMENTS.md`.
 
