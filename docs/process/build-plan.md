@@ -247,9 +247,9 @@ Source of truth: `docs/product/V1X-REFINE.md` (decisions 54 to 58). NS-077 merge
 | [x] | NS-086 | Budgets scaled by the months in the range, range-aware chart (SR-5, SR-7) | NS-085 |
 | [x] | P10 | `v1.10.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
-## v1.11.0 — Account controls in the left column (planned)
+## v1.11.0 — Account controls, cards and the Summary form
 
-Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/product/V1X-TRASH.md` (decision 61) and `docs/product/V1X-ROW-CARDS.md` (decision 62) and `docs/product/V1X-SUMMARY-FORM.md` (decision 63). More items may join this release. NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merge one at a time, NS-091 first. T42 is approved, so NS-092 can be briefed once NS-091 merges.
+Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/product/V1X-TRASH.md` (decision 61), `docs/product/V1X-ROW-CARDS.md` (decision 62) and `docs/product/V1X-SUMMARY-FORM.md` (decision 63). NS-091 and NS-092 both edit `en.json` and `ta.json`, so they merged one at a time, NS-091 first; NS-093, NS-094, NS-096, NS-097 and NS-098 merged in order. Tamil batches T42 to T44 are approved by the owner and built. All items are merged (NS-091 to NS-094, NS-096 to NS-098, #226 to #228, #230, #232, #235 and #236). The release PR (P11) prepares `v1.11.0`; the release is complete when the owner tags it.
 
 | Done | Id | Item | Depends on |
 |---|---|---|---|
@@ -263,6 +263,7 @@ Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/produc
 | [x] | NS-097 | The five-row Bills card (BR-1 to BR-8) | NS-096 |
 | [x] | T44 | Tamil batch for the Summary "Applied filter" heading (approved 2026-12-18, 1 row) | S0 |
 | [x] | NS-098 | The Summary range form and the "Applied filter" section (SF-1 to SF-10) | S0, T44, NS-097 |
+| [x] | P11 | `v1.11.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing
 

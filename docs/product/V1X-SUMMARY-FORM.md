@@ -1,6 +1,6 @@
 [↑ Back to Docs Index](../README.md)
 
-# Nidhi Seermai — The Summary range form like the Ledger's (v1.11.0, in planning)
+# Nidhi Seermai — The Summary range form like the Ledger's (released in v1.11.0)
 
 **Status:** requirements for `v1.11.0`, with `V1X-COLUMN-FOOTER.md`, `V1X-TRASH.md` and `V1X-ROW-CARDS.md`. Owner request 2026-12-18: the Summary page should have the same kind of form as the Ledger list. The Operator compared both pages and showed two wireframes; the owner chose this design: the stepper and the preset list only fill From and To and apply the filter, the stepper sits at the left of the third row and the presets become a dropdown at its right, and the applied filter is shown under its own heading above the data. Recorded as spec decision 63 in `V1-REQUIREMENTS.md`. This changes SR-1 in `V1X-REFINE.md` (a note there points here).
 

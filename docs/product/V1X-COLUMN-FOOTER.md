@@ -1,6 +1,6 @@
 [↑ Back to Docs Index](../README.md)
 
-# Nidhi Seermai — Account controls in the left column (v1.11.0, in planning)
+# Nidhi Seermai — Account controls in the left column (released in v1.11.0)
 
 **Status:** requirements for the next release, `v1.11.0`. Owner request 2026-12-18, answered with a wireframe: theme control **A** (an icon row), the name set on **Settings**, and the **name and email line kept**. Recorded as spec decision 60 in `V1-REQUIREMENTS.md`. More items may join `v1.11.0`; this document covers only the items below. Build order is in `docs/process/build-plan.md`.
 
