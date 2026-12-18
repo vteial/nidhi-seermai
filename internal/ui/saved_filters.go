@@ -11,12 +11,14 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 )
 
 type savedFilterRowView struct {
 	ID          string
 	Name        string
 	PeriodLabel string
+	AmountLabel string
 }
 
 type savedFilterParamsView struct {
@@ -27,6 +29,8 @@ type savedFilterParamsView struct {
 	TagID      string
 	ProjectID  string
 	Query      string
+	Min        string
+	Max        string
 }
 
 type savedFiltersView struct {
@@ -48,6 +52,13 @@ func savedFilterParamsFromFilter(f ledger.ListFilter, resolvedMonth string) save
 	if f.From != "" || f.To != "" {
 		month = ""
 	}
+	var minStr, maxStr string
+	if f.MinMinor != nil {
+		minStr = money.FormValue(*f.MinMinor)
+	}
+	if f.MaxMinor != nil {
+		maxStr = money.FormValue(*f.MaxMinor)
+	}
 	return savedFilterParamsView{
 		Month:      month,
 		From:       strings.TrimSpace(f.From),
@@ -56,6 +67,8 @@ func savedFilterParamsFromFilter(f ledger.ListFilter, resolvedMonth string) save
 		TagID:      strings.TrimSpace(f.TagID),
 		ProjectID:  strings.TrimSpace(f.ProjectID),
 		Query:      strings.TrimSpace(f.Query),
+		Min:        minStr,
+		Max:        maxStr,
 	}
 }
 
@@ -92,10 +105,15 @@ func (h *Handler) savedFilterRows(ctx context.Context, svc *ledger.Service, tr *
 	}
 	rows := make([]savedFilterRowView, len(list))
 	for i, sf := range list {
+		amountLabel, _ := amountChipLabel(tr, ledger.ListFilter{
+			MinMinor: sf.MinMinor,
+			MaxMinor: sf.MaxMinor,
+		})
 		rows[i] = savedFilterRowView{
 			ID:          sf.ID,
 			Name:        sf.Name,
 			PeriodLabel: savedFilterPeriodLabel(tr, sf),
+			AmountLabel: amountLabel,
 		}
 	}
 	return rows, nil
@@ -190,12 +208,18 @@ func monthDateBounds(svc *ledger.Service, monthStr string) (from, to string) {
 	return first.Format(ledger.DateLayout), last.Format(ledger.DateLayout)
 }
 
-func ledgerRedirectURL(svc *ledger.Service, month, from, to, categoryID, tagID, projectID, query string) string {
+func ledgerRedirectURL(svc *ledger.Service, month, from, to, categoryID, tagID, projectID, query string, minMinor, maxMinor *int64) string {
 	v := url.Values{}
 	if from == "" && to == "" && month == "" {
 		month = svc.CurrentMonth()
 	}
 	applyFilterParams(v, month, from, to, categoryID, tagID, projectID, query)
+	if minMinor != nil {
+		v.Set("min", money.FormValue(*minMinor))
+	}
+	if maxMinor != nil {
+		v.Set("max", money.FormValue(*maxMinor))
+	}
 	if enc := v.Encode(); enc != "" {
 		return "/ledger?" + enc
 	}
@@ -224,6 +248,7 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 	rawTag := strings.TrimSpace(e.Request.FormValue("tag"))
 	rawProject := strings.TrimSpace(e.Request.FormValue("project"))
 	query := strings.TrimSpace(e.Request.FormValue("q"))
+	minMinor, maxMinor, _ := parseAmountBounds(e.Request.FormValue("min"), e.Request.FormValue("max"))
 
 	verifiedCat, verifiedTag, verifiedProj, err := verifyAccountFilterRefs(ctx, svc, sess.AccountID, rawCategory, rawTag, rawProject)
 	if err != nil {
@@ -255,6 +280,8 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 		TagID:      verifiedTag,
 		ProjectID:  verifiedProj,
 		Query:      query,
+		MinMinor:   minMinor,
+		MaxMinor:   maxMinor,
 	})
 
 	submittedFilter := ledger.ListFilter{
@@ -265,11 +292,13 @@ func (h *Handler) handleFilterCreate(e *core.RequestEvent) error {
 		TagID:      verifiedTag,
 		ProjectID:  verifiedProj,
 		Query:      query,
+		MinMinor:   minMinor,
+		MaxMinor:   maxMinor,
 	}
 
 	if createErr == nil {
 		if !isHTMX(e.Request) {
-			return e.Redirect(http.StatusSeeOther, ledgerRedirectURL(svc, month, from, to, verifiedCat, verifiedTag, verifiedProj, query))
+			return e.Redirect(http.StatusSeeOther, ledgerRedirectURL(svc, month, from, to, verifiedCat, verifiedTag, verifiedProj, query, minMinor, maxMinor))
 		}
 		rows, err := h.savedFilterRows(ctx, svc, tr, sess.AccountID)
 		if err != nil {
@@ -402,6 +431,12 @@ func (h *Handler) handleFilterApply(e *core.RequestEvent) error {
 	if projID != "" {
 		v.Set("project", projID)
 	}
+	if sf.MinMinor != nil {
+		v.Set("min", money.FormValue(*sf.MinMinor))
+	}
+	if sf.MaxMinor != nil {
+		v.Set("max", money.FormValue(*sf.MaxMinor))
+	}
 	if sf.Query != "" {
 		v.Set("q", sf.Query)
 	}
@@ -435,8 +470,8 @@ func (h *Handler) handleFilterDelete(e *core.RequestEvent) error {
 	if !isHTMX(e.Request) {
 		prev := previousLedgerFilter(e.Request)
 		target := "/ledger"
-		if prev.Month != "" || prev.From != "" || prev.To != "" || prev.CategoryID != "" || prev.TagID != "" || prev.ProjectID != "" || prev.Query != "" {
-			target = ledgerRedirectURL(svc, prev.Month, prev.From, prev.To, prev.CategoryID, prev.TagID, prev.ProjectID, prev.Query)
+		if prev.Month != "" || prev.From != "" || prev.To != "" || prev.CategoryID != "" || prev.TagID != "" || prev.ProjectID != "" || prev.Query != "" || prev.MinMinor != nil || prev.MaxMinor != nil {
+			target = ledgerRedirectURL(svc, prev.Month, prev.From, prev.To, prev.CategoryID, prev.TagID, prev.ProjectID, prev.Query, prev.MinMinor, prev.MaxMinor)
 		}
 		return e.Redirect(http.StatusSeeOther, target)
 	}

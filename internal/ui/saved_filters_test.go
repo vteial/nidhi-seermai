@@ -16,6 +16,7 @@ import (
 
 	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
+	"github.com/vteial/nidhi-seermai/internal/money"
 	"github.com/vteial/nidhi-seermai/internal/seed"
 	"github.com/vteial/nidhi-seermai/internal/ui"
 )
@@ -643,5 +644,184 @@ func TestSavedFilterAsShownAboveStoresShownRange(t *testing.T) {
 		if sf.Period != ledger.PeriodRange || sf.FromDate != tc.wantFrom || sf.ToDate != tc.wantTo || sf.CategoryID != tc.wantCategory || sf.Query != tc.wantQ {
 			t.Errorf("%s: stored %+v, want range %s..%s category %q q %q", tc.name, sf, tc.wantFrom, tc.wantTo, tc.wantCategory, tc.wantQ)
 		}
+	}
+}
+
+func TestSavedFilterAmountCreateApplyAndListEnAndTa(t *testing.T) {
+	now := time.Date(2026, time.December, 9, 10, 0, 0, 0, ist(t))
+	e := newSavedFilterEnv(t, now)
+	food := e.foodID()
+
+	// Seed entries across amounts: 200 (below), 500 (at min), 2500 (mid), 5000 (at max), 7000 (above).
+	for _, tc := range []struct {
+		amount, note string
+	}{
+		{"200", "amt-below"},
+		{"500", "amt-min"},
+		{"2500", "amt-mid"},
+		{"5000", "amt-max"},
+		{"7000", "amt-above"},
+	} {
+		addEntry(t, e.app, e.acc, e.user, ledger.Input{
+			Amount:     tc.amount,
+			CategoryID: food,
+			OccurredOn: "2026-12-05",
+			Note:       tc.note,
+		})
+	}
+
+	// 1. Ledger with min=500&max=5000 puts FormValue bounds into hidden #saved-filter-params.
+	var params url.Values
+	e.call("en", http.MethodGet, "/ledger?from=2026-12-01&to=2026-12-31&min=500&max=5000", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		params = hiddenSavedParams(t, body)
+	})
+	if params.Get("min") != "500.00" || params.Get("max") != "5000.00" {
+		t.Fatalf("hidden params min=%q max=%q, want 500.00 and 5000.00", params.Get("min"), params.Get("max"))
+	}
+
+	// 2. Plain POST /filters with min=500&max=5000 saves 50000 and 500000 paise and keeps min/max in redirect URL.
+	e.call("en", http.MethodPost, "/filters", url.Values{
+		"name":   {"Mid spend"},
+		"period": {""},
+		"from":   {"2026-12-01"},
+		"to":     {"2026-12-31"},
+		"min":    {"500"},
+		"max":    {"5000"},
+	}, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
+		loc := res.Header.Get("Location")
+		u, err := url.Parse(loc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.Query().Get("min") != "500.00" || u.Query().Get("max") != "5000.00" {
+			t.Errorf("create redirect = %q, want min=500.00 and max=5000.00", loc)
+		}
+	})
+
+	// 3. HTMX POST /filters with min only and max only keeps hidden params in OOB form (and on error).
+	e.call("en", http.MethodPost, "/filters", url.Values{
+		"name":   {"Min only"},
+		"period": {"this_month"},
+		"min":    {"1.2k"},
+	}, true, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		hp := hiddenSavedParams(t, body)
+		if hp.Get("min") != "1200.00" || hp.Get("max") != "" {
+			t.Errorf("htmx OOB hidden params = %v, want min=1200.00 max=''", hp)
+		}
+	})
+	e.call("en", http.MethodPost, "/filters", url.Values{
+		"name":   {"Max only"},
+		"period": {"last_30"},
+		"max":    {"250"},
+	}, true, http.StatusOK, nil)
+	e.call("en", http.MethodPost, "/filters", url.Values{
+		"name":   {"No amount"},
+		"period": {"this_month"},
+	}, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
+		loc := res.Header.Get("Location")
+		if strings.Contains(loc, "min=") || strings.Contains(loc, "max=") {
+			t.Errorf("no-amount redirect leaked amount params: %q", loc)
+		}
+	})
+	// Error response also keeps min/max in hidden params.
+	e.call("en", http.MethodPost, "/filters", url.Values{
+		"name":   {"   "},
+		"period": {"this_month"},
+		"min":    {"500"},
+		"max":    {"5000"},
+	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
+		hp := hiddenSavedParams(t, body)
+		if hp.Get("min") != "500.00" || hp.Get("max") != "5000.00" {
+			t.Errorf("error OOB hidden params = %v, want min=500.00 max=5000.00", hp)
+		}
+	})
+
+	// Invalid / min>max amounts normalize to nil with no error.
+	e.call("en", http.MethodPost, "/filters", url.Values{
+		"name":   {"Bad bounds"},
+		"period": {"this_month"},
+		"min":    {"5000"},
+		"max":    {"500"},
+	}, true, http.StatusOK, nil)
+
+	list, err := e.svc.ListSavedFilters(t.Context(), e.acc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]ledger.SavedFilter{}
+	for _, sf := range list {
+		byName[sf.Name] = sf
+	}
+	if sf := byName["Mid spend"]; sf.MinMinor == nil || *sf.MinMinor != 50000 || sf.MaxMinor == nil || *sf.MaxMinor != 500000 {
+		t.Fatalf("Mid spend stored = (%v, %v), want (50000, 500000)", sf.MinMinor, sf.MaxMinor)
+	}
+	if sf := byName["No amount"]; sf.MinMinor != nil || sf.MaxMinor != nil {
+		t.Fatalf("No amount stored = (%v, %v), want (nil, nil)", sf.MinMinor, sf.MaxMinor)
+	}
+	if sf := byName["Bad bounds"]; sf.MinMinor != nil || sf.MaxMinor != nil {
+		t.Fatalf("Bad bounds stored = (%v, %v), want (nil, nil)", sf.MinMinor, sf.MaxMinor)
+	}
+
+	// 4. Apply Mid spend -> redirect carries min & max, Ledger renders chip, matching rows and total.
+	var appliedMid string
+	e.call("en", http.MethodGet, "/filters/"+byName["Mid spend"].ID+"/apply", nil, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
+		appliedMid = res.Header.Get("Location")
+		u, err := url.Parse(appliedMid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.Query().Get("min") != "500.00" || u.Query().Get("max") != "5000.00" {
+			t.Errorf("apply Mid spend redirect = %q, want min=500.00 max=5000.00", appliedMid)
+		}
+	})
+	e.call("en", http.MethodGet, appliedMid, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+		tr := e.tr("en")
+		wantChip := tr.T("ledger.amount_chip_range", "min", money.Format(50000, money.List), "max", money.Format(500000, money.List))
+		wantTotal := tr.T("ledger.total_this_filter", "amount", money.Format(50000+250000+500000, money.List))
+		mustContain(t, body, esc(wantChip), esc(wantTotal), "amt-min", "amt-mid", "amt-max")
+		mustNotContain(t, body, "amt-below", "amt-above")
+	})
+
+	// Apply No amount -> redirects as before with no min/max.
+	e.call("en", http.MethodGet, "/filters/"+byName["No amount"].ID+"/apply", nil, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
+		loc := res.Header.Get("Location")
+		if strings.Contains(loc, "min=") || strings.Contains(loc, "max=") {
+			t.Errorf("apply No amount leaked amount params: %q", loc)
+		}
+	})
+
+	// 5. Saved-filters list in en and ta shows amountChipLabel in muted span when set, nothing when unset.
+	for _, lang := range []string{"en", "ta"} {
+		tr := e.tr(lang)
+		wantRange := tr.T("ledger.amount_chip_range", "min", money.Format(50000, money.List), "max", money.Format(500000, money.List))
+		wantMin := tr.T("ledger.amount_chip_min", "amount", money.Format(120000, money.List))
+		wantMax := tr.T("ledger.amount_chip_max", "amount", money.Format(25000, money.List))
+
+		e.call(lang, http.MethodGet, "/ledger?month=2026-12", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			rowChunk := func(id string) string {
+				start := strings.Index(body, `id="saved-filter-row-`+id+`"`)
+				if start < 0 {
+					t.Fatalf("missing row %s", id)
+				}
+				end := strings.Index(body[start:], "</li>")
+				return body[start : start+end]
+			}
+
+			midRow := rowChunk(byName["Mid spend"].ID)
+			mustContain(t, midRow, `<span class="saved-filter-period saved-filter-amount muted">`+esc(wantRange)+`</span>`)
+
+			minRow := rowChunk(byName["Min only"].ID)
+			mustContain(t, minRow, `<span class="saved-filter-period saved-filter-amount muted">`+esc(wantMin)+`</span>`)
+
+			maxRow := rowChunk(byName["Max only"].ID)
+			mustContain(t, maxRow, `<span class="saved-filter-period saved-filter-amount muted">`+esc(wantMax)+`</span>`)
+
+			noAmtRow := rowChunk(byName["No amount"].ID)
+			mustNotContain(t, noAmtRow, `saved-filter-amount`)
+
+			if lang == "ta" {
+				assertLocalized(t, enKeys(t), body, true)
+			}
+		})
 	}
 }

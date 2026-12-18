@@ -393,8 +393,8 @@ func TestLedgerAmountFilterNotOnAddOrDashboard(t *testing.T) {
 	}
 }
 
-// Until NS-088, saving a filter saves the other fields and ignores the amount.
-func TestSavedFilterIgnoresAmountUntilNS088(t *testing.T) {
+// Saving a filter keeps the active Min and Max amount bounds (NS-088).
+func TestSavedFilterKeepsAmountInNS088(t *testing.T) {
 	c := newCatEnv(t)
 	c.seedAmounts()
 	food := getSeededCategoryID(t, c.app, c.acc, "Food & Dining")
@@ -402,18 +402,26 @@ func TestSavedFilterIgnoresAmountUntilNS088(t *testing.T) {
 	c.call("en", http.MethodGet, "/ledger?"+amountMonthQS+"&category="+food+"&min=500&max=5000", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
 		params = hiddenSavedParams(t, body)
 	})
-	if params.Get("category") != food || params.Has("min") || params.Has("max") {
-		t.Fatalf("saved params = %v, want category kept and no min or max", params)
+	if params.Get("category") != food || params.Get("min") != "500.00" || params.Get("max") != "5000.00" {
+		t.Fatalf("saved params = %v, want category=%s min=500.00 max=5000.00", params, food)
 	}
-	params.Set("name", "Food only")
+	params.Set("name", "Food mid")
 	params.Set("period", "")
 	c.call("en", http.MethodPost, "/filters", params, true, http.StatusOK, nil)
 	list, err := c.svc.ListSavedFilters(t.Context(), c.acc)
-	if err != nil || len(list) != 1 || list[0].CategoryID != food {
+	if err != nil || len(list) != 1 || list[0].CategoryID != food ||
+		list[0].MinMinor == nil || *list[0].MinMinor != 50000 ||
+		list[0].MaxMinor == nil || *list[0].MaxMinor != 500000 {
 		t.Fatalf("saved filters = %+v, err %v", list, err)
 	}
 	c.call("en", http.MethodGet, "/filters/"+list[0].ID+"/apply", nil, false, http.StatusSeeOther, func(t testing.TB, res *http.Response, _ string) {
 		loc := res.Header.Get("Location")
-		mustNotContain(t, loc, "min=", "max=")
+		u, err := url.Parse(loc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.Query().Get("category") != food || u.Query().Get("min") != "500.00" || u.Query().Get("max") != "5000.00" {
+			t.Errorf("apply redirect = %q, want category, min=500.00 and max=5000.00", loc)
+		}
 	})
 }

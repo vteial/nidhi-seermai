@@ -167,7 +167,7 @@ func TestBackupHeadersAndBody(t *testing.T) {
 				t.Errorf("entries csv lacks the account's rows (trash included): %q", csv)
 			}
 			if !strings.Contains(string(files["manifest.json"]), `"entries_in_trash": 1`) ||
-				!strings.Contains(string(files["manifest.json"]), `"format_version": 6`) ||
+				!strings.Contains(string(files["manifest.json"]), `"format_version": 7`) ||
 				!strings.Contains(string(files["manifest.json"]), `"tags": 1`) ||
 				!strings.Contains(string(files["manifest.json"]), `"saved_filters": 0`) {
 				t.Errorf("manifest: %s", files["manifest.json"])
