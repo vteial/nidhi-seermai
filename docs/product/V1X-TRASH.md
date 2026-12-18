@@ -47,7 +47,7 @@ NS-093 and NS-094 both edit `trash_row.html`, `app.css` and the smoke plan, and 
 
 ## 4. Tamil
 
-Batch **T43** in `TAMIL-APPROVAL.md`: four new rows (`trash.purge`, `trash.purge_aria`, `trash.purge_confirm`, `trash.purged_status`) and one changed English row (`trash.retention_note`, Tamil unchanged because the approved Tamil already says "until permanently deleted"). NS-094 is not briefed until the owner approves T43. NS-093 adds no string.
+Batch **T43** in `TAMIL-APPROVAL.md`: four new rows (`trash.purge`, `trash.purge_aria`, `trash.purge_confirm`, `trash.purged_status`) and one changed English row (`trash.retention_note`, Tamil unchanged because the approved Tamil already says "until permanently deleted"). The owner approved T43 as written on 2026-12-18; NS-094 is briefed after NS-093 merges. NS-093 adds no string.
 
 ## 5. Smoke rows (reserved)
 
