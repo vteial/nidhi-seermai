@@ -1,28 +1,43 @@
 {{ define "expense_row" -}}
 <article id="expense-row-{{ .ID }}" class="expense-row">
-  <div class="expense-row-top">
+  <div class="card-row-head">
     <span class="expense-category">{{ .CategoryName }}</span>
     <span class="amount">{{ .AmountFormatted }}</span>
   </div>
-  <div class="expense-row-bottom">
-    <span class="expense-meta muted">
-      {{- if .ShowDate }}{{ .DateLong }}{{ end -}}
-      {{- if and .ShowDate (or .Note .PaymentKey) }} · {{ end -}}
-      {{- if .Note }}{{ .Note }}{{ end -}}
-      {{- if and .Note .PaymentKey }} · {{ end -}}
-      {{- if .PaymentKey }}{{ T .PaymentKey }}{{ end -}}
-    </span>
-    <span class="expense-actions">
-      {{- if .HasReceipt }}
-      <a
-        href="/expenses/{{ .ID }}/receipt"
-        role="button"
-        class="secondary outline btn-compact"
-        aria-label="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}"
-        hx-get="/expenses/{{ .ID }}/receipt/view"
-        hx-target="#receipt-dialog-host"
-        hx-swap="innerHTML">{{ T "expense.receipt_link" }}</a>
-      {{- end }}
+  <div class="card-row-meta muted">
+    {{- if .ShowDate }}{{ .DateLong }}{{ end -}}
+    {{- if and .ShowDate (or .Note .PaymentKey) }} · {{ end -}}
+    {{- if .Note }}{{ .Note }}{{ end -}}
+    {{- if and .Note .PaymentKey }} · {{ end -}}
+    {{- if .PaymentKey }}{{ T .PaymentKey }}{{ end -}}
+  </div>
+  {{- if or .ProjectName .Tags .HasReceipt }}
+  <div class="expense-labels">
+    {{- if .ProjectName }}
+    <span class="expense-project" aria-label="{{ T "expense.project_aria" "name" .ProjectName }}">{{ .ProjectName }}</span>
+    {{- end }}
+    {{- template "expense_tags" . }}
+    {{- if .HasReceipt }}
+    <a
+      href="/expenses/{{ .ID }}/receipt"
+      class="receipt-chip"
+      aria-label="{{ T "expense.receipt_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}"
+      hx-get="/expenses/{{ .ID }}/receipt/view"
+      hx-target="#receipt-dialog-host"
+      hx-swap="innerHTML">{{ T "expense.receipt_link" }}</a>
+    {{- end }}
+  </div>
+  {{- end }}
+  <div class="card-row-actions">
+    <button
+      type="button"
+      class="secondary outline btn-compact"
+      aria-label="{{ T "expense.delete_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}"
+      hx-delete="/expenses/{{ .ID }}"
+      hx-confirm="{{ T "expense.delete_confirm" }}"
+      hx-target="#expense-row-{{ .ID }}"
+      hx-swap="outerHTML">{{ template "icon-delete" }}{{ T "expense.delete" }}</button>
+    <span class="card-row-actions-group">
       <a
         href="/expenses/{{ .ID }}/edit"
         role="button"
@@ -38,17 +53,8 @@
         class="secondary outline btn-compact"
         aria-label="{{ T "expense.duplicate_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}">{{ T "expense.duplicate" }}</a>
       {{- end }}
-      <button
-        type="button"
-        class="secondary outline btn-compact"
-        aria-label="{{ T "expense.delete_aria" "amount" .AmountFormatted "category" .CategoryName "date" .DateLong }}"
-        hx-delete="/expenses/{{ .ID }}"
-        hx-confirm="{{ T "expense.delete_confirm" }}"
-        hx-target="#expense-row-{{ .ID }}"
-        hx-swap="outerHTML">{{ template "icon-delete" }}{{ T "expense.delete" }}</button>
     </span>
   </div>
-  {{- template "expense_labels" . }}
 </article>
 {{- end }}
 

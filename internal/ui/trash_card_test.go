@@ -49,16 +49,20 @@ func extractTrashBlock(t testing.TB, rowHTML, classNeedle string) (int, string) 
 func assertTrashCardStructure(t testing.TB, rowHTML, id string, expectLabels bool) {
 	t.Helper()
 
-	mustNotContain(t, rowHTML, `class="expense-row-top"`, `class="expense-row-bottom"`, `class="expense-actions"`)
+	mustNotContain(t, rowHTML,
+		`class="expense-row-top"`, `class="expense-row-bottom"`, `class="expense-actions"`,
+		"trash-row-head", "trash-row-meta", "trash-row-actions",
+		`class="receipt-chip"`, `/receipt"`,
+	)
 
-	headIdx, head := extractTrashBlock(t, rowHTML, "trash-row-head")
-	metaIdx, meta := extractTrashBlock(t, rowHTML, "trash-row-meta")
-	actionsIdx, actions := extractTrashBlock(t, rowHTML, "trash-row-actions")
+	headIdx, head := extractTrashBlock(t, rowHTML, "card-row-head")
+	metaIdx, meta := extractTrashBlock(t, rowHTML, "card-row-meta")
+	actionsIdx, actions := extractTrashBlock(t, rowHTML, "card-row-actions")
 
 	catIdx := strings.Index(head, `class="expense-category"`)
 	amtIdx := strings.Index(head, `class="amount"`)
 	if !(catIdx >= 0 && amtIdx > catIdx) {
-		t.Errorf("trash-row-head must put expense-category before amount:\n%s", head)
+		t.Errorf("card-row-head must put expense-category before amount:\n%s", head)
 	}
 
 	mustNotContain(t, meta, "<form", "<button", "<a ")
@@ -79,20 +83,20 @@ func assertTrashCardStructure(t testing.TB, rowHTML, id string, expectLabels boo
 
 	// Actions block holds exactly two forms: Purge first, Restore second, and no other control.
 	if got := strings.Count(actions, "<form"); got != 2 {
-		t.Errorf("trash-row-actions form count = %d, want 2\n%s", got, actions)
+		t.Errorf("card-row-actions form count = %d, want 2\n%s", got, actions)
 	}
 	if got := strings.Count(actions, "<button"); got != 2 {
-		t.Errorf("trash-row-actions button count = %d, want 2\n%s", got, actions)
+		t.Errorf("card-row-actions button count = %d, want 2\n%s", got, actions)
 	}
 	if strings.Contains(actions, "<a ") || strings.Contains(actions, "<a\n") || strings.Contains(actions, "<input") || strings.Contains(rowHTML, "data-draft") {
-		t.Errorf("trash-row-actions must contain no other controls or data-draft:\n%s", rowHTML)
+		t.Errorf("card-row-actions must contain no other controls or data-draft:\n%s", rowHTML)
 	}
 	wantPurge := "/trash/" + id + "/purge"
 	wantRestore := "/expenses/" + id + "/restore?from=trash"
 	purgeIdx := strings.Index(actions, `action="`+wantPurge+`"`)
 	restoreIdx := strings.Index(actions, `action="`+wantRestore+`"`)
 	if !(purgeIdx >= 0 && restoreIdx > purgeIdx) {
-		t.Errorf("trash-row-actions must place purge form before restore form (purge=%d, restore=%d):\n%s", purgeIdx, restoreIdx, actions)
+		t.Errorf("card-row-actions must place purge form before restore form (purge=%d, restore=%d):\n%s", purgeIdx, restoreIdx, actions)
 	}
 	mustContain(t, actions,
 		`action="`+wantPurge+`"`,
@@ -182,13 +186,13 @@ func TestTrashCardDOMOrderControlsAndLedgerTC5(t *testing.T) {
 			})
 		})
 
-		t.Run(lang+" ledger and recent keep shared classes (TC-5)", func(t *testing.T) {
+		t.Run(lang+" ledger and recent use shared card classes and dashboard keeps existing classes", func(t *testing.T) {
 			runLang(t, app, lang+" ledger", langCall{
 				method: http.MethodGet, url: "/ledger?month=2026-12", cookie: cookie, status: http.StatusOK,
 				check: func(t testing.TB, _ *http.Response, body string) {
 					row := extractExpenseRowHTML(t, body, activeEntry.ID)
-					mustContain(t, row, `class="expense-row-top"`, `class="expense-row-bottom"`, `class="expense-actions"`, `class="expense-labels"`)
-					mustNotContain(t, row, "trash-row-head", "trash-row-meta", "trash-row-actions")
+					mustContain(t, row, `class="card-row-head"`, `class="card-row-meta muted"`, `class="card-row-actions"`, `class="expense-labels"`)
+					mustNotContain(t, row, `class="expense-row-top"`, `class="expense-row-bottom"`, `class="expense-actions"`, "trash-row-head", "trash-row-meta", "trash-row-actions")
 				},
 			})
 			runLang(t, app, lang+" add recent", langCall{
@@ -199,8 +203,17 @@ func TestTrashCardDOMOrderControlsAndLedgerTC5(t *testing.T) {
 						t.Fatalf("missing #recent-list in /add")
 					}
 					row := extractExpenseRowHTML(t, body[recentIdx:], activeEntry.ID)
-					mustContain(t, row, `class="expense-row-top"`, `class="expense-row-bottom"`, `class="expense-actions"`, `class="expense-labels"`)
-					mustNotContain(t, row, "trash-row-head", "trash-row-meta", "trash-row-actions")
+					mustContain(t, row, `class="card-row-head"`, `class="card-row-meta muted"`, `class="card-row-actions"`, `class="expense-labels"`)
+					mustNotContain(t, row, `class="expense-row-top"`, `class="expense-row-bottom"`, `class="expense-actions"`, "trash-row-head", "trash-row-meta", "trash-row-actions")
+				},
+			})
+			runLang(t, app, lang+" dashboard recent", langCall{
+				method: http.MethodGet, url: "/", cookie: cookie, status: http.StatusOK,
+				check: func(t testing.TB, _ *http.Response, body string) {
+					_, cards := dashCards(body)
+					rec := cards["dashboard-recent-heading"]
+					mustContain(t, rec, `class="expense-row-top"`, `class="expense-row-bottom"`, `class="expense-meta muted"`, `class="expense-labels"`)
+					mustNotContain(t, rec, "card-row-head", "card-row-meta", "card-row-actions")
 				},
 			})
 		})

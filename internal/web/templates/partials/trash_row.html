@@ -1,16 +1,16 @@
 {{ define "trash_row" -}}
 <article id="trash-row-{{ .ID }}" class="expense-row">
-  <div class="trash-row-head">
+  <div class="card-row-head">
     <span class="expense-category">{{ .CategoryName }}</span>
     <span class="amount">{{ .AmountFormatted }}</span>
   </div>
-  <div class="trash-row-meta muted">
+  <div class="card-row-meta muted">
     {{- .DateLong -}}
     {{- if .Note }} · {{ .Note }}{{ end -}}
     {{- if .PaymentKey }} · {{ T .PaymentKey }}{{ end }} · {{ T "trash.deleted_on" "date" .DeletedDateShort -}}
   </div>
   {{- template "expense_labels" . }}
-  <div class="trash-row-actions">
+  <div class="card-row-actions">
     <form
       method="post"
       action="/trash/{{ .ID }}/purge"
