@@ -485,3 +485,64 @@ func TestCrossAccountForeignReferencesViaHandlers(t *testing.T) {
 		e.secScan(t, e.do("B", http.MethodGet, "/ledger", nil, nil).body)
 	})
 }
+
+func TestCrossAccountSettingsName(t *testing.T) {
+	e := newSecEnv(t)
+	userA, err := e.app.FindRecordById("users", e.userA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	userA.Set("name", "ZZSEC-A-UserName")
+	secSave(t, e.app, userA)
+
+	userB, err := e.app.FindRecordById("users", e.userB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	origEmailB := userB.Email()
+	origHashB := userB.GetString("password")
+	origTokenKeyB := userB.TokenKey()
+
+	before := e.snapshot()
+	resp := e.do("B", http.MethodPost, "/settings/name", url.Values{
+		"name":    {"ZZSEC-B-UserName"},
+		"id":      {e.userA},
+		"email":   {"tamper-a@example.invalid"},
+		"account": {e.accA},
+	}, nil)
+	if resp.status != http.StatusSeeOther || resp.header.Get("Location") != "/settings?saved=name" {
+		t.Fatalf("B POST /settings/name = %d loc=%q", resp.status, resp.header.Get("Location"))
+	}
+
+	// Only user B's record may change, and only its name field.
+	after := e.snapshot()
+	for coll, recs := range before {
+		for id, js := range recs {
+			if coll == "users" && id == e.userB {
+				continue
+			}
+			if after[coll][id] != js {
+				t.Errorf("%s/%s changed by B's POST /settings/name", coll, id)
+			}
+		}
+	}
+
+	gotB, err := e.app.FindRecordById("users", e.userB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotB.GetString("name") != "ZZSEC-B-UserName" || gotB.Email() != origEmailB || gotB.GetString("password") != origHashB || gotB.GetString("account") != e.accB || gotB.TokenKey() != origTokenKeyB {
+		t.Fatalf("user B fields unexpected: name=%q email=%q account=%q", gotB.GetString("name"), gotB.Email(), gotB.GetString("account"))
+	}
+
+	// Neither user sees the other's name on Settings or Dashboard.
+	for _, p := range []string{"/", "/settings"} {
+		bodyA := e.do("A", http.MethodGet, p, nil, nil).body
+		mustContain(t, bodyA, "ZZSEC-A-UserName")
+		mustNotContain(t, bodyA, "ZZSEC-B-UserName")
+
+		bodyB := e.do("B", http.MethodGet, p, nil, nil).body
+		mustContain(t, bodyB, "ZZSEC-B-UserName")
+		mustNotContain(t, bodyB, "ZZSEC-A-UserName")
+	}
+}

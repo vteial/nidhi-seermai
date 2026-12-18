@@ -1183,11 +1183,11 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `settings.name.heading` | Your name | உங்கள் பெயர் | CF-9. Heading of the new Settings card. Pattern of `settings.language.heading` (மொழி); பெயர் is the approved G69. | owner-approved, build pending |
-| `settings.name.label` | Full name | முழுப் பெயர் | CF-9. Label of the text field. Pattern of `projects.name_label` (திட்டத்தின் பெயர்). | owner-approved, build pending |
-| `settings.name.hint` | Shown above the menu. Leave it empty to show your email. | மெனுவுக்கு மேலே காட்டப்படும். காலியாக விட்டால் உங்கள் மின்னஞ்சல் காட்டப்படும். | CF-9, CF-10. Hint under the field. மெனு is the approved word in `nav.open`; மின்னஞ்சல் is the approved `login.email`. | owner-approved, build pending |
-| `settings.name.saved` | Name saved. | பெயர் சேமிக்கப்பட்டது. | CF-10. Status line after a save (`role="status"`). | owner-approved, build pending |
-| `error.user_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | CF-10. Same text as the approved `error.category_name.too_long`; {max} is 60. | owner-approved, build pending |
+| `settings.name.heading` | Your name | உங்கள் பெயர் | CF-9. Heading of the new Settings card. Pattern of `settings.language.heading` (மொழி); பெயர் is the approved G69. | approved 2026-12-18 |
+| `settings.name.label` | Full name | முழுப் பெயர் | CF-9. Label of the text field. Pattern of `projects.name_label` (திட்டத்தின் பெயர்). | approved 2026-12-18 |
+| `settings.name.hint` | Shown above the menu. Leave it empty to show your email. | மெனுவுக்கு மேலே காட்டப்படும். காலியாக விட்டால் உங்கள் மின்னஞ்சல் காட்டப்படும். | CF-9, CF-10. Hint under the field. மெனு is the approved word in `nav.open`; மின்னஞ்சல் is the approved `login.email`. | approved 2026-12-18 |
+| `settings.name.saved` | Name saved. | பெயர் சேமிக்கப்பட்டது. | CF-10. Status line after a save (`role="status"`). | approved 2026-12-18 |
+| `error.user_name.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | CF-10. Same text as the approved `error.category_name.too_long`; {max} is 60. | approved 2026-12-18 |
 
 ### T43 — Delete permanently on the Trash card (decision 61, v1.11.0, NS-094)
 

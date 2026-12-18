@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -15,21 +16,29 @@ type backupView struct {
 	Counts ledger.BackupCounts
 }
 
-// handleSettingsGet renders Settings with the counts the backup will contain.
+// handleSettingsGet renders Settings with the user's name state and backup counts.
 func (h *Handler) handleSettingsGet(e *core.RequestEvent) error {
 	sess, ok := SessionFromContext(e.Request.Context())
-	if !ok {
+	if !ok || sess.User == nil {
 		return e.Redirect(http.StatusSeeOther, "/login")
 	}
-	counts, err := h.ledgerService(e.App).CountBackup(e.Request.Context(), sess.AccountID)
+	return h.renderSettings(e, http.StatusOK, sess.AccountID, settingsNameView{
+		Value: strings.TrimSpace(sess.User.GetString("name")),
+		Saved: e.Request.URL.Query().Get("saved") == "name",
+	})
+}
+
+func (h *Handler) renderSettings(e *core.RequestEvent, status int, accountID string, nameView settingsNameView) error {
+	counts, err := h.ledgerService(e.App).CountBackup(e.Request.Context(), accountID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
-	return h.renderer.render(e, http.StatusOK, "settings", pageData{
-		TitleKey:  "settings.title",
-		ShowNav:   true,
-		ActiveNav: "settings",
-		Backup:    backupView{Counts: counts},
+	return h.renderer.render(e, status, "settings", pageData{
+		TitleKey:     "settings.title",
+		ShowNav:      true,
+		ActiveNav:    "settings",
+		Backup:       backupView{Counts: counts},
+		SettingsName: nameView,
 	})
 }
 

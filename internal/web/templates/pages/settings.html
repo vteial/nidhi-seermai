@@ -2,6 +2,28 @@
 <section class="page">
 
   <article>
+    <h2>{{ T "settings.name.heading" }}</h2>
+    <form method="post" action="/settings/name">
+      <label for="settings-name">{{ T "settings.name.label" }}</label>
+      <input
+        id="settings-name"
+        name="name"
+        type="text"
+        autocomplete="name"
+        maxlength="60"
+        value="{{ .SettingsName.Value }}"{{ if .SettingsName.Error }}
+        aria-invalid="true"
+        aria-describedby="settings-name-error"
+        class="needs-attention"{{ end }}>
+      {{ if .SettingsName.Error -}}
+      <small id="settings-name-error" class="field-error" role="alert">{{ .SettingsName.Error }}</small>
+      {{- end }}
+      <button type="submit">{{ template "icon-save" }}{{ T "form.save" }}</button>
+    </form>
+    <p class="muted">{{ T "settings.name.hint" }}</p>
+    <p id="settings-name-status" role="status" aria-live="polite">{{ if .SettingsName.Saved }}{{ T "settings.name.saved" }}{{ end }}</p>
+  </article>
+  <article>
     <h2>{{ T "settings.language.heading" }}</h2>
     <form method="post" action="/settings/language">
       <label for="settings-lang">{{ T "settings.language.label" }}</label>

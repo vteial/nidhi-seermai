@@ -62,6 +62,8 @@ type pageData struct {
 
 	// M6b backup counts shown on Settings
 	Backup backupView
+	// NS-092 "Your name" card shown on Settings
+	SettingsName settingsNameView
 
 	// M7c category management view model
 	Categories categoriesView

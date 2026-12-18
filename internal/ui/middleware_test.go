@@ -91,6 +91,13 @@ func TestCSRFMatrixRejectsCrossSiteAndMismatchedOrigin(t *testing.T) {
 			},
 		},
 		{
+			name: "POST /settings/name",
+			make: func() (string, string, string, string, bool, bool) {
+				f := url.Values{"name": {"Evil Name"}}
+				return http.MethodPost, "/settings/name", f.Encode(), formEnc, false, true
+			},
+		},
+		{
 			name: "POST /settings/language",
 			make: func() (string, string, string, string, bool, bool) {
 				f := url.Values{"lang": {"ta"}}
