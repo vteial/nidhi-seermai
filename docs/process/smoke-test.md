@@ -1035,3 +1035,13 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 | 545 | Click Auto, Light, Dark in the icon row, reload, then press Sign out | The theme applies at once and persists, the pressed icon matches; Sign out lands on `/login` | CF-3, CF-5 |
 | 546 | Switch the column to icons only (the toggle, and again at about 800 px) | Settings, one cycle button and Sign out show as icons with tooltips and the version alone; the cycle button goes Auto, Light, Dark, Auto and matches the row after you switch back | CF-4, CF-6 |
 | 547 | At 390 px, English and Tamil, open the drawer on a short window | The footer is visible, the nav scrolls on its own, Settings opens `/settings`, and nothing overflows sideways | CF-1, CF-8 |
+
+### "Your name" card on Settings (NS-092)
+
+Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 548 | On Settings set the name, then Save | The status "Name saved." shows, and the left column shows the name with the email under it and matching initials, in English and Tamil | CF-9, CF-10, CF-11 |
+| 549 | Clear the field and Save | The status "Name saved." shows and the left column shows the email again with initials from the email | CF-10, CF-11 |
+| 550 | Post 61 characters to the name field | The error shows beside the field and nothing changes in the left column | CF-10 |
