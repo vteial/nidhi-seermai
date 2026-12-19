@@ -31,7 +31,7 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 
 ## Gates (same as CI)
 
-`just gates` = `gofmt` check, `go vet ./...`, `go test ./...`, `go build ./cmd/server`. CI runs the same four plain commands (no `just`) and nothing else. Environments without `just` run the four commands directly. Go at least the version in `go.mod` is required; the Executor verifies the toolchain first and reports if it is missing.
+`just gates` = `gofmt` check, `go vet ./...`, `go test ./...`, `go build ./cmd/server`. CI runs the same four plain commands (no `just`) and nothing else, with one exception: a pull request whose changed files are all documentation (`docs/**`, `README.md`, `RESUME.md`, `AGENTS.md`, but not `docs/product/TAMIL-APPROVAL.md`, which a Go test reads) skips the four commands, and the `gates` check still reports success. Every push to `main` and every other pull request runs all four. The rule is `scripts/ci-docs-only.sh`; run `bash scripts/ci-docs-only.sh --selftest` after changing it, and add any other file that a test starts reading to its exception. Environments without `just` run the four commands directly. Go at least the version in `go.mod` is required; the Executor verifies the toolchain first and reports if it is missing.
 
 `just validate` = `gates` + hygiene checks (no tracked `pb_data/`, `bin/`, or `.env*` other than `.env.example`; `go mod verify`; `.invalid` TLD for test/fixture emails).
 
