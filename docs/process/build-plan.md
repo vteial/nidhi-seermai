@@ -265,6 +265,20 @@ Source of truth: `docs/product/V1X-COLUMN-FOOTER.md` (decision 60), `docs/produc
 | [x] | NS-098 | The Summary range form and the "Applied filter" section (SF-1 to SF-10) | S0, T44, NS-097 |
 | [x] | P11 | `v1.11.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
+## v1.12.0 — Compact and calculate
+
+Source of truth: `docs/product/V1X-COMPACT.md` (NS-099, NS-089, NS-095) and `docs/product/V1X-CALCULATOR.md` (NS-100, NS-115), spec decisions 64, 68 and 69. NS-099 merges first because it edits `app.css`; NS-089 and NS-095 follow in any order; NS-100 ships alone with no UI; NS-115 merges last and also edits `app.css`. Tamil batch T45 (14 rows) and the term G90 are proposed and need the owner's approval before NS-115 is briefed. No migration, backup format stays 7.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [ ] | NS-099 | Trim card spacing and the left column footer, measured first (CT-1 to CT-6) | S0 |
+| [ ] | NS-089 | The bill detail page shows the next due date once, no string change (BD-1 to BD-3) | S0 |
+| [ ] | NS-095 | Test hygiene: the `555` flake and the `muted` assertion (TH-1, TH-2) | S0 |
+| [ ] | NS-100 | The calculator engine and `POST /calc`, no UI (CA-4 to CA-14, CA-18) | S0 |
+| [ ] | T45 | Tamil batch for the calculator (14 rows) and the term G90, to be approved | S0 |
+| [ ] | NS-115 | The calculator button and dialog on the amount fields (CA-1 to CA-3, CA-15 to CA-17, CA-19) | NS-100, T45 |
+| [ ] | P12 | `v1.12.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
+
 ## Sequencing
 
 ```
