@@ -15,10 +15,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # A pull request that changes documentation only skips the Go steps. The job
+      # still runs and still reports "gates", which the main ruleset requires. Every
+      # push to main runs the full gates. Any doubt (a failed diff, empty input, a
+      # failed self test) runs them too. Rule: scripts/ci-docs-only.sh.
+      - name: scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          docs_only=false
+          if [ "$EVENT" = "pull_request" ] \
+            && bash scripts/ci-docs-only.sh --selftest >/dev/null \
+            && git diff --no-renames --name-only HEAD^1 HEAD | bash scripts/ci-docs-only.sh; then
+            docs_only=true
+            echo "Documentation-only pull request: the Go gates are skipped."
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@v7
+        if: steps.scope.outputs.docs_only != 'true'
         with:
           go-version-file: go.mod
       - name: gofmt check
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           unformatted="$(gofmt -l .)"
           if [ -n "$unformatted" ]; then
@@ -27,8 +48,11 @@ jobs:
             exit 1
           fi
       - name: go vet
+        if: steps.scope.outputs.docs_only != 'true'
         run: go vet ./...
       - name: go test
+        if: steps.scope.outputs.docs_only != 'true'
         run: go test ./...
       - name: go build
+        if: steps.scope.outputs.docs_only != 'true'
         run: go build ./cmd/server
