@@ -54,7 +54,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
   - 1024 px and wider: sticky column, full by default (owner decision), the toggle switches to icon mode.
   - 768 to 1023 px: sticky column, icon mode by default; the toggle switches to full mode.
   - Under 768 px: no column on screen; the hamburger slides it in over a dimmed page (full mode only). Esc, the dimmed area, a link tap and the close button close it. While it is open `<main>` is `inert`, focus moves into the column, and it returns to the hamburger on close.
-- **SH-8 (MUST)** The column is `position: sticky; top: 0; height: 100dvh` with its own scroll, so a long group list never moves the page. Every page uses one content width of 64 rem; there is no Wide variant (owner decision 2026-12-13). Text blocks (intro paragraphs, field hints) are capped at 70ch. From 1024 px the root font size is capped at 118.75% (owner request 2026-12-13, MacBook 13), so rem sizes, the 17 rem column included, stop growing at 1280 px and 1536 px.
+- **SH-8 (MUST)** The column is `position: sticky; top: 0; height: 100dvh` with its own scroll, so a long group list never moves the page. Every page uses one content width of 64 rem; there is no Wide variant (owner decision 2026-12-13). Text blocks (intro paragraphs, field hints) are capped at 70ch. From 1024 px the root font size is capped at 118.75% (owner request 2026-12-13, MacBook 13), so rem sizes, the 17 rem column included, stop growing at 1280 px and 1536 px. *(Amended by decision 65, not yet built: the cap stays while no context pane is open; beside an open pane the body flexes. See `V1X-CONTEXT-PANE.md`.)*
 
 ### 4.3 Top bar and account panel
 
@@ -74,7 +74,7 @@ Replace the top navigation with a modern app shell: a sticky left column that ho
 
 - **SH-21 (MUST)** A floating Add button on every signed-in page except Add, Edit and the sign-in page. It links to `/add` (a normal link, no JS). On phones it is a 56 px circle with the add icon; from 768 px it is an extended pill with the icon and the word Add (**PROPOSED**, so the label is visible on wide screens). Position: bottom right, 1.25 rem from the edges plus `env(safe-area-inset-bottom)` for the installed app.
 - **SH-22 (MUST)** It never covers content: `<main>` gets bottom padding of about 5 rem so the last row, Load more and every form button can scroll clear of it.
-- **SH-23 (MUST)** It hides while the column drawer, the account panel, a filter sheet or any dialog is open, and while a text field, select or textarea has focus (`:has()`; inside the browser minimum), so it never sits over the keyboard or a Save button. It is not printed.
+- **SH-23 (MUST)** It hides while the column drawer, the account panel, a filter sheet or any dialog is open, and while a text field, select or textarea has focus (`:has()`; inside the browser minimum), so it never sits over the keyboard or a Save button. It is not printed. *(Amended by decision 65, not yet built: with an inline context pane it stays at the bottom right of the body column, and it hides while the pane drawer is open.)*
 - **SH-24 (MUST)** Its accessible name is the existing `nav.add` string, so no new Tamil string and no new icon. Its stacking is below dialogs and above content.
 - **SH-25 (NOT NOW)** Opening a quick-add sheet from the button instead of the Add page is a later idea, not in v1.7.0. The Ledger and Bills page headers keep their own primary actions (Bills: Add bill); the button always means Add expense.
 
