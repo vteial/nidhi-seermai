@@ -23,6 +23,8 @@
 | NS-110 | The release workflow: build, archive, checksum, attest, smoke on real runners, attach to the Release (BN-1 to BN-9) | NS-111 |
 | NS-111 | Configuration without a shell: an optional env file next to the program (BN-10 to BN-13) | S0 |
 | NS-112 | The first-run and upgrade guide, shipped in each archive and in `docs/process/install.md` (BN-14 to BN-17) | NS-111 |
+| NS-113 | A copy of the data folder before a version change (BN-18, added by decision 68) | NS-111 |
+| NS-114 | Change your password in Settings (BN-19, added by decision 68) | S0 |
 
 NS-111 is built first because the archives are only useful once a friend can start the program. NS-110 changes `.github/workflows/`, `release.md`, `AGENTS.md` and `justfile`; NS-111 changes `internal/config` and `.env.example`; they do not share files except the smoke plan and the build plan, so they merge one at a time.
 
@@ -51,6 +53,13 @@ NS-111 is built first because the archives are only useful once a friend can sta
 - **BN-15 (MUST)** **The first-open warnings, stated honestly.** The program is not signed in phase 1. On macOS the first open is blocked unless the user right-clicks it and chooses Open, or runs one `xattr -dr com.apple.quarantine <folder>` command. On Windows, SmartScreen shows "Windows protected your PC": More info, then Run anyway. The guide says why (the program is not signed yet), shows how to check the checksum, and tells the user to download only from the GitHub Release page.
 - **BN-16 (MUST)** Safety and upkeep: the app listens only on `127.0.0.1` by default and the guide says not to change `BIND` without reading the deploy notes; where the data folder is and that backing it up means copying it while the program is stopped, or using the app's Backup download; how to upgrade (stop, copy the data folder, replace the program, start) and that **a downgrade is not supported** because the database migrates on start; how to start at login (a launchd example exists in `docs/process/launchd.md`; for Windows a Startup-folder shortcut), marked as optional.
 - **BN-17 (MUST)** The AGPL notice: each archive says the source is available at the tag's URL and the guide states that anyone who changes the app and offers it over a network must offer their changes too.
+
+## 5a. Two safety items for people without `just deploy` (added by decision 68)
+
+`just deploy` backs up the data folder before every deploy and the owner can change a password in the PocketBase admin screen. A friend with a downloaded binary has neither, so v1.13.0 adds two small items. Both are first written up as requirements here and are refined in the v1.13.0 docs PR before they are briefed.
+
+- **BN-18 (MUST, NS-113)** Before the program applies a pending database migration, it copies the whole data folder (database, receipts and files) to a sibling folder named `pb_data-backup-<UTC time>-from-<old version>`, checks that the copy has the same files and sizes, and **refuses to migrate if the copy fails**, with a message that names the folder and the reason. It logs one line with the new folder's path and says so in the guide. Nothing deletes these copies automatically. When there is nothing to migrate, nothing is copied. Under `just deploy` (which already makes its own verified copy) the copy is not made twice; the brief decides how the program knows. The copy also protects a friend who runs a newer program by mistake and then wants to go back, because a downgrade is not supported (BN-16).
+- **BN-19 (MUST, NS-114)** Settings gets a **Change password** card for the signed-in user: current password, new password, new password again; at least 8 characters, as the first-run rule says. The current password is checked first, only the signed-in user's own record is changed, a wrong current password changes nothing and the attempt counts against the same sign-in limiter, and a password change signs the user out of the old session, with a message that says to sign in again. The e-mail address, the PocketBase superuser password and the Test account's separate sign-in are not part of this item. Strings in English and Tamil (batch T48, owner approval before the item is briefed); buttons at least 44 px on a phone; no new JS library.
 
 ## 6. Quality and tests
 

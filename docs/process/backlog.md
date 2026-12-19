@@ -91,6 +91,8 @@ Decided in V1 (2026-11-22, spec §11 decisions 11-17): 10 seed categories, `paym
 | Configuration without a shell (NS-111, owner decision 2026-12-19) | An optional `nidhi-seermai.env` next to the program, read at start; the real environment wins; a relative `PB_DATA_DIR` resolves against the file's folder; a clear first-run message. BN-10 to BN-13, spec decision 67, `V1X-BINARIES.md`. Built before NS-110. Re-review when a release is planned. | Not scheduled | later release |
 | Release workflow with Mac and Windows binaries (NS-110, owner decision 2026-12-19) | A tag-triggered workflow builds `darwin/arm64`, `darwin/amd64` and `windows/amd64`, archives them, adds `SHA256SUMS` and an attestation, smoke-tests on real runners and attaches to a draft Release; the manual trigger is dry-run only. BN-1 to BN-9. Depends on NS-111. | Not scheduled | later release |
 | First-run and upgrade guide (NS-112, owner decision 2026-12-19) | `START-HERE.txt` in each archive and `docs/process/install.md`: the unsigned-program warnings, the checksum step, backup, upgrade without downgrade, the AGPL notice. BN-14 to BN-17. Depends on NS-111. | Not scheduled | later release |
+| A copy of the data folder before a version change (NS-113, decision 68, 2026-12-19) | Before a pending migration the program copies the data folder (database and receipts) to a sibling `pb_data-backup-<time>-from-<old version>` folder, checks it and refuses to migrate if the copy fails; nothing is deleted automatically; no double copy under `just deploy`. BN-18 in `V1X-BINARIES.md`. For friends who have no `just deploy`. | Not scheduled | v1.13.0 (plan) |
+| Change your password in Settings (NS-114, decision 68, 2026-12-19) | A Settings card: current password, new password twice, at least 8 characters, only the signed-in user's own record, the sign-in limiter applies, the old session is ended. Today a password can be changed only in the PocketBase admin screen. BN-19. Tamil T48 needs approval first. | Not scheduled | v1.13.0 (plan) |
 | Signed and notarized installers (not an item; owner decision 2026-12-19) | Deferred for all of the owner's projects (Saranidhi, Arivagam and ArivagamLab, Sidhariyal Almanac, Nidhi Seermai) until all are finished, then decided once for the four together. | Deferred | after all projects |
 | Summary by date range (NS-085, owner feedback 2026-12-17) | From and To with presets (including the April to March year), default This month, range in the URL, drill-down links. SR-1 to SR-4, SR-6. Tamil T41. | Done: merged as #212 | v1.10.0 |
 | Scaled budgets and range-aware chart on Summary (NS-086, owner decision 2026-12-17) | Budget lines scale by the calendar months the range touches; the trend chart groups by day, week or month. SR-5, SR-7. | Done: merged as #214 | v1.10.0 |
@@ -142,6 +144,23 @@ Not adopted, with reasons: push notifications (needs a cloud service; conflicts 
 | htmx v2.0.11 (vendored) | Maintained upstream. | Update deliberately; re-run the smoke plan after an upgrade. |
 
 Alternatives that were considered and not chosen (2026-12-08): a small hand-written stylesheet on our own CSS variables (smallest dependency, most work) and Simple.css (classless, MIT, maintained). A swap needs a full dark-mode and 390px pass by the owner either way.
+
+## Release plan for 1.x and 2.x (spec decision 68, 2026-12-19)
+
+A plan, not a commitment: the owner re-reviews it when each release is planned and may reorder it. Each release has one theme and about 4 to 8 items, built one at a time, with its Tamil batch drafted while the previous release is being built.
+
+| Release | Theme | Items | Notes |
+|---|---|---|---|
+| **v1.12.0** | Compact and calculate | NS-099, NS-089, NS-095, NS-100 (NS-101 optional) | Tamil T45 and one changed English row for NS-089. No migration, backup format stays 7. NS-099 comes before the pane because it changes card widths. |
+| **v1.13.0** | Share it | NS-111, NS-110, NS-112, NS-113, NS-114 | Tamil T48 for NS-114. No migration. The first binary Release is marked a pre-release and one friend tries Windows first. |
+| **v2.0.0** | Trust and durability | In-app restore, backup format 8 with NS-090, password-protected backups, NS-074, the `hx-boost` decision (NS-049), a hosted-data decision | The major release: a new backup format, tighter REST rules and possibly `hx-boost` need a migration note. Needs its own requirements doc and decisions before any brief. |
+| **v2.1.0** | Context pane | NS-102, NS-103 | Tamil T46. Measure real widths first. |
+| **v2.2.0** | Ask | NS-105, NS-106, and NS-104 if there is room | The `/ask` page works without the pane, so NS-105 can move earlier. |
+| **v2.3.0** | Ask in Tamil and a local model | NS-107 (T47), NS-108 | NS-108 starts with an English trial on the owner's machines. |
+
+Not planned yet: an overall monthly budget, month-over-month on Summary, a Due soon count, income, split expenses and bulk edit, offline entry, NS-109 (cloud key), and Linux, containers and package managers. A "Plan more" release (2.4) fits after the app has been used for a while. Signed and notarized installers wait until all four of the owner's projects are finished.
+
+**Open trade-offs the owner may flip:** restore (v2.0.0) comes after sharing (v1.13.0), covered meanwhile by NS-113 and the guide; the pane and Ask come after v2.0.0 because they depend on the `hx-boost` decision and the stable backup format.
 
 ## Future versions (from the roadmap, spec §10)
 
