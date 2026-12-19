@@ -58,6 +58,7 @@ func assertTrashCardStructure(t testing.TB, rowHTML, id string, expectLabels boo
 	headIdx, head := extractTrashBlock(t, rowHTML, "card-row-head")
 	metaIdx, meta := extractTrashBlock(t, rowHTML, "card-row-meta")
 	actionsIdx, actions := extractTrashBlock(t, rowHTML, "card-row-actions")
+	mustContain(t, meta, `class="card-row-meta muted"`)
 
 	catIdx := strings.Index(head, `class="expense-category"`)
 	amtIdx := strings.Index(head, `class="amount"`)
