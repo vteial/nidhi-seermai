@@ -13,12 +13,13 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 - The Operator writes the spec slice and brief for each item, reviews PRs, and records decisions. It never merges, never pushes `main` for code, never tags.
 - The Executor builds one milestone per PR against the spec. It never re-scopes and never edits the spec in a feature PR.
 - Secondary surfaces are used only when the primary is unavailable. All state lives in git; no surface carries memory the repo lacks.
+- **Trial (owner, 2026-12-19):** Kiro Bot is tried as a second Operator, and VS Code with GitHub Copilot as an additional Executor. Neither changes a rule above. One Operator per item at a time: two surfaces never brief, review or write the same item or file. The owner records the outcome of the trial here when it ends.
 - `gh` must be signed in as `vteial` in every environment.
 
 ## Process
 
 - One item = one branch = one PR. Branches: `feat/<id>-<slug>`, `fix/...`, `docs/...`. Items use ids `NS-nnn` from NS-041 (decision 44; earlier items keep `OOR-nnn`); milestones are `M0`..`M7` in `docs/process/build-plan.md`.
-- Briefs live in chat, never in the repo. A brief names the spec sections, the Definition of Done and the files the PR may touch.
+- Briefs live in chat, never in the repo. A brief names the spec sections, the Definition of Done and the files the PR may touch. The format, the Operator's pre-flight and review checklists and the common mistakes are in `docs/process/brief-template.md`; every Operator surface follows it.
 - Push by explicit branch name. Never force-push over another agent's work; fetch and rebase.
 - Review: the Operator runs the gates in a clean worktree and gives a verdict in chat: `READY` or a numbered fix list. No PR comments under the owner's account unless asked.
 - UI changes need the owner's local check (`just run`); reply "all fine" or the item number. Passing tests do not replace a human look at the rendered page.
