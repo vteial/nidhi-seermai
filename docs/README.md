@@ -52,6 +52,7 @@ All project documentation, **grouped by purpose**. Start here, then jump to what
 | [process/backup-restore.md](process/backup-restore.md) | How to back up (copy `pb_data`, or the Settings zip), verify a zip, and restore by hand. M7 reviews it. |
 | [process/test-accounts.md](process/test-accounts.md) | The main (empty) and test (seeded) accounts on `just try`, staging and private, how they are seeded and refreshed. Planned for v1.10.0. |
 | [process/release.md](process/release.md) | How a version is cut: release PR, `just release-check`, the owner tags, `just release-verify`. |
+| [process/brief-template.md](process/brief-template.md) | The Executor brief format (Formatted plus Raw in one block, numbered deliverables with acceptance checks, file allow-list, PR body requirements) and the Operator's pre-flight and review checklists, for any Operator or Executor surface. |
 | [releases/v1.0.0.md](releases/v1.0.0.md) | Release notes for v1.0.0: what is in it, how to run it, known limits. |
 | [releases/v1.1.0.md](releases/v1.1.0.md) | Release notes for v1.1.0: recurring bills, the Dashboard, backup format 2, known limits. |
 | [releases/v1.2.0.md](releases/v1.2.0.md) | Release notes for v1.2.0: bill detail and payment history, row labels, deploy tooling, known limits. |
