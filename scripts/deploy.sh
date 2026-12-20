@@ -531,7 +531,7 @@ if [ -f "$ENV_FILE" ]; then
         args+=("$key=$val")
     done < "$ENV_FILE"
 fi
-args+=("BIND=127.0.0.1" "PB_DATA_DIR=$DATA_DIR")
+args+=("BIND=127.0.0.1" "PB_DATA_DIR=$DATA_DIR" "DATA_COPY=off")
 echo "$$" > "$RUN_DIR/nidhi-seermai.pid"
 exec env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" "${args[@]}" "$RUN_DIR/nidhi-seermai"
 BODY

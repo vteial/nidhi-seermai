@@ -24,6 +24,7 @@ dist/
 .env.*
 !.env.example
 !.env.smoke
+nidhi-seermai.env
 
 # --- macOS ---
 .DS_Store

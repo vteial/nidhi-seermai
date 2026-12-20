@@ -71,7 +71,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087); 506 to 508 (Duplicate on Recent, NS-079); 509 to 511 (year on bill due dates, NS-081); 512 to 514 (tag delete text, NS-076); 515 to 516 (By tag overflow, NS-075); 517 to 519 (Export CSV in the result header, NS-082); 520 to 522 (year on Ledger day headings, NS-080); 523 to 527 (amount filter, NS-083); 528 to 533 (Summary date range, NS-085); 534 to 536 (Ledger filter draft, NS-084); 537 to 540 (scaled budgets and the range chart, NS-086); 541 to 543 (saved filters carry Min and Max amount, backup format 7, NS-088) |
 | `v1.11.0` | 544 to 547 (Settings, theme, Sign out and version in the left column footer, NS-091; rows 295, 298, 300, 301, 302, 305, 307, 311, 314, 480 and 486 were reworded for it); 548 to 550 ("Your name" card on Settings, NS-092); 551 to 553 (four-row Trash card, NS-093); 554 to 557 (Delete permanently on the Trash card, NS-094); 558 to 561 (four-row Ledger and Recent card, NS-096; rows 146, 147, 428, 432, 433, 506 and 508 were reworded for it); 562 to 566 (five-row Bills card, NS-097; rows 111 and 417 were reworded for it); 567 to 571 (Summary range form like the Ledger's, NS-098; rows 528 to 533 and 537 to 540 were reworded for it) |
 | `v1.12.0` | 572 to 576 (compact cards and left column footer, NS-099); 577 to 579 (the next due date shown once, NS-089); 580 to 589 (the calculator, NS-115) |
-| v1.13.0 | 590 to 595 (PR A: touch tablet card buttons NS-116, the calculator announcement NS-117) |
+| v1.13.0 | 590 to 595 (PR A: touch tablet card buttons NS-116, the calculator announcement NS-117); 596 to 606 (PR B: the env file beside the program NS-111, the data copy before a migration NS-113) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -1149,3 +1149,19 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 | 593 | Turn VoiceOver on in Safari, open the calculator on `/add`, calculate a line, press **Use in amount**, and listen | "Amount set to ..." is read after the dialog closes; if it is not read, record that | AS-1, AS-5 |
 | 594 | Repeat row 593 in Tamil at about 390 px | The Tamil announcement is read after the dialog closes; if it is not read, record that | AS-1, AS-4, AS-5 |
 | 595 | After **Use in amount** on `/add`, inspect the page and open `/login` signed out | Nothing new is visible on the page, the layout does not jump, and focus is in the Amount field; the sign-in page has no calculator or announcement | AS-2, AS-3, AS-5 |
+
+### Env file beside the program and data copy before a migration (NS-111, NS-113)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 596 | Copy `bin/nidhi-seermai` (from `just build`) to an empty folder and run it with no environment file and no first-run variables | One plain message names `nidhi-seermai.env` and the keys to set (`USER_EMAIL`, `USER_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`); the program exits non-zero and nothing listens | BN-13 |
+| 597 | Copy `nidhi-seermai.env.example` to `nidhi-seermai.env` beside it, set an e-mail ending in `.invalid` and a password of at least 8 characters, and start it from a different folder | It starts, you can sign in, and the data folder is created beside the program, not in the folder you started from | BN-10, BN-11, BN-12 |
+| 598 | With `PORT=8099` in `nidhi-seermai.env`, start it with `PORT=8123` in the environment; then start without the environment variable | It listens on `8123` when the environment variable is set (environment wins), and on `8099` without it | BN-11 |
+| 599 | Save `nidhi-seermai.env` with Windows line endings (CRLF) and a UTF-8 byte order mark | It starts and the values are used | BN-10 |
+| 600 | Put a misspelt key, `export PORT=1` and a line with no `=` in `nidhi-seermai.env` | One warning per line names the key (never a value); the program still starts | BN-10 |
+| 601 | Run `just run` and `just smoke` with no `nidhi-seermai.env` beside `bin/nidhi-seermai` | Both still work as before | BN-11 |
+| 602 | Make a data folder with an older release (`v1.9.0`), stop it, and start this branch on the same folder | A sibling folder named like `pb_data-backup-<UTC time>-before-<migration>` appears, the app starts, and your data is there | BN-18, BN-18a, BN-18b, BN-18c |
+| 603 | Start this branch on the same data folder again | No new backup folder appears | BN-18b |
+| 604 | Start this branch on another `v1.9.0` data folder with `DATA_COPY=off` | No backup folder appears and the app starts | BN-18d |
+| 605 | Make the parent folder read-only and start this branch on a `v1.9.0` data folder | The program refuses to start, the message names the target folder and the reason, and the data is unchanged (start `v1.9.0` on it to confirm) | BN-18c |
+| 606 | Run `bash scripts/deploy-selftest.sh` and check `run/start.sh` after the next real deploy | The self-test passes and `run/start.sh` under your prod home contains `DATA_COPY=off` | BN-18d |

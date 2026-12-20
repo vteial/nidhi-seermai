@@ -296,6 +296,8 @@ func main() {
 GOEOF
 (cd "$T/stub" && go build -o "$T/stubbin" main.go) || { echo "could not build the stub binary" >&2; exit 1; }
 cp "$T/stubbin" "$R/run/nidhi-seermai"
+printf '\nDATA_COPY=on\n' >> "$R/env/.env"
+grep -q 'DATA_COPY=off' "$R/run/start.sh"; expect "start.sh sets DATA_COPY=off" "$?" "$(cat "$R/run/start.sh")"
 env PB_DATA_DIR="$T/leak-data" USER_PASSWORD="leakpw-selftest-123" GOFLAGS="-p=7" ADMIN_PASSWORD_LEAK=x "$R/run/start.sh" >"$T/start2.log" 2>&1 &
 pid=$!; BGPIDS="$BGPIDS $pid"
 up=1
@@ -304,9 +306,10 @@ expect "stub app is up through start.sh" "$up" "$(tail -n 5 "$T/start2.log")"
 DUMP="$R/run/env-dump.txt"
 [ -s "$DUMP" ]; expect "the stub wrote its environment to a file" "$?"
 grep -qx "PB_DATA_DIR=$R/data" "$DUMP" && grep -qx "BIND=127.0.0.1" "$DUMP"; expect "the app sees PB_DATA_DIR and BIND=127.0.0.1 from the wrapper" "$?" "$(cat "$DUMP" 2>/dev/null)"
+grep -qx "DATA_COPY=off" "$DUMP" && ! grep -qx "DATA_COPY=on" "$DUMP"; expect "start.sh forces DATA_COPY=off and ignores DATA_COPY=on in env/.env" "$?" "$(cat "$DUMP" 2>/dev/null)"
 if grep -q "leakpw-selftest-123\|leak-data\|GOFLAGS\|ADMIN_PASSWORD_LEAK" "$DUMP"; then r=1; else r=0; fi
 expect "the app does NOT see the caller's PB_DATA_DIR, USER_PASSWORD, GOFLAGS or other variables" "$r" "$(cat "$DUMP" 2>/dev/null)"
-extra="$(sed 's/=.*//' "$DUMP" | grep -v '^$' | grep -v -x -E 'HOME|PATH|PORT|BIND|PB_DATA_DIR|AUTH_MODE|APP_TZ|AI_MODE|ADMIN_EMAIL|ADMIN_PASSWORD|USER_EMAIL|USER_PASSWORD|TEST_USER_EMAIL|TEST_USER_PASSWORD' || true)"
+extra="$(sed 's/=.*//' "$DUMP" | grep -v '^$' | grep -v -x -E 'HOME|PATH|PORT|BIND|PB_DATA_DIR|DATA_COPY|AUTH_MODE|APP_TZ|AI_MODE|ADMIN_EMAIL|ADMIN_PASSWORD|USER_EMAIL|USER_PASSWORD|TEST_USER_EMAIL|TEST_USER_PASSWORD' || true)"
 [ -z "$extra" ]; expect "the app environment holds only HOME, PATH and the allowed keys" "$?" "$extra"
 grep -qx "TEST_USER_EMAIL=test-user-1@nidhi.invalid" "$DUMP" && grep -qx "TEST_USER_PASSWORD=passpass" "$DUMP"
 expect "start.sh passes TEST_USER_EMAIL and TEST_USER_PASSWORD to the app" "$?" "$(cat "$DUMP" 2>/dev/null)"
