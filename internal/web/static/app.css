@@ -3131,6 +3131,13 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   }
 }
 
+/* Touch tablets: finger-size card buttons (NS-116) */
+@media (pointer: coarse) and (min-width: 480px) and (max-width: 1024px) {
+  .card-row-actions .btn-compact {
+    min-height: 44px;
+  }
+}
+
 /* Calculator button and dialog (NS-115) */
 .calc-open {
   display: none;
