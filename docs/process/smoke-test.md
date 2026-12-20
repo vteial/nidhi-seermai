@@ -1101,3 +1101,15 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded across
 | 569 | Use the month stepper `<` and `>` to walk back two months and forward again, then choose **This financial year** and check the form card height | On a single whole month the stepper is active (with no "Month" word in front; next disabled at current month, previous at earliest month with data). On a longer or partial range it stays visible, greyed (`aria-disabled="true"`, no links, en dash) and the form card keeps the same height | SF-2, SF-3, SF-9 |
 | 570 | Below the form card, read the divider, **Applied filter** heading and range line; type new dates into **From** and **To** without pressing **Filter** | **Applied filter** shows `{preset} · {from} to {to}` (long dates with year) for a preset or `{from} to {to}` alone for a custom range; typing dates without pressing **Filter** never changes this section; pressing **Filter** updates it | SF-6, SF-7 |
 | 571 | At 390 px in Tamil (light and dark), inspect `/summary` for This month, This financial year and a custom range | **From** and **To** sit side by side, **Filter** and **Reset** are equal halves, the stepper and dropdown sit cleanly on row 3 (dropdown full width below if needed), every control is at least 44 px tall, and nothing scrolls sideways | SF-1, SF-2, SF-9 |
+
+### Compact cards and column footer (NS-099)
+
+Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 572 | At 1280 x 800 in English, use full mode and icon mode and inspect the left column below the link list | The link list does not scroll, and Settings, theme controls or cycle button, Sign out and version/footer remain visible and usable in both modes | CT-2 |
+| 573 | At 1280 px and 390 px in English, open Ledger, Add Recent, Bills and Trash | Cards are compact without changing row order or action positions; card heights are recorded as measured and remain usable at both widths | CT-1, CT-3 |
+| 574 | With a coarse pointer at 768 px and 390 px, inspect footer items and card buttons | The footer items stay at least 44 px tall and the card buttons are unchanged from main | CT-2, CT-3 |
+| 575 | At 390 px in Tamil, open Ledger, Add Recent, Bills and Trash | Tamil text wraps cleanly, no sideways scroll appears, and row/action structure remains unchanged | CT-3 |
+| 576 | Inspect the compact cards and left column in light and dark | Compact spacing and footer visibility remain correct in both themes; no overlap or unintended contrast change appears | CT-2, CT-3 |
