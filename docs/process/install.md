@@ -37,6 +37,9 @@ Unpack the archive into a folder you will keep (not Downloads).
 Copy nidhi-seermai.env.example to nidhi-seermai.env in the same folder.
 Open nidhi-seermai.env in a plain text editor (TextEdit in plain-text
 mode on macOS, or Notepad on Windows).
+On Windows, make sure the file is not saved as nidhi-seermai.env.txt
+(in Notepad choose Save as type: All Files, or turn on View > Show >
+File name extensions in File Explorer to check the name).
 Set USER_EMAIL, USER_PASSWORD (at least 8 characters), ADMIN_EMAIL and
 ADMIN_PASSWORD. Change the placeholder passwords and keep this file
 private. Leave the other lines alone unless you know why.
@@ -48,9 +51,10 @@ before opening it the first time. That is the cost of an unsigned build.
 
 macOS (works on every version): open Terminal and run
   xattr -dr com.apple.quarantine <your-folder>
-Or use the system prompt: on macOS 15 and later, open System Settings >
-Privacy & Security > Open Anyway; on macOS 14 and earlier, Control-click
-the program and choose Open.
+Or use the system prompt: on macOS 15 and later, after you try to open
+the program once and it is blocked, open System Settings > Privacy &
+Security > Open Anyway; on macOS 14 and earlier, Control-click the
+program and choose Open.
 
 Windows: when "Windows protected your PC" appears, click More info,
 then click Run anyway.
