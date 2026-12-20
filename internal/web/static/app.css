@@ -474,8 +474,6 @@ html[data-theme="dark"] .sidebar-account [data-theme-cycle] [data-theme-icon="da
   .app-sidebar nav li a,
   .app-sidebar nav details.nav-group > summary {
     padding-block: 0;
-    line-height: 1;
-    font-size: 0.80rem;
   }
 }
 .app-sidebar nav li a {
@@ -3101,12 +3099,6 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   .card-row-actions:has(.card-row-actions-group > :nth-child(2)) > .btn-compact {
     flex: 1 1 100%;
     height: auto;
-  }
-}
-
-@media (pointer: coarse) {
-  .btn-compact {
-    min-height: 44px;
   }
 }
 

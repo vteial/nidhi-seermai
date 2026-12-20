@@ -52,6 +52,11 @@ func TestNS099CompactCSS(t *testing.T) {
 	if !strings.Contains(desktopBlock, "min-height: 2.1rem") {
 		t.Error("desktop footer media query does not contain compact height")
 	}
+	if strings.Contains(desktopBlock, ".app-sidebar nav li a") &&
+		(regexp.MustCompile(`(?s)\.app-sidebar nav li a,\s*\.app-sidebar nav details\.nav-group > summary\s*\{[^}]*font-size\s*:`).MatchString(desktopBlock) ||
+			regexp.MustCompile(`(?s)\.app-sidebar nav li a,\s*\.app-sidebar nav details\.nav-group > summary\s*\{[^}]*line-height\s*:`).MatchString(desktopBlock)) {
+		t.Error("desktop nav link block must not override font-size or line-height")
+	}
 	if strings.Contains(css[:mediaStart], "min-height: 2.1rem") || strings.Contains(css[blockEnd:], "min-height: 2.1rem") {
 		t.Error("compact footer height must appear only inside desktop footer media query")
 	}

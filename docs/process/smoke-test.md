@@ -1110,6 +1110,6 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 |---|---|---|---|
 | 572 | At 1280 x 800 in English, use full mode and icon mode and inspect the left column below the link list | The link list does not scroll, and Settings, theme controls or cycle button, Sign out and version/footer remain visible and usable in both modes | CT-2 |
 | 573 | At 1280 px and 390 px in English, open Ledger, Add Recent, Bills and Trash | Cards are compact without changing row order or action positions; card heights are recorded as measured and remain usable at both widths | CT-1, CT-3 |
-| 574 | With a coarse pointer at 768 px and 390 px, inspect footer items and page buttons | Footer and page controls remain at least 44 px tall and the phone card buttons keep their meaning | CT-2, CT-3 |
+| 574 | With a coarse pointer at 768 px and 390 px, inspect footer items and card buttons | The footer items stay at least 44 px tall and the card buttons are unchanged from main | CT-2, CT-3 |
 | 575 | At 390 px in Tamil, open Ledger, Add Recent, Bills and Trash | Tamil text wraps cleanly, no sideways scroll appears, and row/action structure remains unchanged | CT-3 |
 | 576 | Inspect the compact cards and left column in light and dark | Compact spacing and footer visibility remain correct in both themes; no overlap or unintended contrast change appears | CT-2, CT-3 |
