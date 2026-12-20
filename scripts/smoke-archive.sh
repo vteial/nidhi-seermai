@@ -82,16 +82,34 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# Unpack with tar -xf (handles .tar.gz and .zip on macOS and Windows 10+); fall back to unzip.
-if ! tar -xf "$archive_abs" -C "${work_dir}/unpack" 2>/dev/null; then
-    rm -rf "${work_dir}/unpack"
-    mkdir -p "${work_dir}/unpack"
-    if [ "$bin_name" = "nidhi-seermai.exe" ] && command -v unzip >/dev/null 2>&1; then
-        unzip -q "$archive_abs" -d "${work_dir}/unpack"
-    else
-        echo "FAIL: could not unpack archive: ${archive_base}" >&2
-        exit 1
+# Unpack with tar -xf (handles .tar.gz and .zip on macOS and Windows 10+); fall back to unzip, then PowerShell Expand-Archive on Windows.
+unpacked=0
+tried="tar -xf"
+if tar -xf "$archive_abs" -C "${work_dir}/unpack" 2>/dev/null; then
+    unpacked=1
+elif [ "$bin_name" = "nidhi-seermai.exe" ]; then
+    if command -v unzip >/dev/null 2>&1; then
+        rm -rf "${work_dir}/unpack"
+        mkdir -p "${work_dir}/unpack"
+        tried="${tried}, unzip"
+        if unzip -q "$archive_abs" -d "${work_dir}/unpack" 2>/dev/null; then
+            unpacked=1
+        fi
     fi
+    if [ "$unpacked" -eq 0 ] && [ "$is_windows" -eq 1 ] && command -v powershell >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+        rm -rf "${work_dir}/unpack"
+        mkdir -p "${work_dir}/unpack"
+        tried="${tried}, powershell Expand-Archive"
+        win_archive_ps="$(cygpath -w "$archive_abs" | sed "s/'/''/g")"
+        win_unpack_ps="$(cygpath -w "${work_dir}/unpack" | sed "s/'/''/g")"
+        if powershell -NoProfile -Command "Expand-Archive -LiteralPath '${win_archive_ps}' -DestinationPath '${win_unpack_ps}' -Force" 2>/dev/null; then
+            unpacked=1
+        fi
+    fi
+fi
+if [ "$unpacked" -ne 1 ]; then
+    echo "FAIL: could not unpack archive ${archive_base} (tried: ${tried})" >&2
+    exit 1
 fi
 
 # Assert exactly one top-level directory.
