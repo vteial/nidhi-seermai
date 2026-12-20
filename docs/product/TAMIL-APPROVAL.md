@@ -80,7 +80,7 @@
 52. Batch T43 (4 new rows and 1 changed English row: Delete permanently on the Trash card, NS-094) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 61). The register has 639 rows. The new rows read "owner-approved, build pending" until NS-094 adds the keys.
 53. Batch T44 (1 row: the Summary "Applied filter" heading, NS-098) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 63). The register has 640 rows. The new row reads "owner-approved, build pending" until NS-098 adds the key.
 54. Batch T45 (14 rows: the calculator with a tape, NS-115) and the term G90 (கணிப்பான், calculator) **approved as written by the owner on 2026-12-20** for v1.12.0 (spec decisions 64 and 69). The register has 654 rows. The new rows read "owner-approved, build pending" until NS-115 adds the keys. G90 is in the glossary.
-55. Batch T48 (11 rows: the Settings "Change password" card, NS-114) **proposed on 2026-12-20** for v1.13.0 (spec decisions 68 and 70). The register has 665 rows, 11 of them proposed and not yet approved. Three of the Tamil words are new to the register (தற்போதைய, உள்நுழையவும், and மாற்று as a button); they are flagged in the T48 section.
+55. Batch T48 (11 rows: the Settings "Change password" card, NS-114) **approved as written by the owner on 2026-12-20** for v1.13.0 (spec decisions 68 and 70). The register has 665 rows. The rows read "owner-approved, build pending" until NS-114 adds the keys. Three of the Tamil words are new to the register (தற்போதைய, உள்நுழையவும், and மாற்று as a button); the owner approved them with the batch.
 
 ## Open questions for the owner
 
@@ -1237,23 +1237,23 @@ Changed rows (Key, new English, new Tamil):
 
 ### T48 — The Change password card (decision 68 and 70, v1.13.0, NS-114)
 
-11 rows, **proposed for the owner's approval**; NS-114 is not briefed until they are approved. The rows read "proposed, awaiting owner approval" and none of the keys is in `en.json` yet. The rate-limit message on a wrong current password reuses the approved `login.error_rate_limited`. Approve the whole batch as written, or list the keys to change.
+11 rows, **approved as written by the owner on 2026-12-20**. The rows read "owner-approved, build pending" until NS-114 adds the keys, and none of the keys is in `en.json` yet. The rate-limit message on a wrong current password reuses the approved `login.error_rate_limited`.
 
-**Words new to the register (please look at these first):** `தற்போதைய` (current), `மீண்டும் உள்நுழையவும்` (sign in again, the polite form of the approved `உள்நுழை`, G07) and `மாற்று` as a button verb (it appears only inside two approved sort hints as "switch"). Alternatives considered for current: நடப்பு (more formal), இப்போதைய (spoken). The pattern `…தவறானது` for a wrong value is the approved `login.error_invalid`.
+**Words new to the register (approved with the batch):** `தற்போதைய` (current), `மீண்டும் உள்நுழையவும்` (sign in again, the polite form of the approved `உள்நுழை`, G07) and `மாற்று` as a button verb (it appears only inside two approved sort hints as "switch"). Alternatives considered for current: நடப்பு (more formal), இப்போதைய (spoken). The pattern `…தவறானது` for a wrong value is the approved `login.error_invalid`.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `settings.password.heading` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Card heading above Language, after Your name. கடவுச்சொல் is the approved G41. | proposed, awaiting owner approval |
-| `settings.password.current` | Current password | தற்போதைய கடவுச்சொல் | BN-19a. Label of the first field. | proposed, awaiting owner approval |
-| `settings.password.new` | New password | புதிய கடவுச்சொல் | BN-19a. Label of the second field. புதிய is used in `categories.add_heading`. | proposed, awaiting owner approval |
-| `settings.password.confirm` | New password again | புதிய கடவுச்சொல் மீண்டும் | BN-19a. Label of the third field. | proposed, awaiting owner approval |
-| `settings.password.hint` | At least 8 characters. After the change you sign in again. | குறைந்தது 8 எழுத்துகள். மாற்றிய பிறகு மீண்டும் உள்நுழைய வேண்டும். | BN-19a and BN-19b. One hint line under the fields. குறைந்தது is the approved `ledger.amount_chip_min`. | proposed, awaiting owner approval |
-| `settings.password.submit` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Button text. The same as the heading, as a bare imperative like the other buttons. | proposed, awaiting owner approval |
-| `settings.password.done` | Password changed. Sign in with your new password. | கடவுச்சொல் மாற்றப்பட்டது. புதிய கடவுச்சொல்லுடன் உள்நுழையவும். | BN-19b. Notice on the sign-in page after a change. The first sentence follows `settings.name.saved`. | proposed, awaiting owner approval |
-| `error.password.current_wrong` | The current password is not correct. | தற்போதைய கடவுச்சொல் தவறானது. | BN-19a. Error under the first field. Follows `login.error_invalid`. | proposed, awaiting owner approval |
-| `error.password.too_short` | Use at least {min} characters. | குறைந்தது {min} எழுத்துகளை உள்ளிடவும். | BN-19a. Error under the second field. Pattern of `error.user_name.too_long`. | proposed, awaiting owner approval |
-| `error.password.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | BN-19a. Same Tamil as the approved `error.user_name.too_long`. | proposed, awaiting owner approval |
-| `error.password.mismatch` | The two new passwords do not match. | இரண்டு புதிய கடவுச்சொற்களும் பொருந்தவில்லை. | BN-19a. Error under the third field. | proposed, awaiting owner approval |
+| `settings.password.heading` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Card heading above Language, after Your name. கடவுச்சொல் is the approved G41. | owner-approved, build pending |
+| `settings.password.current` | Current password | தற்போதைய கடவுச்சொல் | BN-19a. Label of the first field. | owner-approved, build pending |
+| `settings.password.new` | New password | புதிய கடவுச்சொல் | BN-19a. Label of the second field. புதிய is used in `categories.add_heading`. | owner-approved, build pending |
+| `settings.password.confirm` | New password again | புதிய கடவுச்சொல் மீண்டும் | BN-19a. Label of the third field. | owner-approved, build pending |
+| `settings.password.hint` | At least 8 characters. After the change you sign in again. | குறைந்தது 8 எழுத்துகள். மாற்றிய பிறகு மீண்டும் உள்நுழைய வேண்டும். | BN-19a and BN-19b. One hint line under the fields. குறைந்தது is the approved `ledger.amount_chip_min`. | owner-approved, build pending |
+| `settings.password.submit` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Button text. The same as the heading, as a bare imperative like the other buttons. | owner-approved, build pending |
+| `settings.password.done` | Password changed. Sign in with your new password. | கடவுச்சொல் மாற்றப்பட்டது. புதிய கடவுச்சொல்லுடன் உள்நுழையவும். | BN-19b. Notice on the sign-in page after a change. The first sentence follows `settings.name.saved`. | owner-approved, build pending |
+| `error.password.current_wrong` | The current password is not correct. | தற்போதைய கடவுச்சொல் தவறானது. | BN-19a. Error under the first field. Follows `login.error_invalid`. | owner-approved, build pending |
+| `error.password.too_short` | Use at least {min} characters. | குறைந்தது {min} எழுத்துகளை உள்ளிடவும். | BN-19a. Error under the second field. Pattern of `error.user_name.too_long`. | owner-approved, build pending |
+| `error.password.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | BN-19a. Same Tamil as the approved `error.user_name.too_long`. | owner-approved, build pending |
+| `error.password.mismatch` | The two new passwords do not match. | இரண்டு புதிய கடவுச்சொற்களும் பொருந்தவில்லை. | BN-19a. Error under the third field. | owner-approved, build pending |
 
 ## Coverage
 
@@ -1304,5 +1304,5 @@ Changed rows (Key, new English, new Tamil):
 | T43 | 4 new (1 changed row) | 5 | 5 |
 | T44 | 1 | 1 | 1 |
 | T45 | 14 | 14 | 14 |
-| T48 | 11 | 11 | 0 |
-| **Total** | **665** | **665** | **654** |
+| T48 | 11 | 11 | 11 |
+| **Total** | **665** | **665** | **665** |
