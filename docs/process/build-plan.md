@@ -290,7 +290,7 @@ Source of truth: `docs/product/V1X-BINARIES.md` (NS-111, NS-113, NS-114, NS-112,
 | [x] | NS-111 + NS-113 | PR B: `nidhi-seermai.env` beside the program (BN-10 to BN-13) and a verified copy of the data folder before a migration (BN-18, BN-18a to BN-18e) | S0 |
 | [x] | NS-114 | PR C: Change password in Settings (BN-19, BN-19a to BN-19d) | T48 |
 | [x] | NS-112 | PR D: `START-HERE.txt` and `docs/process/install.md` (BN-14 to BN-17) | PR B, PR C |
-| [ ] | NS-110 | PR E: the tag-triggered release workflow with Mac and Windows archives (BN-1 to BN-9), a dry run before any real tag | PR B, PR D |
+| [x] | NS-110 | PR E: the tag-triggered release workflow with Mac and Windows archives (BN-1 to BN-9), a dry run before any real tag | PR B, PR D |
 | [ ] | P13 | `v1.13.0` release (the steps in `docs/process/release.md`; the owner tags and deploys; the first Release with binaries is a pre-release) | all above |
 
 ## Sequencing

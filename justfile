@@ -717,6 +717,83 @@ release-verify version:
     (cd "$wt" && go build -o bin/nidhi-seermai ./cmd/server)
     size="$(wc -c < "$wt/bin/nidhi-seermai" | tr -d ' ')"
     echo "release-verify: a clean build from the tag works (${size} bytes)"
+
+    # Release assets check for v1.13.0 and later (BN-8). Older versions never attached binaries.
+    ver_ge() {
+        awk -v a="$1" -v b="$2" 'BEGIN {
+            na = split(a, av, "."); nb = split(b, bv, ".");
+            n = (na > nb ? na : nb);
+            for (i = 1; i <= n; i++) {
+                ai = (i <= na ? av[i] + 0 : 0);
+                bi = (i <= nb ? bv[i] + 0 : 0);
+                if (ai > bi) exit 0;
+                if (ai < bi) exit 1;
+            }
+            exit 0;
+        }'
+    }
+
+    if ver_ge "${version#v}" "1.13.0"; then
+        if ! release_info="$(gh release view "$version" --json isDraft,assets -q '(.isDraft | tostring), (.assets[].name)' 2>/dev/null)"; then
+            echo "NOTE: no GitHub Release exists for ${version} yet; wait for the Release workflow to finish and publish the draft, then run just release-verify ${version} again."
+        else
+            is_draft="$(printf '%s\n' "$release_info" | head -n 1)"
+            if [ "$is_draft" = "true" ]; then
+                echo "NOTE: Release ${version} is still a draft; wait for the Release workflow if still running, publish the draft in the browser, then run just release-verify ${version} again."
+            else
+                expected_assets=(
+                    "nidhi-seermai_${version}_macos_arm64.tar.gz"
+                    "nidhi-seermai_${version}_macos_amd64.tar.gz"
+                    "nidhi-seermai_${version}_windows_amd64.zip"
+                    "SHA256SUMS"
+                )
+                actual_assets=()
+                while IFS= read -r asset_name; do
+                    [ -n "$asset_name" ] && actual_assets+=("$asset_name")
+                done < <(printf '%s\n' "$release_info" | tail -n +2)
+
+                missing=()
+                for exp in "${expected_assets[@]}"; do
+                    found=0
+                    for act in "${actual_assets[@]+"${actual_assets[@]}"}"; do
+                        if [ "$act" = "$exp" ]; then
+                            found=1
+                            break
+                        fi
+                    done
+                    if [ "$found" -eq 0 ]; then
+                        missing+=("$exp")
+                    fi
+                done
+
+                extra=()
+                for act in "${actual_assets[@]+"${actual_assets[@]}"}"; do
+                    found=0
+                    for exp in "${expected_assets[@]}"; do
+                        if [ "$act" = "$exp" ]; then
+                            found=1
+                            break
+                        fi
+                    done
+                    if [ "$found" -eq 0 ]; then
+                        extra+=("$act")
+                    fi
+                done
+
+                if [ "${#missing[@]}" -gt 0 ] || [ "${#extra[@]}" -gt 0 ]; then
+                    if [ "${#missing[@]}" -gt 0 ]; then
+                        echo "FAIL: published Release ${version} is missing asset(s): ${missing[*]}" >&2
+                    fi
+                    if [ "${#extra[@]}" -gt 0 ]; then
+                        echo "FAIL: published Release ${version} has unexpected extra asset(s): ${extra[*]}" >&2
+                    fi
+                    exit 1
+                fi
+                echo "release-verify: published Release ${version} has all 4 assets (${expected_assets[*]})"
+            fi
+        fi
+    fi
+
     echo "release-verify: ok"
 
 # Optional: scan Go dependencies for known vulnerabilities (requires network).
