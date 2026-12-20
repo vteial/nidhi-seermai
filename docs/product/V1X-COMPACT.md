@@ -37,7 +37,7 @@ NS-099 edits `app.css` and the smoke plan, so it merges first. NS-089 and NS-095
 
 **Found** in the NS-091 and NS-093 reviews:
 
-- **TH-1 (MUST)** `TestDuplicateInvalidSourcesGiveBlankForm` fails when a random record id in the page (the draft scope is the account id) happens to contain `555`, because the test forbids that text anywhere in the body. The test looks only at the form's field values instead. It must pass on 1,000 consecutive runs with random ids (a loop test or `-count=1000` on a seeded fixture).
+- **TH-1 (MUST)** `TestDuplicateInvalidSourcesGiveBlankForm` fails when a random record id in the page (the draft scope is the account id) happens to contain `555`, because the test forbids that text anywhere in the body. The test looks only at the form's field values instead. It is proven by a synthetic test that feeds the amount-input check ids containing `555` and `777` (it must pass) and an amount of `555.00` or `777.00` (it must fail), plus `go test -count=20` on the real test; running the whole app 1,000 times is not practical.
 - **TH-2 (MUST)** The NS-093 review asked for an assertion that the Trash card's details row has the `muted` class; add it.
 - No product code changes, no template change, no string.
 
