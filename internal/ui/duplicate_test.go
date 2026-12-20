@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -151,6 +152,50 @@ func formWrap(t testing.TB, body string) string {
 		t.Fatalf("expense form wrap not found")
 	}
 	return body[i:j]
+}
+
+var dupInputTagRe = regexp.MustCompile(`(?s)<input\b[^>]*>`)
+
+func amountInputIsEmpty(body string) error {
+	for _, tag := range dupInputTagRe.FindAllString(body, -1) {
+		if regexp.MustCompile(`\bid="amount"`).MatchString(tag) {
+			value := regexp.MustCompile(`\bvalue="([^"]*)"`).FindStringSubmatch(tag)
+			if value == nil {
+				return fmt.Errorf("amount input has no value attribute: %s", tag)
+			}
+			if value[1] != "" {
+				return fmt.Errorf("amount input value = %q, want empty", value[1])
+			}
+			return nil
+		}
+	}
+	return fmt.Errorf("amount input not found")
+}
+
+func TestAmountInputIsEmpty(t *testing.T) {
+	t.Run("ids ignored", func(t *testing.T) {
+		html := `<form id="draft-555-777"><input id="draft-555" value="555"><input id="amount" name="amount" type="text" value=""></form>`
+		if err := amountInputIsEmpty(html); err != nil {
+			t.Fatalf("ids containing 555 and 777 should not affect amount check: %v", err)
+		}
+	})
+	t.Run("555 leaked", func(t *testing.T) {
+		html := `<form><input id="amount" name="amount" type="text" value="555.00"></form>`
+		if err := amountInputIsEmpty(html); err == nil {
+			t.Errorf("amountInputIsEmpty(%q) = nil, want failure", html)
+		}
+	})
+	t.Run("777 leaked", func(t *testing.T) {
+		html := `<form><input id="amount" name="amount" type="text" value="777.00"></form>`
+		if err := amountInputIsEmpty(html); err == nil {
+			t.Errorf("amountInputIsEmpty(%q) = nil, want failure", html)
+		}
+	})
+	t.Run("amount missing", func(t *testing.T) {
+		if err := amountInputIsEmpty(`<form><input id="note" value=""></form>`); err == nil {
+			t.Error("amountInputIsEmpty without amount input = nil, want failure")
+		}
+	})
 }
 
 func assertBlankAdd(t testing.TB, d *dupEnv, body, echoed string) {
@@ -304,7 +349,7 @@ func TestDuplicateInvalidSourcesGiveBlankForm(t *testing.T) {
 	for _, tc := range cases {
 		for _, lang := range []string{"en", "ta"} {
 			d.get(lang, "/add?from="+tc.from, nil, http.StatusOK, func(t testing.TB, body string) {
-				mustNotContain(t, body, "foreign secret note", "Foreign Secret Project", "ForeignSecretTag", "trashed note", "777", "555",
+				mustNotContain(t, body, "foreign secret note", "Foreign Secret Project", "ForeignSecretTag", "trashed note",
 					esc(d.tr(lang).T("add.duplicate_hint")), "data-select-on-load")
 				if tc.echo != "" {
 					mustNotContain(t, body, tc.echo)
@@ -312,6 +357,10 @@ func TestDuplicateInvalidSourcesGiveBlankForm(t *testing.T) {
 				form := formWrap(t, body)
 				mustContain(t, form, `value="2026-12-10"`)
 				mustNotContain(t, form, "selected")
+				if err := amountInputIsEmpty(form); err != nil {
+					t.Errorf("%s %s: amount input check: %v", tc.name, lang, err)
+				}
+				t.Logf("%s %s: amount input check: empty", tc.name, lang)
 				if got := countAutofocus(body); got != 1 {
 					t.Errorf("%s: autofocus = %d, want 1", tc.name, got)
 				}
