@@ -5,7 +5,7 @@
 > "what we decided and why". To resume in a fresh KiroCrew chat, open this repo,
 > `set_project` to it, and say "resume the Nidhi Seermai project". (Until v1.6.0 this app was called Oorangadi; the repo was renamed to `vteial/nidhi-seermai` on 2026-12-11.)
 
-Last updated: 2026-12-20. **`v1.12.0` "Compact and calculate" is released and runs on both Macs** (release PR #262, tag `v1.12.0` at `6202725`; `just release-verify` passed; `just deploy-status` reads `ref=v1.12.0 sha=6202725` on the MacBook and the iMac). `main` accepts PRs; no release tag is pending. The next release is `v1.13.0` "Share it" (not yet planned in detail). The owner is also trying **Kiro Bot as a second Operator** and **VS Code with GitHub Copilot as an extra Executor** (`AGENTS.md`, Roles; one Operator per item).
+Last updated: 2026-12-20. **`v1.12.0` "Compact and calculate" is released and runs on both Macs** (release PR #262, tag `v1.12.0` at `6202725`; `just release-verify` passed; `just deploy-status` reads `ref=v1.12.0 sha=6202725` on the MacBook and the iMac). `main` accepts PRs; no release tag is pending. The next release is `v1.13.0` "Share it": its requirements and plan are in the S0 docs PR (spec decision 70). The owner is also trying **Kiro Bot as a second Operator** and **VS Code with GitHub Copilot as an extra Executor** (`AGENTS.md`, Roles; one Operator per item).
 
 > This file was cut down on 2026-12-19 so any agent surface can read it in full. The earlier long text (per-release working notes, the milestone tables, old open items) is kept verbatim in `docs/process/resume-archive.md`.
 
@@ -29,14 +29,14 @@ Every release since V1 is tagged by the owner and runs on both Macs. Release not
 | `v1.11.0` | Account controls in the left column, the four-row cards, the Summary range form | `7d0b52f` | 60 to 63; `V1X-COLUMN-FOOTER.md`, `V1X-TRASH.md`, `V1X-ROW-CARDS.md`, `V1X-SUMMARY-FORM.md` |
 | `v1.12.0` | Compact and calculate: compact cards, the due date once, the calculator with a tape | `6202725` | 64, 68, 69; `V1X-COMPACT.md`, `V1X-CALCULATOR.md` |
 
-Backup format is **7**. Icons: 28 of a cap of 28 (the calculator took the last). Tamil register: 654 rows (641 active, 13 retired), all approved (T45 is built). The Tamil register, the glossary and the rule that an agent never invents Tamil are in `docs/product/TAMIL-APPROVAL.md`. Boundaries between versions are in the plan below.
+Backup format is **7**. Icons: 28 of a cap of 28 (the calculator took the last). Tamil register: 665 rows: 654 approved (641 active, 13 retired; T45 is built) and 11 proposed (T48). The Tamil register, the glossary and the rule that an agent never invents Tamil are in `docs/product/TAMIL-APPROVAL.md`. Boundaries between versions are in the plan below.
 
 ## The plan (spec decision 68; the owner re-reviews it at each release and may reorder)
 
 | Release | Theme | Items |
 |---|---|---|
 | `v1.12.0` | Compact and calculate | NS-099 card spacing and footer, NS-089 due date once, NS-095 test hygiene, NS-100 calculator engine and `POST /calc`, NS-115 calculator button and dialog |
-| `v1.13.0` | Share it | NS-111 env file, NS-110 release workflow with Mac and Windows binaries, NS-112 guide, NS-113 data copy before a migration, NS-114 change password |
+| `v1.13.0` | Share it | PR A NS-116 + NS-117 (tablet buttons, calculator announcement); PR B NS-111 + NS-113 (env file, data copy before a migration); PR C NS-114 (change password); PR D NS-112 (guide); PR E NS-110 (release workflow with Mac and Windows binaries); then P13 |
 | `v2.0.0` | Trust and durability | in-app restore, backup format 8 with NS-090, password-protected backups, NS-074, the `hx-boost` decision (needs its own requirements first) |
 | `v2.1.0` | Context pane | NS-102 view, NS-103 edit (decision 65, `V1X-CONTEXT-PANE.md`) |
 | `v2.2.0` | Ask | NS-105, NS-106, NS-104 if there is room (decision 66, `V1X-ASK.md`) |
@@ -93,10 +93,10 @@ Tags (v1.4.0), Smart Lists, in-app restore, receipt downscale and EXIF stripping
 
 1. **`v1.12.0` is released and deployed on both Macs** (all five build items: NS-095 #249, NS-099 #251, NS-089 #255, NS-100 #256, NS-115 #260; T45 and G90 approved in #258; release PR #262). Release notes: `docs/releases/v1.12.0.md`. The Operator for each item (trial, `docs/process/brief-template.md` section 0): NS-095 and NS-089 Kiro Bot; NS-099, NS-100, NS-115, the S0 docs, spec decisions, Tamil proposals, the plan and the release PR Kiro Crew.
 2. **Waiting on the owner:** smoke rows 572 to 589 on the deployed `v1.12.0`, and `just validate` once on the owner's machine for the Parchment check.
-3. **Next:** plan `v1.13.0` "Share it" (NS-111, NS-110, NS-112, NS-113, NS-114; decision 68). The owner re-reviews the plan before it starts. Open backlog from this release: NS-116 (tablet card buttons are 34 px) and NS-117 (announce "Amount set to ..." after the calculator closes).
+3. **Next: `v1.13.0` "Share it" (spec decision 70).** Order: S0 docs (this PR), then PR A, PR B and PR C in parallel (no shared source file), PR D after B and C, PR E after D, then P13. Tamil T48 (11 rows, proposed) must be approved by the owner before PR C is briefed. Operators: Kiro Crew for S0, PR B, PR E and P13; Kiro Bot for PR A, PR C and PR D. Smoke rows reserved: A 590 to 595, B 596 to 606, C 607 to 614, D 615 to 617, E 618 to 622. Details: `docs/process/build-plan.md`, `docs/product/V1X-BINARIES.md` (section 5b), `docs/product/V1X-TOUCH-A11Y.md`.
 4. **Open smoke rows (owner):** 572 to 589 on `v1.12.0`; 544 to 571; 498 to 505; 381 to 490; on staging 289, 294, 295 to 341; on the iMac 290 to 293; the iMac reboot test 135 to 145; VoiceOver 108, 146 to 150, 159. Run `just deploy-status` on the iMac and check that the `offsite:` line is recent (it fails loudly past 36 hours).
 5. **Rollback of `v1.12.0`:** there is no migration and no backup format change, so going back means redeploying the previous tag (`just deploy private v1.11.0`; `docs/process/deploy.md`, Rollback; not rehearsed). A calculation added to a note stays in that note. The rollback rehearsal in `deploy.md` (step 4 undo) is still untested.
-6. **Next free ids:** spec decision 70, backlog NS-118 (NS-116 is the tablet card button item, NS-117 the used-status announcement), Tamil batch T49 (T46 for NS-102, T47 for NS-107 and T48 for NS-114 are reserved, none drafted; T45 is approved and built). Smoke rows: 572 to 589 are used by v1.12.0; next free 590.
+6. **Next free ids:** spec decision 71, backlog NS-118, Tamil batch T49 (T46 for NS-102 and T47 for NS-107 are reserved and not drafted; T48 for NS-114 is proposed and awaits approval; T45 is approved and built). Smoke rows: 572 to 589 are used by v1.12.0; 590 to 622 are reserved for v1.13.0 (see item 3); next free 623.
 7. **A small risk:** the Dependabot low alert on `imaging` (TIFF crash, no fix; TIFF receipts are not accepted) was dismissed on 2026-12-08 as tolerable.
 
 ## Machines, clones and deploy names (from the v1.6.0 rename; still true)

@@ -279,6 +279,20 @@ Source of truth: `docs/product/V1X-COMPACT.md` (NS-099, NS-089, NS-095) and `doc
 | [x] | NS-115 | The calculator button and dialog on the amount fields (CA-1 to CA-3, CA-15 to CA-17, CA-19) | NS-100, T45 |
 | [x] | P12 | `v1.12.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
+## v1.13.0 — Share it
+
+Source of truth: `docs/product/V1X-BINARIES.md` (NS-111, NS-113, NS-114, NS-112, NS-110; section 5b refines them) and `docs/product/V1X-TOUCH-A11Y.md` (NS-116, NS-117), spec decisions 67, 68 and 70. Small items are combined: PR A = NS-116 + NS-117, PR B = NS-111 + NS-113 (NS-111 first), PR C = NS-114, PR D = NS-112, PR E = NS-110. PR A, PR B and PR C share no source file and may run in parallel (only PR C edits `en.json` and `ta.json`); they merge one at a time because they share the smoke plan and this file. PR D waits for B and C; PR E waits for D. Tamil batch T48 (11 rows) is proposed and needs the owner's approval before PR C is briefed. Smoke rows reserved from 590: PR A 590 to 595, PR B 596 to 606, PR C 607 to 614, PR D 615 to 617, PR E 618 to 622. No migration, backup format stays 7; the binary stays under 40 MB, so no PR adds a dependency.
+
+| Done | Id | Item | Depends on |
+|---|---|---|---|
+| [ ] | T48 | Tamil batch for Change password (11 rows), to be approved | S0 |
+| [ ] | NS-116 + NS-117 | PR A: card buttons at least 44 px on touch tablets (TB-1 to TB-6) and the calculator announcement (AS-1 to AS-5) | S0 |
+| [ ] | NS-111 + NS-113 | PR B: `nidhi-seermai.env` beside the program (BN-10 to BN-13) and a verified copy of the data folder before a migration (BN-18, BN-18a to BN-18e) | S0 |
+| [ ] | NS-114 | PR C: Change password in Settings (BN-19, BN-19a to BN-19d) | T48 |
+| [ ] | NS-112 | PR D: `START-HERE.txt` and `docs/process/install.md` (BN-14 to BN-17) | PR B, PR C |
+| [ ] | NS-110 | PR E: the tag-triggered release workflow with Mac and Windows archives (BN-1 to BN-9), a dry run before any real tag | PR B, PR D |
+| [ ] | P13 | `v1.13.0` release (the steps in `docs/process/release.md`; the owner tags and deploys; the first Release with binaries is a pre-release) | all above |
+
 ## Sequencing
 
 ```
