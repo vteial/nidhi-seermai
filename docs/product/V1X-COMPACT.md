@@ -1,8 +1,8 @@
 [↑ Back to Docs Index](../README.md)
 
-# Nidhi Seermai — Compact cards, the due date wording and test hygiene (v1.12.0)
+# Nidhi Seermai — Compact cards, the due date wording and test hygiene (released in v1.12.0)
 
-**Status:** requirements for `v1.12.0`, with `V1X-CALCULATOR.md`. Three small items from the backlog, written up so each can be briefed. Recorded in spec decision 69. No migration, no backup format change, no new string and no new icon in these three items (the calculator's strings are batch T45 in `V1X-CALCULATOR.md`).
+**Status:** built and released in `v1.12.0` (NS-099 as #251, NS-089 as #255, NS-095 as #249); requirements for `v1.12.0`, with `V1X-CALCULATOR.md`. Three small items from the backlog, written up so each can be briefed. Recorded in spec decision 69. No migration, no backup format change, no new string and no new icon in these three items (the calculator's strings are batch T45 in `V1X-CALCULATOR.md`).
 
 ## 1. Items
 

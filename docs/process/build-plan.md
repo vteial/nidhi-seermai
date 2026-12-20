@@ -277,7 +277,7 @@ Source of truth: `docs/product/V1X-COMPACT.md` (NS-099, NS-089, NS-095) and `doc
 | [x] | NS-100 | The calculator engine and `POST /calc`, no UI (CA-4 to CA-14, CA-18) | S0 |
 | [x] | T45 | Tamil batch for the calculator (14 rows) and the term G90, to be approved | S0 |
 | [x] | NS-115 | The calculator button and dialog on the amount fields (CA-1 to CA-3, CA-15 to CA-17, CA-19) | NS-100, T45 |
-| [ ] | P12 | `v1.12.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
+| [x] | P12 | `v1.12.0` release (the steps in `docs/process/release.md`; the owner tags and deploys) | all above |
 
 ## Sequencing
 
