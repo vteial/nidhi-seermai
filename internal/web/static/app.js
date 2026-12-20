@@ -777,6 +777,7 @@
       if (!formsOf(name).length) localStorage.removeItem(k);
     } catch (_) { /* storage unavailable */ }
   }
+  if (document.querySelector("[data-clear-drafts]")) removeAll();
   settlePending();
   init(document);
 })();

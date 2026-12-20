@@ -45,6 +45,7 @@ type pageData struct {
 	// ErrorMinutes is the {minutes} parameter of the lockout message (0 when unused).
 	ErrorMinutes int
 	HasError     bool
+	NoticeKey    string
 
 	// M2b-2 expense CRUD view models
 	ExpenseForm expenseFormData
@@ -64,6 +65,8 @@ type pageData struct {
 	Backup backupView
 	// NS-092 "Your name" card shown on Settings
 	SettingsName settingsNameView
+	// NS-114 "Change password" card shown on Settings
+	SettingsPassword settingsPasswordView
 
 	// M7c category management view model
 	Categories categoriesView

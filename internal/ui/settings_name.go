@@ -42,7 +42,7 @@ func (h *Handler) handleNamePost(e *core.RequestEvent) error {
 		return h.renderSettings(e, http.StatusUnprocessableEntity, sess.AccountID, settingsNameView{
 			Value: raw,
 			Error: tr.T("error.user_name.too_long", "max", maxUserNameLength),
-		})
+		}, settingsPasswordView{})
 	}
 
 	rec, err := e.App.FindRecordById("users", sess.User.Id)
