@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	stdhtml "html"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -138,7 +139,7 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 			esc(tr.T("form.amount")), `₹1,049`,
 			esc(tr.T("bills.cycle_label")), esc(tr.T("bills.cycle.monthly")),
 			esc(tr.T("form.category")), esc("Bills & Utilities"),
-			esc(tr.T("bills.due_date_label")), esc(tr.T("bills.due_on", "date", "15 Dec 2026")),
+			esc(tr.T("bills.due_date_label")), "15 Dec 2026",
 			esc(tr.T("form.payment_method")), esc(tr.T("payment.upi")),
 			esc(tr.T("form.note")), `Unlimited plan`,
 			esc(tr.T("bills.summary_count")), `>0<`,
@@ -307,7 +308,7 @@ func TestBillDetailSkipAndStale(t *testing.T) {
 		mustContain(t, body,
 			`id="bill-detail-body"`,
 			esc(tr.T("bills.skipped_status", "name", rec.Name, "date", "15 Jan 2027")),
-			esc(tr.T("bills.due_on", "date", "15 Jan 2027")),
+			"15 Jan 2027",
 			`name="due" value="2027-01-15"`,
 			`>0<`,
 			esc(tr.T("bills.history_empty")),
@@ -348,6 +349,84 @@ func TestBillDetailSkipAndStale(t *testing.T) {
 	}, true, http.StatusUnprocessableEntity, func(t testing.TB, _ *http.Response, body string) {
 		mustContain(t, body, `id="bill-detail-body"`, `class="alert-error"`, esc(tr.T("error.bill.inactive_pay")))
 	})
+}
+
+func billDetailDueDateText(t testing.TB, body, label string) string {
+	t.Helper()
+	re := regexp.MustCompile(`(?s)<dt[^>]*>\s*` + regexp.QuoteMeta(label) + `\s*</dt>\s*<dd[^>]*>(.*?)</dd>`)
+	m := re.FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("due-date <dt> not found for label %q", label)
+	}
+	return stdhtml.UnescapeString(strings.TrimSpace(m[1]))
+}
+
+func TestBillDetailDueDateShownOnce(t *testing.T) {
+	b := newBillEnv(t, defaultBillNow(t))
+
+	overdue := b.createBill(bills.Input{Name: "Overdue Rent", Amount: "12000", Cycle: bills.CycleMonthly, DueDate: "2026-12-09"})
+	dueSoon := b.createBill(bills.Input{Name: "Due Soon Fiber", Amount: "1049", Cycle: bills.CycleMonthly, DueDate: "2026-12-15"})
+	upcoming := b.createBill(bills.Input{Name: "Upcoming Phone", Amount: "499", Cycle: bills.CycleMonthly, DueDate: "2026-12-25"})
+	paused := b.createBill(bills.Input{Name: "Paused Club", Amount: "300", Cycle: bills.CycleMonthly, DueDate: "2026-12-15"})
+	if _, err := b.svc.SetActive(t.Context(), b.acc, paused.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	settled := b.createBill(bills.Input{Name: "Settled Passport", Amount: "1500", Cycle: bills.CycleOnce, DueDate: "2026-12-12"})
+	b.call("en", http.MethodPost, "/bills/"+settled.ID+"/pay", url.Values{
+		"amount": {"1500"}, "category_id": {b.catID}, "occurred_on": {"2026-12-10"}, "due": {"2026-12-12"},
+	}, true, http.StatusOK, nil)
+
+	statuses := []struct {
+		id, kind, statusKey string
+	}{
+		{overdue.ID, "overdue", "bills.status_overdue"},
+		{dueSoon.ID, "due-soon", "bills.status_due_soon"},
+		{upcoming.ID, "upcoming", "bills.status_upcoming"},
+		{paused.ID, "paused", "bills.status_paused"},
+		{settled.ID, "settled", "bills.status_settled"},
+	}
+	for _, lang := range []string{"en", "ta"} {
+		tr := b.tr(lang)
+		for _, tc := range statuses {
+			t.Run(lang+"/"+tc.kind, func(t *testing.T) {
+				b.call(lang, http.MethodGet, "/bills/"+tc.id, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+					m := mainBody(body)
+					assertSingleBadgeHeader(t, m, tr.T("bills.back"), tc.kind, tr.T(tc.statusKey))
+					stored, err := b.svc.Get(t.Context(), b.acc, tc.id)
+					if err != nil {
+						t.Fatal(err)
+					}
+					got := billDetailDueDateText(t, m, esc(tr.T("bills.due_date_label")))
+					want := formatDateLongTest(tr, stored.DueDateString())
+					if got != want {
+						t.Errorf("due-date dd = %q, want %q", got, want)
+					}
+					for _, forbidden := range []string{"Due", "Overdue since", "செலுத்த வேண்டிய தேதி:", "முதல் தாமதம்"} {
+						if strings.Contains(got, forbidden) {
+							t.Errorf("due-date dd %q contains forbidden text %q", got, forbidden)
+						}
+					}
+				})
+			})
+		}
+
+		b.call(lang, http.MethodGet, "/bills", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			mustContain(t, billRowHTML(t, body, overdue.ID),
+				esc(tr.T("bills.overdue_since", "date", formatDateLongTest(tr, overdue.DueDateString()))))
+			mustContain(t, billRowHTML(t, body, dueSoon.ID),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, dueSoon.DueDateString()))))
+			mustContain(t, billRowHTML(t, body, upcoming.ID),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, upcoming.DueDateString()))))
+			mustContain(t, billRowHTML(t, body, paused.ID),
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, paused.DueDateString()))))
+		})
+
+		b.call(lang, http.MethodGet, "/", nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+			_, cards := dashCards(body)
+			mustContain(t, cards["dashboard-due-heading"],
+				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, dueSoon.DueDateString()))))
+		})
+	}
 }
 
 func TestBillDetailPagingAndBadCursor(t *testing.T) {
