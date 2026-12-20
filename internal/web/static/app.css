@@ -185,7 +185,8 @@ input:not([type=submit],[type=button],[type=reset],[type=checkbox],[type=radio],
 .login-card {
   text-align: center;
 }
-.login-card form {
+.login-card form,
+.login-card .status-banner {
   text-align: start;
 }
 .login-logo {

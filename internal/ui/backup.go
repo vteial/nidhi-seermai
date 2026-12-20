@@ -25,20 +25,21 @@ func (h *Handler) handleSettingsGet(e *core.RequestEvent) error {
 	return h.renderSettings(e, http.StatusOK, sess.AccountID, settingsNameView{
 		Value: strings.TrimSpace(sess.User.GetString("name")),
 		Saved: e.Request.URL.Query().Get("saved") == "name",
-	})
+	}, settingsPasswordView{})
 }
 
-func (h *Handler) renderSettings(e *core.RequestEvent, status int, accountID string, nameView settingsNameView) error {
+func (h *Handler) renderSettings(e *core.RequestEvent, status int, accountID string, nameView settingsNameView, pwView settingsPasswordView) error {
 	counts, err := h.ledgerService(e.App).CountBackup(e.Request.Context(), accountID)
 	if err != nil {
 		return h.internalError(e, err)
 	}
 	return h.renderer.render(e, status, "settings", pageData{
-		TitleKey:     "settings.title",
-		ShowNav:      true,
-		ActiveNav:    "settings",
-		Backup:       backupView{Counts: counts},
-		SettingsName: nameView,
+		TitleKey:         "settings.title",
+		ShowNav:          true,
+		ActiveNav:        "settings",
+		Backup:           backupView{Counts: counts},
+		SettingsName:     nameView,
+		SettingsPassword: pwView,
 	})
 }
 

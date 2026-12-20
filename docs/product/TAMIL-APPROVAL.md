@@ -1237,23 +1237,23 @@ Changed rows (Key, new English, new Tamil):
 
 ### T48 — The Change password card (decision 68 and 70, v1.13.0, NS-114)
 
-11 rows, **approved as written by the owner on 2026-12-20**. The rows read "owner-approved, build pending" until NS-114 adds the keys, and none of the keys is in `en.json` yet. The rate-limit message on a wrong current password reuses the approved `login.error_rate_limited`.
+11 rows, **approved as written by the owner on 2026-12-20**. The keys are now built in `en.json` and `ta.json` (NS-114) and the rows read `approved 2026-12-20`. The rate-limit message on a wrong current password reuses the approved `login.error_rate_limited`.
 
 **Words new to the register (approved with the batch):** `தற்போதைய` (current), `மீண்டும் உள்நுழையவும்` (sign in again, the polite form of the approved `உள்நுழை`, G07) and `மாற்று` as a button verb (it appears only inside two approved sort hints as "switch"). Alternatives considered for current: நடப்பு (more formal), இப்போதைய (spoken). The pattern `…தவறானது` for a wrong value is the approved `login.error_invalid`.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `settings.password.heading` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Card heading above Language, after Your name. கடவுச்சொல் is the approved G41. | owner-approved, build pending |
-| `settings.password.current` | Current password | தற்போதைய கடவுச்சொல் | BN-19a. Label of the first field. | owner-approved, build pending |
-| `settings.password.new` | New password | புதிய கடவுச்சொல் | BN-19a. Label of the second field. புதிய is used in `categories.add_heading`. | owner-approved, build pending |
-| `settings.password.confirm` | New password again | புதிய கடவுச்சொல் மீண்டும் | BN-19a. Label of the third field. | owner-approved, build pending |
-| `settings.password.hint` | At least 8 characters. After the change you sign in again. | குறைந்தது 8 எழுத்துகள். மாற்றிய பிறகு மீண்டும் உள்நுழைய வேண்டும். | BN-19a and BN-19b. One hint line under the fields. குறைந்தது is the approved `ledger.amount_chip_min`. | owner-approved, build pending |
-| `settings.password.submit` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Button text. The same as the heading, as a bare imperative like the other buttons. | owner-approved, build pending |
-| `settings.password.done` | Password changed. Sign in with your new password. | கடவுச்சொல் மாற்றப்பட்டது. புதிய கடவுச்சொல்லுடன் உள்நுழையவும். | BN-19b. Notice on the sign-in page after a change. The first sentence follows `settings.name.saved`. | owner-approved, build pending |
-| `error.password.current_wrong` | The current password is not correct. | தற்போதைய கடவுச்சொல் தவறானது. | BN-19a. Error under the first field. Follows `login.error_invalid`. | owner-approved, build pending |
-| `error.password.too_short` | Use at least {min} characters. | குறைந்தது {min} எழுத்துகளை உள்ளிடவும். | BN-19a. Error under the second field. Pattern of `error.user_name.too_long`. | owner-approved, build pending |
-| `error.password.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | BN-19a. Same Tamil as the approved `error.user_name.too_long`. | owner-approved, build pending |
-| `error.password.mismatch` | The two new passwords do not match. | இரண்டு புதிய கடவுச்சொற்களும் பொருந்தவில்லை. | BN-19a. Error under the third field. | owner-approved, build pending |
+| `settings.password.heading` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Card heading above Language, after Your name. கடவுச்சொல் is the approved G41. | approved 2026-12-20 |
+| `settings.password.current` | Current password | தற்போதைய கடவுச்சொல் | BN-19a. Label of the first field. | approved 2026-12-20 |
+| `settings.password.new` | New password | புதிய கடவுச்சொல் | BN-19a. Label of the second field. புதிய is used in `categories.add_heading`. | approved 2026-12-20 |
+| `settings.password.confirm` | New password again | புதிய கடவுச்சொல் மீண்டும் | BN-19a. Label of the third field. | approved 2026-12-20 |
+| `settings.password.hint` | At least 8 characters. After the change you sign in again. | குறைந்தது 8 எழுத்துகள். மாற்றிய பிறகு மீண்டும் உள்நுழைய வேண்டும். | BN-19a and BN-19b. One hint line under the fields. குறைந்தது is the approved `ledger.amount_chip_min`. | approved 2026-12-20 |
+| `settings.password.submit` | Change password | கடவுச்சொல்லை மாற்று | BN-19. Button text. The same as the heading, as a bare imperative like the other buttons. | approved 2026-12-20 |
+| `settings.password.done` | Password changed. Sign in with your new password. | கடவுச்சொல் மாற்றப்பட்டது. புதிய கடவுச்சொல்லுடன் உள்நுழையவும். | BN-19b. Notice on the sign-in page after a change. The first sentence follows `settings.name.saved`. | approved 2026-12-20 |
+| `error.password.current_wrong` | The current password is not correct. | தற்போதைய கடவுச்சொல் தவறானது. | BN-19a. Error under the first field. Follows `login.error_invalid`. | approved 2026-12-20 |
+| `error.password.too_short` | Use at least {min} characters. | குறைந்தது {min} எழுத்துகளை உள்ளிடவும். | BN-19a. Error under the second field. Pattern of `error.user_name.too_long`. | approved 2026-12-20 |
+| `error.password.too_long` | Use {max} characters or fewer. | {max} எழுத்துகளுக்குள் உள்ளிடவும். | BN-19a. Same Tamil as the approved `error.user_name.too_long`. | approved 2026-12-20 |
+| `error.password.mismatch` | The two new passwords do not match. | இரண்டு புதிய கடவுச்சொற்களும் பொருந்தவில்லை. | BN-19a. Error under the third field. | approved 2026-12-20 |
 
 ## Coverage
 

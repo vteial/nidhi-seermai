@@ -136,6 +136,7 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.POST("/import/confirm", h.handleImportConfirmPost)
 	r.GET("/settings", h.handleSettingsGet)
 	r.POST("/settings/name", h.handleNamePost)
+	r.POST("/settings/password", h.handlePasswordPost)
 	r.POST("/settings/language", h.handleLanguagePost)
 	r.GET("/settings/backup.zip", h.handleBackupGet)
 	r.GET("/categories", h.handleCategoriesGet)
@@ -225,10 +226,16 @@ func (h *Handler) handleLoginGet(e *core.RequestEvent) error {
 		next = SafeNextPath(rawNext)
 	}
 
+	var noticeKey string
+	if e.Request.URL.Query().Get("notice") == "password_changed" {
+		noticeKey = "settings.password.done"
+	}
+
 	return h.renderer.render(e, http.StatusOK, "login", pageData{
-		TitleKey: "login.title",
-		ShowNav:  false,
-		Next:     next,
+		TitleKey:  "login.title",
+		ShowNav:   false,
+		Next:      next,
+		NoticeKey: noticeKey,
 	})
 }
 

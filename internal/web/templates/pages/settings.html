@@ -24,6 +24,52 @@
     <p id="settings-name-status" role="status" aria-live="polite">{{ if .SettingsName.Saved }}{{ T "settings.name.saved" }}{{ end }}</p>
   </article>
   <article>
+    <h2>{{ T "settings.password.heading" }}</h2>
+    <form method="post" action="/settings/password">
+      <label for="settings-password-current">{{ T "settings.password.current" }}</label>
+      <input
+        id="settings-password-current"
+        name="current_password"
+        type="password"
+        autocomplete="current-password"
+        required{{ if .SettingsPassword.CurrentError }}
+        aria-invalid="true"
+        aria-describedby="settings-password-current-error"
+        class="needs-attention"{{ end }}>
+      {{ if .SettingsPassword.CurrentError -}}
+      <small id="settings-password-current-error" class="field-error" role="alert">{{ .SettingsPassword.CurrentError }}</small>
+      {{- end }}
+      <label for="settings-password-new">{{ T "settings.password.new" }}</label>
+      <input
+        id="settings-password-new"
+        name="new_password"
+        type="password"
+        autocomplete="new-password"
+        required{{ if .SettingsPassword.NewError }}
+        aria-invalid="true"
+        aria-describedby="settings-password-new-error"
+        class="needs-attention"{{ end }}>
+      {{ if .SettingsPassword.NewError -}}
+      <small id="settings-password-new-error" class="field-error" role="alert">{{ .SettingsPassword.NewError }}</small>
+      {{- end }}
+      <label for="settings-password-confirm">{{ T "settings.password.confirm" }}</label>
+      <input
+        id="settings-password-confirm"
+        name="confirm_password"
+        type="password"
+        autocomplete="new-password"
+        required{{ if .SettingsPassword.ConfirmError }}
+        aria-invalid="true"
+        aria-describedby="settings-password-confirm-error"
+        class="needs-attention"{{ end }}>
+      {{ if .SettingsPassword.ConfirmError -}}
+      <small id="settings-password-confirm-error" class="field-error" role="alert">{{ .SettingsPassword.ConfirmError }}</small>
+      {{- end }}
+      <p class="muted">{{ T "settings.password.hint" }}</p>
+      <button type="submit">{{ T "settings.password.submit" }}</button>
+    </form>
+  </article>
+  <article>
     <h2>{{ T "settings.language.heading" }}</h2>
     <form method="post" action="/settings/language">
       <label for="settings-lang">{{ T "settings.language.label" }}</label>

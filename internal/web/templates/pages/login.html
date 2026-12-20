@@ -7,6 +7,9 @@
   {{ if .ErrorKey }}
   <p class="alert-error" role="alert">{{ if .ErrorMinutes }}{{ T .ErrorKey "minutes" .ErrorMinutes }}{{ else }}{{ T .ErrorKey }}{{ end }}</p>
   {{ end }}
+  {{ if .NoticeKey }}
+  <p class="status-banner" role="status" data-clear-drafts>{{ T .NoticeKey }}</p>
+  {{ end }}
   <form method="post" action="/login">
     {{ if .Next }}
     <input type="hidden" name="next" value="{{ .Next }}">

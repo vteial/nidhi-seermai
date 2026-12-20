@@ -71,7 +71,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087); 506 to 508 (Duplicate on Recent, NS-079); 509 to 511 (year on bill due dates, NS-081); 512 to 514 (tag delete text, NS-076); 515 to 516 (By tag overflow, NS-075); 517 to 519 (Export CSV in the result header, NS-082); 520 to 522 (year on Ledger day headings, NS-080); 523 to 527 (amount filter, NS-083); 528 to 533 (Summary date range, NS-085); 534 to 536 (Ledger filter draft, NS-084); 537 to 540 (scaled budgets and the range chart, NS-086); 541 to 543 (saved filters carry Min and Max amount, backup format 7, NS-088) |
 | `v1.11.0` | 544 to 547 (Settings, theme, Sign out and version in the left column footer, NS-091; rows 295, 298, 300, 301, 302, 305, 307, 311, 314, 480 and 486 were reworded for it); 548 to 550 ("Your name" card on Settings, NS-092); 551 to 553 (four-row Trash card, NS-093); 554 to 557 (Delete permanently on the Trash card, NS-094); 558 to 561 (four-row Ledger and Recent card, NS-096; rows 146, 147, 428, 432, 433, 506 and 508 were reworded for it); 562 to 566 (five-row Bills card, NS-097; rows 111 and 417 were reworded for it); 567 to 571 (Summary range form like the Ledger's, NS-098; rows 528 to 533 and 537 to 540 were reworded for it) |
 | `v1.12.0` | 572 to 576 (compact cards and left column footer, NS-099); 577 to 579 (the next due date shown once, NS-089); 580 to 589 (the calculator, NS-115) |
-| v1.13.0 | 590 to 595 (PR A: touch tablet card buttons NS-116, the calculator announcement NS-117); 596 to 606 (PR B: the env file beside the program NS-111, the data copy before a migration NS-113) |
+| v1.13.0 | 590 to 595 (PR A: touch tablet card buttons NS-116, the calculator announcement NS-117); 596 to 606 (PR B: the env file beside the program NS-111, the data copy before a migration NS-113); 607 to 614 (PR C: Change password NS-114) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -1165,3 +1165,16 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 | 604 | Start this branch on another `v1.9.0` data folder with `DATA_COPY=off` | No backup folder appears and the app starts | BN-18d |
 | 605 | Make the parent folder read-only and start this branch on a `v1.9.0` data folder | The program refuses to start, the message names the target folder and the reason, and the data is unchanged (start `v1.9.0` on it to confirm) | BN-18c |
 | 606 | Run `bash scripts/deploy-selftest.sh` and check `run/start.sh` after the next real deploy | The self-test passes and `run/start.sh` under your prod home contains `DATA_COPY=off` | BN-18d |
+
+### Change password in Settings (NS-114)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 607 | Open `/settings` in English and Tamil at about 390 and 1280 px, light and dark | Settings shows the Change password card below Your name and above Language; the three fields are masked and the button is at least 44 px high on a phone | BN-19 |
+| 608 | Type a wrong current password and submit | The error appears under the first field and nothing changes; sign out and in with the old password still works | BN-19a |
+| 609 | Use a new password of 7 characters, then two different new passwords, then a very long one (more than 71 characters) | Each shows its own error under its own field and nothing changes | BN-19a |
+| 610 | Change the password for real | You land on the sign-in page with the notice in English and in Tamil; the old password is refused and the new one works | BN-19b |
+| 611 | Sign in on a second browser or private window first, then change the password in the first | The second window goes to the sign-in page on its next click | BN-19b |
+| 612 | Enter five wrong current passwords in a row, then try the right password | The lockout message shows and even the right password is refused until the time shown (sign-in uses the same limit); restart the app to clear it if you do not want to wait | BN-19a |
+| 613 | Start an entry on `/add` without saving, change the password, then sign in again | The draft is gone | BN-19b |
+| 614 | On a `just try` Test account, change its password | Only that account changes; the Personal account's password still works | BN-19c |
