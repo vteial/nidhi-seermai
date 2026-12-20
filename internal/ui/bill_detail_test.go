@@ -139,7 +139,7 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 			esc(tr.T("form.amount")), `₹1,049`,
 			esc(tr.T("bills.cycle_label")), esc(tr.T("bills.cycle.monthly")),
 			esc(tr.T("form.category")), esc("Bills & Utilities"),
-			esc(tr.T("bills.due_date_label")), "15 Dec 2026",
+			esc(tr.T("bills.due_date_label")),
 			esc(tr.T("form.payment_method")), esc(tr.T("payment.upi")),
 			esc(tr.T("form.note")), `Unlimited plan`,
 			esc(tr.T("bills.summary_count")), `>0<`,
@@ -155,6 +155,9 @@ func TestBillDetailFactsSummaryLifecycleAndActions(t *testing.T) {
 			esc(tr.T("bills.summary_last")),
 			"/edit", "/pause", "/resume", "/delete",
 		)
+		if got := billDetailDueDateText(t, body, esc(tr.T("bills.due_date_label"))); got != "15 Dec 2026" {
+			t.Errorf("due-date dd = %q, want %q", got, "15 Dec 2026")
+		}
 		payLink := extractTagBySubstr(t, body, "<a", "</a>", `href="/bills/`+recurring.ID+`/pay"`)
 		mustNotContain(t, payLink, "hx-get")
 	})
@@ -308,11 +311,13 @@ func TestBillDetailSkipAndStale(t *testing.T) {
 		mustContain(t, body,
 			`id="bill-detail-body"`,
 			esc(tr.T("bills.skipped_status", "name", rec.Name, "date", "15 Jan 2027")),
-			"15 Jan 2027",
 			`name="due" value="2027-01-15"`,
 			`>0<`,
 			esc(tr.T("bills.history_empty")),
 		)
+		if got := billDetailDueDateText(t, body, esc(tr.T("bills.due_date_label"))); got != "15 Jan 2027" {
+			t.Errorf("due-date dd = %q, want %q", got, "15 Jan 2027")
+		}
 		mustNotContain(t, body, "<html", `alert-error`)
 	})
 	hist, err := b.lsvc.ListByBill(t.Context(), b.acc, rec.ID, "", 0)
@@ -388,25 +393,23 @@ func TestBillDetailDueDateShownOnce(t *testing.T) {
 	for _, lang := range []string{"en", "ta"} {
 		tr := b.tr(lang)
 		for _, tc := range statuses {
-			t.Run(lang+"/"+tc.kind, func(t *testing.T) {
-				b.call(lang, http.MethodGet, "/bills/"+tc.id, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
-					m := mainBody(body)
-					assertSingleBadgeHeader(t, m, tr.T("bills.back"), tc.kind, tr.T(tc.statusKey))
-					stored, err := b.svc.Get(t.Context(), b.acc, tc.id)
-					if err != nil {
-						t.Fatal(err)
+			b.call(lang, http.MethodGet, "/bills/"+tc.id, nil, false, http.StatusOK, func(t testing.TB, _ *http.Response, body string) {
+				m := mainBody(body)
+				assertSingleBadgeHeader(t, m, tr.T("bills.back"), tc.kind, tr.T(tc.statusKey))
+				stored, err := b.svc.Get(t.Context(), b.acc, tc.id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := billDetailDueDateText(t, m, esc(tr.T("bills.due_date_label")))
+				want := formatDateLongTest(tr, stored.DueDateString())
+				if got != want {
+					t.Errorf("due-date dd = %q, want %q", got, want)
+				}
+				for _, forbidden := range []string{"Due", "Overdue since", "செலுத்த வேண்டிய தேதி:", "முதல் தாமதம்"} {
+					if strings.Contains(got, forbidden) {
+						t.Errorf("due-date dd %q contains forbidden text %q", got, forbidden)
 					}
-					got := billDetailDueDateText(t, m, esc(tr.T("bills.due_date_label")))
-					want := formatDateLongTest(tr, stored.DueDateString())
-					if got != want {
-						t.Errorf("due-date dd = %q, want %q", got, want)
-					}
-					for _, forbidden := range []string{"Due", "Overdue since", "செலுத்த வேண்டிய தேதி:", "முதல் தாமதம்"} {
-						if strings.Contains(got, forbidden) {
-							t.Errorf("due-date dd %q contains forbidden text %q", got, forbidden)
-						}
-					}
-				})
+				}
 			})
 		}
 
