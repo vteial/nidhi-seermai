@@ -12,9 +12,43 @@ import (
 )
 
 var (
-	calcOpenBtnRE = regexp.MustCompile(`<button\b[^>]*\bdata-calc-open\b[^>]*>`)
-	calcWrapRE    = regexp.MustCompile(`(?s)<div class="amount-input"[^>]*\bdata-calc\b[^>]*>.*?</div>`)
+	calcOpenBtnRE  = regexp.MustCompile(`<button\b[^>]*\bdata-calc-open\b[^>]*>`)
+	calcWrapRE     = regexp.MustCompile(`(?s)<div class="amount-input"[^>]*\bdata-calc\b[^>]*>.*?</div>`)
+	calcAnnounceRE = regexp.MustCompile(`(?s)<div\b([^>]*\bid="calc-announce"[^>]*)>(.*?)</div>`)
 )
+
+func assertCalcAnnounceOutsideDialog(t testing.TB, body string) {
+	t.Helper()
+	if got := strings.Count(body, `id="calc-announce"`); got != 1 {
+		t.Fatalf(`count of id="calc-announce" = %d, want 1`, got)
+	}
+	m := calcAnnounceRE.FindStringSubmatch(body)
+	if m == nil {
+		t.Fatal(`calc-announce <div> element not found`)
+	}
+	attrs, inner := m[1], m[2]
+	if inner != "" {
+		t.Errorf("calc-announce must be empty on load, got %q", inner)
+	}
+	for _, attr := range []string{
+		`class="visually-hidden"`,
+		`role="status"`,
+		`aria-live="polite"`,
+		`aria-atomic="true"`,
+	} {
+		if !strings.Contains(attrs, attr) {
+			t.Errorf("calc-announce missing %s: %s", attr, attrs)
+		}
+	}
+	announceIdx := strings.Index(body, `id="calc-announce"`)
+	dialogIdx := strings.Index(body, `<dialog id="calc-dialog"`)
+	if dialogIdx < 0 {
+		t.Fatal(`<dialog id="calc-dialog" not found on signed-in page`)
+	}
+	if announceIdx >= dialogIdx {
+		t.Errorf("calc-announce (index %d) must appear before <dialog id=\"calc-dialog\" (index %d)", announceIdx, dialogIdx)
+	}
+}
 
 func assertOneCalcButtonInWrapper(t testing.TB, body, wantLabel string) {
 	t.Helper()
@@ -100,6 +134,9 @@ func TestCalcDialogAndButtons(t *testing.T) {
 						method: http.MethodGet, url: tc.path, cookie: cookie, headers: tc.headers, status: http.StatusOK,
 						check: func(t testing.TB, _ *http.Response, body string) {
 							assertOneCalcButtonInWrapper(t, body, tr.T("calc.open"))
+							if len(tc.headers) == 0 {
+								assertCalcAnnounceOutsideDialog(t, body)
+							}
 						},
 					})
 				})
@@ -113,6 +150,7 @@ func TestCalcDialogAndButtons(t *testing.T) {
 						if got := strings.Count(body, `id="calc-dialog"`); got != 1 {
 							t.Fatalf(`count of id="calc-dialog" = %d, want 1`, got)
 						}
+						assertCalcAnnounceOutsideDialog(t, body)
 						idx := strings.Index(body, `<dialog id="calc-dialog"`)
 						end := strings.Index(body[idx:], `</dialog>`)
 						if end < 0 {
@@ -135,24 +173,28 @@ func TestCalcDialogAndButtons(t *testing.T) {
 					method: http.MethodGet, url: "/ledger", cookie: cookie, status: http.StatusOK,
 					check: func(t testing.TB, _ *http.Response, body string) {
 						assertNoCalcButton(t, body, "Ledger page")
+						assertCalcAnnounceOutsideDialog(t, body)
 					},
 				})
 				runLang(t, e.app, "Categories", langCall{
 					method: http.MethodGet, url: "/categories", cookie: cookie, status: http.StatusOK,
 					check: func(t testing.TB, _ *http.Response, body string) {
 						assertNoCalcButton(t, body, "Categories page")
+						assertCalcAnnounceOutsideDialog(t, body)
 					},
 				})
 				runLang(t, e.app, "Projects", langCall{
 					method: http.MethodGet, url: "/projects", cookie: cookie, status: http.StatusOK,
 					check: func(t testing.TB, _ *http.Response, body string) {
 						assertNoCalcButton(t, body, "Projects page")
+						assertCalcAnnounceOutsideDialog(t, body)
 					},
 				})
 				runLang(t, e.app, "Project detail", langCall{
 					method: http.MethodGet, url: "/projects/" + proj.ID, cookie: cookie, status: http.StatusOK,
 					check: func(t testing.TB, _ *http.Response, body string) {
 						assertNoCalcButton(t, body, "Project detail page")
+						assertCalcAnnounceOutsideDialog(t, body)
 					},
 				})
 				runLang(t, e.app, "Quick-add box", langCall{
@@ -164,6 +206,7 @@ func TestCalcDialogAndButtons(t *testing.T) {
 							t.Fatal("quick-add form not found on /add")
 						}
 						assertNoCalcButton(t, qa, "quick-add form")
+						assertCalcAnnounceOutsideDialog(t, body)
 					},
 				})
 			})
@@ -175,7 +218,7 @@ func TestCalcDialogAndButtons(t *testing.T) {
 		runLang(t, e.app, "GET /login", langCall{
 			method: http.MethodGet, url: "/login", status: http.StatusOK,
 			check: func(t testing.TB, _ *http.Response, body string) {
-				mustNotContain(t, body, `id="calc-dialog"`, "data-calc-open", "calc-open")
+				mustNotContain(t, body, `id="calc-dialog"`, `id="calc-announce"`, "data-calc-open", "calc-open")
 			},
 		})
 	})

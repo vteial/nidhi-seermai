@@ -800,12 +800,40 @@
   var tape = document.getElementById("calc-tape");
   var expr = document.getElementById("calc-expr");
   var statusEl = document.getElementById("calc-status");
+  var announceEl = document.getElementById("calc-announce");
   var useBtn = dlg.querySelector("[data-calc-use]");
   var workingBox = dlg.querySelector("[data-calc-working]");
   var workingWrap = dlg.querySelector("[data-calc-working-wrap]");
   if (!tape || !expr || !statusEl || !useBtn || !workingBox || !workingWrap) return;
 
   var openerBtn = null, amountInput = null, noteInput = null, usedClose = false;
+  var announceSetTimer = null, announceClearTimer = null;
+
+  function cancelAnnounce() {
+    if (announceSetTimer !== null) {
+      clearTimeout(announceSetTimer);
+      announceSetTimer = null;
+    }
+    if (announceClearTimer !== null) {
+      clearTimeout(announceClearTimer);
+      announceClearTimer = null;
+    }
+  }
+
+  function announce(text) {
+    if (!announceEl) return;
+    cancelAnnounce();
+    announceEl.textContent = "";
+    if (!text) return;
+    announceSetTimer = setTimeout(function () {
+      announceSetTimer = null;
+      announceEl.textContent = text;
+      announceClearTimer = setTimeout(function () {
+        announceClearTimer = null;
+        announceEl.textContent = "";
+      }, 5000);
+    }, 100);
+  }
 
   document.addEventListener("click", function (e) {
     var t = e.target;
@@ -822,6 +850,8 @@
       workingWrap.hidden = !noteInput;
       workingBox.checked = false;
       statusEl.textContent = "";
+      cancelAnnounce();
+      if (announceEl) announceEl.textContent = "";
       dlg.showModal();
       expr.focus();
       return;
@@ -863,10 +893,12 @@
         noteInput.value = nextNote;
         noteInput.dispatchEvent(new Event("input", { bubbles: true }));
       }
-      statusEl.textContent = last.getAttribute("data-status") || "";
+      var statusText = last.getAttribute("data-status") || "";
+      statusEl.textContent = statusText;
       usedClose = true;
       dlg.close();
       amountInput.focus();
+      announce(statusText);
     }
   });
 

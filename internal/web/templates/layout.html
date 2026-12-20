@@ -48,6 +48,7 @@
     </article>
   </dialog>
   {{ if .ShowNav -}}
+  <div id="calc-announce" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
   <dialog id="calc-dialog" class="calc-dialog" aria-labelledby="calc-dialog-title" data-note-too-long="{{ T "error.note.too_long" }}">
     <article class="calc-dialog-card">
       <header class="calc-dialog-header">
