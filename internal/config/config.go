@@ -23,6 +23,7 @@ const (
 	DefaultAuthMode   = "single"
 	DefaultAppTZ      = "Asia/Kolkata"
 	DefaultAIMode     = "rules"
+	DefaultDataCopy   = true
 	MinPasswordLength = 8
 )
 
@@ -40,6 +41,7 @@ type Config struct {
 	AppTZ            string
 	Location         *time.Location
 	AIMode           string
+	DataCopy         bool
 	AdminEmail       string
 	AdminPassword    string
 	UserEmail        string
@@ -142,6 +144,7 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 		AuthMode:  DefaultAuthMode,
 		AppTZ:     DefaultAppTZ,
 		AIMode:    DefaultAIMode,
+		DataCopy:  DefaultDataCopy,
 	}
 
 	if v, ok := lookupTrimmed(lookup, "PORT"); ok {
@@ -181,6 +184,17 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 	}
 	if !slices.Contains(validAIModes, cfg.AIMode) {
 		return Config{}, fmt.Errorf("invalid AI_MODE %q: must be one of %s", cfg.AIMode, strings.Join(validAIModes, ", "))
+	}
+
+	if v, ok := lookupTrimmed(lookup, "DATA_COPY"); ok {
+		switch strings.ToLower(v) {
+		case "on":
+			cfg.DataCopy = true
+		case "off":
+			cfg.DataCopy = false
+		default:
+			return Config{}, fmt.Errorf("invalid DATA_COPY %q: must be on or off", v)
+		}
 	}
 
 	if v, ok := lookupTrimmed(lookup, "ADMIN_EMAIL"); ok {

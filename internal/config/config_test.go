@@ -45,6 +45,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.AIMode != "rules" {
 		t.Errorf("AIMode = %q, want %q", cfg.AIMode, "rules")
 	}
+	if !cfg.DataCopy {
+		t.Errorf("DataCopy = false, want true")
+	}
 	if cfg.AdminEmail != "" || cfg.AdminPassword != "" || cfg.UserEmail != "" || cfg.UserPassword != "" || cfg.TestUserEmail != "" || cfg.TestUserPassword != "" {
 		t.Errorf("expected credential fields to default to empty strings")
 	}
@@ -484,6 +487,82 @@ func TestLoadWithEnvFile(t *testing.T) {
 		}
 		if strings.Contains(warnings[0], "s3cret-sentinel") {
 			t.Errorf("warning leaked secret: %q", warnings[0])
+		}
+	})
+}
+
+func TestLoadDataCopy(t *testing.T) {
+	tests := []struct {
+		name    string
+		raw     string
+		set     bool
+		want    bool
+		wantErr string
+	}{
+		{name: "unset defaults to on", set: false, want: true},
+		{name: "empty defaults to on", raw: "", set: true, want: true},
+		{name: "spaces defaults to on", raw: "   \t ", set: true, want: true},
+		{name: "lowercase on", raw: "on", set: true, want: true},
+		{name: "uppercase ON", raw: "ON", set: true, want: true},
+		{name: "mixed On", raw: "On", set: true, want: true},
+		{name: "trimmed on", raw: "  on  ", set: true, want: true},
+		{name: "lowercase off", raw: "off", set: true, want: false},
+		{name: "uppercase OFF", raw: "OFF", set: true, want: false},
+		{name: "mixed Off", raw: "Off", set: true, want: false},
+		{name: "trimmed OFF", raw: "  OFF  ", set: true, want: false},
+		{name: "invalid true", raw: "true", set: true, wantErr: "DATA_COPY"},
+		{name: "invalid false", raw: "false", set: true, wantErr: "DATA_COPY"},
+		{name: "invalid 1", raw: "1", set: true, wantErr: "DATA_COPY"},
+		{name: "invalid 0", raw: "0", set: true, wantErr: "DATA_COPY"},
+		{name: "invalid yes", raw: "yes", set: true, wantErr: "DATA_COPY"},
+		{name: "invalid bogus", raw: "bogus", set: true, wantErr: "DATA_COPY"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			env := map[string]string{}
+			if tc.set {
+				env["DATA_COPY"] = tc.raw
+			}
+			cfg, err := LoadFrom(mapLookup(env))
+			if tc.wantErr != "" {
+				if err == nil {
+					t.Fatalf("expected error mentioning %q, got nil", tc.wantErr)
+				}
+				if !strings.Contains(err.Error(), tc.wantErr) {
+					t.Errorf("error %q does not mention %q", err.Error(), tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if cfg.DataCopy != tc.want {
+				t.Errorf("DataCopy = %v, want %v", cfg.DataCopy, tc.want)
+			}
+		})
+	}
+
+	t.Run("from env file and overridden by real env", func(t *testing.T) {
+		dir := t.TempDir()
+		envPath := filepath.Join(dir, EnvFileName)
+		if err := os.WriteFile(envPath, []byte("DATA_COPY=off\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg, _, err := LoadWithEnvFile(mapLookup(nil), envPath)
+		if err != nil {
+			t.Fatalf("file only failed: %v", err)
+		}
+		if cfg.DataCopy {
+			t.Errorf("expected DataCopy=false from env file")
+		}
+
+		cfg, _, err = LoadWithEnvFile(mapLookup(map[string]string{"DATA_COPY": "ON"}), envPath)
+		if err != nil {
+			t.Fatalf("env override failed: %v", err)
+		}
+		if !cfg.DataCopy {
+			t.Errorf("expected DataCopy=true when env overrides file")
 		}
 	})
 }

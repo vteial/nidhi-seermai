@@ -10,6 +10,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/vteial/nidhi-seermai/internal/config"
+	"github.com/vteial/nidhi-seermai/internal/datacopy"
 	"github.com/vteial/nidhi-seermai/internal/ledger"
 	"github.com/vteial/nidhi-seermai/internal/server"
 	_ "github.com/vteial/nidhi-seermai/migrations"
@@ -25,6 +26,23 @@ func main() {
 	if err != nil {
 		logger.Error("invalid configuration", "err", err)
 		os.Exit(1)
+	}
+
+	resolvedArgs := server.ResolveArgs(os.Args[1:], cfg.Addr())
+	if isServeCommand(resolvedArgs) {
+		res, err := datacopy.MaybeCopy(cfg.PBDataDir, cfg.DataCopy, datacopy.Options{
+			KnownMigrations: datacopy.CollectMigrations(core.SystemMigrations, core.AppMigrations),
+		})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err.Error())
+			os.Exit(1)
+		}
+		if res.Copied {
+			logger.Info("data folder copied before migration",
+				"copy", res.CopyDir,
+				"pending", res.PendingCount,
+			)
+		}
 	}
 
 	app := pocketbase.NewWithConfig(pocketbase.Config{
@@ -45,7 +63,7 @@ func main() {
 		return e.Next()
 	})
 
-	app.RootCmd.SetArgs(server.ResolveArgs(os.Args[1:], cfg.Addr()))
+	app.RootCmd.SetArgs(resolvedArgs)
 
 	if err := app.Start(); err != nil {
 		var noUserErr *server.NoAppUserError
@@ -56,4 +74,17 @@ func main() {
 		logger.Error("server exited with error", "err", err)
 		os.Exit(1)
 	}
+}
+
+func isServeCommand(args []string) bool {
+	if len(args) == 0 || args[0] != "serve" {
+		return false
+	}
+	for _, arg := range args[1:] {
+		switch arg {
+		case "-h", "--help", "-v", "--version":
+			return false
+		}
+	}
+	return true
 }

@@ -287,7 +287,7 @@ Source of truth: `docs/product/V1X-BINARIES.md` (NS-111, NS-113, NS-114, NS-112,
 |---|---|---|---|
 | [x] | T48 | Tamil batch for Change password (11 rows), approved by the owner on 2026-12-20 | S0 |
 | [x] | NS-116 + NS-117 | PR A: card buttons at least 44 px on touch tablets (TB-1 to TB-6) and the calculator announcement (AS-1 to AS-5) | S0 |
-| [ ] | NS-111 + NS-113 | PR B: `nidhi-seermai.env` beside the program (BN-10 to BN-13) and a verified copy of the data folder before a migration (BN-18, BN-18a to BN-18e) | S0 |
+| [x] | NS-111 + NS-113 | PR B: `nidhi-seermai.env` beside the program (BN-10 to BN-13) and a verified copy of the data folder before a migration (BN-18, BN-18a to BN-18e) | S0 |
 | [ ] | NS-114 | PR C: Change password in Settings (BN-19, BN-19a to BN-19d) | T48 |
 | [ ] | NS-112 | PR D: `START-HERE.txt` and `docs/process/install.md` (BN-14 to BN-17) | PR B, PR C |
 | [ ] | NS-110 | PR E: the tag-triggered release workflow with Mac and Windows archives (BN-1 to BN-9), a dry run before any real tag | PR B, PR D |
