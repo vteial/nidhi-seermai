@@ -454,6 +454,30 @@ html[data-theme="dark"] .sidebar-account [data-theme-cycle] [data-theme-icon="da
   color: inherit;
   font-size: inherit;
 }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .sidebar-account {
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
+  .sidebar-account > a,
+  .account-signout button,
+  .sidebar-account [data-theme-control][role="group"] > .theme-choice,
+  .sidebar-account [data-theme-cycle] {
+    min-height: 2.1rem;
+    padding-block: 0.25rem;
+  }
+  .sidebar-foot {
+    margin-top: 0;
+    padding-block: 0;
+  }
+  .app-sidebar nav li a,
+  .app-sidebar nav details.nav-group > summary {
+    padding-block: 0;
+    line-height: 1;
+    font-size: 0.80rem;
+  }
+}
 .app-sidebar nav li a {
   display: flex;
   align-items: center;
@@ -3016,6 +3040,20 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   justify-content: center;
 }
 
+@media (min-width: 768px) {
+  .expense-row,
+  .bill-row {
+    padding-block: 0.375rem;
+  }
+  .card-row-head,
+  .bill-row-top {
+    margin-bottom: 0;
+  }
+  .card-row-actions {
+    margin-top: 0.125rem;
+  }
+}
+
 @media (min-width: 480px) {
   .card-row-actions .btn-compact {
     white-space: nowrap;
@@ -3063,6 +3101,12 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
   .card-row-actions:has(.card-row-actions-group > :nth-child(2)) > .btn-compact {
     flex: 1 1 100%;
     height: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn-compact {
+    min-height: 44px;
   }
 }
 
