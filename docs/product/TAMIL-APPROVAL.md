@@ -1219,20 +1219,20 @@ Changed rows (Key, new English, new Tamil):
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `calc.open` | Open calculator | கணிப்பானைத் திற | CA-2. Accessible name and tooltip of the icon button in the amount field. Uses the proposed G90; திற is the approved word in `projects.reopen` (மீண்டும் திற). | owner-approved, build pending |
-| `calc.title` | Calculator | கணிப்பான் | CA-3. Heading of the dialog. The proposed G90. | owner-approved, build pending |
-| `calc.input_label` | Calculation | கணக்கீடு | CA-15. Accessible name of the text input. | owner-approved, build pending |
-| `calc.equals` | Calculate | கணக்கிடு | CA-15. Button text next to the input (the same job as pressing Enter). Bare imperative, as the other buttons. | owner-approved, build pending |
-| `calc.use` | Use in amount | தொகையாகப் பயன்படுத்து | CA-16. Button text. தொகை is the approved `form.amount`; பயன்படுத்து is the approved `ledger.saved_apply` (Apply). | owner-approved, build pending |
-| `calc.add_working` | Add the calculation to the note | கணக்கீட்டைக் குறிப்பில் சேர் | CA-17. Label of the tick box. குறிப்பு is the approved `form.note`; சேர் is the approved word for Add. | owner-approved, build pending |
-| `calc.close` | Close | மூடு | CA-3. Button text. Same Tamil as the approved `receipt.close`. | owner-approved, build pending |
-| `calc.clear` | Clear | அழி | CA-15. Button text that empties the tape. Same Tamil as the approved `form.clear`. | owner-approved, build pending |
-| `calc.tape_label` | Earlier calculations | முந்தைய கணக்கீடுகள் | CA-15. Accessible name of the list of tape lines. | owner-approved, build pending |
-| `calc.hint` | Use + - * / ( ) and %. ans is the previous result. | + - * / ( ) மற்றும் % ஆகியவற்றைப் பயன்படுத்தவும். ans என்பது முந்தைய முடிவு. | CA-15. One hint line under the input. The signs and `ans` stay as typed on the keyboard; polite imperative as in the other hints. | owner-approved, build pending |
-| `calc.error.syntax` | Check the calculation. | கணக்கீட்டைச் சரிபார்க்கவும். | CA-10. Error line on the tape. சரிபார் is the approved word in `quickadd` and `form.check_this`. | owner-approved, build pending |
-| `calc.error.divide_zero` | Cannot divide by zero. | பூஜ்யத்தால் வகுக்க முடியாது. | CA-10. Error line on the tape. பூஜ்யம் is the approved word in `error.amount.zero`. | owner-approved, build pending |
-| `calc.error.too_large` | The result is too large. | முடிவு மிகப் பெரியது. | CA-10. Error line on the tape when any step passes the amount maximum. | owner-approved, build pending |
-| `calc.used_status` | Amount set to {amount}. | தொகை {amount} ஆக அமைக்கப்பட்டது. | CA-16. Status line read aloud after Use in amount. Pattern of the other status lines. | owner-approved, build pending |
+| `calc.open` | Open calculator | கணிப்பானைத் திற | CA-2. Accessible name and tooltip of the icon button in the amount field. Uses the proposed G90; திற is the approved word in `projects.reopen` (மீண்டும் திற). | approved 2026-12-20 |
+| `calc.title` | Calculator | கணிப்பான் | CA-3. Heading of the dialog. The proposed G90. | approved 2026-12-20 |
+| `calc.input_label` | Calculation | கணக்கீடு | CA-15. Accessible name of the text input. | approved 2026-12-20 |
+| `calc.equals` | Calculate | கணக்கிடு | CA-15. Button text next to the input (the same job as pressing Enter). Bare imperative, as the other buttons. | approved 2026-12-20 |
+| `calc.use` | Use in amount | தொகையாகப் பயன்படுத்து | CA-16. Button text. தொகை is the approved `form.amount`; பயன்படுத்து is the approved `ledger.saved_apply` (Apply). | approved 2026-12-20 |
+| `calc.add_working` | Add the calculation to the note | கணக்கீட்டைக் குறிப்பில் சேர் | CA-17. Label of the tick box. குறிப்பு is the approved `form.note`; சேர் is the approved word for Add. | approved 2026-12-20 |
+| `calc.close` | Close | மூடு | CA-3. Button text. Same Tamil as the approved `receipt.close`. | approved 2026-12-20 |
+| `calc.clear` | Clear | அழி | CA-15. Button text that empties the tape. Same Tamil as the approved `form.clear`. | approved 2026-12-20 |
+| `calc.tape_label` | Earlier calculations | முந்தைய கணக்கீடுகள் | CA-15. Accessible name of the list of tape lines. | approved 2026-12-20 |
+| `calc.hint` | Use + - * / ( ) and %. ans is the previous result. | + - * / ( ) மற்றும் % ஆகியவற்றைப் பயன்படுத்தவும். ans என்பது முந்தைய முடிவு. | CA-15. One hint line under the input. The signs and `ans` stay as typed on the keyboard; polite imperative as in the other hints. | approved 2026-12-20 |
+| `calc.error.syntax` | Check the calculation. | கணக்கீட்டைச் சரிபார்க்கவும். | CA-10. Error line on the tape. சரிபார் is the approved word in `quickadd` and `form.check_this`. | approved 2026-12-20 |
+| `calc.error.divide_zero` | Cannot divide by zero. | பூஜ்யத்தால் வகுக்க முடியாது. | CA-10. Error line on the tape. பூஜ்யம் is the approved word in `error.amount.zero`. | approved 2026-12-20 |
+| `calc.error.too_large` | The result is too large. | முடிவு மிகப் பெரியது. | CA-10. Error line on the tape when any step passes the amount maximum. | approved 2026-12-20 |
+| `calc.used_status` | Amount set to {amount}. | தொகை {amount} ஆக அமைக்கப்பட்டது. | CA-16. Status line read aloud after Use in amount. Pattern of the other status lines. | approved 2026-12-20 |
 
 ## Coverage
 

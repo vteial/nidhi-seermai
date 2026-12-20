@@ -14,6 +14,7 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
+	"github.com/vteial/nidhi-seermai/internal/i18n"
 	"github.com/vteial/nidhi-seermai/internal/seed"
 	"github.com/vteial/nidhi-seermai/internal/ui"
 )
@@ -75,6 +76,11 @@ func TestCalcMethodRefused(t *testing.T) {
 
 func TestCalcSuccessAndAns(t *testing.T) {
 	app, _, tok := newSeededApp(t)
+	bundle, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := bundle.Translator("en")
 
 	cases := []struct {
 		name string
@@ -84,25 +90,31 @@ func TestCalcSuccessAndAns(t *testing.T) {
 		{
 			name: "subtraction",
 			form: url.Values{"expr": {"1240 - 620"}},
-			want: `<li class="calc-line" data-result-minor="62000"><span class="calc-expr">1240 - 620</span> <span class="calc-result">620.00</span></li>` +
+			want: fmt.Sprintf(`<li class="calc-line" data-result-minor="62000" data-result-plain="620.00" data-working="1240 - 620 = 620.00" data-status="%s"><span class="calc-expr">1240 - 620</span> <span class="calc-result">620.00</span></li>`, esc(tr.T("calc.used_status", "amount", "620.00"))) +
 				"\n" + `<input type="hidden" id="calc-ans" name="ans" value="62000" hx-swap-oob="true">`,
 		},
 		{
 			name: "indian grouping",
 			form: url.Values{"expr": {"124000"}},
-			want: `<li class="calc-line" data-result-minor="12400000"><span class="calc-expr">124000</span> <span class="calc-result">1,24,000.00</span></li>` +
+			want: fmt.Sprintf(`<li class="calc-line" data-result-minor="12400000" data-result-plain="124000.00" data-working="124000 = 124000.00" data-status="%s"><span class="calc-expr">124000</span> <span class="calc-result">1,24,000.00</span></li>`, esc(tr.T("calc.used_status", "amount", "124000.00"))) +
 				"\n" + `<input type="hidden" id="calc-ans" name="ans" value="12400000" hx-swap-oob="true">`,
+		},
+		{
+			name: "zero result",
+			form: url.Values{"expr": {"5 - 5"}},
+			want: fmt.Sprintf(`<li class="calc-line" data-result-minor="0" data-result-plain="0.00" data-working="5 - 5 = 0.00" data-use-error="zero"><span class="calc-expr">5 - 5</span> <span class="calc-result">0.00</span> <span class="calc-msg">%s</span></li>`, esc(tr.T("error.amount.zero"))) +
+				"\n" + `<input type="hidden" id="calc-ans" name="ans" value="0" hx-swap-oob="true">`,
 		},
 		{
 			name: "negative result",
 			form: url.Values{"expr": {"-620"}},
-			want: `<li class="calc-line" data-result-minor="-62000"><span class="calc-expr">-620</span> <span class="calc-result">-620.00</span></li>` +
+			want: fmt.Sprintf(`<li class="calc-line" data-result-minor="-62000" data-result-plain="-620.00" data-working="-620 = -620.00" data-use-error="negative"><span class="calc-expr">-620</span> <span class="calc-result">-620.00</span> <span class="calc-msg">%s</span></li>`, esc(tr.T("error.amount.negative"))) +
 				"\n" + `<input type="hidden" id="calc-ans" name="ans" value="-62000" hx-swap-oob="true">`,
 		},
 		{
 			name: "continuation with ans",
 			form: url.Values{"expr": {"- 620"}, "ans": {"124000"}},
-			want: `<li class="calc-line" data-result-minor="62000"><span class="calc-expr">- 620</span> <span class="calc-result">620.00</span></li>` +
+			want: fmt.Sprintf(`<li class="calc-line" data-result-minor="62000" data-result-plain="620.00" data-working="- 620 = 620.00" data-status="%s"><span class="calc-expr">- 620</span> <span class="calc-result">620.00</span></li>`, esc(tr.T("calc.used_status", "amount", "620.00"))) +
 				"\n" + `<input type="hidden" id="calc-ans" name="ans" value="62000" hx-swap-oob="true">`,
 		},
 	}
@@ -128,6 +140,11 @@ func TestCalcSuccessAndAns(t *testing.T) {
 
 func TestCalcErrors(t *testing.T) {
 	app, _, tok := newSeededApp(t)
+	bundle, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := bundle.Translator("en")
 
 	cases := []struct {
 		name string
@@ -142,7 +159,8 @@ func TestCalcErrors(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			want := fmt.Sprintf(`<li class="calc-line calc-error" data-error="%s"><span class="calc-expr">%s</span></li>`, tc.code, esc(tc.expr))
+			msg := esc(tr.T("calc.error." + tc.code))
+			want := fmt.Sprintf(`<li class="calc-line calc-error" data-error="%s"><span class="calc-expr">%s</span> <span class="calc-msg">%s</span></li>`, tc.code, esc(tc.expr), msg)
 			runLang(t, app, tc.name, langCall{
 				method: http.MethodPost,
 				url:    "/calc",
@@ -220,12 +238,47 @@ func TestCalcEscapesHTML(t *testing.T) {
 
 func TestCalcLangByteIdentical(t *testing.T) {
 	app, _, tok := newSeededApp(t)
+	bundle, err := i18n.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enTr := bundle.Translator("en")
+	taTr := bundle.Translator("ta")
+
+	t.Run("success", func(t *testing.T) {
+		var enBody, taBody string
+		runLang(t, app, "en", langCall{
+			method: http.MethodPost, url: "/calc", cookie: calcCookie(tok, "en"),
+			form: url.Values{"expr": {"124000"}}, status: http.StatusOK,
+			check: func(_ testing.TB, _ *http.Response, body string) { enBody = body },
+		})
+		runLang(t, app, "ta", langCall{
+			method: http.MethodPost, url: "/calc", cookie: calcCookie(tok, "ta"),
+			form: url.Values{"expr": {"124000"}}, status: http.StatusOK,
+			check: func(_ testing.TB, _ *http.Response, body string) { taBody = body },
+		})
+		// Numbers, working, and hidden calc-ans stay byte-identical; only data-status is localized.
+		enStatus := fmt.Sprintf(` data-status="%s"`, esc(enTr.T("calc.used_status", "amount", "124000.00")))
+		taStatus := fmt.Sprintf(` data-status="%s"`, esc(taTr.T("calc.used_status", "amount", "124000.00")))
+		mustContain(t, enBody, enStatus)
+		mustContain(t, taBody, taStatus)
+		enStripped := strings.Replace(enBody, enStatus, "", 1)
+		taStripped := strings.Replace(taBody, taStatus, "", 1)
+		if enStripped != taStripped {
+			t.Errorf("en and ta non-status markup differ:\nen = %q\nta = %q", enStripped, taStripped)
+		}
+	})
+
 	for _, tc := range []struct {
 		name string
 		expr string
+		key  string
 	}{
-		{name: "success", expr: "124000"},
-		{name: "error", expr: "1 +"},
+		{name: "error syntax", expr: "1 +", key: "calc.error.syntax"},
+		{name: "error divide_zero", expr: "1 / 0", key: "calc.error.divide_zero"},
+		{name: "error too_large", expr: "1000000000", key: "calc.error.too_large"},
+		{name: "zero result", expr: "0", key: "error.amount.zero"},
+		{name: "negative result", expr: "-620", key: "error.amount.negative"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var enBody, taBody string
@@ -239,9 +292,11 @@ func TestCalcLangByteIdentical(t *testing.T) {
 				form: url.Values{"expr": {tc.expr}}, status: http.StatusOK,
 				check: func(_ testing.TB, _ *http.Response, body string) { taBody = body },
 			})
-			if enBody != taBody {
-				t.Errorf("en and ta bodies differ:\nen = %q\nta = %q", enBody, taBody)
+			if enBody == taBody {
+				t.Errorf("en and ta bodies should differ for %s:\n%s", tc.name, enBody)
 			}
+			mustContain(t, enBody, `<span class="calc-msg">`+esc(enTr.T(tc.key))+`</span>`)
+			mustContain(t, taBody, `<span class="calc-msg">`+esc(taTr.T(tc.key))+`</span>`)
 		})
 	}
 }

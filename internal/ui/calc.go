@@ -17,7 +17,12 @@ type calcLineView struct {
 	Expr        string
 	ResultMinor int64
 	ResultText  string
+	ResultPlain string
+	Working     string
+	UseError    string
+	UseErrorKey string
 	ErrorCode   string
+	ErrorKey    string
 }
 
 // formatCalcResult renders paise with Indian grouping, two decimals, and no rupee sign.
@@ -60,9 +65,11 @@ func (h *Handler) handleCalcPost(e *core.RequestEvent) error {
 	if err != nil {
 		var ce *calc.Error
 		if errors.As(err, &ce) {
+			code := string(ce.Code)
 			if rerr := h.renderer.renderPartial(e, http.StatusOK, "calc_line", calcLineView{
 				Expr:      expr,
-				ErrorCode: string(ce.Code),
+				ErrorCode: code,
+				ErrorKey:  "calc.error." + code,
 			}); rerr != nil {
 				return h.internalError(e, rerr)
 			}
@@ -71,10 +78,25 @@ func (h *Handler) handleCalcPost(e *core.RequestEvent) error {
 		return h.internalError(e, err)
 	}
 
+	plain := money.FormValue(res.Minor)
+	working := strings.TrimSpace(expr) + " = " + plain
+	var useErr, useErrKey string
+	if res.Minor == 0 {
+		useErr = "zero"
+		useErrKey = "error.amount.zero"
+	} else if res.Minor < 0 {
+		useErr = "negative"
+		useErrKey = "error.amount.negative"
+	}
+
 	if rerr := h.renderer.renderPartial(e, http.StatusOK, "calc_line", calcLineView{
 		Expr:        expr,
 		ResultMinor: res.Minor,
 		ResultText:  formatCalcResult(res.Minor),
+		ResultPlain: plain,
+		Working:     working,
+		UseError:    useErr,
+		UseErrorKey: useErrKey,
 	}); rerr != nil {
 		return h.internalError(e, rerr)
 	}

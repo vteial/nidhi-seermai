@@ -1,8 +1,8 @@
 {{ define "calc_line" -}}
 {{- if .ErrorCode -}}
-<li class="calc-line calc-error" data-error="{{ .ErrorCode }}"><span class="calc-expr">{{ .Expr }}</span></li>
+<li class="calc-line calc-error" data-error="{{ .ErrorCode }}"><span class="calc-expr">{{ .Expr }}</span> <span class="calc-msg">{{ T .ErrorKey }}</span></li>
 {{- else -}}
-<li class="calc-line" data-result-minor="{{ .ResultMinor }}"><span class="calc-expr">{{ .Expr }}</span> <span class="calc-result">{{ .ResultText }}</span></li>
+<li class="calc-line" data-result-minor="{{ .ResultMinor }}" data-result-plain="{{ .ResultPlain }}" data-working="{{ .Working }}"{{ if .UseError }} data-use-error="{{ .UseError }}"{{ else }} data-status="{{ T "calc.used_status" "amount" .ResultPlain }}"{{ end }}><span class="calc-expr">{{ .Expr }}</span> <span class="calc-result">{{ .ResultText }}</span>{{ if .UseError }} <span class="calc-msg">{{ T .UseErrorKey }}</span>{{ end }}</li>
 <input type="hidden" id="calc-ans" name="ans" value="{{ .ResultMinor }}" hx-swap-oob="true">
 {{- end -}}
 {{- end }}

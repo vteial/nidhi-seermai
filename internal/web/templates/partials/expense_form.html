@@ -15,7 +15,7 @@
   <div class="grid">
     <div>
       <label for="amount">{{ T "form.amount" }}</label>
-      <div class="amount-input">
+      <div class="amount-input" data-calc>
         <span class="rupee-prefix" aria-hidden="true">₹</span>
         <input
           id="amount"
@@ -29,6 +29,7 @@
           aria-invalid="true"
           class="needs-attention"{{ end }}{{ if and .Check.Amount (not .Errors.Amount) }}
           aria-describedby="amount-check"{{ end }}>
+        <button type="button" class="calc-open" data-calc-open aria-haspopup="dialog" aria-label="{{ T "calc.open" }}" title="{{ T "calc.open" }}">{{ template "icon-calculator" }}</button>
       </div>
       {{ if .Errors.Amount }}
       <small class="field-error">{{ T .Errors.Amount }}</small>
