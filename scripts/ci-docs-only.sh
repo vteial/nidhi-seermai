@@ -6,9 +6,11 @@
 # in every other case, including empty input, so any doubt runs the full gates.
 #
 # Documentation only means every path is under docs/ or is README.md,
-# RESUME.md or AGENTS.md, with one exception: docs/product/TAMIL-APPROVAL.md
-# is read by internal/i18n/register_test.go, so a change to it runs the gates.
-# If a test starts reading another file under docs/, add it to the exception.
+# RESUME.md or AGENTS.md, with two exceptions: docs/product/TAMIL-APPROVAL.md
+# is read by internal/i18n/register_test.go, and docs/process/install.md is
+# read by internal/web/guide_docs_test.go, so a change to either runs the
+# gates. If a test starts reading another file under docs/, add it to the
+# exception.
 #
 # Usage: git diff --no-renames --name-only HEAD^1 HEAD | bash scripts/ci-docs-only.sh
 # Self test: bash scripts/ci-docs-only.sh --selftest
@@ -21,7 +23,7 @@ is_docs_only() {
         [ -z "$path" ] && continue
         seen=1
         case "$path" in
-            docs/product/TAMIL-APPROVAL.md) return 1 ;;
+            docs/product/TAMIL-APPROVAL.md | docs/process/install.md) return 1 ;;
             */../* | ../* | /*) return 1 ;;
             docs/* | README.md | RESUME.md | AGENTS.md) ;;
             *) return 1 ;;
@@ -51,6 +53,8 @@ if [ "${1:-}" = "--selftest" ]; then
     check 1 "docs plus a Go file" $'docs/a.md\ninternal/ui/ui.go\n'
     check 1 "the Tamil register" $'docs/product/TAMIL-APPROVAL.md\n'
     check 1 "docs plus the Tamil register" $'docs/a.md\ndocs/product/TAMIL-APPROVAL.md\n'
+    check 1 "the install guide" $'docs/process/install.md\n'
+    check 1 "docs plus the install guide" $'docs/a.md\ndocs/process/install.md\n'
     check 1 "the workflow itself" $'.github/workflows/ci.yml\n'
     check 1 "a script" $'scripts/deploy.sh\n'
     check 1 "go.mod" $'go.mod\n'

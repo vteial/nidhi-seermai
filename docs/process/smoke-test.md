@@ -71,7 +71,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | `v1.10.0` | 491 to 497 (Test accounts on `just try`, NS-078); 498 to 505 (Test accounts on staging and private, `just test-reseed`, NS-087); 506 to 508 (Duplicate on Recent, NS-079); 509 to 511 (year on bill due dates, NS-081); 512 to 514 (tag delete text, NS-076); 515 to 516 (By tag overflow, NS-075); 517 to 519 (Export CSV in the result header, NS-082); 520 to 522 (year on Ledger day headings, NS-080); 523 to 527 (amount filter, NS-083); 528 to 533 (Summary date range, NS-085); 534 to 536 (Ledger filter draft, NS-084); 537 to 540 (scaled budgets and the range chart, NS-086); 541 to 543 (saved filters carry Min and Max amount, backup format 7, NS-088) |
 | `v1.11.0` | 544 to 547 (Settings, theme, Sign out and version in the left column footer, NS-091; rows 295, 298, 300, 301, 302, 305, 307, 311, 314, 480 and 486 were reworded for it); 548 to 550 ("Your name" card on Settings, NS-092); 551 to 553 (four-row Trash card, NS-093); 554 to 557 (Delete permanently on the Trash card, NS-094); 558 to 561 (four-row Ledger and Recent card, NS-096; rows 146, 147, 428, 432, 433, 506 and 508 were reworded for it); 562 to 566 (five-row Bills card, NS-097; rows 111 and 417 were reworded for it); 567 to 571 (Summary range form like the Ledger's, NS-098; rows 528 to 533 and 537 to 540 were reworded for it) |
 | `v1.12.0` | 572 to 576 (compact cards and left column footer, NS-099); 577 to 579 (the next due date shown once, NS-089); 580 to 589 (the calculator, NS-115) |
-| v1.13.0 | 590 to 595 (PR A: touch tablet card buttons NS-116, the calculator announcement NS-117); 596 to 606 (PR B: the env file beside the program NS-111, the data copy before a migration NS-113); 607 to 614 (PR C: Change password NS-114) |
+| v1.13.0 | 590 to 595 (PR A: touch tablet card buttons NS-116, the calculator announcement NS-117); 596 to 606 (PR B: the env file beside the program NS-111, the data copy before a migration NS-113); 607 to 614 (PR C: Change password NS-114); 615 to 617 (PR D: the first-run guide NS-112) |
 
 **Core set:** 1, 2, 3 (sign-in), 12, 13 (add; edit, delete and Undo), 14 (Ledger filters), 17 (Summary), 20 (Trash and Restore), 25, 27 (quick add), 33 (receipt), 41, 43 (CSV export), 53, 54 (backup), 70, 73 (Tamil), 89, 91 (sign-in limit; sign-out revokes the session), 109 (Bills page), 118, 119 (Mark paid; month-end), 122 (Skip), 126 (Dashboard), 151, 152 (bill history).
 
@@ -1178,3 +1178,11 @@ Run `just try` (signed in as `test-user-1@nidhi.invalid`, which is seeded).
 | 612 | Enter five wrong current passwords in a row, then try the right password | The lockout message shows and even the right password is refused until the time shown (sign-in uses the same limit); restart the app to clear it if you do not want to wait | BN-19a |
 | 613 | Start an entry on `/add` without saving, change the password, then sign in again | The draft is gone | BN-19b |
 | 614 | On a `just try` Test account, change its password | Only that account changes; the Personal account's password still works | BN-19c |
+
+### First-run and upgrade guide (NS-112)
+
+| # | Step | Expect | Covers |
+|---|---|---|---|
+| 615 | Read `packaging/START-HERE.txt` on a Mac, then follow it literally with a copy of the program in a new folder (no repo, no `just`) | Every command works as written and you reach the sign-in page at `http://127.0.0.1:8090` | BN-14, BN-16, BN-17 |
+| 616 | Simulate a download with `xattr -w com.apple.quarantine "0081;00000000;Safari;" <program>`, try to start it, then use the guide's unblock step (System Settings > Open Anyway on macOS 15 and later, or the `xattr -dr` command) | It starts after the unblock step; note which macOS version you used | BN-15 |
+| 617 | Ask a friend (or use a Windows PC) to follow the guide on Windows: the SmartScreen steps, starting from PowerShell, signing in | Every step works cleanly; write down every place they got stuck | BN-14, BN-15, BN-16 |
