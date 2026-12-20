@@ -1,6 +1,9 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -296,6 +299,191 @@ func TestLoadTestUserPartialAllowed(t *testing.T) {
 		}
 		if cfg.TestUserEmail != "" || cfg.TestUserPassword != "test-pass-123" {
 			t.Errorf("got (%q, %q), want (empty, test-pass-123)", cfg.TestUserEmail, cfg.TestUserPassword)
+		}
+	})
+}
+
+func TestLoadWithEnvFile(t *testing.T) {
+	t.Run("no file matches defaults", func(t *testing.T) {
+		dir := t.TempDir()
+		cfg, warnings, err := LoadWithEnvFile(mapLookup(nil), filepath.Join(dir, EnvFileName))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(warnings) != 0 {
+			t.Errorf("warnings = %v, want none", warnings)
+		}
+		want, err := LoadFrom(mapLookup(nil))
+		if err != nil {
+			t.Fatalf("LoadFrom(nil) failed: %v", err)
+		}
+		if cfg.Port != want.Port || cfg.Bind != want.Bind || cfg.PBDataDir != want.PBDataDir ||
+			cfg.AuthMode != want.AuthMode || cfg.AppTZ != want.AppTZ || cfg.AIMode != want.AIMode {
+			t.Errorf("cfg = %+v, want %+v", cfg, want)
+		}
+	})
+
+	t.Run("file only resolves relative PB_DATA_DIR against file folder", func(t *testing.T) {
+		dir := t.TempDir()
+		envPath := filepath.Join(dir, EnvFileName)
+		content := "PORT=8099\nBIND=0.0.0.0\nPB_DATA_DIR=./pb_data\nAI_MODE=none\n"
+		if err := os.WriteFile(envPath, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg, warnings, err := LoadWithEnvFile(mapLookup(nil), envPath)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(warnings) != 0 {
+			t.Errorf("warnings = %v, want none", warnings)
+		}
+		if cfg.Port != 8099 || cfg.Bind != "0.0.0.0" || cfg.AIMode != "none" {
+			t.Errorf("unexpected cfg: %+v", cfg)
+		}
+		wantDir := filepath.Join(dir, "pb_data")
+		if cfg.PBDataDir != wantDir {
+			t.Errorf("PBDataDir = %q, want %q", cfg.PBDataDir, wantDir)
+		}
+	})
+
+	t.Run("environment only keeps relative PB_DATA_DIR relative to cwd", func(t *testing.T) {
+		dir := t.TempDir()
+		envPath := filepath.Join(dir, EnvFileName)
+		env := map[string]string{
+			"PORT":        "8100",
+			"PB_DATA_DIR": "./env_data",
+		}
+		cfg, warnings, err := LoadWithEnvFile(mapLookup(env), envPath)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(warnings) != 0 {
+			t.Errorf("warnings = %v, want none", warnings)
+		}
+		if cfg.Port != 8100 {
+			t.Errorf("Port = %d, want 8100", cfg.Port)
+		}
+		if cfg.PBDataDir != "./env_data" {
+			t.Errorf("PBDataDir = %q, want %q", cfg.PBDataDir, "./env_data")
+		}
+	})
+
+	t.Run("both env and file env wins key by key", func(t *testing.T) {
+		dir := t.TempDir()
+		envPath := filepath.Join(dir, EnvFileName)
+		content := "PORT=8099\nBIND=0.0.0.0\nPB_DATA_DIR=./file_data\nAI_MODE=none\n"
+		if err := os.WriteFile(envPath, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		env := map[string]string{
+			"PORT":        "8123",
+			"PB_DATA_DIR": "./env_data",
+		}
+		cfg, warnings, err := LoadWithEnvFile(mapLookup(env), envPath)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(warnings) != 0 {
+			t.Errorf("warnings = %v, want none", warnings)
+		}
+		if cfg.Port != 8123 {
+			t.Errorf("Port = %d, want 8123", cfg.Port)
+		}
+		if cfg.Bind != "0.0.0.0" || cfg.AIMode != "none" {
+			t.Errorf("expected file values for unset env keys, got Bind=%q AIMode=%q", cfg.Bind, cfg.AIMode)
+		}
+		if cfg.PBDataDir != "./env_data" {
+			t.Errorf("PBDataDir = %q, want %q (env relative path must not be joined with file dir)", cfg.PBDataDir, "./env_data")
+		}
+	})
+
+	t.Run("env var set to spaces falls through to file", func(t *testing.T) {
+		dir := t.TempDir()
+		envPath := filepath.Join(dir, EnvFileName)
+		content := "PORT=8099\nPB_DATA_DIR=./file_data\n"
+		if err := os.WriteFile(envPath, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		env := map[string]string{
+			"PORT":        "   ",
+			"PB_DATA_DIR": "\t  ",
+		}
+		cfg, _, err := LoadWithEnvFile(mapLookup(env), envPath)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.Port != 8099 {
+			t.Errorf("Port = %d, want 8099", cfg.Port)
+		}
+		wantDir := filepath.Join(dir, "file_data")
+		if cfg.PBDataDir != wantDir {
+			t.Errorf("PBDataDir = %q, want %q", cfg.PBDataDir, wantDir)
+		}
+	})
+
+	t.Run("absolute PB_DATA_DIR in file is preserved", func(t *testing.T) {
+		dir := t.TempDir()
+		absTarget := filepath.Join(t.TempDir(), "custom_pb")
+		envPath := filepath.Join(dir, EnvFileName)
+		if err := os.WriteFile(envPath, []byte("PB_DATA_DIR="+absTarget+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg, _, err := LoadWithEnvFile(mapLookup(nil), envPath)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.PBDataDir != absTarget {
+			t.Errorf("PBDataDir = %q, want %q", cfg.PBDataDir, absTarget)
+		}
+	})
+
+	t.Run("unreadable file returns error naming path and reason without value", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("chmod 000 is not enforced on Windows")
+		}
+		if os.Geteuid() == 0 {
+			t.Skip("running as root bypasses chmod 000")
+		}
+		dir := t.TempDir()
+		envPath := filepath.Join(dir, EnvFileName)
+		if err := os.WriteFile(envPath, []byte("USER_PASSWORD=super-secret-value\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(envPath, 0o000); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(envPath, 0o600) })
+
+		_, _, err := LoadWithEnvFile(mapLookup(nil), envPath)
+		if err == nil {
+			t.Fatal("expected error for unreadable env file, got nil")
+		}
+		if !strings.Contains(err.Error(), envPath) {
+			t.Errorf("error %q does not contain path %q", err.Error(), envPath)
+		}
+		if strings.Contains(err.Error(), "super-secret-value") {
+			t.Errorf("error leaked secret value: %q", err.Error())
+		}
+	})
+
+	t.Run("file warnings returned without secret values", func(t *testing.T) {
+		dir := t.TempDir()
+		envPath := filepath.Join(dir, EnvFileName)
+		if err := os.WriteFile(envPath, []byte("BAD_KEY=s3cret-sentinel\nPORT=8094\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg, warnings, err := LoadWithEnvFile(mapLookup(nil), envPath)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.Port != 8094 {
+			t.Errorf("Port = %d, want 8094", cfg.Port)
+		}
+		if len(warnings) != 1 || !strings.Contains(warnings[0], "BAD_KEY") {
+			t.Fatalf("unexpected warnings: %v", warnings)
+		}
+		if strings.Contains(warnings[0], "s3cret-sentinel") {
+			t.Errorf("warning leaked secret: %q", warnings[0])
 		}
 	})
 }

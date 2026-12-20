@@ -2,6 +2,8 @@ package server
 
 import (
 	"embed"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -15,6 +17,37 @@ import (
 	"github.com/vteial/nidhi-seermai/internal/ui"
 	"github.com/vteial/nidhi-seermai/internal/web"
 )
+
+// ErrNoAppUser is returned when the server starts with no app user in the database
+// after first-run seeding, so no user could sign in.
+var ErrNoAppUser = errors.New("no app user exists")
+
+// NoAppUserError carries the user-facing first-run instructions when no app user exists.
+type NoAppUserError struct {
+	EnvPath string
+}
+
+func (e *NoAppUserError) Error() string {
+	return FirstRunMessage(e.EnvPath)
+}
+
+func (e *NoAppUserError) Unwrap() error {
+	return ErrNoAppUser
+}
+
+// FirstRunMessage returns a plain-text message explaining how to configure
+// first-run credentials beside the executable. It never includes any value.
+func FirstRunMessage(envPath string) string {
+	if envPath == "" {
+		envPath = config.EnvFileName
+	}
+	return fmt.Sprintf(
+		"Nidhi Seermai cannot start yet: no app user exists.\n"+
+			"Copy nidhi-seermai.env.example to %s and set USER_EMAIL, USER_PASSWORD, ADMIN_EMAIL, and ADMIN_PASSWORD (passwords must be at least %d characters), then start the program again.",
+		envPath,
+		config.MinPasswordLength,
+	)
+}
 
 // Assets holds the embedded templates and static files wired into the binary.
 type Assets struct {
@@ -44,6 +77,15 @@ func Register(app core.App, cfg config.Config, logger *slog.Logger) Assets {
 
 		if err := seed.Run(se.App, cfg, logger); err != nil {
 			return err
+		}
+
+		userCount, err := se.App.CountRecords("users")
+		if err != nil {
+			return fmt.Errorf("count app users: %w", err)
+		}
+		if userCount == 0 {
+			envPath, _ := config.EnvFilePath()
+			return &NoAppUserError{EnvPath: envPath}
 		}
 
 		addr := cfg.Addr()

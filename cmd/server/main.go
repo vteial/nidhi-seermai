@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 
@@ -46,6 +48,11 @@ func main() {
 	app.RootCmd.SetArgs(server.ResolveArgs(os.Args[1:], cfg.Addr()))
 
 	if err := app.Start(); err != nil {
+		var noUserErr *server.NoAppUserError
+		if errors.As(err, &noUserErr) {
+			fmt.Fprintln(os.Stderr, noUserErr.Error())
+			os.Exit(1)
+		}
 		logger.Error("server exited with error", "err", err)
 		os.Exit(1)
 	}

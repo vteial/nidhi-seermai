@@ -1,10 +1,13 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/mail"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,9 +53,84 @@ func (c Config) Addr() string {
 	return net.JoinHostPort(c.Bind, strconv.Itoa(c.Port))
 }
 
-// Load reads and validates configuration from the process environment.
+// EnvFilePath returns the expected path of nidhi-seermai.env beside the running executable.
+func EnvFilePath() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", fmt.Errorf("locate executable: %w", err)
+	}
+	resolved, err := filepath.EvalSymlinks(exe)
+	if err != nil {
+		return "", fmt.Errorf("resolve executable symlinks: %w", err)
+	}
+	return filepath.Join(filepath.Dir(resolved), EnvFileName), nil
+}
+
+// Load reads and validates configuration from the process environment layered over
+// an optional nidhi-seermai.env file beside the executable.
 func Load() (Config, error) {
-	return LoadFrom(os.LookupEnv)
+	envPath, err := EnvFilePath()
+	if err != nil {
+		return Config{}, err
+	}
+	cfg, warnings, err := LoadWithEnvFile(os.LookupEnv, envPath)
+	for _, w := range warnings {
+		slog.Default().Warn("env file warning", "file", envPath, "detail", w)
+	}
+	return cfg, err
+}
+
+// LoadWithEnvFile loads configuration from envLookup layered over envFilePath.
+// Non-empty environment values win over file values, which win over defaults.
+// A relative PB_DATA_DIR from the file is resolved against the file's directory;
+// a relative value from envLookup or the default stays relative to the working directory.
+func LoadWithEnvFile(envLookup func(string) (string, bool), envFilePath string) (Config, []string, error) {
+	var fileValues map[string]string
+	var warnings []string
+
+	if envFilePath != "" {
+		f, err := os.Open(envFilePath)
+		if err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				return Config{}, nil, fmt.Errorf("read env file %s: %w", envFilePath, err)
+			}
+		} else {
+			defer f.Close()
+			parsed, w, parseErr := ParseEnvFile(f)
+			if parseErr != nil {
+				return Config{}, nil, fmt.Errorf("read env file %s: %w", envFilePath, parseErr)
+			}
+			fileValues = parsed
+			warnings = w
+		}
+	}
+
+	pbDataDirFromFile := false
+	layered := func(key string) (string, bool) {
+		if v, ok := lookupTrimmed(envLookup, key); ok {
+			return v, true
+		}
+		if fileValues != nil {
+			if v, ok := fileValues[key]; ok && strings.TrimSpace(v) != "" {
+				if key == "PB_DATA_DIR" {
+					pbDataDirFromFile = true
+				}
+				return v, true
+			}
+		}
+		return "", false
+	}
+
+	cfg, err := LoadFrom(layered)
+	if err != nil {
+		return Config{}, warnings, err
+	}
+
+	if pbDataDirFromFile && !filepath.IsAbs(cfg.PBDataDir) {
+		cfg.PBDataDir = filepath.Join(filepath.Dir(envFilePath), cfg.PBDataDir)
+	}
+
+	return cfg, warnings, nil
 }
 
 // LoadFrom reads and validates configuration using the provided lookup function.
