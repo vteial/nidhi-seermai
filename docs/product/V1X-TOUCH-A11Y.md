@@ -1,8 +1,8 @@
 [↑ Back to Docs Index](../README.md)
 
-# Nidhi Seermai — Touch buttons on tablets and the calculator announcement (v1.13.0)
+# Nidhi Seermai — Touch buttons on tablets and the calculator announcement (released in v1.13.0)
 
-**Status:** requirements for `v1.13.0`, recorded in spec decision 70. Two small items from the `v1.12.0` reviews, built in **one PR** (PR A in `docs/process/build-plan.md`) because both are display and accessibility only and share no file. The owner's choice for NS-116 (44 px on touch tablets, accepting taller cards) is the default in decision 70. No migration, no backup format change, no new string and no new icon.
+**Status:** built and released in `v1.13.0` (PR A, #266); requirements recorded in spec decision 70. Two small items from the `v1.12.0` reviews, built in **one PR** (PR A in `docs/process/build-plan.md`) because both are display and accessibility only and share no file. The owner's choice for NS-116 (44 px on touch tablets, accepting taller cards) is the default in decision 70. No migration, no backup format change, no new string and no new icon.
 
 ## 1. Items
 
