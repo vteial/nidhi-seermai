@@ -1886,9 +1886,11 @@ func TestBillDueDatesShowYearEnglishAndTamil(t *testing.T) {
 				assertLocalized(t, enKeys(t), body, false)
 			}
 			mustContain(t, body,
-				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, curDue))),
 				`hx-confirm="`+esc(tr.T("bills.skip_confirm", "name", skipOnDetail.Name, "date", formatDateLongTest(tr, nextDue)))+`"`,
 			)
+			if got := billDetailDueDateText(t, body, esc(tr.T("bills.due_date_label"))); got != formatDateLongTest(tr, curDue) {
+				t.Errorf("due-date dd = %q, want %q", got, formatDateLongTest(tr, curDue))
+			}
 		})
 		b.call(lang, http.MethodPost, "/bills/"+skipOnDetail.ID+"/skip", url.Values{
 			"due":    {curDue},
@@ -1899,8 +1901,10 @@ func TestBillDueDatesShowYearEnglishAndTamil(t *testing.T) {
 			}
 			mustContain(t, body,
 				esc(tr.T("bills.skipped_status", "name", skipOnDetail.Name, "date", formatDateLongTest(tr, nextDue))),
-				esc(tr.T("bills.due_on", "date", formatDateLongTest(tr, nextDue))),
 			)
+			if got := billDetailDueDateText(t, body, esc(tr.T("bills.due_date_label"))); got != formatDateLongTest(tr, nextDue) {
+				t.Errorf("due-date dd = %q, want %q", got, formatDateLongTest(tr, nextDue))
+			}
 		})
 	}
 
@@ -1966,10 +1970,12 @@ func TestBillDueDatesShowYearEnglishAndTamil(t *testing.T) {
 				assertLocalized(t, enKeys(t), body, false)
 			}
 			mustContain(t, body,
-				esc(tr.T("bills.due_on", "date", nextLong)),
 				`<span class="bill-summary-value">`+esc(payLong)+`</span>`,
 				`hx-confirm="`+esc(tr.T("bills.undo_payment_confirm", "amount", "₹900", "date", payLong, "due", dueLong))+`"`,
 			)
+			if got := billDetailDueDateText(t, body, esc(tr.T("bills.due_date_label"))); got != nextLong {
+				t.Errorf("due-date dd = %q, want %q", got, nextLong)
+			}
 		})
 		b.call(lang, http.MethodPost, "/bills/"+ub.ID+"/payments/"+hist.Entries[0].ID+"/undo", url.Values{
 			"due": {"2027-01-30"},
@@ -1979,8 +1985,10 @@ func TestBillDueDatesShowYearEnglishAndTamil(t *testing.T) {
 			}
 			mustContain(t, body,
 				esc(tr.T("bills.undo_payment_status", "name", ub.Name, "date", dueLong)),
-				esc(tr.T("bills.due_on", "date", dueLong)),
 			)
+			if got := billDetailDueDateText(t, body, esc(tr.T("bills.due_date_label"))); got != dueLong {
+				t.Errorf("due-date dd = %q, want %q", got, dueLong)
+			}
 		})
 	}
 }

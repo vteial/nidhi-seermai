@@ -80,6 +80,7 @@ type billRowView struct {
 	TagsNames       string   // default tags joined by ", ", empty when none
 	CycleKey        string
 	DueDate         string
+	DueDateText     string
 	DueText         string
 	Note            string
 	Active          bool
@@ -246,6 +247,7 @@ func toBillRowView(tr *i18n.Translator, b bills.Bill, today time.Time, cats []le
 		TagsNames:       tagsNames,
 		CycleKey:        billCycleKey(b.Cycle),
 		DueDate:         b.DueDateString(),
+		DueDateText:     dateLong,
 		DueText:         dueText,
 		Note:            b.Note,
 		Active:          b.Active,
