@@ -112,6 +112,7 @@ func RegisterWithOptions(r *router.Router[*core.RequestEvent], opts Options, log
 	r.GET("/add", h.handleAddGet)
 	r.POST("/expenses", h.handleExpenseCreate)
 	r.POST("/parse", h.handleParsePost)
+	r.POST("/calc", h.handleCalcPost)
 	r.GET("/ledger", h.handleLedgerGet)
 	r.POST("/filters", h.handleFilterCreate)
 	r.POST("/filters/{id}/delete", h.handleFilterDelete)
