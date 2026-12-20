@@ -79,7 +79,7 @@
 51. Batch T42 (5 rows: the Settings "Your name" card, NS-092) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 60). The register has 635 rows. The rows read "owner-approved, build pending" until NS-092 adds the keys.
 52. Batch T43 (4 new rows and 1 changed English row: Delete permanently on the Trash card, NS-094) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 61). The register has 639 rows. The new rows read "owner-approved, build pending" until NS-094 adds the keys.
 53. Batch T44 (1 row: the Summary "Applied filter" heading, NS-098) **approved as written by the owner on 2026-12-18** for v1.11.0 (spec decision 63). The register has 640 rows. The new row reads "owner-approved, build pending" until NS-098 adds the key.
-54. Batch T45 (14 rows: the calculator with a tape, NS-115) and the term G90 (கணிப்பான், calculator) **proposed on 2026-12-19** for v1.12.0 (spec decisions 64 and 69). The register has 654 rows, 14 of them proposed and not yet approved. G90 is described in the T45 section and joins the glossary when approved.
+54. Batch T45 (14 rows: the calculator with a tape, NS-115) and the term G90 (கணிப்பான், calculator) **approved as written by the owner on 2026-12-20** for v1.12.0 (spec decisions 64 and 69). The register has 654 rows. The new rows read "owner-approved, build pending" until NS-115 adds the keys. G90 is in the glossary.
 
 ## Open questions for the owner
 
@@ -536,6 +536,7 @@ New terms for these batches. Approved with the batches on 2026-12-06 as G73 to G
 | G87 | Project status and actions: Open, Closed, Close, Reopen | **திறந்தது, மூடப்பட்டது, மூடு, மீண்டும் திற** | செயலில் / முடிந்தது / முடி / மீண்டும் செயல்படுத்து; நடப்பில் / நிறைவுற்றது / நிறைவுசெய் / மீண்டும் தொடங்கு | approved 2026-12-13 (for v1.8.0; முடிந்தது is kept for a settled bill) |
 | G88 | Duplicate (copy an expense into a new one) | **நகலெடு** | மீண்டும் சேர், ஒத்ததைச் சேர், நகலிடு, இரட்டிப்பாக்கு | approved 2026-12-15 (for v1.9.0; நகல் is the everyday word for a copy, and it says the original stays) |
 | G89 | Financial year (1 April to 31 March; the Summary presets) | **நிதியாண்டு** | நிதி ஆண்டு, வரவு செலவு ஆண்டு | approved 2026-12-17 (for v1.10.0; the single word used in Tamil government and press writing, and short on a phone; ஆண்டு as in `ledger.period_this_year`) |
+| G90 | Calculator (the calculator with a tape on the amount fields) | **கணிப்பான்** | கால்குலேட்டர், கணக்கி, கணிப்பி | approved 2026-12-20 (for v1.12.0, `V1X-CALCULATOR.md`; the word used in Tamil school books and government writing, and short on a phone) |
 
 ### T11 — Dashboard and navigation (B4)
 
@@ -1212,26 +1213,26 @@ Changed rows (Key, new English, new Tamil):
 
 ### T45 — The calculator with a tape (decision 64 and 69, v1.12.0, NS-115)
 
-14 rows and one proposed term, **proposed for the owner's approval**; NS-115 is not briefed until they are approved. The rows read "proposed, awaiting owner approval" and none of the keys is in `en.json` yet. NS-100 (the engine and route) adds no string. The error texts for a negative, zero or too large result and for a note that gets too long reuse the approved `error.amount.negative`, `error.amount.zero`, `error.amount.too_large` and `error.note.too_long`, so they are not in this batch. Approve the whole batch as written, or list the keys to change.
+14 rows and one term, **approved as written by the owner on 2026-12-20** for v1.12.0 (spec decisions 64 and 69). Each row reads "owner-approved, build pending" until its build PR (NS-115) adds the key; that PR then changes only the status to `approved 2026-12-20`. The Tamil text is not edited. None of these keys is in `en.json` yet. NS-100 (the engine and route) adds no string. The error texts for a negative, zero or too large result and for a note that gets too long reuse the approved `error.amount.negative`, `error.amount.zero`, `error.amount.too_large` and `error.note.too_long`, so they are not in this batch.
 
-**Proposed term G90 (Calculator): கணிப்பான்.** It is the word used in Tamil school books and government writing for a calculator, and it is short. Alternatives considered: கால்குலேட்டர் (the English word in Tamil letters, common in speech; the app already accepts loanwords such as பில் and பட்ஜெட்), கணக்கி and கணிப்பி (less common). The term is written here, not in the glossary table, because a glossary row must be approved before it can be added. When the owner approves it, the next docs PR adds it as G90 with this status.
+**Term G90 (Calculator): கணிப்பான், approved 2026-12-20.** It is the word used in Tamil school books and government writing for a calculator, and it is short. Alternatives considered and not chosen: கால்குலேட்டர், கணக்கி and கணிப்பி. It is now in the glossary table below.
 
 | Key | English | Tamil | Note | Status |
 |-----|---------|-------|------|--------|
-| `calc.open` | Open calculator | கணிப்பானைத் திற | CA-2. Accessible name and tooltip of the icon button in the amount field. Uses the proposed G90; திற is the approved word in `projects.reopen` (மீண்டும் திற). | proposed, awaiting owner approval |
-| `calc.title` | Calculator | கணிப்பான் | CA-3. Heading of the dialog. The proposed G90. | proposed, awaiting owner approval |
-| `calc.input_label` | Calculation | கணக்கீடு | CA-15. Accessible name of the text input. | proposed, awaiting owner approval |
-| `calc.equals` | Calculate | கணக்கிடு | CA-15. Button text next to the input (the same job as pressing Enter). Bare imperative, as the other buttons. | proposed, awaiting owner approval |
-| `calc.use` | Use in amount | தொகையாகப் பயன்படுத்து | CA-16. Button text. தொகை is the approved `form.amount`; பயன்படுத்து is the approved `ledger.saved_apply` (Apply). | proposed, awaiting owner approval |
-| `calc.add_working` | Add the calculation to the note | கணக்கீட்டைக் குறிப்பில் சேர் | CA-17. Label of the tick box. குறிப்பு is the approved `form.note`; சேர் is the approved word for Add. | proposed, awaiting owner approval |
-| `calc.close` | Close | மூடு | CA-3. Button text. Same Tamil as the approved `receipt.close`. | proposed, awaiting owner approval |
-| `calc.clear` | Clear | அழி | CA-15. Button text that empties the tape. Same Tamil as the approved `form.clear`. | proposed, awaiting owner approval |
-| `calc.tape_label` | Earlier calculations | முந்தைய கணக்கீடுகள் | CA-15. Accessible name of the list of tape lines. | proposed, awaiting owner approval |
-| `calc.hint` | Use + - * / ( ) and %. ans is the previous result. | + - * / ( ) மற்றும் % ஆகியவற்றைப் பயன்படுத்தவும். ans என்பது முந்தைய முடிவு. | CA-15. One hint line under the input. The signs and `ans` stay as typed on the keyboard; polite imperative as in the other hints. | proposed, awaiting owner approval |
-| `calc.error.syntax` | Check the calculation. | கணக்கீட்டைச் சரிபார்க்கவும். | CA-10. Error line on the tape. சரிபார் is the approved word in `quickadd` and `form.check_this`. | proposed, awaiting owner approval |
-| `calc.error.divide_zero` | Cannot divide by zero. | பூஜ்யத்தால் வகுக்க முடியாது. | CA-10. Error line on the tape. பூஜ்யம் is the approved word in `error.amount.zero`. | proposed, awaiting owner approval |
-| `calc.error.too_large` | The result is too large. | முடிவு மிகப் பெரியது. | CA-10. Error line on the tape when any step passes the amount maximum. | proposed, awaiting owner approval |
-| `calc.used_status` | Amount set to {amount}. | தொகை {amount} ஆக அமைக்கப்பட்டது. | CA-16. Status line read aloud after Use in amount. Pattern of the other status lines. | proposed, awaiting owner approval |
+| `calc.open` | Open calculator | கணிப்பானைத் திற | CA-2. Accessible name and tooltip of the icon button in the amount field. Uses the proposed G90; திற is the approved word in `projects.reopen` (மீண்டும் திற). | owner-approved, build pending |
+| `calc.title` | Calculator | கணிப்பான் | CA-3. Heading of the dialog. The proposed G90. | owner-approved, build pending |
+| `calc.input_label` | Calculation | கணக்கீடு | CA-15. Accessible name of the text input. | owner-approved, build pending |
+| `calc.equals` | Calculate | கணக்கிடு | CA-15. Button text next to the input (the same job as pressing Enter). Bare imperative, as the other buttons. | owner-approved, build pending |
+| `calc.use` | Use in amount | தொகையாகப் பயன்படுத்து | CA-16. Button text. தொகை is the approved `form.amount`; பயன்படுத்து is the approved `ledger.saved_apply` (Apply). | owner-approved, build pending |
+| `calc.add_working` | Add the calculation to the note | கணக்கீட்டைக் குறிப்பில் சேர் | CA-17. Label of the tick box. குறிப்பு is the approved `form.note`; சேர் is the approved word for Add. | owner-approved, build pending |
+| `calc.close` | Close | மூடு | CA-3. Button text. Same Tamil as the approved `receipt.close`. | owner-approved, build pending |
+| `calc.clear` | Clear | அழி | CA-15. Button text that empties the tape. Same Tamil as the approved `form.clear`. | owner-approved, build pending |
+| `calc.tape_label` | Earlier calculations | முந்தைய கணக்கீடுகள் | CA-15. Accessible name of the list of tape lines. | owner-approved, build pending |
+| `calc.hint` | Use + - * / ( ) and %. ans is the previous result. | + - * / ( ) மற்றும் % ஆகியவற்றைப் பயன்படுத்தவும். ans என்பது முந்தைய முடிவு. | CA-15. One hint line under the input. The signs and `ans` stay as typed on the keyboard; polite imperative as in the other hints. | owner-approved, build pending |
+| `calc.error.syntax` | Check the calculation. | கணக்கீட்டைச் சரிபார்க்கவும். | CA-10. Error line on the tape. சரிபார் is the approved word in `quickadd` and `form.check_this`. | owner-approved, build pending |
+| `calc.error.divide_zero` | Cannot divide by zero. | பூஜ்யத்தால் வகுக்க முடியாது. | CA-10. Error line on the tape. பூஜ்யம் is the approved word in `error.amount.zero`. | owner-approved, build pending |
+| `calc.error.too_large` | The result is too large. | முடிவு மிகப் பெரியது. | CA-10. Error line on the tape when any step passes the amount maximum. | owner-approved, build pending |
+| `calc.used_status` | Amount set to {amount}. | தொகை {amount} ஆக அமைக்கப்பட்டது. | CA-16. Status line read aloud after Use in amount. Pattern of the other status lines. | owner-approved, build pending |
 
 ## Coverage
 
@@ -1281,5 +1282,5 @@ Changed rows (Key, new English, new Tamil):
 | T42 | 5 | 5 | 5 |
 | T43 | 4 new (1 changed row) | 5 | 5 |
 | T44 | 1 | 1 | 1 |
-| T45 | 14 | 14 | 0 |
-| **Total** | **654** | **654** | **640** |
+| T45 | 14 | 14 | 14 |
+| **Total** | **654** | **654** | **654** |
