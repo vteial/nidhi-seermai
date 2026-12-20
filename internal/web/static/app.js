@@ -820,7 +820,7 @@
       var form = openBtn.closest("form");
       noteInput = form ? form.querySelector('[name="note"]') : null;
       workingWrap.hidden = !noteInput;
-      if (!noteInput) workingBox.checked = false;
+      workingBox.checked = false;
       statusEl.textContent = "";
       dlg.showModal();
       expr.focus();
