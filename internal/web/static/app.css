@@ -471,7 +471,6 @@ html[data-theme="dark"] .sidebar-account [data-theme-cycle] [data-theme-icon="da
     margin-top: 0;
     padding-block: 0;
   }
-  .app-sidebar nav li a,
   .app-sidebar nav details.nav-group > summary {
     padding-block: 0;
   }
@@ -487,6 +486,9 @@ html[data-theme="dark"] .sidebar-account [data-theme-cycle] [data-theme-icon="da
   color: var(--pico-color);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .app-sidebar nav li a { padding-block: 0.15rem; }
 }
 .app-sidebar .icon {
   margin-inline-end: 0;

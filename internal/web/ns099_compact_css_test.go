@@ -60,6 +60,19 @@ func TestNS099CompactCSS(t *testing.T) {
 	if strings.Contains(css[:mediaStart], "min-height: 2.1rem") || strings.Contains(css[blockEnd:], "min-height: 2.1rem") {
 		t.Error("compact footer height must appear only inside desktop footer media query")
 	}
+	baseNavLink := ".app-sidebar nav li a {"
+	baseNavIndex := strings.Index(css, baseNavLink)
+	if baseNavIndex < 0 {
+		t.Fatalf("app.css missing base nav link rule %q", baseNavLink)
+	}
+	compactNavRule := "@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {\n  .app-sidebar nav li a { padding-block: 0.15rem; }\n}"
+	compactNavIndex := strings.Index(css, compactNavRule)
+	if compactNavIndex < 0 {
+		t.Fatalf("app.css missing compact nav link rule %q", compactNavRule)
+	}
+	if compactNavIndex <= baseNavIndex {
+		t.Error("compact nav link padding rule must appear after the base nav link rule")
+	}
 
 	baseFooter := regexp.MustCompile(`(?s)\.sidebar-account > a,\s*\.account-signout button\s*\{[^}]*min-height:\s*2\.75rem;`)
 	if !baseFooter.MatchString(css[:mediaStart]) {
