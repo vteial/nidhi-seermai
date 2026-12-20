@@ -47,6 +47,36 @@
       </footer>
     </article>
   </dialog>
+  {{ if .ShowNav -}}
+  <dialog id="calc-dialog" class="calc-dialog" aria-labelledby="calc-dialog-title" data-note-too-long="{{ T "error.note.too_long" }}">
+    <article class="calc-dialog-card">
+      <header class="calc-dialog-header">
+        <h2 id="calc-dialog-title">{{ T "calc.title" }}</h2>
+        <button type="button" class="calc-close-icon secondary outline" data-calc-close aria-label="{{ T "calc.close" }}">{{ template "icon-x" }}</button>
+      </header>
+      <ul id="calc-tape" class="calc-tape" aria-label="{{ T "calc.tape_label" }}" aria-live="polite"></ul>
+      <form id="calc-form" class="calc-form" method="post" action="/calc" hx-post="/calc" hx-target="#calc-tape" hx-swap="beforeend">
+        <label for="calc-expr">{{ T "calc.input_label" }}</label>
+        <div class="calc-input-row">
+          <input id="calc-expr" name="expr" type="text" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+          <button type="submit">{{ T "calc.equals" }}</button>
+        </div>
+        <input type="hidden" id="calc-ans" name="ans" value="">
+      </form>
+      <p class="muted calc-hint">{{ T "calc.hint" }}</p>
+      <label class="calc-working-opt" data-calc-working-wrap>
+        <input type="checkbox" data-calc-working>
+        <span>{{ T "calc.add_working" }}</span>
+      </label>
+      <p id="calc-status" class="calc-status" role="status" aria-live="polite"></p>
+      <footer class="calc-dialog-footer">
+        <button type="button" class="secondary outline" data-calc-clear>{{ T "calc.clear" }}</button>
+        <button type="button" data-calc-use disabled>{{ T "calc.use" }}</button>
+        <button type="button" class="secondary outline" data-calc-close>{{ T "calc.close" }}</button>
+      </footer>
+    </article>
+  </dialog>
+  {{- end }}
 </body>
 </html>
 {{- end }}

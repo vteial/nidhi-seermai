@@ -625,5 +625,19 @@
   "summary.col_week": "Week",
   "summary.col_day": "Day",
   "trash.purge_aria": "Delete {amount} {category}, {date} permanently",
-  "trash.purge_confirm": "Delete {amount} {category}, {date} permanently? It cannot be restored."
+  "trash.purge_confirm": "Delete {amount} {category}, {date} permanently? It cannot be restored.",
+  "calc.open": "Open calculator",
+  "calc.title": "Calculator",
+  "calc.input_label": "Calculation",
+  "calc.equals": "Calculate",
+  "calc.use": "Use in amount",
+  "calc.add_working": "Add the calculation to the note",
+  "calc.close": "Close",
+  "calc.clear": "Clear",
+  "calc.tape_label": "Earlier calculations",
+  "calc.hint": "Use + - * / ( ) and %. ans is the previous result.",
+  "calc.error.syntax": "Check the calculation.",
+  "calc.error.divide_zero": "Cannot divide by zero.",
+  "calc.error.too_large": "The result is too large.",
+  "calc.used_status": "Amount set to {amount}."
 }

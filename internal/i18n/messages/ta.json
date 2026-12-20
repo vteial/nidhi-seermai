@@ -625,5 +625,19 @@
   "summary.col_week": "வாரம்",
   "summary.col_day": "நாள்",
   "trash.purge_aria": "{amount} {category}, {date} செலவை நிரந்தரமாக நீக்கு",
-  "trash.purge_confirm": "{amount} {category}, {date} செலவை நிரந்தரமாக நீக்கவா? இதை மீட்டெடுக்க முடியாது."
+  "trash.purge_confirm": "{amount} {category}, {date} செலவை நிரந்தரமாக நீக்கவா? இதை மீட்டெடுக்க முடியாது.",
+  "calc.open": "கணிப்பானைத் திற",
+  "calc.title": "கணிப்பான்",
+  "calc.input_label": "கணக்கீடு",
+  "calc.equals": "கணக்கிடு",
+  "calc.use": "தொகையாகப் பயன்படுத்து",
+  "calc.add_working": "கணக்கீட்டைக் குறிப்பில் சேர்",
+  "calc.close": "மூடு",
+  "calc.clear": "அழி",
+  "calc.tape_label": "முந்தைய கணக்கீடுகள்",
+  "calc.hint": "+ - * / ( ) மற்றும் % ஆகியவற்றைப் பயன்படுத்தவும். ans என்பது முந்தைய முடிவு.",
+  "calc.error.syntax": "கணக்கீட்டைச் சரிபார்க்கவும்.",
+  "calc.error.divide_zero": "பூஜ்யத்தால் வகுக்க முடியாது.",
+  "calc.error.too_large": "முடிவு மிகப் பெரியது.",
+  "calc.used_status": "தொகை {amount} ஆக அமைக்கப்பட்டது."
 }

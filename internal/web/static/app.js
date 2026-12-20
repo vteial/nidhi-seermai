@@ -792,3 +792,96 @@
     }
   });
 })();
+
+// Calculator dialog (NS-115): no arithmetic, formatting or text building here.
+(function () {
+  var dlg = document.getElementById("calc-dialog");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  var tape = document.getElementById("calc-tape");
+  var expr = document.getElementById("calc-expr");
+  var statusEl = document.getElementById("calc-status");
+  var useBtn = dlg.querySelector("[data-calc-use]");
+  var workingBox = dlg.querySelector("[data-calc-working]");
+  var workingWrap = dlg.querySelector("[data-calc-working-wrap]");
+  if (!tape || !expr || !statusEl || !useBtn || !workingBox || !workingWrap) return;
+
+  var openerBtn = null, amountInput = null, noteInput = null, usedClose = false;
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var openBtn = t.closest("[data-calc-open]");
+    if (openBtn) {
+      var wrap = openBtn.closest("[data-calc]");
+      var input = wrap ? wrap.querySelector("input") : null;
+      if (!input) return;
+      openerBtn = openBtn;
+      amountInput = input;
+      var form = openBtn.closest("form");
+      noteInput = form ? form.querySelector('[name="note"]') : null;
+      workingWrap.hidden = !noteInput;
+      if (!noteInput) workingBox.checked = false;
+      statusEl.textContent = "";
+      dlg.showModal();
+      expr.focus();
+      return;
+    }
+    if (t === dlg || (dlg.contains(t) && t.closest("[data-calc-close]"))) {
+      dlg.close();
+      return;
+    }
+    if (dlg.contains(t) && t.closest("[data-calc-clear]")) {
+      tape.textContent = "";
+      var ans = document.getElementById("calc-ans");
+      if (ans) ans.value = "";
+      useBtn.disabled = true;
+      statusEl.textContent = "";
+      expr.focus();
+      return;
+    }
+    if (dlg.contains(t) && t.closest("[data-calc-use]")) {
+      if (useBtn.disabled || !amountInput) return;
+      var last = tape.lastElementChild;
+      if (!last || !last.hasAttribute("data-result-plain") || last.hasAttribute("data-use-error")) return;
+      var plain = last.getAttribute("data-result-plain");
+      var nextNote = null;
+      if (!workingWrap.hidden && workingBox.checked && noteInput) {
+        var parts = [].map.call(tape.querySelectorAll("li[data-working]"), function (li) {
+          return li.getAttribute("data-working");
+        });
+        var working = parts.join(" ; ");
+        var sep = noteInput.tagName === "TEXTAREA" ? "\n" : " ; ";
+        nextNote = noteInput.value ? noteInput.value + sep + working : working;
+        if (Array.from(nextNote).length > 500) {
+          statusEl.textContent = dlg.getAttribute("data-note-too-long") || "";
+          return;
+        }
+      }
+      amountInput.value = plain;
+      amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+      if (nextNote !== null) {
+        noteInput.value = nextNote;
+        noteInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      statusEl.textContent = last.getAttribute("data-status") || "";
+      usedClose = true;
+      dlg.close();
+      amountInput.focus();
+    }
+  });
+
+  dlg.addEventListener("close", function () {
+    if (!usedClose && openerBtn && openerBtn.isConnected) openerBtn.focus();
+    usedClose = false;
+  });
+
+  document.addEventListener("htmx:afterSwap", function (e) {
+    if (e.target !== tape) return;
+    expr.value = "";
+    expr.focus();
+    var last = tape.lastElementChild;
+    useBtn.disabled = !(last && last.hasAttribute("data-result-plain") && !last.hasAttribute("data-use-error"));
+    tape.scrollTop = tape.scrollHeight;
+    statusEl.textContent = "";
+  });
+})();

@@ -3130,3 +3130,229 @@ dialog.confirm-dialog > article > footer.confirm-dialog-footer button {
     min-height: 44px;
   }
 }
+
+/* Calculator button and dialog (NS-115) */
+.calc-open {
+  display: none;
+}
+
+html.js .calc-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  margin-bottom: 0;
+  padding-inline: 0.75rem;
+  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+  border-left: 0;
+  border-radius: 0 var(--pico-border-radius) var(--pico-border-radius) 0;
+  background: var(--pico-card-sectioning-background-color);
+  color: var(--pico-color);
+}
+
+html.js .calc-open:hover {
+  background: var(--pico-secondary-hover-background);
+  color: var(--pico-primary);
+}
+
+html.js .calc-open:focus-visible {
+  outline: var(--pico-outline-width) solid var(--pico-primary-focus);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+html.js .amount-input[data-calc] input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.calc-dialog-card {
+  width: min(92vw, 24rem);
+  max-width: min(92vw, 24rem);
+  margin: var(--pico-spacing);
+}
+
+.calc-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.calc-dialog-header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.calc-close-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+}
+
+.calc-tape {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  max-height: 11rem;
+  overflow-y: auto;
+  border: var(--pico-border-width) solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  background: var(--pico-background-color);
+}
+
+.calc-tape:empty {
+  display: none;
+}
+
+.calc-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem 0.65rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-line:last-child {
+  border-bottom: 0;
+}
+
+.calc-expr {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.calc-result {
+  margin-inline-start: auto;
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.calc-error .calc-expr {
+  color: var(--pico-del-color);
+}
+
+.calc-msg {
+  flex: 1 0 100%;
+  font-size: 0.875rem;
+  color: var(--pico-muted-color);
+}
+
+.calc-error .calc-msg {
+  color: var(--pico-del-color);
+}
+
+.calc-form {
+  margin-bottom: 0.5rem;
+}
+
+.calc-form label {
+  margin-bottom: 0.25rem;
+}
+
+.calc-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.calc-input-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.calc-input-row button {
+  flex: 0 0 auto;
+  width: auto;
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.calc-hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.calc-working-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-weight: normal;
+}
+
+.calc-working-opt[hidden] {
+  display: none;
+}
+
+.calc-working-opt input {
+  margin: 0;
+}
+
+.calc-status {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  color: var(--pico-del-color);
+  overflow-wrap: anywhere;
+}
+
+.calc-status:empty {
+  display: none;
+}
+
+.calc-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+dialog.calc-dialog > article > footer.calc-dialog-footer button {
+  margin: 0;
+  width: auto;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 479.98px) {
+  html.js .calc-open {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  dialog.calc-dialog {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .calc-dialog-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    margin: 0;
+    border-radius: var(--pico-border-radius) var(--pico-border-radius) 0 0;
+    overflow-y: auto;
+  }
+
+  dialog.calc-dialog button {
+    min-height: 44px;
+  }
+
+  .calc-close-icon {
+    min-width: 44px;
+  }
+
+  .calc-dialog-footer button {
+    flex: 1 1 auto;
+  }
+}

@@ -40,7 +40,7 @@
 
     <div>
       <label for="bill-add-amount">{{ T "form.amount" }}</label>
-      <div class="amount-input">
+      <div class="amount-input" data-calc>
         <span class="rupee-prefix" aria-hidden="true">₹</span>
         <input
           id="bill-add-amount"
@@ -52,6 +52,7 @@
           aria-invalid="true"
           aria-describedby="bill-add-amount-error"
           class="needs-attention"{{ end }}>
+        <button type="button" class="calc-open" data-calc-open aria-haspopup="dialog" aria-label="{{ T "calc.open" }}" title="{{ T "calc.open" }}">{{ template "icon-calculator" }}</button>
       </div>
       {{ if .AddForm.Errors.Amount }}
       <small id="bill-add-amount-error" class="field-error">{{ .AddForm.Errors.Amount }}</small>
@@ -276,7 +277,7 @@
 
       <div>
         <label for="bill-edit-amount-{{ .ID }}">{{ T "form.amount" }}</label>
-        <div class="amount-input">
+        <div class="amount-input" data-calc>
           <span class="rupee-prefix" aria-hidden="true">₹</span>
           <input
             id="bill-edit-amount-{{ .ID }}"
@@ -288,6 +289,7 @@
             aria-invalid="true"
             aria-describedby="bill-edit-amount-error-{{ .ID }}"
             class="needs-attention"{{ end }}>
+          <button type="button" class="calc-open" data-calc-open aria-haspopup="dialog" aria-label="{{ T "calc.open" }}" title="{{ T "calc.open" }}">{{ template "icon-calculator" }}</button>
         </div>
         {{ if .EditForm.Errors.Amount }}
         <small id="bill-edit-amount-error-{{ .ID }}" class="field-error">{{ .EditForm.Errors.Amount }}</small>
@@ -562,7 +564,7 @@
   <div class="grid">
     <div>
       <label for="bill-pay-amount-{{ .BillID }}">{{ T "form.amount" }}</label>
-      <div class="amount-input">
+      <div class="amount-input" data-calc>
         <span class="rupee-prefix" aria-hidden="true">₹</span>
         <input
           id="bill-pay-amount-{{ .BillID }}"
@@ -575,6 +577,7 @@
           aria-invalid="true"
           aria-describedby="bill-pay-amount-error-{{ .BillID }}"
           class="needs-attention"{{ end }}>
+        <button type="button" class="calc-open" data-calc-open aria-haspopup="dialog" aria-label="{{ T "calc.open" }}" title="{{ T "calc.open" }}">{{ template "icon-calculator" }}</button>
       </div>
       {{ if .Errors.Amount }}
       <small id="bill-pay-amount-error-{{ .BillID }}" class="field-error">{{ T .Errors.Amount }}</small>
