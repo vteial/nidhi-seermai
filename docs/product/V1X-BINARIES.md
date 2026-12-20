@@ -1,8 +1,8 @@
 [↑ Back to Docs Index](../README.md)
 
-# Nidhi Seermai — Release binaries for friends and family on Mac and Windows (v1.13.0)
+# Nidhi Seermai — Release binaries for friends and family on Mac and Windows (released in v1.13.0)
 
-**Status:** requirements, **scheduled for `v1.13.0` by spec decision 70** (the plan is in `docs/process/build-plan.md`; refinements of NS-111, NS-113 and NS-114 are in section 5b). Owner decision 2026-12-19: the app will be shared with friends and family, mostly on Mac and Windows, as downloadable binaries attached to the GitHub Release (option 2 of the Operator's list). Signed and notarized installers (option 7) are **deferred for all the owner's projects** (Saranidhi, Arivagam and ArivagamLab, Sidhariyal Almanac and Nidhi Seermai) until all of them are finished, and will be decided once for the four together; nothing in this doc covers it. Recorded as spec decision 67 in `V1-REQUIREMENTS.md`. It will change `docs/process/release.md` (which says there is no release workflow) and the Gates paragraph in `AGENTS.md` when built. The owner re-reviews it when a release is planned.
+**Status:** built and released in `v1.13.0` (NS-111 and NS-113 as #268, NS-114 as #269, NS-112 as #271, NS-110 as #272); requirements recorded by spec decisions 67, 68 and 70 (the plan is in `docs/process/build-plan.md`; refinements of NS-111, NS-113 and NS-114 are in section 5b). Owner decision 2026-12-19: the app will be shared with friends and family, mostly on Mac and Windows, as downloadable binaries attached to the GitHub Release (option 2 of the Operator's list). Signed and notarized installers (option 7) are **deferred for all the owner's projects** (Saranidhi, Arivagam and ArivagamLab, Sidhariyal Almanac and Nidhi Seermai) until all of them are finished, and will be decided once for the four together; nothing in this doc covers it. Recorded as spec decision 67 in `V1-REQUIREMENTS.md`. It will change `docs/process/release.md` (which says there is no release workflow) and the Gates paragraph in `AGENTS.md` when built. The owner re-reviews it when a release is planned.
 
 ## 1. Where things are today (read at `af0b359`)
 

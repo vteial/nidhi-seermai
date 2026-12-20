@@ -13,7 +13,7 @@ import (
 )
 
 // AppVersion is shown in the column footer and, through the footer.version i18n key, on the sign-in page.
-const AppVersion = "v1.12.0"
+const AppVersion = "v1.13.0"
 
 type pageData struct {
 	Lang      string

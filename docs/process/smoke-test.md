@@ -244,7 +244,7 @@ These credentials are **fake, invented, and committed intentionally** in `.env.s
 | # | Step | Expect | Covers |
 |---|---|---|---|
 | 105 | Open More at 1280px and at 390px, in Light and Dark, in English and in Tamil. Look at the right edge of Settings, Categories, Import / Export, Trash and Sign out | All five items end at the same right edge, with the icon to the left of each label. Sign out is not indented or left-aligned. Hovering Sign out highlights the full row width, like the links. | OOR-007, OOR-005 |
-| 106 | Open the sign-in page and read its footer, then sign in and read the bottom of the left column, in English and in Tamil | The sign-in footer reads "Nidhi Seermai v1.12.0" in English and "நிதி சீர்மை v1.12.0" in Tamil. The column footer reads `v1.12.0 · <7 characters>` (the same commit as `just deploy-status`; in icon mode only `v1.12.0`); there is no footer at the bottom of signed-in pages. | Release, OOR-006, SH-26, SH-27 |
+| 106 | Open the sign-in page and read its footer, then sign in and read the bottom of the left column, in English and in Tamil | The sign-in footer reads "Nidhi Seermai v1.13.0" in English and "நிதி சீர்மை v1.13.0" in Tamil. The column footer reads `v1.13.0 · <7 characters>` (the same commit as `just deploy-status`; in icon mode only `v1.13.0`); there is no footer at the bottom of signed-in pages. | Release, OOR-006, SH-26, SH-27 |
 
 ### Ledger filter and archived categories (OOR-008)
 | # | Step | Expect | Covers |
