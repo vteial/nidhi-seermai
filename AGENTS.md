@@ -28,7 +28,7 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 - `docs/process/smoke-test.md` is the owner's manual smoke plan, run on demand. A PR that changes UI or money behaviour adds or edits its rows in the same PR.
 - `main` is protected by a ruleset: every change, docs-only included, goes through a PR. Docs-only PRs may be merged as soon as they open, provided no open PR owns the same file.
 - While a release tag is pending, nothing merges to `main`.
-- Releases: the owner tags, never an agent. The steps are in `docs/process/release.md`.
+- Releases: the owner tags, never an agent. The Release workflow builds and attaches the archives and `SHA256SUMS` to a draft pre-release; the owner publishes it in the browser. Agents never publish a Release. The steps are in `docs/process/release.md`.
 
 ## Gates (same as CI)
 
@@ -56,7 +56,7 @@ Entry point for agents and humans. Product contract: `docs/product/V1-REQUIREMEN
 | `just try-list` | `git worktree list --porcelain` filtered to basenames starting with `nidhi-seermai-try-`; prints path, short SHA, and whether `pb_data` exists |
 | `just try-clean [ref]` | With ref: `git worktree remove --force ../nidhi-seermai-try-<slug>` (refuses if server process is running from that path). Without ref: removes all registered `nidhi-seermai-try-*` worktrees in the repo parent that are not currently running |
 | `just release-check <vX.Y.Z>` | Fail unless on a clean `main` equal to `origin/main`, the tag is unused, `AppVersion` in `internal/ui/render.go` matches, `validate` and `smoke` pass and the binary is under 40 MB. Then print, never run, the `git tag -a` and `git push origin <tag>` commands |
-| `just release-verify <vX.Y.Z>` | After the owner tags: the tag is on origin and in `main`'s history, `AppVersion` at the tag matches, CI `gates` passed for that commit, and a clean build from the tag works. Read-only |
+| `just release-verify <vX.Y.Z>` | After the owner tags: the tag is on origin and in `main`'s history, `AppVersion` at the tag matches, CI `gates` passed for that commit, and a clean build from the tag works. For `v1.13.0` and later, also checks the GitHub Release (notes if absent or still a draft; fails if published without exactly the three archives and `SHA256SUMS`). Read-only |
 | `just deploy <staging\|private> [ref] [--dry-run]` | `bash scripts/deploy.sh deploy <target> [ref] [--dry-run]` (machine guard first; full steps in `docs/process/deploy.md`) |
 | `just deploy-check` | `bash scripts/deploy.sh check` |
 | `just deploy-status` | `bash scripts/deploy.sh status` |

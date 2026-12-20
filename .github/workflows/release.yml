@@ -1,0 +1,259 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+      dry_run: ${{ steps.verify.outputs.dry_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify version, history, and CI gates
+        id: verify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          app_version="$(sed -n 's/^const AppVersion = "\(.*\)"$/\1/p' internal/ui/render.go | head -n 1)"
+          if [ -z "$app_version" ]; then
+            echo "FAIL: could not read const AppVersion from internal/ui/render.go" >&2
+            exit 1
+          fi
+          if ! echo "$app_version" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "FAIL: AppVersion '${app_version}' must match ^v[0-9]+\\.[0-9]+\\.[0-9]+\$" >&2
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            if ! echo "$REF_NAME" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "FAIL: tag '${REF_NAME}' must match ^v[0-9]+\\.[0-9]+\\.[0-9]+\$" >&2
+              exit 1
+            fi
+            if [ "$REF_NAME" != "$app_version" ]; then
+              echo "FAIL: tag '${REF_NAME}' does not match AppVersion '${app_version}' in internal/ui/render.go" >&2
+              exit 1
+            fi
+            version="$REF_NAME"
+            dry_run="false"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            version="$app_version"
+            dry_run="true"
+          else
+            echo "FAIL: unexpected event '${EVENT_NAME}'" >&2
+            exit 1
+          fi
+
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "FAIL: commit ${SHA} is not in the history of origin/main" >&2
+            exit 1
+          fi
+
+          gates="$(gh api "repos/${REPO}/commits/${SHA}/check-runs" \
+            -q '[.check_runs[] | select(.name=="gates")] | sort_by(.id) | last | .conclusion // ""')"
+          if [ "$gates" != "success" ]; then
+            echo "FAIL: the gates check for ${SHA} is '${gates:-missing}', not success" >&2
+            exit 1
+          fi
+
+          echo "check: version=${version} dry_run=${dry_run} sha=${SHA} gates=success"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "dry_run=${dry_run}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: darwin
+            goarch: arm64
+            os_label: macos
+            ext: tar.gz
+            artifact: nidhi-seermai-macos-arm64
+          - goos: darwin
+            goarch: amd64
+            os_label: macos
+            ext: tar.gz
+            artifact: nidhi-seermai-macos-amd64
+          - goos: windows
+            goarch: amd64
+            os_label: windows
+            ext: zip
+            artifact: nidhi-seermai-windows-amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Package release archive
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          GOOS_TARGET: ${{ matrix.goos }}
+          GOARCH_TARGET: ${{ matrix.goarch }}
+        run: bash scripts/package-release.sh "$VERSION" "$GOOS_TARGET" "$GOARCH_TARGET" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/nidhi-seermai_${{ needs.check.outputs.version }}_${{ matrix.os_label }}_${{ matrix.goarch }}.${{ matrix.ext }}
+          if-no-files-found: error
+          retention-days: ${{ needs.check.outputs.dry_run == 'true' && 7 || 14 }}
+
+  smoke:
+    name: smoke (${{ matrix.os_label }}/${{ matrix.goarch }})
+    needs: [check, build]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            os_label: macos
+            goarch: arm64
+            ext: tar.gz
+            artifact: nidhi-seermai-macos-arm64
+          # macos-15-intel is GitHub's standard hosted Intel x64 macOS runner
+          # (confirmed in actions/runner-images README).
+          - runner: macos-15-intel
+            os_label: macos
+            goarch: amd64
+            ext: tar.gz
+            artifact: nidhi-seermai-macos-amd64
+          - runner: windows-latest
+            os_label: windows
+            goarch: amd64
+            ext: zip
+            artifact: nidhi-seermai-windows-amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist
+      - name: Smoke test archive
+        shell: bash
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          OS_LABEL: ${{ matrix.os_label }}
+          GOARCH_TARGET: ${{ matrix.goarch }}
+          EXT: ${{ matrix.ext }}
+        run: bash scripts/smoke-archive.sh "dist/nidhi-seermai_${VERSION}_${OS_LABEL}_${GOARCH_TARGET}.${EXT}" "$VERSION"
+
+  publish:
+    name: publish
+    needs: [check, smoke]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nidhi-seermai-*
+          merge-multiple: true
+          path: dist
+      - name: Write SHA256SUMS
+        env:
+          TAG: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          a1="nidhi-seermai_${TAG}_macos_arm64.tar.gz"
+          a2="nidhi-seermai_${TAG}_macos_amd64.tar.gz"
+          a3="nidhi-seermai_${TAG}_windows_amd64.zip"
+          for f in "$a1" "$a2" "$a3"; do
+            if [ ! -f "dist/${f}" ]; then
+              echo "FAIL: missing archive dist/${f}" >&2
+              exit 1
+            fi
+          done
+          (cd dist && sha256sum "$a1" "$a2" "$a3" > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/nidhi-seermai_${{ needs.check.outputs.version }}_macos_arm64.tar.gz
+            dist/nidhi-seermai_${{ needs.check.outputs.version }}_macos_amd64.tar.gz
+            dist/nidhi-seermai_${{ needs.check.outputs.version }}_windows_amd64.zip
+      - name: Create or update draft pre-release
+        env:
+          TAG: ${{ needs.check.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          a1="dist/nidhi-seermai_${TAG}_macos_arm64.tar.gz"
+          a2="dist/nidhi-seermai_${TAG}_macos_amd64.tar.gz"
+          a3="dist/nidhi-seermai_${TAG}_windows_amd64.zip"
+          sums="dist/SHA256SUMS"
+
+          notes_file="docs/releases/${TAG}.md"
+          tmp_notes=""
+          cleanup_notes() {
+            if [ -n "$tmp_notes" ]; then
+              rm -f "$tmp_notes"
+            fi
+          }
+          trap cleanup_notes EXIT
+
+          if [ ! -f "$notes_file" ]; then
+            tmp_notes="$(mktemp)"
+            printf 'Nidhi Seermai %s.\n' "$TAG" > "$tmp_notes"
+            notes_file="$tmp_notes"
+            echo "NOTE: docs/releases/${TAG}.md was missing; created a one-line release note."
+          fi
+
+          if existing="$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null)"; then
+            if [ "$existing" != "true" ]; then
+              echo "FAIL: Release ${TAG} already exists and is not a draft; refusing to modify it." >&2
+              exit 1
+            fi
+            gh release edit "$TAG" \
+              --draft \
+              --prerelease \
+              --title "Nidhi Seermai ${TAG}" \
+              --notes-file "$notes_file"
+          else
+            gh release create "$TAG" \
+              --draft \
+              --prerelease \
+              --title "Nidhi Seermai ${TAG}" \
+              --notes-file "$notes_file"
+          fi
+
+          gh release upload "$TAG" --clobber "$a1" "$a2" "$a3" "$sums"
+          echo "publish: attached archives and SHA256SUMS to draft pre-release ${TAG}"
